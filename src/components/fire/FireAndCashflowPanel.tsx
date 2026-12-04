@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { CashflowEditSheet } from "@/components/records/CashflowEditSheet";
+import { RecordActions } from "@/components/records/recordUi";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -21,6 +24,7 @@ export interface FireAndCashflowPanelProps {
   }) => void;
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
   onRemoveCashflow: (id: string) => void;
+  onUpdateCashflow: (id: string, patch: CashflowEditPatch) => void;
 }
 
 const CATEGORY_LABELS: Record<CashflowCategory, string> = {
@@ -50,12 +54,15 @@ export function FireAndCashflowPanel({
   onUpdateFireSettings,
   onAddCashflow,
   onRemoveCashflow,
+  onUpdateCashflow,
 }: FireAndCashflowPanelProps) {
   const [flowType, setFlowType] = useState<CashflowType>("VARIABLE_EXPENSE");
   const [category, setCategory] = useState<CashflowCategory>("FOOD");
   const [amount, setAmount] = useState("2500");
   const [flowDate, setFlowDate] = useState("2026-03-01");
   const [error, setError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = cashflows.find((item) => item.id === editingId) ?? null;
 
   const availableCategories =
     flowType === "INCOME" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
@@ -193,30 +200,38 @@ export function FireAndCashflowPanel({
               {cashflows.map((cf) => (
                 <li
                   key={cf.id}
-                  className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-medium text-slate-900">
                       {CATEGORY_LABELS[cf.category]}{" "}
-                      <span className="text-xs text-slate-500">({cf.flowDate})</span>
+                      <span className="kr-tabular text-xs text-slate-500">({cf.flowDate})</span>
                     </p>
-                    <p className="text-xs text-slate-600">
+                    <p className="kr-tabular text-xs text-slate-600">
                       {cf.flowType === "INCOME" ? "Gelir" : "Gider"}:{" "}
-                      <MaskedAmount amount={cf.amount} currency="TRY" />
+                      <MaskedAmount amount={cf.amount} currency="TRY" className="kr-tabular" />
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onRemoveCashflow(cf.id)}
-                    className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100"
-                  >
-                    Sil
-                  </button>
+                  <RecordActions
+                    editLabel={`${CATEGORY_LABELS[cf.category]} kaydını düzenle`}
+                    deleteLabel={`${CATEGORY_LABELS[cf.category]} kaydını sil`}
+                    editTestId={`cashflow-edit-${cf.id}`}
+                    deleteTestId={`cashflow-delete-${cf.id}`}
+                    onEdit={() => setEditingId(cf.id)}
+                    onDelete={() => onRemoveCashflow(cf.id)}
+                  />
                 </li>
               ))}
             </ul>
           )}
         </div>
+        {editing ? (
+          <CashflowEditSheet
+            entry={editing}
+            onClose={() => setEditingId(null)}
+            onSave={(patch) => onUpdateCashflow(editing.id, patch)}
+          />
+        ) : null}
       </section>
     </div>
   );

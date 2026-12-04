@@ -62,6 +62,11 @@ export function mergeVaultStates(
     mergedSnapshots = mergeNetWorthSnapshot(mergedSnapshots, snap).snapshots;
   }
 
+  const quickById = new Map((remoteState.quickEntries ?? []).map((item) => [item.id, item]));
+  for (const item of localState.quickEntries ?? []) {
+    quickById.set(item.id, item);
+  }
+
   return {
     ...remoteState,
     ...localState,
@@ -71,6 +76,7 @@ export function mergeVaultStates(
     holdings: Array.from(holdingsById.values()),
     cashflows: Array.from(cashflowsById.values()),
     netWorthSnapshots: mergedSnapshots,
+    quickEntries: Array.from(quickById.values()),
     fireSettings: {
       ...remoteState.fireSettings,
       ...localState.fireSettings,

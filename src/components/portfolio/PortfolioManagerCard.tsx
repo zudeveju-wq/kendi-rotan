@@ -1,19 +1,23 @@
 "use client";
 
 import React, { useState } from "react";
+import type { HoldingEditPatch, HoldingRecord } from "@/components/dashboard/recordTypes";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
+import { RecordActions } from "@/components/records/recordUi";
 import {
   ASSET_CLASSES,
   ASSET_CLASS_LABELS,
   type AssetClass,
-  type AssetHolding,
   type AssetHoldingInput,
 } from "@/core/finance";
 
 export interface PortfolioManagerCardProps {
-  holdings: AssetHolding[];
+  holdings: HoldingRecord[];
+  usdTryRate: string;
   onAddHolding: (input: Omit<AssetHoldingInput, "id">) => void;
   onRemoveHolding: (id: string) => void;
+  onUpdateHolding: (id: string, patch: HoldingEditPatch) => void;
 }
 
 /**
@@ -21,8 +25,10 @@ export interface PortfolioManagerCardProps {
  */
 export function PortfolioManagerCard({
   holdings,
+  usdTryRate,
   onAddHolding,
   onRemoveHolding,
+  onUpdateHolding,
 }: PortfolioManagerCardProps) {
   const [symbol, setSymbol] = useState("");
   const [name, setName] = useState("");
@@ -31,6 +37,8 @@ export function PortfolioManagerCard({
   const [costTry, setCostTry] = useState("25000");
   const [marketValueTry, setMarketValueTry] = useState("28000");
   const [error, setError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = holdings.find((item) => item.id === editingId) ?? null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,30 +167,39 @@ export function PortfolioManagerCard({
                 key={h.id}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900">
                     {h.symbol}{" "}
                     <span className="text-xs font-normal text-slate-500">
                       ({ASSET_CLASS_LABELS[h.assetClass]})
                     </span>
                   </p>
-                  <p className="text-xs text-slate-600">
-                    Değer: <MaskedAmount amount={h.marketValueTry} currency="TRY" /> • Maliyet:{" "}
-                    <MaskedAmount amount={h.costTry} currency="TRY" />
+                  <p className="kr-tabular text-xs text-slate-600">
+                    Değer: <MaskedAmount amount={h.marketValueTry} currency="TRY" className="kr-tabular" /> • Maliyet:{" "}
+                    <MaskedAmount amount={h.costTry} currency="TRY" className="kr-tabular" />
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onRemoveHolding(h.id)}
-                  className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100"
-                >
-                  Sil
-                </button>
+                <RecordActions
+                  editLabel={`${h.symbol} kaydını düzenle`}
+                  deleteLabel={`${h.symbol} kaydını sil`}
+                  editTestId={`holding-edit-${h.id}`}
+                  deleteTestId={`holding-delete-${h.id}`}
+                  onEdit={() => setEditingId(h.id)}
+                  onDelete={() => onRemoveHolding(h.id)}
+                />
               </li>
             ))}
           </ul>
         )}
       </div>
+      {editing ? (
+        <HoldingEditSheet
+          holding={editing}
+          usdTryRate={usdTryRate}
+          onClose={() => setEditingId(null)}
+          onSave={(patch) => onUpdateHolding(editing.id, patch)}
+        />
+      ) : null}
     </section>
   );
 }

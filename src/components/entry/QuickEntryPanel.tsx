@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import type { QuickEntryEditPatch, QuickEntryRecord, SnapshotEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { RecordActions } from "@/components/records/recordUi";
 import {
   QUICK_ENTRY_PRESETS,
   buildQuickHolding,
@@ -11,14 +13,21 @@ import {
   type QuickEntryKind,
   type QuickHoldingDraft,
 } from "@/core/finance";
+import { QuickEntryEditSheet, SnapshotEditSheet } from "./QuickRecordEditor";
 
 export interface QuickEntryPanelProps {
   defaultMonth?: string;
   initialKind?: QuickEntryKind | null;
   initialSnapshots?: NetWorthSnapshot[];
   snapshots?: NetWorthSnapshot[];
+  quickEntries?: QuickEntryRecord[];
   onAddSnapshot?: (snapshot: NetWorthSnapshot) => { skipped: boolean };
+  onUpdateSnapshot?: (fingerprint: string, patch: SnapshotEditPatch) => void;
+  onDeleteSnapshot?: (fingerprint: string) => void;
   onAddHolding?: (draft: QuickHoldingDraft) => void;
+  onAddQuickEntry?: (kind: "CASH_ADD" | "ASSET_BUY", amount: string) => void;
+  onUpdateQuickEntry?: (id: string, patch: QuickEntryEditPatch) => void;
+  onDeleteQuickEntry?: (id: string) => void;
 }
 
 export function QuickEntryPanel({
@@ -26,13 +35,21 @@ export function QuickEntryPanel({
   initialKind = null,
   initialSnapshots = [],
   snapshots: controlledSnapshots,
+  quickEntries = [],
   onAddSnapshot,
+  onUpdateSnapshot,
+  onDeleteSnapshot,
   onAddHolding,
+  onAddQuickEntry,
+  onUpdateQuickEntry,
+  onDeleteQuickEntry,
 }: QuickEntryPanelProps) {
   const [kind, setKind] = useState<QuickEntryKind | null>(initialKind);
   const [month, setMonth] = useState(defaultMonth);
   const [localSnapshots, setLocalSnapshots] = useState<NetWorthSnapshot[]>(initialSnapshots);
   const [status, setStatus] = useState<string | null>(null);
+  const [editingSnapshot, setEditingSnapshot] = useState<string | null>(null);
+  const [editingQuick, setEditingQuick] = useState<string | null>(null);
   const snapshots = controlledSnapshots ?? localSnapshots;
 
   const applyPreset = (amount: string) => {
@@ -57,8 +74,11 @@ export function QuickEntryPanel({
       return;
     }
     try {
-      const draft = buildQuickHolding(kind, amount);
-      onAddHolding?.(draft);
+      if (onAddQuickEntry) {
+        onAddQuickEntry(kind, amount);
+      } else {
+        onAddHolding?.(buildQuickHolding(kind, amount));
+      }
       setStatus(kind === "CASH_ADD" ? "Nakit eklendi." : "Varlık eklendi.");
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "Tutar doğrulanamadı.");
@@ -105,11 +125,59 @@ export function QuickEntryPanel({
         </div>
       ) : null}
       {snapshots.map((item) => (
-        <p key={item.fingerprint} className="kr-tabular text-sm text-slate-800" data-testid="net-worth-snapshot">
-          {item.month}{" "}
-          <MaskedAmount amount={item.netWorth} currency={item.currency} className="kr-tabular" />
-        </p>
+        <div key={item.fingerprint} className="flex flex-wrap items-center justify-between gap-2" data-testid="net-worth-snapshot">
+          <p className="kr-tabular text-sm text-slate-800">
+            {item.month}{" "}
+            <MaskedAmount amount={item.netWorth} currency={item.currency} className="kr-tabular" />
+          </p>
+          <RecordActions
+            editLabel={`${item.month} anlık görüntüsünü düzenle`}
+            deleteLabel={`${item.month} anlık görüntüsünü sil`}
+            editTestId={`snapshot-edit-${item.fingerprint}`}
+            deleteTestId={`snapshot-delete-${item.fingerprint}`}
+            onEdit={() => setEditingSnapshot(item.fingerprint)}
+            onDelete={() => onDeleteSnapshot?.(item.fingerprint)}
+          />
+        </div>
       ))}
+      {quickEntries.map((item) => (
+        <div key={item.id} className="flex flex-wrap items-center justify-between gap-2" data-testid="quick-entry-row">
+          <p className="kr-tabular text-sm text-slate-800">
+            {item.kind === "CASH_ADD" ? "Nakit" : "Varlık"} {item.tradeDate}{" "}
+            <MaskedAmount amount={item.amount} currency="TRY" className="kr-tabular" />
+          </p>
+          <RecordActions
+            editLabel="Hızlı giriş kaydını düzenle"
+            deleteLabel="Hızlı giriş kaydını sil"
+            editTestId={`quick-edit-${item.id}`}
+            deleteTestId={`quick-delete-${item.id}`}
+            onEdit={() => setEditingQuick(item.id)}
+            onDelete={() => onDeleteQuickEntry?.(item.id)}
+          />
+        </div>
+      ))}
+      {snapshots.find((item) => item.fingerprint === editingSnapshot) ? (
+        <SnapshotEditSheet
+          snapshot={snapshots.find((item) => item.fingerprint === editingSnapshot)!}
+          onClose={() => setEditingSnapshot(null)}
+          onSave={(patch) => {
+            if (editingSnapshot) {
+              onUpdateSnapshot?.(editingSnapshot, patch);
+            }
+          }}
+        />
+      ) : null}
+      {quickEntries.find((item) => item.id === editingQuick) ? (
+        <QuickEntryEditSheet
+          entry={quickEntries.find((item) => item.id === editingQuick)!}
+          onClose={() => setEditingQuick(null)}
+          onSave={(patch) => {
+            if (editingQuick) {
+              onUpdateQuickEntry?.(editingQuick, patch);
+            }
+          }}
+        />
+      ) : null}
       {status ? (
         <p className="text-xs text-slate-600" data-testid="quick-entry-status">
           {status}

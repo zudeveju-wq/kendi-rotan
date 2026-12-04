@@ -1,0 +1,107 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  EXPENSE_CATEGORIES,
+  INCOME_CATEGORIES,
+  type CashflowCategory,
+  type CashflowEntry,
+  type CashflowType,
+} from "@/core/finance";
+import { usePrivacy } from "@/components/privacy/PrivacyProvider";
+import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
+import { PrivateNumberInput, RecordEditSheet, pickDraft } from "./recordUi";
+
+const CATEGORY_LABELS: Record<CashflowCategory, string> = {
+  SALARY: "Maaş",
+  DIVIDEND: "Temettü",
+  FREELANCE: "Ek Gelir",
+  RENTAL: "Kira Geliri",
+  OTHER_INCOME: "Diğer Gelir",
+  HOUSING: "Konut / Kira",
+  FOOD: "Gıda",
+  TRANSPORT: "Ulaşım",
+  UTILITIES: "Faturalar",
+  HEALTH: "Sağlık",
+  EDUCATION: "Eğitim",
+  ENTERTAINMENT: "Yaşam / Eğlence",
+  INVESTMENT: "Yatırım",
+  OTHER_EXPENSE: "Diğer Gider",
+};
+
+export function CashflowEditSheet({
+  entry,
+  onClose,
+  onSave,
+}: {
+  entry: CashflowEntry;
+  onClose: () => void;
+  onSave: (patch: CashflowEditPatch) => void;
+}) {
+  const { isPrivacyMode } = usePrivacy();
+  const [flowType, setFlowType] = useState<CashflowType>(entry.flowType);
+  const [category, setCategory] = useState(entry.category);
+  const [flowDate, setFlowDate] = useState(entry.flowDate);
+  const [amount, setAmount] = useState(isPrivacyMode ? "" : entry.amount);
+  const [error, setError] = useState<string | null>(null);
+  const categories = flowType === "INCOME" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+
+  const save = (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    try {
+      onSave({
+        flowType,
+        category,
+        flowDate,
+        amount: pickDraft(amount, entry.amount, isPrivacyMode),
+        currency: "TRY",
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Kayıt güncellenemedi.");
+    }
+  };
+
+  return (
+    <RecordEditSheet title="Gelir-gider kaydını düzenle" testId="cashflow-edit-sheet" onClose={onClose}>
+      <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-xs text-slate-600">
+          Tür
+          <select
+            className="input-field mt-1 w-full"
+            value={flowType}
+            onChange={(event) => {
+              const next = event.target.value as CashflowType;
+              setFlowType(next);
+              setCategory(next === "INCOME" ? "SALARY" : "FOOD");
+            }}
+          >
+            <option value="INCOME">Gelir</option>
+            <option value="FIXED_EXPENSE">Sabit Gider</option>
+            <option value="VARIABLE_EXPENSE">Değişken Gider</option>
+          </select>
+        </label>
+        <label className="block text-xs text-slate-600">
+          Kategori
+          <select className="input-field mt-1 w-full" value={category} onChange={(event) => setCategory(event.target.value as CashflowCategory)}>
+            {categories.map((item) => (
+              <option key={item} value={item}>
+                {CATEGORY_LABELS[item]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <PrivateNumberInput label="Tutar (TL)" value={amount} masked={isPrivacyMode} testId="cashflow-edit-amount" onChange={setAmount} />
+        <label className="block text-xs text-slate-600">
+          Tarih
+          <input className="input-field kr-tabular mt-1 w-full" type="date" value={flowDate} onChange={(event) => setFlowDate(event.target.value)} />
+        </label>
+        {error ? <p className="kr-alert-error sm:col-span-2">{error}</p> : null}
+        <button type="submit" className="kr-btn-primary" data-testid="cashflow-edit-save">
+          Kaydet
+        </button>
+      </form>
+    </RecordEditSheet>
+  );
+}

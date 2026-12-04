@@ -1,4 +1,5 @@
-import type { AssetHoldingInput, CashflowEntryInput, NetWorthSnapshot } from "@/core/finance";
+import type { CashflowEntryInput, NetWorthSnapshot } from "@/core/finance";
+import type { HoldingRecord, QuickEntryRecord } from "./recordTypes";
 
 export type DisplayCurrency = "TRY" | "USD";
 
@@ -8,9 +9,10 @@ export interface StoredAppState {
   vaultVersion: number;
   displayCurrency: DisplayCurrency;
   usdTryRate: string;
-  holdings: AssetHoldingInput[];
+  holdings: HoldingRecord[];
   cashflows: CashflowEntryInput[];
   netWorthSnapshots: NetWorthSnapshot[];
+  quickEntries?: QuickEntryRecord[];
   fireSettings: {
     annualExpense: string;
     withdrawalRate: string;
@@ -101,6 +103,7 @@ export function createDefaultState(): StoredAppState {
       },
     ],
     netWorthSnapshots: [],
+    quickEntries: [],
     fireSettings: {
       annualExpense: "420000",
       withdrawalRate: "0.04",
