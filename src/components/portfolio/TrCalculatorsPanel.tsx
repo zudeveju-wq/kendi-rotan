@@ -118,8 +118,8 @@ export function TrCalculatorsPanel() {
       onClick={() => setTab(id)}
       className={
         tab === id
-          ? "rounded-md border border-slate-900 bg-slate-900 px-3 py-1.5 text-sm font-medium text-white"
-          : "rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100"
+          ? "kr-touch-btn rounded-md border border-slate-900 bg-slate-900 px-3 py-1.5 text-sm font-medium text-white"
+          : "kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100"
       }
     >
       {label}

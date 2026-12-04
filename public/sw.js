@@ -1,5 +1,11 @@
-const CACHE_NAME = "kendi-rotan-v1";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE_NAME = "kendi-rotan-v2";
+const APP_SHELL = [
+  "/",
+  "/manifest.webmanifest",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -30,7 +36,11 @@ self.addEventListener("fetch", (event) => {
   }
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/.well-known/")
+  ) {
     return;
   }
 
@@ -38,11 +48,25 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match("/"))),
+        .catch(() =>
+          caches
+            .match(request)
+            .then((cached) => cached || caches.match("/"))
+            .then(
+              (fallback) =>
+                fallback ||
+                new Response(
+                  "<!doctype html><html lang='tr'><meta charset='utf-8'><title>Kendi Rotan — Çevrimdışı</title><body style='font-family:sans-serif;padding:2rem;color:#0f172a;background:#f8fafc'><h1>Çevrimdışı Mod</h1><p>İnternet bağlantısı sağlandığında Kendi Rotan otomatik olarak güncellenecektir.</p></body></html>",
+                  { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } },
+                ),
+            ),
+        ),
     );
     return;
   }
@@ -51,13 +75,15 @@ self.addEventListener("fetch", (event) => {
     caches.match(request).then(
       (cached) =>
         cached ||
-        fetch(request).then((response) => {
-          if (response.ok && response.type === "basic") {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        }),
+        fetch(request)
+          .then((response) => {
+            if (response.ok && response.type === "basic") {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          })
+          .catch(() => new Response("", { status: 503 })),
     ),
   );
 });
