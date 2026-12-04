@@ -1,0 +1,79 @@
+"use client";
+
+import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
+import { VaultCryptoError } from "@/core/crypto";
+import { mergeNetWorthSnapshot } from "@/core/finance";
+import { VaultSyncConflictError } from "./vaultClient";
+
+/**
+ * Kasa senkronizasyon ve kurtarma hatalarini Calm Fintech dilinde
+ * sakin, anlasilir Turkce mesajlara donusturur.
+ */
+export function formatCalmVaultError(error: unknown, fallback: string): string {
+  if (error instanceof VaultSyncConflictError) {
+    return error.message;
+  }
+
+  if (error instanceof VaultCryptoError) {
+    switch (error.code) {
+      case "RECOVERY_CODE_MISMATCH":
+        return "Kurtarma anahtarı bu yedek dosyasıyla eşleşmiyor. Mevcut kasa veriniz korunmuştur.";
+      case "DECRYPTION_FAILED":
+        return "Kurtarma anahtarı veya ek kasa parolası hatalı ya da şifreli dosya değiştirilmiş/bozulmuş. Mevcut kasa veriniz korunmuştur.";
+      case "INVALID_BACKUP_FORMAT":
+      case "UNSUPPORTED_SCHEMA":
+      case "INVALID_ENVELOPE":
+      case "INVALID_IV":
+      case "INVALID_SALT":
+        return "Seçilen dosya geçerli bir kendi-rotan/recovery/v1 şifreli yedeği değil. Mevcut kasa veriniz korunmuştur.";
+      case "INVALID_PASSPHRASE":
+        return "Kurtarma anahtarı XXXX-XXXX-XXXX-XXXX biçiminde olmalıdır.";
+      default:
+        return `${error.message} Mevcut kasa veriniz korunmuştur.`;
+    }
+  }
+
+  if (error instanceof Error && error.message.trim().length > 0) {
+    return error.message;
+  }
+  return fallback;
+}
+
+/**
+ * Cakisma aninda sunucudaki guncel kasa ile yerel degisiklikleri
+ * kimlik/parmak izi bazli olarak kayipsiz birlestirir.
+ */
+export function mergeVaultStates(
+  localState: StoredAppState,
+  remoteState: StoredAppState,
+): StoredAppState {
+  const holdingsById = new Map(remoteState.holdings.map((item) => [item.id, item]));
+  for (const item of localState.holdings) {
+    holdingsById.set(item.id, item);
+  }
+
+  const cashflowsById = new Map(remoteState.cashflows.map((item) => [item.id, item]));
+  for (const item of localState.cashflows) {
+    cashflowsById.set(item.id, item);
+  }
+
+  let mergedSnapshots = [...remoteState.netWorthSnapshots];
+  for (const snap of localState.netWorthSnapshots) {
+    mergedSnapshots = mergeNetWorthSnapshot(mergedSnapshots, snap).snapshots;
+  }
+
+  return {
+    ...remoteState,
+    ...localState,
+    version: 1,
+    deviceId: remoteState.deviceId || localState.deviceId,
+    vaultVersion: Math.max(remoteState.vaultVersion ?? 0, localState.vaultVersion ?? 0),
+    holdings: Array.from(holdingsById.values()),
+    cashflows: Array.from(cashflowsById.values()),
+    netWorthSnapshots: mergedSnapshots,
+    fireSettings: {
+      ...remoteState.fireSettings,
+      ...localState.fireSettings,
+    },
+  };
+}

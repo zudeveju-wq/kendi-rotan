@@ -16,6 +16,8 @@ export interface QuickEntryPanelProps {
   defaultMonth?: string;
   initialKind?: QuickEntryKind | null;
   initialSnapshots?: NetWorthSnapshot[];
+  snapshots?: NetWorthSnapshot[];
+  onAddSnapshot?: (snapshot: NetWorthSnapshot) => { skipped: boolean };
   onAddHolding?: (draft: QuickHoldingDraft) => void;
 }
 
@@ -23,20 +25,29 @@ export function QuickEntryPanel({
   defaultMonth = "2026-12",
   initialKind = null,
   initialSnapshots = [],
+  snapshots: controlledSnapshots,
+  onAddSnapshot,
   onAddHolding,
 }: QuickEntryPanelProps) {
   const [kind, setKind] = useState<QuickEntryKind | null>(initialKind);
   const [month, setMonth] = useState(defaultMonth);
-  const [snapshots, setSnapshots] = useState<NetWorthSnapshot[]>(initialSnapshots);
+  const [localSnapshots, setLocalSnapshots] = useState<NetWorthSnapshot[]>(initialSnapshots);
   const [status, setStatus] = useState<string | null>(null);
+  const snapshots = controlledSnapshots ?? localSnapshots;
 
   const applyPreset = (amount: string) => {
     if (kind === "NET_WORTH_SNAPSHOT") {
       try {
         const next = createNetWorthSnapshot(month, amount, "TRY");
-        const merged = mergeNetWorthSnapshot(snapshots, next);
-        setSnapshots(merged.snapshots);
-        setStatus(merged.skipped ? "Bu anlık görüntü zaten kayıtlı." : "Aylık net varlık kaydedildi.");
+        if (onAddSnapshot) {
+          const exists = snapshots.some((item) => item.fingerprint === next.fingerprint);
+          onAddSnapshot(next);
+          setStatus(exists ? "Bu anlık görüntü zaten kayıtlı." : "Aylık net varlık kaydedildi.");
+        } else {
+          const merged = mergeNetWorthSnapshot(localSnapshots, next);
+          setLocalSnapshots(merged.snapshots);
+          setStatus(merged.skipped ? "Bu anlık görüntü zaten kayıtlı." : "Aylık net varlık kaydedildi.");
+        }
       } catch (err) {
         setStatus(err instanceof Error ? err.message : "Tutar doğrulanamadı.");
       }

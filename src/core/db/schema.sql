@@ -134,11 +134,13 @@ CREATE TABLE IF NOT EXISTS encrypted_vault_records (
     iv TEXT NOT NULL CHECK (length(iv) > 0),
     salt TEXT NOT NULL CHECK (length(salt) > 0),
     key_version INTEGER NOT NULL DEFAULT 1 CHECK (key_version >= 1),
+    vault_version INTEGER NOT NULL DEFAULT 1 CHECK (vault_version >= 1),
     kdf_params_json TEXT NOT NULL,
     pq_kem_meta_json TEXT NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_vault_device_iv UNIQUE (device_id, iv)
+    CONSTRAINT uq_vault_device_iv UNIQUE (device_id, iv),
+    CONSTRAINT uq_vault_device_type_version UNIQUE (device_id, record_type, vault_version)
 );
 
 CREATE INDEX IF NOT EXISTS idx_encrypted_vault_device_type
-    ON encrypted_vault_records (device_id, record_type, updated_at DESC);
+    ON encrypted_vault_records (device_id, record_type, vault_version DESC, updated_at DESC);

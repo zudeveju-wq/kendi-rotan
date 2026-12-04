@@ -4,119 +4,26 @@ import { useCallback, useEffect, useState } from "react";
 import {
   createAssetHolding,
   createCashflowEntry,
+  createNetWorthSnapshot,
+  mergeNetWorthSnapshot,
   toDecimal,
   type AssetHolding,
   type AssetHoldingInput,
   type CashflowEntry,
   type CashflowEntryInput,
   type FireProjectionInput,
+  type NetWorthSnapshot,
 } from "@/core/finance";
 import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
+import {
+  createDefaultState,
+  SSR_PLACEHOLDER_DEVICE_ID,
+  STORAGE_KEY,
+  type DisplayCurrency,
+  type StoredAppState,
+} from "./portfolioStoreDefaults";
 
-export type DisplayCurrency = "TRY" | "USD";
-
-export interface StoredAppState {
-  version: 1;
-  deviceId: string;
-  displayCurrency: DisplayCurrency;
-  usdTryRate: string;
-  holdings: AssetHoldingInput[];
-  cashflows: CashflowEntryInput[];
-  fireSettings: {
-    annualExpense: string;
-    withdrawalRate: string;
-    expectedRealReturn: string;
-  };
-}
-
-const STORAGE_KEY = "kendi_rotan_state_v1";
-const SSR_PLACEHOLDER_DEVICE_ID = "00000000-0000-4000-8000-000000000001";
-
-function createDefaultState(): StoredAppState {
-  return {
-    version: 1,
-    deviceId: SSR_PLACEHOLDER_DEVICE_ID,
-    displayCurrency: "TRY",
-    usdTryRate: "36.00",
-    holdings: [
-      {
-        id: "h-1",
-        symbol: "TRY-VADESIZ",
-        name: "Vadesiz TL",
-        assetClass: "TL_CASH",
-        subType: "VADESIZ_MEVDUAT",
-        currency: "TRY",
-        quantity: "1",
-        marketValueTry: "120000",
-        costTry: "120000",
-      },
-      {
-        id: "h-2",
-        symbol: "THYAO.IS",
-        name: "Türk Hava Yolları",
-        assetClass: "BIST",
-        currency: "TRY",
-        quantity: "1000",
-        marketValueTry: "320000",
-        costTry: "250000",
-      },
-      {
-        id: "h-3",
-        symbol: "AFT",
-        name: "Ak Portföy Yeni Teknolojiler",
-        assetClass: "FUND",
-        subType: "MENKUL_KIYMET",
-        currency: "TRY",
-        quantity: "500",
-        marketValueTry: "210000",
-        costTry: "180000",
-      },
-      {
-        id: "h-4",
-        symbol: "VOO",
-        name: "Vanguard S&P 500 ETF",
-        assetClass: "US_EQUITY",
-        currency: "USD",
-        quantity: "12",
-        marketValueTry: "600000",
-        costTry: "510000",
-      },
-    ],
-    cashflows: [
-      {
-        id: "cf-1",
-        flowType: "INCOME",
-        category: "SALARY",
-        amount: "85000",
-        currency: "TRY",
-        flowDate: "2026-01-15",
-        isRecurring: true,
-      },
-      {
-        id: "cf-2",
-        flowType: "FIXED_EXPENSE",
-        category: "HOUSING",
-        amount: "22000",
-        currency: "TRY",
-        flowDate: "2026-01-05",
-        isRecurring: true,
-      },
-      {
-        id: "cf-3",
-        flowType: "VARIABLE_EXPENSE",
-        category: "FOOD",
-        amount: "13000",
-        currency: "TRY",
-        flowDate: "2026-01-20",
-      },
-    ],
-    fireSettings: {
-      annualExpense: "420000",
-      withdrawalRate: "0.04",
-      expectedRealReturn: "0.05",
-    },
-  };
-}
+export type { DisplayCurrency, StoredAppState };
 
 function generateDeviceId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
@@ -128,6 +35,36 @@ function generateDeviceId(): string {
     return crypto.randomUUID();
   }
   return SSR_PLACEHOLDER_DEVICE_ID;
+}
+
+function sanitizeSnapshots(raw: unknown): NetWorthSnapshot[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  let acc: NetWorthSnapshot[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+    const rec = item as Partial<NetWorthSnapshot>;
+    if (typeof rec.month !== "string" || typeof rec.netWorth !== "string") {
+      continue;
+    }
+    try {
+      const valid = createNetWorthSnapshot(rec.month, rec.netWorth, rec.currency ?? "TRY");
+      acc = mergeNetWorthSnapshot(acc, valid).snapshots;
+    } catch {
+      // Gecersiz snapshot kaydi atlanir
+    }
+  }
+  return acc;
+}
+
+function normalizeVaultVersion(raw: unknown, fallback = 0): number {
+  if (typeof raw === "number" && Number.isInteger(raw) && raw >= 0) {
+    return raw;
+  }
+  return fallback;
 }
 
 export function convertTryToDisplay(
@@ -167,6 +104,8 @@ export function usePortfolioStore() {
             ...prev,
             ...parsed,
             deviceId: validId,
+            vaultVersion: normalizeVaultVersion(parsed.vaultVersion, 0),
+            netWorthSnapshots: sanitizeSnapshots(parsed.netWorthSnapshots),
           }));
         } else {
           setState((prev) => ({ ...prev, deviceId: generateDeviceId() }));
@@ -200,7 +139,7 @@ export function usePortfolioStore() {
   }, []);
 
   const addHolding = useCallback((input: Omit<AssetHoldingInput, "id">) => {
-    const id = `h-${Date.now().toString(36)}`;
+    const id = `h-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
     const validated = createAssetHolding({ ...input, id });
     setState((prev) => ({
       ...prev,
@@ -256,6 +195,32 @@ export function usePortfolioStore() {
     }));
   }, []);
 
+  const addNetWorthSnapshot = useCallback((snapshot: NetWorthSnapshot): { skipped: boolean } => {
+    let wasSkipped = false;
+    setState((prev) => {
+      const merged = mergeNetWorthSnapshot(prev.netWorthSnapshots, snapshot);
+      wasSkipped = merged.skipped;
+      if (merged.skipped) {
+        return prev;
+      }
+      return {
+        ...prev,
+        netWorthSnapshots: merged.snapshots,
+      };
+    });
+    return { skipped: wasSkipped };
+  }, []);
+
+  const setVaultVersion = useCallback((nextVersion: number) => {
+    if (!Number.isInteger(nextVersion) || nextVersion < 0) {
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      vaultVersion: nextVersion,
+    }));
+  }, []);
+
   const updateFireSettings = useCallback(
     (patch: Partial<StoredAppState["fireSettings"]>) => {
       setState((prev) => ({
@@ -269,14 +234,16 @@ export function usePortfolioStore() {
   const resetToDemo = useCallback(() => {
     const fresh = createDefaultState();
     fresh.deviceId = state.deviceId;
+    fresh.vaultVersion = state.vaultVersion;
     setState(fresh);
-  }, [state.deviceId]);
+  }, [state.deviceId, state.vaultVersion]);
 
   const clearAllData = useCallback(() => {
     setState((prev) => ({
       ...prev,
       holdings: [],
       cashflows: [],
+      netWorthSnapshots: [],
     }));
   }, []);
 
@@ -313,9 +280,12 @@ export function usePortfolioStore() {
       };
     });
 
+    const validatedSnapshots = sanitizeSnapshots(incoming.netWorthSnapshots);
+
     setState((prev) => ({
       version: 1,
       deviceId: isValidDeviceId(incoming.deviceId) ? (incoming.deviceId as string) : prev.deviceId,
+      vaultVersion: normalizeVaultVersion(incoming.vaultVersion, prev.vaultVersion),
       displayCurrency: incoming.displayCurrency === "USD" ? "USD" : "TRY",
       usdTryRate:
         typeof incoming.usdTryRate === "string" && incoming.usdTryRate.length > 0
@@ -323,6 +293,7 @@ export function usePortfolioStore() {
           : prev.usdTryRate,
       holdings: validatedHoldings,
       cashflows: validatedCashflows,
+      netWorthSnapshots: validatedSnapshots,
       fireSettings: {
         annualExpense: incoming.fireSettings?.annualExpense ?? prev.fireSettings.annualExpense,
         withdrawalRate: incoming.fireSettings?.withdrawalRate ?? prev.fireSettings.withdrawalRate,
@@ -367,6 +338,8 @@ export function usePortfolioStore() {
     removeHolding,
     addCashflow,
     removeCashflow,
+    addNetWorthSnapshot,
+    setVaultVersion,
     updateFireSettings,
     resetToDemo,
     clearAllData,
