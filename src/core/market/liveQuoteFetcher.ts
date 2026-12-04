@@ -12,6 +12,7 @@ import {
 import {
   defaultCurrencyForMarket,
   fetchCryptoQuote,
+  fetchDerivedCommodityQuote,
   fetchTcmbFxQuote,
   fetchTefasQuote,
   fetchYahooQuote,
@@ -117,13 +118,19 @@ async function fetchLiveQuoteByMarket(
 ): Promise<{ price: string; currency: CurrencyCode; priceSource: PriceSource } | null> {
   try {
     if (market === "TEFAS" || market === "BEFAS") {
-      return await fetchTefasQuote(symbol, market, fetchFn, now);
+      return await fetchTefasQuote(symbol, market, fetchFn);
     }
     if (market === "CRYPTO") {
       return await fetchCryptoQuote(symbol, fetchFn);
     }
     if (market === "FX") {
       return await fetchTcmbFxQuote(symbol, fetchFn);
+    }
+    if (
+      market === "COMMODITY" &&
+      (symbol === "GRAM-ALTIN" || symbol === "CEYREK-ALTIN" || symbol === "GRAM-GUMUS")
+    ) {
+      return await fetchDerivedCommodityQuote(symbol, fetchFn);
     }
     return await fetchYahooQuote(symbol, market, fetchFn);
   } catch {

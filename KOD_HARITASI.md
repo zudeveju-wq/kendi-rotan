@@ -7,6 +7,7 @@
 - `API /api/health` -> `src/app/api/health/route.ts`
 - `API /api/market-prices/lookup` -> `src/app/api/market-prices/lookup/route.ts`
 - `API /api/market-prices` -> `src/app/api/market-prices/route.ts`
+- `API /api/market-prices/search` -> `src/app/api/market-prices/search/route.ts`
 - `API /api/vault` -> `src/app/api/vault/route.ts`
 - `Sayfa /` -> `src/app/page.tsx`
 
@@ -21,6 +22,7 @@
 - `src/app/api/health/route.ts` (17 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/lookup/route.ts` (47 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/route.ts` (17 satir): `dynamic`, `GET`
+- `src/app/api/market-prices/search/route.ts` (29 satir): `dynamic`, `GET`
 - `src/app/api/vault/route.ts` (153 satir): `GET`, `POST`
 - `src/app/layout.tsx` (41 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (56 satir): _sembol yok_
@@ -49,8 +51,9 @@
 - `src/components/entry/localImportVault.ts` (54 satir): `sealVaultImportPlan`
 - `src/components/fire/FireAndCashflowPanel.tsx` (238 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/portfolio/AssetAllocationCard.tsx` (113 satir): `AssetAllocationCardProps`, `AssetAllocationCard`
-- `src/components/portfolio/PortfolioManagerCard.tsx` (252 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
+- `src/components/portfolio/PortfolioManagerCard.tsx` (286 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/StackedAllocationCard.tsx` (124 satir): `StackedAllocationCardProps`, `StackedAllocationCard`
+- `src/components/portfolio/SymbolAutocomplete.tsx` (199 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
 - `src/components/portfolio/TrCalculatorsPanel.tsx` (379 satir): `TrCalculatorsPanel`
 - `src/components/portfolio/TrMarketSummaryCard.tsx` (96 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
@@ -93,15 +96,16 @@
 - `src/core/finance/index.ts` (333 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
 - `src/core/finance/ipoCeilingEngine.ts` (140 satir): `IpoCeilingInput`, `IpoCeilingScenarioRow`, `IpoCeilingResult`, `calculateIpoCeilingScenarios`
 - `src/core/finance/marketChartData.ts` (154 satir): `ChartTimeframe`, `ChartViewMode`, `CHART_TIMEFRAMES`, `CHART_VIEW_MODES`, `OhlcPoint`, `buildPortfolioValueHistory`, `buildCryptoHistory`, `updateLatestCandle`
-- `src/core/finance/marketValuation.ts` (214 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `applyMarketPricesToHoldings`
+- `src/core/finance/marketValuation.ts` (262 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `applyMarketPricesToHoldings`
 - `src/core/finance/privacyMask.ts` (80 satir): `PRIVACY_MASK`, `formatMoney`, `maskSensitiveValue`, `formatPercentageMetric`
 - `src/core/finance/quickEntry.ts` (99 satir): `QUICK_ENTRY_PRESETS`, `QuickEntryKind`, `QuickHoldingDraft`, `NetWorthSnapshot`, `buildQuickHolding`, `createNetWorthSnapshot`, `mergeNetWorthSnapshot`
 - `src/core/finance/trValidation.ts` (68 satir): `formatScale`, `requirePositiveDecimal`, `requireNonNegativeDecimal`, `requireUnitRate`, `requireSymbolOrId`, `requireCurrency`, `requireIsoDate`
 - `src/core/finance/types.ts` (125 satir): `NumericString`, `MoneyDecimal`, `AssetMarket`, `CurrencyCode`, `TradeSide`, `CostMethod`, `Asset`, `FxRate`, `Trade`, `BuySealInput`, `CostLot`, `PositionBook`, `PortfolioPosition`, `ReleasedCost`, `MarketQuote`, `Valuation`, `BuyResult`, `SellResult`, `TradeResult`, `AnonymousDeviceSession`
 - `src/core/finance/usdCostEngine.ts` (387 satir): `QUANTITY_SCALE`, `MONEY_SCALE`, `FX_SCALE`, `PERCENT_SCALE`, `sealBuyCost`, `createPositionBook`, `recordBuy`, `recordSell`, `summarizePosition`, `markToMarket`, `postTrade`
-- `src/core/market/liveQuoteFetcher.ts` (238 satir): `LOOKUP_MARKETS`, `LiveQuoteAsset`, `LookupQuoteResult`, `isValidLookupMarket`, `normalizeLookupInput`, `normalizeSymbolForMarket`, `lookupAndCacheAssetQuote`
-- `src/core/market/marketCacheService.ts` (191 satir): `PublicAssetQuote`, `PublicFxRates`, `MarketPricesPayload`, `buildMarketPricesPayload`
-- `src/core/market/providerQuotes.ts` (192 satir): `LookupMarket`, `FetchLike`, `defaultCurrencyForMarket`, `fetchYahooQuote`, `fetchTefasQuote`, `fetchCryptoQuote`, `fetchTcmbFxQuote`
+- `src/core/market/liveQuoteFetcher.ts` (245 satir): `LOOKUP_MARKETS`, `LiveQuoteAsset`, `LookupQuoteResult`, `isValidLookupMarket`, `normalizeLookupInput`, `normalizeSymbolForMarket`, `lookupAndCacheAssetQuote`
+- `src/core/market/marketCacheService.ts` (195 satir): `PublicAssetQuote`, `PublicFxRates`, `MarketPricesPayload`, `buildMarketPricesPayload`
+- `src/core/market/providerQuotes.ts` (241 satir): `TROY_OUNCE_GRAMS`, `QUARTER_GOLD_PURE_GRAMS`, `LookupMarket`, `FetchLike`, `defaultCurrencyForMarket`, `fetchYahooQuote`, `fetchTefasQuote`, `fetchDerivedCommodityQuote`, `fetchCryptoQuote`, `fetchTcmbFxQuote`
+- `src/core/market/symbolDirectory.ts` (338 satir): `SymbolSearchItem`, `clearFonfiyatDirectoryCacheForTests`, `CORE_SYMBOL_DIRECTORY`, `normalizeSearchQuery`, `isValidAssetClassFilter`, `searchSymbolDirectory`
 - `tests/android-pwa-uyumluluk.test.ts` (60 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
@@ -110,6 +114,7 @@
 - `tests/faz10-vault-device-fk.test.ts` (191 satir): _sembol yok_
 - `tests/faz11a-ui-ux-cilasi.test.ts` (282 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
+- `tests/faz12a-tefas-altin-arama.test.ts` (202 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (176 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_

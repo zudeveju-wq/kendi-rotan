@@ -100,9 +100,49 @@ export function mapAssetClassToLookupMarket(
   }
 }
 
+function foldTurkishAscii(value: string): string {
+  return value
+    .replace(/[çÇ]/g, "C")
+    .replace(/[ğĞ]/g, "G")
+    .replace(/[ıİ]/g, "I")
+    .replace(/[öÖ]/g, "O")
+    .replace(/[şŞ]/g, "S")
+    .replace(/[üÜ]/g, "U")
+    .toUpperCase();
+}
+
+const COMMODITY_ALIASES: Record<string, string> = {
+  ALTIN: "GRAM-ALTIN",
+  GAU: "GRAM-ALTIN",
+  XAU: "GRAM-ALTIN",
+  GRAMALTIN: "GRAM-ALTIN",
+  "GRAM ALTIN": "GRAM-ALTIN",
+  "GRAM-ALTIN": "GRAM-ALTIN",
+  CEYREK: "CEYREK-ALTIN",
+  CEYREKALTIN: "CEYREK-ALTIN",
+  "CEYREK ALTIN": "CEYREK-ALTIN",
+  "CEYREK-ALTIN": "CEYREK-ALTIN",
+  GUMUS: "GRAM-GUMUS",
+  XAG: "GRAM-GUMUS",
+  GRAMGUMUS: "GRAM-GUMUS",
+  "GRAM GUMUS": "GRAM-GUMUS",
+  "GRAM-GUMUS": "GRAM-GUMUS",
+};
+
+const FX_ALIASES: Record<string, string> = {
+  DOLAR: "USD",
+  USDTRY: "USD",
+  "USD/TRY": "USD",
+  USD: "USD",
+  EURO: "EUR",
+  EURTRY: "EUR",
+  "EUR/TRY": "EUR",
+  EUR: "EUR",
+};
+
 /**
  * Varlik sembolunu piyasa eslestirme standardina cevirir
- * (orn. BIST: MOGAN -> MOGAN.IS, CRYPTO: BTC -> BTCUSDT).
+ * (orn. BIST: MOGAN -> MOGAN.IS, CRYPTO: BTC -> BTCUSDT, EMTIA: ALTIN -> GRAM-ALTIN).
  */
 export function normalizeMatchSymbol(
   symbol: string,
@@ -127,6 +167,14 @@ export function normalizeMatchSymbol(
       return compact;
     }
     return `${compact}USDT`;
+  }
+  if (assetClass === "COMMODITY") {
+    const folded = foldTurkishAscii(symbol.trim().replace(/\s+/g, " "));
+    return COMMODITY_ALIASES[folded] ?? clean;
+  }
+  if (assetClass === "FX") {
+    const folded = foldTurkishAscii(symbol.trim().replace(/\s+/g, " "));
+    return FX_ALIASES[folded] ?? clean;
   }
   return clean;
 }

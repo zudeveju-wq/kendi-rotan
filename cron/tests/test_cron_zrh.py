@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import urllib.error
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Mapping
 
@@ -23,8 +23,14 @@ from cron.poka_yoke import (
     parse_positive_decimal,
     resolve_fx_rate_with_fallback,
 )
-from cron.runner import DEFAULT_TARGETS, build_union_targets
-from cron.tefas_befas import fetch_tefas_befas_quote
+from cron.runner import (
+    DEFAULT_TARGETS,
+    QUARTER_GOLD_PURE_GRAMS,
+    TROY_OUNCE_GRAMS,
+    build_union_targets,
+    collect_derived_commodity_and_fx_quotes,
+)
+from cron.tefas_befas import collect_tefas_befas_quotes, fetch_tefas_befas_quote
 
 T0 = datetime(2026, 3, 10, 9, 0, tzinfo=timezone.utc)
 T1 = datetime(2026, 3, 10, 9, 15, tzinfo=timezone.utc)
@@ -98,12 +104,92 @@ def test_tefas_befas_rejects_corrupt_price_and_preserves_previous() -> None:
         price_as_of=T0,
     )
 
-    def bad_tefas(_url: str, _form: Mapping[str, str], _timeout: float) -> bytes:
-        return json.dumps({"data": [{"TARIH": "1741564800000", "FIYAT": "NaN"}]}).encode()
+    def bad_tefas(_url: str, _timeout: float, _headers: Mapping[str, str] | None) -> bytes:
+        return json.dumps({"data": [{"kod": "TTE", "fiyat": "NaN"}]}).encode()
 
-    result = fetch_tefas_befas_quote("TTE", "TEFAS", "TRY", existing=existing, fetcher=bad_tefas, now=T1)
+    after_6h = T0 + timedelta(hours=7)
+    result = fetch_tefas_befas_quote("TTE", "TEFAS", "TRY", existing=existing, fetcher=bad_tefas, now=after_6h)
     assert result.last_price == Decimal("0.84215000")
-    assert result.stale_since == T1
+    assert result.stale_since == after_6h
+
+
+def test_collect_tefas_befas_bulk_fonfiyat_and_6h_fresh_skip() -> None:
+    calls: list[str] = []
+
+    def ok_bulk(url: str, _timeout: float, _headers: Mapping[str, str] | None) -> bytes:
+        calls.append(url)
+        return json.dumps(
+            {
+                "funds": [
+                    {"kod": "AFT", "ad": "Ak Portfoy", "tip": "YAT", "fiyat": "0.54321"},
+                    {"code": "AEY", "name": "Anadolu Hayat", "fontip": "EMK", "birim_fiyat": "1.2500"},
+                ]
+            }
+        ).encode()
+
+    targets = [("AFT", "TEFAS", "TRY"), ("AEY", "BEFAS", "TRY")]
+    fresh = collect_tefas_befas_quotes(targets, fetcher=ok_bulk, now=T0)
+    assert len(calls) == 1
+    assert "fonfiyat.com.tr/v1/funds.json?tip=all" in calls[0]
+    by_key = {(q.symbol, q.market): q for q in fresh}
+    assert by_key[("AFT", "TEFAS")].last_price == Decimal("0.54321000")
+    assert by_key[("AFT", "TEFAS")].price_source == "tefas"
+    assert by_key[("AEY", "BEFAS")].last_price == Decimal("1.25000000")
+    assert by_key[("AEY", "BEFAS")].price_source == "befas"
+
+    # 6 saat icindeki taze kayitlarda tekrar HTTP istegi atilmaz
+    calls.clear()
+    skipped = collect_tefas_befas_quotes(targets, existing_map=by_key, fetcher=ok_bulk, now=T2)
+    assert calls == []
+    assert len(skipped) == 2
+    assert {(q.symbol, q.market): q.last_price for q in skipped} == {
+        ("AFT", "TEFAS"): Decimal("0.54321000"),
+        ("AEY", "BEFAS"): Decimal("1.25000000"),
+    }
+
+
+def test_derived_commodity_and_fx_decimal_formulas() -> None:
+    def yahoo_commodity_fetcher(url: str, _timeout: float, _headers: Mapping[str, str] | None) -> bytes:
+        if "GC%3DF" in url or "GC=F" in url:
+            return json.dumps({"chart": {"result": [{"meta": {"regularMarketPrice": "2650.00"}}]}}).encode()
+        if "SI%3DF" in url or "SI=F" in url:
+            return json.dumps({"chart": {"result": [{"meta": {"regularMarketPrice": "31.1034768"}}]}}).encode()
+        raise ValueError(f"unexpected url: {url}")
+
+    fx_results = [
+        FxRateState(
+            base_currency="USD",
+            quote_currency="TRY",
+            rate_date=date(2026, 3, 10),
+            rate=Decimal("36.000000"),
+            source="tcmb",
+            stale_since=None,
+        ),
+        FxRateState(
+            base_currency="EUR",
+            quote_currency="TRY",
+            rate_date=date(2026, 3, 10),
+            rate=Decimal("39.500000"),
+            source="tcmb",
+            stale_since=None,
+        ),
+    ]
+
+    derived = collect_derived_commodity_and_fx_quotes({}, fx_results, fetcher=yahoo_commodity_fetcher, now=T0)
+    by_key = {(q.symbol, q.market): q for q in derived}
+
+    expected_gram_altin = (Decimal("2650.00") * Decimal("36.000000") / TROY_OUNCE_GRAMS).quantize(Decimal("0.00000001"))
+    expected_ceyrek = (
+        (Decimal("2650.00") * Decimal("36.000000") / TROY_OUNCE_GRAMS) * QUARTER_GOLD_PURE_GRAMS
+    ).quantize(Decimal("0.00000001"))
+
+    assert by_key[("GRAM-ALTIN", "COMMODITY")].last_price == expected_gram_altin
+    assert by_key[("GRAM-ALTIN", "COMMODITY")].price_source == "yahoo"
+    assert by_key[("CEYREK-ALTIN", "COMMODITY")].last_price == expected_ceyrek
+    assert by_key[("GRAM-GUMUS", "COMMODITY")].last_price == Decimal("36.00000000")
+    assert by_key[("USD", "FX")].last_price == Decimal("36.00000000")
+    assert by_key[("USD", "FX")].price_source == "tcmb"
+    assert by_key[("EUR", "FX")].last_price == Decimal("39.50000000")
 
 
 def test_binance_crypto_valid_and_error_poka_yoke() -> None:

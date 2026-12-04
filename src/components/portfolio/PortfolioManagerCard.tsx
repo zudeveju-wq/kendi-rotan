@@ -12,7 +12,9 @@ import {
   toDecimal,
   type AssetClass,
   type AssetHoldingInput,
+  type AssetSubType,
 } from "@/core/finance";
+import { SymbolAutocomplete, type SymbolSuggestionItem } from "./SymbolAutocomplete";
 
 export interface PortfolioManagerCardProps {
   holdings: HoldingRecord[];
@@ -39,12 +41,39 @@ export function PortfolioManagerCard({
   const [symbol, setSymbol] = useState("");
   const [name, setName] = useState("");
   const [assetClass, setAssetClass] = useState<AssetClass>("BIST");
+  const [subType, setSubType] = useState<AssetSubType | undefined>(undefined);
   const [quantity, setQuantity] = useState("100");
   const [costTry, setCostTry] = useState("25000");
   const [marketValueTry, setMarketValueTry] = useState("28000");
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = holdings.find((item) => item.id === editingId) ?? null;
+
+  const handleSelectSuggestion = (item: SymbolSuggestionItem) => {
+    setSymbol(item.symbol);
+    setName(item.name);
+    setAssetClass(item.assetClass);
+    setSubType(item.subType);
+
+    if (item.lastPrice) {
+      try {
+        const priceDec = toDecimal(item.lastPrice);
+        const qtyDec = toDecimal(quantity || "0");
+        if (priceDec.gt(0) && qtyDec.gt(0)) {
+          let totalTry = qtyDec.mul(priceDec);
+          if (item.currency === "USD") {
+            const fxDec = toDecimal(usdTryRate || "0");
+            if (fxDec.gt(0)) {
+              totalTry = totalTry.mul(fxDec);
+            }
+          }
+          setMarketValueTry(totalTry.toDecimalPlaces(2).toFixed(2));
+        }
+      } catch {
+        // Gecersiz miktar veya kur durumunda mevcut tutar korunur
+      }
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +88,7 @@ export function PortfolioManagerCard({
         symbol: cleanSymbol,
         name: name.trim() || cleanSymbol,
         assetClass,
+        ...(assetClass === "FUND" ? { subType: subType ?? "MENKUL_KIYMET" } : {}),
         currency: assetClass === "US_EQUITY" || assetClass === "EUROBOND" ? "USD" : "TRY",
         quantity,
         costTry,
@@ -66,6 +96,7 @@ export function PortfolioManagerCard({
       });
       setSymbol("");
       setName("");
+      setSubType(undefined);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -104,22 +135,24 @@ export function PortfolioManagerCard({
       </div>
 
       <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-xs text-slate-600">
-          Sembol
-          <input
-            type="text"
-            placeholder="Örn: THYAO.IS, VOO, ALTIN"
+        <div className="block text-xs text-slate-600">
+          <span>Sembol</span>
+          <SymbolAutocomplete
             value={symbol}
-            onChange={(e) => setSymbol(e.target.value)}
-            className="input-field mt-1"
+            onChange={setSymbol}
+            onSelect={handleSelectSuggestion}
+            placeholder="Örn: THYAO.IS, VOO, ALTIN, AFT"
           />
-        </label>
+        </div>
 
         <label className="block text-xs text-slate-600">
           Varlık Sınıfı
           <select
             value={assetClass}
-            onChange={(e) => setAssetClass(e.target.value as AssetClass)}
+            onChange={(e) => {
+              setAssetClass(e.target.value as AssetClass);
+              setSubType(undefined);
+            }}
             className="input-field mt-1"
           >
             {ASSET_CLASSES.map((cls) => (
@@ -178,6 +211,7 @@ export function PortfolioManagerCard({
           <button type="submit" className="kr-btn-primary">
             Portföye Ekle
           </button>
+          <span className="text-[11px] text-slate-500">TEFAS/BEFAS: fonfiyat.com.tr</span>
         </div>
       </form>
 
