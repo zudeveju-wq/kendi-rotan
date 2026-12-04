@@ -48,10 +48,11 @@
 - `src/components/portfolio/TrCalculatorsPanel.tsx` (379 satir): `TrCalculatorsPanel`
 - `src/components/portfolio/TrMarketSummaryCard.tsx` (96 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
-- `src/components/privacy/PrivacyAndBackupSheet.tsx` (391 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
+- `src/components/privacy/PrivacyAndBackupSheet.tsx` (397 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
 - `src/components/privacy/PrivacyProvider.tsx` (135 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
 - `src/components/privacy/VaultConflictBanner.tsx` (59 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
-- `src/components/privacy/vaultClient.ts` (272 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
+- `src/components/privacy/VaultRestoreSection.tsx` (104 satir): `VaultRestoreSectionProps`, `VaultRestoreSection`
+- `src/components/privacy/vaultClient.ts` (290 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
 - `src/components/privacy/vaultRecoveryHelpers.ts` (85 satir): `formatCalmVaultError`, `mergeVaultStates`
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
 - `src/components/records/CashflowEditSheet.tsx` (107 satir): `CashflowEditSheet`
@@ -70,7 +71,7 @@
 - `src/core/crypto/zeroKnowledgeGuard.ts` (272 satir): `ZeroKnowledgeVaultRequest`, `assertZeroKnowledgeVaultPayload`, `inspectPlaintextLeakage`
 - `src/core/db/index.ts` (334 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
 - `src/core/db/vaultRepository.ts` (220 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `SyncVaultRecordResult`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`
-- `src/core/finance/anonymousSession.ts` (188 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `verifyRecoveryCode`, `createAnonymousSession`
+- `src/core/finance/anonymousSession.ts` (206 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `deriveVaultDeviceId`, `verifyRecoveryCode`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (390 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
 - `src/core/finance/besEngine.ts` (242 satir): `BES_STATE_MATCH_RATE`, `BesContributionInput`, `BesContributionCalculation`, `BesContributionRecordInput`, `BesContributionRecord`, `BesYearSummary`, `BesPortfolioSummaryOptions`, `BesPortfolioSummary`, `getBesVestingRate`, `createBesContributionRecord`, `calculateBesContribution`, `summarizeBesPortfolio`
 - `src/core/finance/cashflowEngine.ts` (288 satir): `CashflowType`, `INCOME_CATEGORIES`, `EXPENSE_CATEGORIES`, `IncomeCategory`, `ExpenseCategory`, `CashflowCategory`, `CashflowEntryInput`, `CashflowEntry`, `CashflowSummaryOptions`, `CashflowSummary`, `MonthlyCashflowSummary`, `isValidIsoDate`, `createCashflowEntry`, `summarizeCashflows`, `groupCashflowsByMonth`
@@ -83,7 +84,7 @@
 - `src/core/finance/importEngine.ts` (225 satir): `ImportTxType`, `ImportMarket`, `ImportedTransaction`, `SkippedDuplicateRow`, `InvalidImportRow`, `ImportBatchOptions`, `ImportBatchResult`, `VaultImportPlan`, `buildImportFingerprint`, `buildImportFileFingerprint`, `buildVaultImportPlan`, `importTransactionsFromRows`, `importTransactionsFromCsv`
 - `src/core/finance/importProvenance.ts` (103 satir): `ProvenanceIssueCode`, `ProvenanceIssue`, `formatProvenanceMessage`, `locateFieldCell`, `makeProvenanceIssue`, `findSuspiciousAmountIssue`
 - `src/core/finance/importRowValidation.ts` (247 satir): `RowValidationFailure`, `RowValidationSuccess`, `validateImportRow`
-- `src/core/finance/index.ts` (318 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
+- `src/core/finance/index.ts` (319 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
 - `src/core/finance/ipoCeilingEngine.ts` (140 satir): `IpoCeilingInput`, `IpoCeilingScenarioRow`, `IpoCeilingResult`, `calculateIpoCeilingScenarios`
 - `src/core/finance/marketChartData.ts` (154 satir): `ChartTimeframe`, `ChartViewMode`, `CHART_TIMEFRAMES`, `CHART_VIEW_MODES`, `OhlcPoint`, `buildPortfolioValueHistory`, `buildCryptoHistory`, `updateLatestCandle`
 - `src/core/finance/privacyMask.ts` (80 satir): `PRIVACY_MASK`, `formatMoney`, `maskSensitiveValue`, `formatPercentageMetric`
@@ -95,6 +96,7 @@
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
+- `tests/faz10-tek-kasa-anahtari.test.ts` (219 satir): _sembol yok_
 - `tests/faz10-vault-device-fk.test.ts` (191 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (176 satir): _sembol yok_

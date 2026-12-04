@@ -119,6 +119,7 @@ export type { EntropySource } from "./anonymousSession";
 
 export {
   createAnonymousSession,
+  deriveVaultDeviceId,
   hashRecoveryCode,
   isValidDeviceId,
   isValidRecoveryCode,

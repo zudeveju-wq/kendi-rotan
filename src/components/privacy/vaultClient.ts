@@ -13,6 +13,7 @@ import {
 } from "@/core/crypto";
 import {
   createAnonymousSession,
+  deriveVaultDeviceId,
   isValidDeviceId,
   isValidRecoveryCode,
   normalizeRecoveryCode,
@@ -97,20 +98,26 @@ export async function encryptAndSyncVault(params: {
   recoveryCode: string;
   passphrase?: string;
   expectedVersion?: number;
+  deviceIdOverride?: string;
 }): Promise<VaultSyncResult> {
   const { state, recoveryCode, passphrase } = params;
-  validateVaultCredentials(state.deviceId, recoveryCode);
+  if (!isValidRecoveryCode(recoveryCode)) {
+    throw new Error("Kurtarma anahtarı XXXX-XXXX-XXXX-XXXX biçiminde olmalıdır.");
+  }
+  const targetDeviceId =
+    params.deviceIdOverride?.trim().toLowerCase() || deriveVaultDeviceId(recoveryCode);
+  validateVaultCredentials(targetDeviceId, recoveryCode);
   const expectedVersion = params.expectedVersion ?? state.vaultVersion ?? 0;
 
   const { backup } = await exportEncryptedVaultBackup<StoredAppState>({
-    deviceId: state.deviceId,
+    deviceId: targetDeviceId,
     recoveryCode,
     passphrase: passphrase?.trim() || undefined,
     payload: state,
   });
 
   const requestBody = {
-    deviceId: state.deviceId,
+    deviceId: targetDeviceId,
     envelope: backup.envelope,
     expectedVersion,
   };
@@ -181,10 +188,16 @@ export async function createEncryptedBackupDownload(params: {
   state: StoredAppState;
   recoveryCode: string;
   passphrase?: string;
+  deviceIdOverride?: string;
 }): Promise<string> {
-  validateVaultCredentials(params.state.deviceId, params.recoveryCode);
+  if (!isValidRecoveryCode(params.recoveryCode)) {
+    throw new Error("Kurtarma anahtarı XXXX-XXXX-XXXX-XXXX biçiminde olmalıdır.");
+  }
+  const targetDeviceId =
+    params.deviceIdOverride?.trim().toLowerCase() || deriveVaultDeviceId(params.recoveryCode);
+  validateVaultCredentials(targetDeviceId, params.recoveryCode);
   const { json } = await exportEncryptedVaultBackup<StoredAppState>({
-    deviceId: params.state.deviceId,
+    deviceId: targetDeviceId,
     recoveryCode: params.recoveryCode,
     passphrase: params.passphrase?.trim() || undefined,
     payload: params.state,
@@ -196,13 +209,18 @@ export async function createEncryptedBackupDownload(params: {
  * GET /api/vault uzerinden sifreli zarfi ceker ve yalnizca istemcide cozer.
  */
 export async function fetchAndDecryptVault(params: {
-  deviceId: string;
+  deviceId?: string;
   recoveryCode: string;
   passphrase?: string;
 }): Promise<StoredAppState> {
-  validateVaultCredentials(params.deviceId, params.recoveryCode);
+  if (!isValidRecoveryCode(params.recoveryCode)) {
+    throw new Error("Kurtarma anahtarı XXXX-XXXX-XXXX-XXXX biçiminde olmalıdır.");
+  }
+  const normalizedDeviceId = params.deviceId?.trim().toLowerCase() || "";
+  const targetDeviceId = normalizedDeviceId || deriveVaultDeviceId(params.recoveryCode);
+  validateVaultCredentials(targetDeviceId, params.recoveryCode);
 
-  const response = await fetch(`/api/vault?deviceId=${encodeURIComponent(params.deviceId)}`);
+  const response = await fetch(`/api/vault?deviceId=${encodeURIComponent(targetDeviceId)}`);
   const data = (await response.json().catch(() => ({}))) as {
     records?: VaultRecordRowResponse[];
     message?: string;

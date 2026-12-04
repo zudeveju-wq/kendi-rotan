@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import {
   VaultConflictBanner,
   type VaultConflictInfo,
 } from "@/components/privacy/VaultConflictBanner";
+import { VaultRestoreSection } from "@/components/privacy/VaultRestoreSection";
 import {
   VaultSyncConflictError,
   createEncryptedBackupDownload,
@@ -47,15 +48,48 @@ export function PrivacyAndBackupSheet({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [conflict, setConflict] = useState<VaultConflictInfo | null>(null);
+  const [copied, setCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const activeDeviceId = restoreDeviceId.trim() || state.deviceId;
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const legacyDeviceId = restoreDeviceId.trim() || undefined;
 
   const handleGenerateCode = () => {
     setErrorMsg(null);
     setConflict(null);
+    setCopied(false);
     setRecoveryCode(generateClientRecoveryCode());
-    setStatusMsg("Yeni kurtarma anahtarı cihazınızda üretildi. Güvenli bir yere not edin.");
+    setStatusMsg("Yeni kasa anahtarı cihazınızda üretildi. Güvenli bir yere not edin.");
+  };
+
+  const handleCopyCode = async () => {
+    const trimmed = recoveryCode.trim();
+    if (!trimmed) {
+      return;
+    }
+    setErrorMsg(null);
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(trimmed);
+      }
+      setCopied(true);
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopied(false);
+      }, 2500);
+    } catch {
+      setErrorMsg("Kasa anahtarı panoya kopyalanamadı. Lütfen manuel olarak kopyalayın.");
+    }
   };
 
   const handleSyncVault = async () => {
@@ -97,7 +131,7 @@ export function PrivacyAndBackupSheet({
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `kendi-rotan-e2ee-yedek-${state.deviceId}.json`;
+      link.download = "kendi-rotan-e2ee-yedek.json";
       link.click();
       URL.revokeObjectURL(url);
       setStatusMsg("Argon2id + AES-256-GCM şifreli yedek cihazınıza indirildi.");
@@ -114,7 +148,11 @@ export function PrivacyAndBackupSheet({
     setConflict(null);
     setBusyAction("restore_vault");
     try {
-      const decrypted = await fetchAndDecryptVault({ deviceId: activeDeviceId, recoveryCode, passphrase });
+      const decrypted = await fetchAndDecryptVault({
+        deviceId: legacyDeviceId,
+        recoveryCode,
+        passphrase,
+      });
       onRestoreState(decrypted);
       setStatusMsg(`Şifreli kasa cihazda çözüldü ve portföyünüz geri yüklendi (Sürüm v${decrypted.vaultVersion}).`);
     } catch (err) {
@@ -129,13 +167,18 @@ export function PrivacyAndBackupSheet({
     setStatusMsg(null);
     setBusyAction("conflict_merge");
     try {
-      const remote = await fetchAndDecryptVault({ deviceId: activeDeviceId, recoveryCode, passphrase });
+      const remote = await fetchAndDecryptVault({
+        deviceId: legacyDeviceId,
+        recoveryCode,
+        passphrase,
+      });
       const merged = mergeVaultStates(state, remote);
       const result = await encryptAndSyncVault({
         state: merged,
         recoveryCode,
         passphrase,
         expectedVersion: remote.vaultVersion,
+        deviceIdOverride: legacyDeviceId,
       });
       onRestoreState({ ...merged, vaultVersion: result.vaultVersion });
       setConflict(null);
@@ -185,12 +228,6 @@ export function PrivacyAndBackupSheet({
       </div>
 
       <div className="kr-alert-info space-y-1">
-        <p className="text-xs font-semibold text-slate-800">
-          Anonim Cihaz Kimliği:{" "}
-          <span data-testid="vault-device-id" className="font-mono">
-            {state.deviceId}
-          </span>
-        </p>
         <p className="text-xs text-slate-700 kr-tabular">
           Kasa Sürümü:{" "}
           <span data-testid="vault-version-badge" className="font-semibold">
@@ -198,33 +235,46 @@ export function PrivacyAndBackupSheet({
           </span>
           {" · "}Aylık Snapshot:{" "}
           <span className="font-semibold">{state.netWorthSnapshots.length}</span>
-          {" · "}Reklam SDK&apos;sı, izleyici ve abonelik duvarı yoktur.
+          {" · "}Zero-Knowledge E2EE
         </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="vault-recovery-code" className="block text-xs font-semibold text-slate-800">
-            Kurtarma Anahtarı (XXXX-XXXX-XXXX-XXXX)
+            Kasa Anahtarı (XXXX-XXXX-XXXX-XXXX)
           </label>
-          <div className="mt-1 flex gap-2">
+          <div className="mt-1 flex flex-wrap gap-2">
             <input
               id="vault-recovery-code"
               data-testid="vault-recovery-code-input"
               type="text"
               value={recoveryCode}
-              onChange={(e) => setRecoveryCode(e.target.value)}
+              onChange={(e) => {
+                setRecoveryCode(e.target.value);
+                setCopied(false);
+              }}
               placeholder="Örn: ABCD-EFGH-JKLM-NPQR"
-              className="input-field font-mono"
+              className="input-field min-w-0 flex-1 font-mono"
               autoComplete="off"
             />
             <button
               type="button"
               onClick={handleGenerateCode}
               data-testid="vault-generate-code-btn"
-              className="kr-touch-btn rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+              className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
             >
               Anahtar Üret
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              disabled={!recoveryCode.trim() || busyAction !== null}
+              data-testid="vault-copy-code-btn"
+              aria-label="Kasa anahtarını kopyala"
+              className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+            >
+              {copied ? "Kopyalandı" : "Kopyala"}
             </button>
           </div>
         </div>
@@ -277,61 +327,17 @@ export function PrivacyAndBackupSheet({
         />
       ) : null}
 
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
-        <div>
-          <h3 className="text-sm font-semibold text-slate-900">Yeni Cihazda Kasadan Geri Yükle</h3>
-          <p className="text-xs text-slate-600">
-            Cihaz kimliği ve kurtarma anahtarınızla sunucudaki şifreli kasadan veya indirdiğiniz
-            `.json` (`kendi-rotan/recovery/v1`) yedeğinden verilerinizi çözebilirsiniz.
-          </p>
-        </div>
-
-        <div>
-          <label htmlFor="vault-restore-device-id" className="block text-xs font-semibold text-slate-800">
-            Kaynak Cihaz Kimliği (Boş bırakılırsa mevcut cihaz kullanılır)
-          </label>
-          <input
-            id="vault-restore-device-id"
-            data-testid="vault-restore-device-input"
-            type="text"
-            value={restoreDeviceId}
-            onChange={(e) => setRestoreDeviceId(e.target.value)}
-            placeholder={state.deviceId}
-            className="input-field mt-1 font-mono"
-            autoComplete="off"
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={handleRestoreFromVault}
-            disabled={busyAction !== null}
-            data-testid="vault-restore-btn"
-            className="kr-touch-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
-          >
-            {busyAction === "restore_vault" ? "Çözülüyor..." : "Kasadan Çöz & Geri Yükle"}
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            onChange={handleRestoreFileChange}
-            data-testid="vault-restore-file-input"
-            className="sr-only"
-            aria-label="Şifreli yedek JSON dosyası seç"
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={busyAction !== null}
-            data-testid="vault-restore-file-btn"
-            className="kr-touch-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
-          >
-            {busyAction === "restore_file" ? "Çözülüyor..." : "Şifreli Dosyadan Geri Yükle"}
-          </button>
-        </div>
-      </div>
+      <VaultRestoreSection
+        deviceId={state.deviceId}
+        restoreDeviceId={restoreDeviceId}
+        onRestoreDeviceIdChange={setRestoreDeviceId}
+        busy={busyAction !== null}
+        restoringVault={busyAction === "restore_vault"}
+        restoringFile={busyAction === "restore_file"}
+        fileInputRef={fileInputRef}
+        onRestoreFromVault={handleRestoreFromVault}
+        onRestoreFileChange={handleRestoreFileChange}
+      />
 
       <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3">
         <button

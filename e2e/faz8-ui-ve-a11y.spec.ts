@@ -150,33 +150,47 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     }
   });
 
-  test("e) Zero-Knowledge Kasa UI sunucuya düz metin göndermeden şifreler, senkronize eder ve geri yükler", async ({
+  test("e) Zero-Knowledge Kasa UI sunucuya düz metin göndermeden şifreler, senkronize eder ve tek anahtarla geri yükler", async ({
     page,
+    context,
   }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
     let capturedPostBody: Record<string, unknown> | null = null;
-    let storedEnvelope: Record<string, unknown> | null = null;
+    const storedByDevice = new Map<string, Record<string, unknown>>();
 
     await page.route("**/api/vault**", async (route) => {
       const req = route.request();
       if (req.method() === "POST") {
         capturedPostBody = req.postDataJSON() as Record<string, unknown>;
-        storedEnvelope = capturedPostBody.envelope as Record<string, unknown>;
+        const deviceId = String(capturedPostBody.deviceId ?? "");
+        const envelope = capturedPostBody.envelope as Record<string, unknown>;
+        storedByDevice.set(deviceId, envelope);
         await route.fulfill({
           status: 201,
           contentType: "application/json",
           body: JSON.stringify({
             stored: true,
-            deviceId: capturedPostBody.deviceId,
+            deviceId,
             recordType: "full_vault",
             keyVersion: 1,
+            vaultVersion: 1,
           }),
         });
         return;
       }
 
-      if (req.method() === "GET" && storedEnvelope) {
+      if (req.method() === "GET") {
         const url = new URL(req.url());
         const deviceId = url.searchParams.get("deviceId") ?? "";
+        const storedEnvelope = storedByDevice.get(deviceId);
+        if (!storedEnvelope) {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ deviceId, records: [] }),
+          });
+          return;
+        }
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -195,6 +209,7 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
                 iv: storedEnvelope.iv,
                 salt: storedEnvelope.salt,
                 key_version: storedEnvelope.keyVersion,
+                vault_version: 1,
                 kdf_params_json: JSON.stringify(storedEnvelope.kdfParams),
                 pq_kem_meta_json: JSON.stringify(storedEnvelope.pqKemMeta),
               },
@@ -210,10 +225,15 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     await page.goto("/");
     await page.getByRole("button", { name: "TR & Gizlilik", exact: true }).click();
     await expect(page.getByTestId("privacy-backup-sheet")).toBeVisible();
+    await expect(page.getByTestId("vault-advanced-details")).not.toHaveAttribute("open", "");
+    await expect(page.getByTestId("vault-device-id")).toBeHidden();
 
     await page.getByTestId("vault-generate-code-btn").click();
     const generatedCode = await page.getByTestId("vault-recovery-code-input").inputValue();
     expect(generatedCode).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+
+    await page.getByTestId("vault-copy-code-btn").click();
+    await expect(page.getByTestId("vault-copy-code-btn")).toHaveText("Kopyalandı");
 
     await page.getByTestId("vault-passphrase-input").fill("KendiRotanTest2026!");
     await page.getByTestId("vault-sync-btn").click();
@@ -228,9 +248,16 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     expect(serialized).not.toContain("KendiRotanTest2026!");
     expect(serialized).not.toContain(generatedCode);
 
-    await page.getByTestId("clear-all-btn").click();
-    await page.getByTestId("confirm-clear-btn").click();
+    // Sıfır cihaz simülasyonu: localStorage temizle ve yenile, ardından yalnızca kasa anahtarı + parola ile geri yükle
+    await page.evaluate(() => {
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+    });
+    await page.reload();
+    await page.getByRole("button", { name: "TR & Gizlilik", exact: true }).click();
 
+    await page.getByTestId("vault-recovery-code-input").fill(generatedCode.toLowerCase());
+    await page.getByTestId("vault-passphrase-input").fill("KendiRotanTest2026!");
     await page.getByTestId("vault-restore-btn").click();
     await expect(page.getByTestId("vault-status-msg")).toContainText("geri yüklendi");
 

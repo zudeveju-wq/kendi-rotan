@@ -10,6 +10,7 @@ const RECOVERY_BODY = /^[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{16}$/;
 const DEVICE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const HASH_HEX = /^[0-9a-f]{64}$/;
 const HASH_PREFIX = "kendi-rotan/recovery/v1\n";
+const DEVICE_ID_HASH_PREFIX = "kendi-rotan/vault-device-id/v1\n";
 
 const SHA_H = Uint32Array.from([
   0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
@@ -158,6 +159,23 @@ export function hashRecoveryCode(code: string): string {
     fail("Kurtarma kodu gecersiz.");
   }
   return sha256Hex(`${HASH_PREFIX}${normalized}`);
+}
+
+export function deriveVaultDeviceId(recoveryCode: string): string {
+  const normalized = normalizeRecoveryCode(recoveryCode);
+  if (!RECOVERY_BODY.test(normalized)) {
+    fail("Kurtarma kodu gecersiz.");
+  }
+  const digestHex = sha256Hex(`${DEVICE_ID_HASH_PREFIX}${normalized}`);
+  const bytes = new Uint8Array(16);
+  for (let index = 0; index < 16; index += 1) {
+    bytes[index] = Number.parseInt(digestHex.slice(index * 2, index * 2 + 2), 16);
+  }
+  const deviceId = deviceIdFromBytes(bytes);
+  if (!isValidDeviceId(deviceId)) {
+    fail("Kasa cihaz kimligi turetilemedi.");
+  }
+  return deviceId;
 }
 
 function sameHash(left: string, right: string): boolean {

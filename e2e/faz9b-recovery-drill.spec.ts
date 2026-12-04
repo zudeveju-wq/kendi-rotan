@@ -25,6 +25,7 @@ test.describe("Faz 9B — Sıfır Cihazdan Kurtarma Tatbikatı (Recovery Drill)"
     // 2. TR & Gizlilik sekmesinde kurtarma anahtarı + parola ile şifreli yedek indir
     await page.getByRole("button", { name: "TR & Gizlilik", exact: true }).click();
     await expect(page.getByTestId("privacy-backup-sheet")).toBeVisible();
+    await expect(page.getByTestId("vault-restore-device-input")).toBeHidden();
 
     await page.getByTestId("vault-generate-code-btn").click();
     const recoveryCode = await page.getByTestId("vault-recovery-code-input").inputValue();
