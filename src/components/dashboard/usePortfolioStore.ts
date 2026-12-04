@@ -11,6 +11,7 @@ import {
   type CashflowEntryInput,
   type FireProjectionInput,
 } from "@/core/finance";
+import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
 
 export type DisplayCurrency = "TRY" | "USD";
 
@@ -29,11 +30,12 @@ export interface StoredAppState {
 }
 
 const STORAGE_KEY = "kendi_rotan_state_v1";
+const SSR_PLACEHOLDER_DEVICE_ID = "00000000-0000-4000-8000-000000000001";
 
 function createDefaultState(): StoredAppState {
   return {
     version: 1,
-    deviceId: "kr-local-demo",
+    deviceId: SSR_PLACEHOLDER_DEVICE_ID,
     displayCurrency: "TRY",
     usdTryRate: "36.00",
     holdings: [
@@ -117,10 +119,15 @@ function createDefaultState(): StoredAppState {
 }
 
 function generateDeviceId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `kr-${crypto.randomUUID().slice(0, 12)}`;
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    return createAnonymousSession({
+      nextBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),
+    }).deviceId;
   }
-  return `kr-${Date.now().toString(36)}`;
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return SSR_PLACEHOLDER_DEVICE_ID;
 }
 
 export function convertTryToDisplay(
@@ -152,11 +159,17 @@ export function usePortfolioStore() {
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<StoredAppState>;
         if (parsed && parsed.version === 1 && Array.isArray(parsed.holdings) && Array.isArray(parsed.cashflows)) {
+          const validId =
+            isValidDeviceId(parsed.deviceId) && parsed.deviceId !== SSR_PLACEHOLDER_DEVICE_ID
+              ? (parsed.deviceId as string)
+              : generateDeviceId();
           setState((prev) => ({
             ...prev,
             ...parsed,
-            deviceId: parsed.deviceId || generateDeviceId(),
+            deviceId: validId,
           }));
+        } else {
+          setState((prev) => ({ ...prev, deviceId: generateDeviceId() }));
         }
       } else {
         setState((prev) => ({ ...prev, deviceId: generateDeviceId() }));
@@ -267,6 +280,58 @@ export function usePortfolioStore() {
     }));
   }, []);
 
+  const restoreState = useCallback((incoming: Partial<StoredAppState>) => {
+    const rawHoldings = Array.isArray(incoming.holdings) ? incoming.holdings : [];
+    const rawCashflows = Array.isArray(incoming.cashflows) ? incoming.cashflows : [];
+
+    const validatedHoldings: AssetHoldingInput[] = rawHoldings.map((item) => {
+      const model = createAssetHolding(item);
+      return {
+        id: model.id,
+        symbol: model.symbol,
+        name: model.name,
+        assetClass: model.assetClass,
+        subType: model.subType,
+        currency: model.currency,
+        quantity: model.quantity,
+        marketValueTry: model.marketValueTry,
+        costTry: model.costTry,
+      };
+    });
+
+    const validatedCashflows: CashflowEntryInput[] = rawCashflows.map((item) => {
+      const model = createCashflowEntry(item);
+      return {
+        id: model.id,
+        flowType: model.flowType,
+        category: model.category,
+        amount: model.amount,
+        currency: model.currency,
+        flowDate: model.flowDate,
+        isRecurring: model.isRecurring,
+        note: model.note,
+      };
+    });
+
+    setState((prev) => ({
+      version: 1,
+      deviceId: isValidDeviceId(incoming.deviceId) ? (incoming.deviceId as string) : prev.deviceId,
+      displayCurrency: incoming.displayCurrency === "USD" ? "USD" : "TRY",
+      usdTryRate:
+        typeof incoming.usdTryRate === "string" && incoming.usdTryRate.length > 0
+          ? incoming.usdTryRate
+          : prev.usdTryRate,
+      holdings: validatedHoldings,
+      cashflows: validatedCashflows,
+      fireSettings: {
+        annualExpense: incoming.fireSettings?.annualExpense ?? prev.fireSettings.annualExpense,
+        withdrawalRate: incoming.fireSettings?.withdrawalRate ?? prev.fireSettings.withdrawalRate,
+        expectedRealReturn:
+          incoming.fireSettings?.expectedRealReturn ?? prev.fireSettings.expectedRealReturn,
+      },
+    }));
+  }, []);
+
   const holdingModels: AssetHolding[] = state.holdings.map((h) => createAssetHolding(h));
   const cashflowModels: CashflowEntry[] = state.cashflows.map((c) => createCashflowEntry(c));
 
@@ -305,5 +370,6 @@ export function usePortfolioStore() {
     updateFireSettings,
     resetToDemo,
     clearAllData,
+    restoreState,
   };
 }

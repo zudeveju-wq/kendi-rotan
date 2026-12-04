@@ -99,7 +99,7 @@ export function AssetAllocationCard({ summary, forcePrivate }: AssetAllocationCa
                     <span>{sub.label}</span>
                     <span>
                       <MaskedAmount amount={sub.valueTry} currency="TRY" forcePrivate={masked} />{" "}
-                      <span className="text-slate-400">(%{sub.allocationPct})</span>
+                      <span className="text-slate-600">(%{sub.allocationPct})</span>
                     </span>
                   </li>
                 ))}

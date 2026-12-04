@@ -14,26 +14,27 @@
 - `scripts/kanca_koruma.py` (153 satir): `main`
 - `scripts/kod_haritasi_uret.py` (97 satir): `harita_uret`, `main`
 - `src/app/api/health/route.ts` (14 satir): `GET`
-- `src/app/api/vault/route.ts` (81 satir): `POST`
+- `src/app/api/vault/route.ts` (127 satir): `GET`, `POST`
 - `src/app/layout.tsx` (42 satir): `metadata`, `viewport`
-- `src/app/manifest.ts` (54 satir): _sembol yok_
+- `src/app/manifest.ts` (55 satir): _sembol yok_
 - `src/app/page.tsx` (5 satir): _sembol yok_
 - `src/components/charts/FinancialChartCard.tsx` (109 satir): `FinancialChartCardProps`, `FinancialChartCard`
 - `src/components/charts/LightweightMarketChart.tsx` (341 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
 - `src/components/charts/useCryptoLiveFeed.ts` (214 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `UseCryptoLiveFeedResult`, `useCryptoLiveFeed`
-- `src/components/dashboard/Faz3Dashboard.tsx` (362 satir): `AppTab`, `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (364 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (124 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/OverviewTab.tsx` (200 satir): `OverviewTabProps`, `OverviewTab`
 - `src/components/dashboard/SupportFooter.tsx` (53 satir): `SupportFooter`
-- `src/components/dashboard/usePortfolioStore.ts` (309 satir): `DisplayCurrency`, `StoredAppState`, `convertTryToDisplay`, `usePortfolioStore`
+- `src/components/dashboard/usePortfolioStore.ts` (375 satir): `DisplayCurrency`, `StoredAppState`, `convertTryToDisplay`, `usePortfolioStore`
 - `src/components/fire/FireAndCashflowPanel.tsx` (223 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/portfolio/AssetAllocationCard.tsx` (113 satir): `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/PortfolioManagerCard.tsx` (188 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/TrCalculatorsPanel.tsx` (353 satir): `TrCalculatorsPanel`
 - `src/components/portfolio/TrMarketSummaryCard.tsx` (96 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
-- `src/components/privacy/PrivacyAndBackupSheet.tsx` (104 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
+- `src/components/privacy/PrivacyAndBackupSheet.tsx` (342 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
 - `src/components/privacy/PrivacyProvider.tsx` (135 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
+- `src/components/privacy/vaultClient.ts` (217 satir): `VaultSyncResult`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
 - `src/core/crypto/argon2id.ts` (285 satir): `Argon2idParams`, `MIN_ARGON2ID_MEMORY_KIB`, `MAX_ARGON2ID_MEMORY_KIB`, `MIN_ARGON2ID_ITERATIONS`, `MAX_ARGON2ID_ITERATIONS`, `MIN_ARGON2ID_PARALLELISM`, `MAX_ARGON2ID_PARALLELISM`, `MIN_ARGON2ID_SALT_BYTES`, `DEFAULT_ARGON2ID_PARAMS`, `validateArgon2idParams`, `argon2idRaw`, `deriveKeyArgon2id`
@@ -64,7 +65,7 @@
 - `src/core/finance/trValidation.ts` (68 satir): `formatScale`, `requirePositiveDecimal`, `requireNonNegativeDecimal`, `requireUnitRate`, `requireSymbolOrId`, `requireCurrency`, `requireIsoDate`
 - `src/core/finance/types.ts` (125 satir): `NumericString`, `MoneyDecimal`, `AssetMarket`, `CurrencyCode`, `TradeSide`, `CostMethod`, `Asset`, `FxRate`, `Trade`, `BuySealInput`, `CostLot`, `PositionBook`, `PortfolioPosition`, `ReleasedCost`, `MarketQuote`, `Valuation`, `BuyResult`, `SellResult`, `TradeResult`, `AnonymousDeviceSession`
 - `src/core/finance/usdCostEngine.ts` (387 satir): `QUANTITY_SCALE`, `MONEY_SCALE`, `FX_SCALE`, `PERCENT_SCALE`, `sealBuyCost`, `createPositionBook`, `recordBuy`, `recordSell`, `summarizePosition`, `markToMarket`, `postTrade`
-- `tests/android-pwa-uyumluluk.test.ts` (48 satir): _sembol yok_
+- `tests/android-pwa-uyumluluk.test.ts` (61 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
 - `tests/finans-motoru.test.ts` (297 satir): _sembol yok_
@@ -74,4 +75,5 @@
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_
 - `tests/v2-anayasa-kilidi.test.ts` (134 satir): _sembol yok_
 - `tests/varlik-siniflari.test.ts` (265 satir): _sembol yok_
+- `tests/vault-ui-ve-api.test.ts` (108 satir): _sembol yok_
 - `tests/zk-e2ee-cekirdek.test.ts` (395 satir): _sembol yok_

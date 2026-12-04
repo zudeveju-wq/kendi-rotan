@@ -7,7 +7,53 @@ import {
   createNeonHttpExecutor,
   getDatabaseStatus,
   insertEncryptedVaultRecord,
+  listEncryptedVaultRecords,
 } from "@/core/db";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * GET /api/vault?deviceId=<uuid>
+ * Cihaza ait sifreli kasa zarflarini (yalnizca ciphertext ve zarf ust verisi) dondurur.
+ */
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const deviceId = searchParams.get("deviceId") ?? "";
+  if (!UUID_PATTERN.test(deviceId)) {
+    return NextResponse.json(
+      {
+        error: "INVALID_DEVICE_ID",
+        message: "Gecerli bir UUID deviceId sorgu parametresi gereklidir.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const dbStatus = getDatabaseStatus();
+  if (!dbStatus.configured) {
+    return NextResponse.json(
+      {
+        error: "DATABASE_NOT_CONFIGURED",
+        message: "Veritabani yapilandirilmadigi icin sifreli kasa kayitlari okunamadi.",
+      },
+      { status: 503 },
+    );
+  }
+
+  try {
+    const executor = createNeonHttpExecutor();
+    const records = await listEncryptedVaultRecords(executor, deviceId, "full_vault");
+    return NextResponse.json({ deviceId, records }, { status: 200 });
+  } catch {
+    return NextResponse.json(
+      {
+        error: "VAULT_READ_FAILED",
+        message: "Sifreli kasa kayitlari veritabanindan okunamadi.",
+      },
+      { status: 500 },
+    );
+  }
+}
 
 /**
  * POST /api/vault

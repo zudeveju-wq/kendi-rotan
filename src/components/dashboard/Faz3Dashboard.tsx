@@ -71,6 +71,7 @@ function DashboardContent() {
     updateFireSettings,
     resetToDemo,
     clearAllData,
+    restoreState,
   } = usePortfolioStore();
 
   const cryptoFeed = useCryptoLiveFeed(state.usdTryRate, "BTCUSDT");
@@ -308,6 +309,7 @@ function DashboardContent() {
               state={state}
               onResetToDemo={resetToDemo}
               onClearAll={clearAllData}
+              onRestoreState={restoreState}
             />
           </div>
         ) : null}
