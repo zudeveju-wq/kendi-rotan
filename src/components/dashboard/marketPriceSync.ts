@@ -31,7 +31,7 @@ interface LookupApiResponse {
   asset?: MarketPriceQuote;
 }
 
-const MAX_LOOKUPS_PER_SYNC = 8;
+const MAX_LOOKUPS_PER_SYNC = 20;
 
 function isPositiveRate(raw: string | null | undefined): raw is string {
   if (!raw) {

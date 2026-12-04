@@ -201,18 +201,23 @@ export async function fetchCryptoQuote(
     : clean.endsWith("EUR")
       ? "EUR"
       : "USD";
-  const binanceUrl = `https://api.binance.com/api/v3/ticker/price?symbol=${encodeURIComponent(clean)}`;
-  try {
-    const response = await fetchWithTimeout(fetchFn, binanceUrl);
-    if (response.ok) {
-      const data = (await response.json()) as { price?: unknown };
-      const validPrice = parsePositiveNumeric(data?.price, 8);
-      if (validPrice) {
-        return { price: validPrice, currency: binanceCurrency, priceSource: "binance" };
+  const urls = [
+    `https://api.binance.com/api/v3/ticker/price?symbol=${encodeURIComponent(clean)}`,
+    `https://data-api.binance.vision/api/v3/ticker/price?symbol=${encodeURIComponent(clean)}`,
+  ];
+  for (const binanceUrl of urls) {
+    try {
+      const response = await fetchWithTimeout(fetchFn, binanceUrl);
+      if (response.ok) {
+        const data = (await response.json()) as { price?: unknown };
+        const validPrice = parsePositiveNumeric(data?.price, 8);
+        if (validPrice) {
+          return { price: validPrice, currency: binanceCurrency, priceSource: "binance" };
+        }
       }
+    } catch {
+      // Bir sonraki Binance ucuna veya Yahoo yedegine gec
     }
-  } catch {
-    // Binance erisilemezse Yahoo Finance yedegine dus
   }
   return fetchYahooQuote(normalizeYahooCryptoSymbol(clean), "CRYPTO", fetchFn);
 }

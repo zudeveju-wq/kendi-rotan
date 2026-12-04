@@ -104,8 +104,8 @@
 - `src/core/finance/usdCostEngine.ts` (387 satir): `QUANTITY_SCALE`, `MONEY_SCALE`, `FX_SCALE`, `PERCENT_SCALE`, `sealBuyCost`, `createPositionBook`, `recordBuy`, `recordSell`, `summarizePosition`, `markToMarket`, `postTrade`
 - `src/core/market/liveQuoteFetcher.ts` (244 satir): `LOOKUP_MARKETS`, `LiveQuoteAsset`, `LookupQuoteResult`, `isValidLookupMarket`, `normalizeLookupInput`, `normalizeSymbolForMarket`, `lookupAndCacheAssetQuote`
 - `src/core/market/marketCacheService.ts` (195 satir): `PublicAssetQuote`, `PublicFxRates`, `MarketPricesPayload`, `buildMarketPricesPayload`
-- `src/core/market/providerQuotes.ts` (247 satir): `TROY_OUNCE_GRAMS`, `QUARTER_GOLD_PURE_GRAMS`, `LookupMarket`, `FetchLike`, `defaultCurrencyForMarket`, `fetchYahooQuote`, `fetchTefasQuote`, `fetchDerivedCommodityQuote`, `fetchCryptoQuote`, `fetchTcmbFxQuote`
-- `src/core/market/symbolDirectory.ts` (338 satir): `SymbolSearchItem`, `clearFonfiyatDirectoryCacheForTests`, `CORE_SYMBOL_DIRECTORY`, `normalizeSearchQuery`, `isValidAssetClassFilter`, `searchSymbolDirectory`
+- `src/core/market/providerQuotes.ts` (252 satir): `TROY_OUNCE_GRAMS`, `QUARTER_GOLD_PURE_GRAMS`, `LookupMarket`, `FetchLike`, `defaultCurrencyForMarket`, `fetchYahooQuote`, `fetchTefasQuote`, `fetchDerivedCommodityQuote`, `fetchCryptoQuote`, `fetchTcmbFxQuote`
+- `src/core/market/symbolDirectory.ts` (344 satir): `SymbolSearchItem`, `clearFonfiyatDirectoryCacheForTests`, `CORE_SYMBOL_DIRECTORY`, `normalizeSearchQuery`, `isValidAssetClassFilter`, `searchSymbolDirectory`
 - `tests/android-pwa-uyumluluk.test.ts` (60 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_

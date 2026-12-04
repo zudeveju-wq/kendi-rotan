@@ -63,6 +63,12 @@ export const CORE_SYMBOL_DIRECTORY: readonly SymbolSearchItem[] = [
   { symbol: "BTCUSDT", name: "Bitcoin (BTC)", assetClass: "CRYPTO", market: "CRYPTO", currency: "USD" },
   { symbol: "ETHUSDT", name: "Ethereum (ETH)", assetClass: "CRYPTO", market: "CRYPTO", currency: "USD" },
   { symbol: "SOLUSDT", name: "Solana (SOL)", assetClass: "CRYPTO", market: "CRYPTO", currency: "USD" },
+  { symbol: "ARBUSDT", name: "Arbitrum (ARB)", assetClass: "CRYPTO", market: "CRYPTO", currency: "USD" },
+  { symbol: "OPUSDT", name: "Optimism (OP)", assetClass: "CRYPTO", market: "CRYPTO", currency: "USD" },
+  { symbol: "EIGENUSDT", name: "EigenLayer (EIGEN)", assetClass: "CRYPTO", market: "CRYPTO", currency: "USD" },
+  { symbol: "AVAXUSDT", name: "Avalanche (AVAX)", assetClass: "CRYPTO", market: "CRYPTO", currency: "USD" },
+  { symbol: "BNBUSDT", name: "BNB (BNB)", assetClass: "CRYPTO", market: "CRYPTO", currency: "USD" },
+  { symbol: "XRPUSDT", name: "Ripple (XRP)", assetClass: "CRYPTO", market: "CRYPTO", currency: "USD" },
   // Populer TEFAS / BEFAS Fonlari
   { symbol: "AFT", name: "Ak Portföy Yeni Teknolojiler Yabancı Hisse Senedi Fonu", assetClass: "FUND", subType: "MENKUL_KIYMET", market: "TEFAS", currency: "TRY" },
   { symbol: "TTE", name: "İş Portföy BIST Teknoloji Ağırlıklı Sınırlamalı Endeks Fonu", assetClass: "FUND", subType: "MENKUL_KIYMET", market: "TEFAS", currency: "TRY" },
