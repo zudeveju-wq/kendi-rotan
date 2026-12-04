@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { THEME_TOKENS } from "@/components/theme/themeTokens";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -11,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#f8fafc",
-    theme_color: "#0f172a",
+    background_color: THEME_TOKENS.dark.bgCanvas,
+    theme_color: THEME_TOKENS.dark.bgCanvas,
     lang: "tr",
     dir: "ltr",
     prefer_related_applications: false,

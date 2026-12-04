@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { THEME_BOOT_SCRIPT, THEME_TOKENS } from "@/components/theme/themeTokens";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -25,16 +26,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0f172a",
+  themeColor: THEME_TOKENS.dark.bgCanvas,
 };
-
-const ZERO_FOUC_PRIVACY_SCRIPT = `(function(){try{if(localStorage.getItem("kendi_rotan_privacy")==="1"){document.documentElement.setAttribute("data-privacy","1");}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="tr" suppressHydrationWarning>
+    <html lang="tr" data-theme="dark" data-theme-preference="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: ZERO_FOUC_PRIVACY_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>{children}</body>
     </html>

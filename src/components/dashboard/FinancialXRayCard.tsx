@@ -90,11 +90,11 @@ export function FinancialXRayCard({
             className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-slate-200"
           >
             <div
-              style={{ width: `${ownShareNum}%`, backgroundColor: "#475569" }}
+              style={{ width: `${ownShareNum}%`, backgroundColor: "var(--text-secondary)" }}
               title="Kendi Katkın"
             />
             <div
-              style={{ width: `${Math.max(0, 100 - ownShareNum)}%`, backgroundColor: "#0F766E" }}
+              style={{ width: `${Math.max(0, 100 - ownShareNum)}%`, backgroundColor: "var(--positive)" }}
               title="Piyasa Büyümesi"
             />
           </div>
@@ -110,7 +110,7 @@ export function FinancialXRayCard({
           </p>
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
             <div
-              style={{ width: `${fireProgressNum}%`, backgroundColor: "#0F766E", height: "100%" }}
+              style={{ width: `${fireProgressNum}%`, backgroundColor: "var(--positive)", height: "100%" }}
             />
           </div>
           <p className="kr-tabular mt-1 text-xs text-slate-600">

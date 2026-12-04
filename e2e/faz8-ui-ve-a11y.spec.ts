@@ -1,13 +1,27 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const TAB_LABELS = ["Özet", "Portföy", "FIRE & Bütçe", "TR & Gizlilik"] as const;
+const THEME_RADIOS = [
+  { name: "Koyu tema", theme: "dark", canvas: "#121821", meta: "#0B0F14" },
+  { name: "Sıcak açık tema", theme: "light", canvas: "#FFFFFF", meta: "#F6F5F0" },
+] as const;
+
+async function selectTheme(page: Page, name: (typeof THEME_RADIOS)[number]["name"]) {
+  const radio = page.getByRole("radio", { name });
+  await radio.click();
+  const match = THEME_RADIOS.find((item) => item.name === name);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", match?.theme ?? "dark");
+}
 
 test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", () => {
   test("a) Tüm sekmelerde yatay taşma (scrollWidth <= innerWidth) yoktur", async ({ page }) => {
+    test.setTimeout(90_000);
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
 
+    for (const theme of THEME_RADIOS) {
+      await selectTheme(page, theme.name);
     for (const tabLabel of TAB_LABELS) {
       await page.getByRole("button", { name: tabLabel, exact: true }).click();
       await page.waitForTimeout(150);
@@ -21,14 +35,18 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
         `${tabLabel} sekmesinde yatay taşma tespit edildi (${dims.scrollWidth} > ${dims.innerWidth})`,
       ).toBeLessThanOrEqual(dims.innerWidth);
     }
+    }
   });
 
   test("b) Tüm görünür etkileşimli düğmeler minimum 48x48px dokunma hedefini sağlar", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
 
+    for (const theme of THEME_RADIOS) {
+      await selectTheme(page, theme.name);
     for (const tabLabel of TAB_LABELS) {
       await page.getByRole("button", { name: tabLabel, exact: true }).click();
       await page.waitForTimeout(100);
@@ -58,8 +76,9 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
 
       expect(
         smallButtons,
-        `${tabLabel} sekmesinde 48x48px altında düğme bulundu: ${JSON.stringify(smallButtons)}`,
+        `${theme.theme} / ${tabLabel} sekmesinde 48x48px altında düğme bulundu: ${JSON.stringify(smallButtons)}`,
       ).toHaveLength(0);
+    }
     }
   });
 
@@ -68,31 +87,38 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
   }) => {
     await page.goto("/");
 
-    const xrayCard = page.getByTestId("financial-xray-card");
-    await expect(xrayCard).toBeVisible();
-    await expect(xrayCard).not.toContainText("****");
+    for (const theme of THEME_RADIOS) {
+      await selectTheme(page, theme.name);
+      const xrayCard = page.getByTestId("financial-xray-card");
+      await expect(xrayCard).toBeVisible();
+      const toggleBtn = page.getByTestId("privacy-toggle-button");
+      if ((await toggleBtn.getAttribute("aria-pressed")) === "true") {
+        await toggleBtn.click();
+      }
+      await expect(xrayCard).not.toContainText("****");
+      await toggleBtn.click();
+      await expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
+      await expect(xrayCard).toContainText("****");
 
-    const toggleBtn = page.getByTestId("privacy-toggle-button");
-    await toggleBtn.click();
-    await expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
-
-    await expect(xrayCard).toContainText("****");
-
-    const chartCards = page.getByTestId("lightweight-chart-card");
-    const chartCount = await chartCards.count();
-    expect(chartCount).toBeGreaterThanOrEqual(2);
-    for (let i = 0; i < chartCount; i += 1) {
-      await expect(chartCards.nth(i)).toHaveAttribute("data-privacy-masked", "true");
-      await expect(chartCards.nth(i).getByTestId("chart-active-price")).toHaveText("****");
+      const chartCards = page.getByTestId("lightweight-chart-card");
+      const chartCount = await chartCards.count();
+      expect(chartCount).toBeGreaterThanOrEqual(2);
+      for (let i = 0; i < chartCount; i += 1) {
+        await expect(chartCards.nth(i)).toHaveAttribute("data-privacy-masked", "true");
+        await expect(chartCards.nth(i).getByTestId("chart-active-price")).toHaveText("****");
+      }
     }
   });
 
   test("d) axe-core ile WCAG AA kontrast ve erişilebilirlik denetiminde sıfır kritik/ciddi ihlal", async ({
     page,
   }) => {
+    test.setTimeout(180_000);
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
 
+    for (const theme of THEME_RADIOS) {
+      await selectTheme(page, theme.name);
     for (const tabLabel of TAB_LABELS) {
       await page.getByRole("button", { name: tabLabel, exact: true }).click();
       await page.waitForTimeout(150);
@@ -104,13 +130,23 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
       const severe = results.violations.filter(
         (v) => v.impact === "critical" || v.impact === "serious",
       );
+      const contrastOrLabel = results.violations.filter((v) =>
+        /color-contrast|button-name|label|aria-|focus|nested-interactive|target-size/.test(v.id),
+      );
 
       expect(
         severe,
-        `${tabLabel} sekmesinde WCAG AA kritik/ciddi ihlal: ${JSON.stringify(
+        `${theme.theme} / ${tabLabel} WCAG AA kritik/ciddi ihlal: ${JSON.stringify(
           severe.map((s) => ({ id: s.id, impact: s.impact, nodes: s.nodes.length })),
         )}`,
       ).toHaveLength(0);
+      expect(
+        contrastOrLabel,
+        `${theme.theme} / ${tabLabel} kontrast, odak veya etiket ihlali: ${JSON.stringify(
+          contrastOrLabel.map((s) => s.id),
+        )}`,
+      ).toHaveLength(0);
+    }
     }
   });
 
@@ -224,5 +260,30 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
       target?: { package_name?: string };
     }>;
     expect(assetLinksJson[0]?.target?.package_name).toBe("com.kendirotan.app");
+  });
+
+  test("g) Koyu, sıcak açık ve sistem teması grafiği yenilemeden boyar ve kalır", async ({ page }) => {
+    await page.goto("/");
+    const canvas = page.getByTestId("lightweight-chart-canvas").first();
+    await expect(canvas).toHaveAttribute("data-chart-background", "#121821");
+
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.getByRole("radio", { name: "Sistem teması" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(canvas).toHaveAttribute("data-chart-background", "#FFFFFF");
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(canvas).toHaveAttribute("data-chart-background", "#121821");
+
+    await selectTheme(page, "Sıcak açık tema");
+    const themeMeta = page.locator('meta[name="theme-color"]');
+    await expect(themeMeta).toHaveCount(1);
+    await expect(themeMeta).toHaveAttribute("content", "#F6F5F0");
+    await expect(canvas).toHaveAttribute("data-chart-background", "#FFFFFF");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(themeMeta).toHaveCount(1);
+    await expect(themeMeta).toHaveAttribute("content", "#F6F5F0");
   });
 });

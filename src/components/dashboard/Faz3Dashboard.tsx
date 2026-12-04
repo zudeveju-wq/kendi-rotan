@@ -16,6 +16,7 @@ import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCar
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
 import { PrivacyProvider, PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
+import { ThemeProvider, ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupSheet";
 import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
@@ -192,6 +193,7 @@ function DashboardContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <ThemeSwitcher />
             <button
               type="button"
               onClick={toggleCurrency}
@@ -335,8 +337,10 @@ function DashboardContent() {
 
 export function Faz3Dashboard() {
   return (
-    <PrivacyProvider defaultPrivate={false}>
-      <DashboardContent />
-    </PrivacyProvider>
+    <ThemeProvider>
+      <PrivacyProvider defaultPrivate={false}>
+        <DashboardContent />
+      </PrivacyProvider>
+    </ThemeProvider>
   );
 }
