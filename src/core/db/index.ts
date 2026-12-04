@@ -323,3 +323,9 @@ export async function recordAssetQuotePokaYoke(
   );
   return { updated: false, stale: true };
 }
+
+export {
+  insertEncryptedVaultRecord,
+  listEncryptedVaultRecords,
+  type EncryptedVaultRecordRow,
+} from "./vaultRepository";
