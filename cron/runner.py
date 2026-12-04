@@ -1,0 +1,224 @@
+"""Kendi Rotan 15 dakikalik cron pipeline orkestratoru."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.parse
+import urllib.request
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any, Sequence
+
+from cron.bist_us_yahoo import collect_bist_us_quotes
+from cron.kripto_tcmb import collect_crypto_quotes, fetch_tcmb_today_rates
+from cron.poka_yoke import AssetQuoteState, FxRateState, parse_positive_decimal, utc_now
+from cron.tefas_befas import collect_tefas_befas_quotes
+
+DEFAULT_TARGETS: tuple[tuple[str, str, str], ...] = (
+    ("THYAO.IS", "BIST", "TRY"),
+    ("AAPL", "US", "USD"),
+    ("TTE", "TEFAS", "TRY"),
+    ("BTCUSDT", "CRYPTO", "USD"),
+)
+
+
+class NeonHttpClient:
+    """Sifir ek bagimlilikla Neon Postgres HTTP SQL istemcisi (DATABASE_URL loglanmaz)."""
+
+    def __init__(self, connection_string: str, timeout: float = 10.0) -> None:
+        parsed = urllib.parse.urlparse(connection_string.strip())
+        if not parsed.hostname:
+            raise ValueError("Gecersiz DATABASE_URL bicimi.")
+        self._connection_string = connection_string.strip()
+        self._endpoint = f"https://{parsed.hostname}/sql"
+        self._timeout = timeout
+
+    def query(self, sql: str, params: Sequence[Any] = ()) -> list[dict[str, Any]]:
+        body = json.dumps({"query": sql, "params": list(params)}).encode("utf-8")
+        request = urllib.request.Request(
+            self._endpoint,
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "Neon-Connection-String": self._connection_string,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=self._timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        rows = payload.get("rows")
+        return rows if isinstance(rows, list) else []
+
+
+def _parse_iso_dt(raw: object) -> datetime | None:
+    if not raw or not isinstance(raw, str):
+        return None
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def load_existing_assets(client: NeonHttpClient) -> dict[tuple[str, str], AssetQuoteState]:
+    rows = client.query(
+        """SELECT symbol, market, currency, price_source, last_price, price_as_of, stale_since, last_error
+           FROM assets
+           WHERE market IN ('BIST', 'US', 'TEFAS', 'BEFAS', 'CRYPTO')"""
+    )
+    existing: dict[tuple[str, str], AssetQuoteState] = {}
+    for row in rows:
+        symbol = str(row["symbol"])
+        market = str(row["market"])
+        existing[(symbol, market)] = AssetQuoteState(
+            symbol=symbol,
+            market=market,
+            currency=str(row["currency"]),
+            price_source=str(row["price_source"]),
+            last_price=parse_positive_decimal(row.get("last_price"), scale=8),
+            price_as_of=_parse_iso_dt(row.get("price_as_of")),
+            stale_since=_parse_iso_dt(row.get("stale_since")),
+            last_error=row.get("last_error"),
+        )
+    return existing
+
+
+def load_latest_fx_map(client: NeonHttpClient) -> dict[str, FxRateState]:
+    rows = client.query(
+        """SELECT DISTINCT ON (base_currency)
+                  base_currency, quote_currency, rate_date, rate, source, stale_since
+           FROM fx_rates
+           WHERE quote_currency = 'TRY'
+           ORDER BY base_currency, rate_date DESC"""
+    )
+    existing: dict[str, FxRateState] = {}
+    for row in rows:
+        base = str(row["base_currency"])
+        existing[base] = FxRateState(
+            base_currency=base,
+            quote_currency=str(row["quote_currency"]),
+            rate_date=date.fromisoformat(str(row["rate_date"])[:10]),
+            rate=parse_positive_decimal(row.get("rate"), scale=6),
+            source=str(row["source"]),
+            stale_since=_parse_iso_dt(row.get("stale_since")),
+        )
+    return existing
+
+
+def persist_asset_quote(client: NeonHttpClient, state: AssetQuoteState, now: datetime) -> None:
+    if state.last_price is not None and state.stale_since is None:
+        client.query(
+            """INSERT INTO assets (symbol, market, currency, last_price, price_source, price_as_of, stale_since, last_error, updated_at)
+               VALUES ($1, $2, $3, $4::numeric, $5, $6::timestamptz, NULL, NULL, NOW())
+               ON CONFLICT (symbol, market) DO UPDATE SET
+                 last_price = EXCLUDED.last_price,
+                 price_source = EXCLUDED.price_source,
+                 price_as_of = EXCLUDED.price_as_of,
+                 stale_since = NULL,
+                 last_error = NULL,
+                 updated_at = NOW()""",
+            [
+                state.symbol,
+                state.market,
+                state.currency,
+                str(state.last_price),
+                state.price_source,
+                (state.price_as_of or now).isoformat(),
+            ],
+        )
+        return
+
+    client.query(
+        """UPDATE assets
+           SET stale_since = COALESCE(stale_since, $3::timestamptz),
+               last_error = $4,
+               updated_at = NOW()
+           WHERE symbol = $1 AND market = $2""",
+        [
+            state.symbol,
+            state.market,
+            (state.stale_since or now).isoformat(),
+            state.last_error or "invalid_or_zero_price",
+        ],
+    )
+
+
+def persist_fx_rate(client: NeonHttpClient, state: FxRateState, now: datetime) -> None:
+    if state.rate is not None and state.stale_since is None:
+        client.query(
+            """INSERT INTO fx_rates (base_currency, quote_currency, rate_date, rate, source, stale_since, updated_at)
+               VALUES ($1, $2, $3::date, $4::numeric, $5, NULL, NOW())
+               ON CONFLICT (base_currency, quote_currency, rate_date) DO UPDATE SET
+                 rate = EXCLUDED.rate,
+                 source = EXCLUDED.source,
+                 stale_since = NULL,
+                 updated_at = NOW()""",
+            [state.base_currency, state.quote_currency, state.rate_date.isoformat(), str(state.rate), state.source],
+        )
+        return
+
+    client.query(
+        """UPDATE fx_rates
+           SET stale_since = COALESCE(stale_since, $4::timestamptz),
+               updated_at = NOW()
+           WHERE base_currency = $1 AND quote_currency = $2 AND rate_date = $3::date""",
+        [
+            state.base_currency,
+            state.quote_currency,
+            state.rate_date.isoformat(),
+            (state.stale_since or now).isoformat(),
+        ],
+    )
+
+
+def run_pipeline(*, dry_run: bool = False) -> dict[str, int]:
+    """Tum toplayicilari calistirir ve sonuclari (dry_run degilse) Neon DB'ye yazar."""
+    now = utc_now()
+    db_url = os.environ.get("DATABASE_URL", "").strip()
+    client = None if (dry_run or not db_url) else NeonHttpClient(db_url)
+
+    existing_assets = load_existing_assets(client) if client else {}
+    existing_fx = load_latest_fx_map(client) if client else {}
+
+    targets: list[tuple[str, str, str]] = (
+        [(s.symbol, s.market, s.currency) for s in existing_assets.values()]
+        if existing_assets
+        else list(DEFAULT_TARGETS)
+    )
+
+    asset_results: list[AssetQuoteState] = []
+    asset_results.extend(collect_bist_us_quotes(targets, existing_assets, now=now))
+    asset_results.extend(collect_tefas_befas_quotes(targets, existing_assets, now=now))
+    asset_results.extend(collect_crypto_quotes(targets, existing_assets, now=now))
+
+    fx_results = fetch_tcmb_today_rates(("USD", "EUR"), existing_fx, now=now)
+
+    if client is not None:
+        for quote in asset_results:
+            persist_asset_quote(client, quote, now)
+        for fx in fx_results:
+            persist_fx_rate(client, fx, now)
+
+    return {
+        "assets_total": len(asset_results),
+        "assets_fresh": sum(1 for q in asset_results if q.stale_since is None and isinstance(q.last_price, Decimal)),
+        "assets_stale": sum(1 for q in asset_results if q.stale_since is not None),
+        "fx_total": len(fx_results),
+        "fx_fresh": sum(1 for r in fx_results if r.stale_since is None and isinstance(r.rate, Decimal)),
+        "fx_stale": sum(1 for r in fx_results if r.stale_since is not None),
+    }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Kendi Rotan 15 dakikalik cron toplayicisi")
+    parser.add_argument("--dry-run", action="store_true", help="Neon DB'ye yazmadan yalnizca ozet uret")
+    args = parser.parse_args(argv)
+    summary = run_pipeline(dry_run=args.dry_run)
+    print(json.dumps(summary, ensure_ascii=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

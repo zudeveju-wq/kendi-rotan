@@ -1,0 +1,28 @@
+{
+  "kendi-rotan-koruma": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file|read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ../scripts/kanca_koruma.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ../scripts/kanca_koruma.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
