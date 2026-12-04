@@ -116,3 +116,29 @@ CREATE TABLE IF NOT EXISTS fire_settings (
     target_currency TEXT NOT NULL DEFAULT 'TRY' CHECK (target_currency IN ('TRY', 'USD', 'EUR')),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- 8. Zero-Knowledge E2EE Sifreli Kasa Kayitlari (sunucu yalnizca ciphertext gorur; duz metin tutar/sembol/adet yoktur)
+CREATE TABLE IF NOT EXISTS encrypted_vault_records (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    device_id UUID NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+    record_type TEXT NOT NULL CHECK (
+        record_type IN ('portfolio', 'transaction', 'cashflow', 'fire_settings', 'full_vault')
+    ),
+    envelope_version INTEGER NOT NULL DEFAULT 2 CHECK (envelope_version >= 2),
+    alg TEXT NOT NULL DEFAULT 'AES-256-GCM' CHECK (alg = 'AES-256-GCM'),
+    kdf TEXT NOT NULL DEFAULT 'Argon2id' CHECK (kdf = 'Argon2id'),
+    pq_kem TEXT NOT NULL DEFAULT 'ML-KEM-768-ready'
+        CHECK (pq_kem IN ('ML-KEM-768-ready', 'ML-KEM-768-hybrid')),
+    ciphertext TEXT NOT NULL CHECK (length(ciphertext) > 0),
+    auth_tag TEXT NOT NULL CHECK (length(auth_tag) > 0),
+    iv TEXT NOT NULL CHECK (length(iv) > 0),
+    salt TEXT NOT NULL CHECK (length(salt) > 0),
+    key_version INTEGER NOT NULL DEFAULT 1 CHECK (key_version >= 1),
+    kdf_params_json TEXT NOT NULL,
+    pq_kem_meta_json TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_vault_device_iv UNIQUE (device_id, iv)
+);
+
+CREATE INDEX IF NOT EXISTS idx_encrypted_vault_device_type
+    ON encrypted_vault_records (device_id, record_type, updated_at DESC);

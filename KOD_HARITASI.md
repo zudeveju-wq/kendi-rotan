@@ -5,6 +5,7 @@
 ## Route Haritasi
 
 - `API /api/health` -> `src/app/api/health/route.ts`
+- `API /api/vault` -> `src/app/api/vault/route.ts`
 - `Sayfa /` -> `src/app/page.tsx`
 
 ## Moduller ve Semboller
@@ -13,6 +14,7 @@
 - `scripts/kanca_koruma.py` (153 satir): `main`
 - `scripts/kod_haritasi_uret.py` (97 satir): `harita_uret`, `main`
 - `src/app/api/health/route.ts` (14 satir): `GET`
+- `src/app/api/vault/route.ts` (81 satir): `POST`
 - `src/app/layout.tsx` (42 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (54 satir): _sembol yok_
 - `src/app/page.tsx` (5 satir): _sembol yok_
@@ -28,7 +30,17 @@
 - `src/components/privacy/PrivacyAndBackupSheet.tsx` (104 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
 - `src/components/privacy/PrivacyProvider.tsx` (135 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
-- `src/core/db/index.ts` (325 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
+- `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
+- `src/core/crypto/argon2id.ts` (285 satir): `Argon2idParams`, `MIN_ARGON2ID_MEMORY_KIB`, `MAX_ARGON2ID_MEMORY_KIB`, `MIN_ARGON2ID_ITERATIONS`, `MAX_ARGON2ID_ITERATIONS`, `MIN_ARGON2ID_PARALLELISM`, `MAX_ARGON2ID_PARALLELISM`, `MIN_ARGON2ID_SALT_BYTES`, `DEFAULT_ARGON2ID_PARAMS`, `validateArgon2idParams`, `argon2idRaw`, `deriveKeyArgon2id`
+- `src/core/crypto/blake2b.ts` (215 satir): `blake2b`, `blake2bLong`
+- `src/core/crypto/encoding.ts` (143 satir): `utf8ToBytes`, `bytesToUtf8`, `bytesToBase64`, `base64ToBytes`, `getWebCrypto`, `randomBytes`, `concatBytes`, `constantTimeEqual`, `zeroize`, `NonceRegistry`
+- `src/core/crypto/envelope.ts` (369 satir): `VaultRecordType`, `PqKemMode`, `PqKemExtension`, `EncryptedEnvelopeV2`, `HybridKemProvider`, `EncryptRecordOptions`, `DecryptRecordOptions`, `validateEncryptedEnvelope`, `encryptVaultRecord`, `decryptVaultRecord`
+- `src/core/crypto/errors.ts` (51 satir): `VaultCryptoErrorCode`, `VaultCryptoError`, `ZeroKnowledgeViolationCode`, `ZeroKnowledgeViolationError`
+- `src/core/crypto/index.ts` (64 satir): _sembol yok_
+- `src/core/crypto/recoveryBackup.ts` (180 satir): `RECOVERY_SCHEMA_V1`, `EncryptedRecoveryBackup`, `ExportEncryptedBackupInput`, `ImportEncryptedBackupResult`, `ImportEncryptedBackupOptions`, `exportEncryptedVaultBackup`, `importEncryptedVaultBackup`
+- `src/core/crypto/zeroKnowledgeGuard.ts` (175 satir): `ZeroKnowledgeVaultRequest`, `assertZeroKnowledgeVaultPayload`, `inspectPlaintextLeakage`
+- `src/core/db/index.ts` (331 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
+- `src/core/db/vaultRepository.ts` (100 satir): `EncryptedVaultRecordRow`, `insertEncryptedVaultRecord`, `listEncryptedVaultRecords`
 - `src/core/finance/anonymousSession.ts` (188 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `verifyRecoveryCode`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (390 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
 - `src/core/finance/besEngine.ts` (242 satir): `BES_STATE_MATCH_RATE`, `BesContributionInput`, `BesContributionCalculation`, `BesContributionRecordInput`, `BesContributionRecord`, `BesYearSummary`, `BesPortfolioSummaryOptions`, `BesPortfolioSummary`, `getBesVestingRate`, `createBesContributionRecord`, `calculateBesContribution`, `summarizeBesPortfolio`
@@ -54,3 +66,4 @@
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_
 - `tests/v2-anayasa-kilidi.test.ts` (134 satir): _sembol yok_
 - `tests/varlik-siniflari.test.ts` (265 satir): _sembol yok_
+- `tests/zk-e2ee-cekirdek.test.ts` (395 satir): _sembol yok_
