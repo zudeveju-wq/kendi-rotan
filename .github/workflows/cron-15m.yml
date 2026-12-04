@@ -1,0 +1,39 @@
+name: Kendi Rotan 15m Market & FX Cron
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kendi-rotan-cron-15m
+  cancel-in-progress: false
+
+jobs:
+  sync-market-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Poka-Yoke Cron Pipeline
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PYTHONPATH: .
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL secret tanimli degil; guvenli dry-run modunda cikiliyor."
+            exit 0
+          fi
+          python -m cron.runner
