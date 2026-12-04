@@ -257,6 +257,7 @@ export {
 } from "./cpiRealReturnEngine";
 
 export type {
+  CellProvenance,
   ImportBatchOptions,
   ImportBatchResult,
   ImportedTransaction,
@@ -264,11 +265,15 @@ export type {
   ImportRawRow,
   ImportTxType,
   InvalidImportRow,
+  ProvenanceIssue,
   SkippedDuplicateRow,
+  VaultImportPlan,
 } from "./importEngine";
 
 export {
+  buildImportFileFingerprint,
   buildImportFingerprint,
+  buildVaultImportPlan,
   importTransactionsFromCsv,
   importTransactionsFromRows,
   parseCsvToImportRows,
@@ -302,3 +307,12 @@ export type {
 } from "./financialXRay";
 
 export { calculateFinancialXRay } from "./financialXRay";
+
+export type { NetWorthSnapshot, QuickEntryKind, QuickHoldingDraft } from "./quickEntry";
+
+export {
+  QUICK_ENTRY_PRESETS,
+  buildQuickHolding,
+  createNetWorthSnapshot,
+  mergeNetWorthSnapshot,
+} from "./quickEntry";

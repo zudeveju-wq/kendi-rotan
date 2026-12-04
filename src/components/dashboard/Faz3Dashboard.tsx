@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
+import { QuickEntryPanel } from "@/components/entry/QuickEntryPanel";
 import { useCryptoLiveFeed } from "@/components/charts/useCryptoLiveFeed";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
 import { SupportFooter } from "@/components/dashboard/SupportFooter";
@@ -246,6 +247,21 @@ function DashboardContent() {
         </header>
 
         {activeTab === "ozet" ? (
+          <>
+          <QuickEntryPanel
+            onAddHolding={(draft) =>
+              addHolding({
+                symbol: draft.symbol,
+                name: draft.name,
+                assetClass: draft.assetClass,
+                subType: draft.subType,
+                currency: draft.currency,
+                quantity: draft.quantity,
+                marketValueTry: draft.marketValueTry,
+                costTry: draft.costTry,
+              })
+            }
+          />
           <OverviewTab
             financialXRay={financialXRay}
             displayCurrency={displayCurrency}
@@ -269,6 +285,7 @@ function DashboardContent() {
             onOpenPortfolioTab={() => setActiveTab("portfoy")}
             onOpenFireTab={() => setActiveTab("fire")}
           />
+          </>
         ) : null}
 
         {activeTab === "portfoy" ? (
@@ -304,7 +321,7 @@ function DashboardContent() {
               realReturn={realReturn}
               ipoScenario={ipoScenario}
             />
-            <TrCalculatorsPanel />
+            <TrCalculatorsPanel deviceId={state.deviceId} />
             <PrivacyAndBackupSheet
               state={state}
               onResetToDemo={resetToDemo}

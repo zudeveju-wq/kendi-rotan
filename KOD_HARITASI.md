@@ -21,15 +21,18 @@
 - `src/components/charts/FinancialChartCard.tsx` (109 satir): `FinancialChartCardProps`, `FinancialChartCard`
 - `src/components/charts/LightweightMarketChart.tsx` (341 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
 - `src/components/charts/useCryptoLiveFeed.ts` (214 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `UseCryptoLiveFeedResult`, `useCryptoLiveFeed`
-- `src/components/dashboard/Faz3Dashboard.tsx` (364 satir): `AppTab`, `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (381 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (124 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/OverviewTab.tsx` (200 satir): `OverviewTabProps`, `OverviewTab`
 - `src/components/dashboard/SupportFooter.tsx` (53 satir): `SupportFooter`
 - `src/components/dashboard/usePortfolioStore.ts` (375 satir): `DisplayCurrency`, `StoredAppState`, `convertTryToDisplay`, `usePortfolioStore`
+- `src/components/entry/ImportIssuePanel.tsx` (36 satir): `ImportIssuePanel`
+- `src/components/entry/QuickEntryPanel.tsx` (109 satir): `QuickEntryPanelProps`, `QuickEntryPanel`
+- `src/components/entry/localImportVault.ts` (54 satir): `sealVaultImportPlan`
 - `src/components/fire/FireAndCashflowPanel.tsx` (223 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/portfolio/AssetAllocationCard.tsx` (113 satir): `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/PortfolioManagerCard.tsx` (188 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
-- `src/components/portfolio/TrCalculatorsPanel.tsx` (353 satir): `TrCalculatorsPanel`
+- `src/components/portfolio/TrCalculatorsPanel.tsx` (379 satir): `TrCalculatorsPanel`
 - `src/components/portfolio/TrMarketSummaryCard.tsx` (96 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
 - `src/components/privacy/PrivacyAndBackupSheet.tsx` (342 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
@@ -53,15 +56,18 @@
 - `src/core/finance/cashflowEngine.ts` (288 satir): `CashflowType`, `INCOME_CATEGORIES`, `EXPENSE_CATEGORIES`, `IncomeCategory`, `ExpenseCategory`, `CashflowCategory`, `CashflowEntryInput`, `CashflowEntry`, `CashflowSummaryOptions`, `CashflowSummary`, `MonthlyCashflowSummary`, `isValidIsoDate`, `createCashflowEntry`, `summarizeCashflows`, `groupCashflowsByMonth`
 - `src/core/finance/chartSeries.ts` (260 satir): `RawSeriesPoint`, `ChartPoint`, `PreparedChartSeries`, `PortfolioSnapshotInput`, `SvgCoordinate`, `SvgLineGeometry`, `sanitizeSeriesPoints`, `buildPortfolioSeries`, `buildFireProgressSeries`, `buildCashflowComparisonSeries`, `computeSvgLineGeometry`
 - `src/core/finance/cpiRealReturnEngine.ts` (150 satir): `CpiSeriesPoint`, `RealPortfolioReturnInput`, `RealPortfolioReturnResult`, `calculateRealReturnRate`, `calculateInflationFromCpiIndex`, `compoundMonthlyInflation`, `calculateRealPortfolioReturn`
-- `src/core/finance/csvParser.ts` (157 satir): `ImportRawRow`, `normalizeHeaderKey`, `normalizeImportNumber`, `parseCsvToImportRows`
+- `src/core/finance/csvParser.ts` (206 satir): `CellProvenance`, `ImportRawRow`, `normalizeHeaderKey`, `normalizeImportNumber`, `parseCsvToImportRows`
 - `src/core/finance/dividendEngine.ts` (238 satir): `DividendRecordInput`, `DividendRecord`, `DividendSymbolBreakdown`, `DividendMonthBreakdown`, `DividendSummaryOptions`, `DividendSummary`, `createDividendRecord`, `calculateDividendYield`, `summarizeDividends`
 - `src/core/finance/financialXRay.ts` (100 satir): `FinancialXRayInput`, `FinancialXRayResult`, `calculateFinancialXRay`
 - `src/core/finance/fireEngine.ts` (337 satir): `FireProjectionInput`, `FireTimelinePoint`, `FireProjectionResult`, `parseFiniteDecimal`, `calculateFireProjection`, `generateFireTimeline`
-- `src/core/finance/importEngine.ts` (342 satir): `ImportTxType`, `ImportMarket`, `ImportedTransaction`, `SkippedDuplicateRow`, `InvalidImportRow`, `ImportBatchOptions`, `ImportBatchResult`, `buildImportFingerprint`, `importTransactionsFromRows`, `importTransactionsFromCsv`
-- `src/core/finance/index.ts` (304 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
+- `src/core/finance/importEngine.ts` (225 satir): `ImportTxType`, `ImportMarket`, `ImportedTransaction`, `SkippedDuplicateRow`, `InvalidImportRow`, `ImportBatchOptions`, `ImportBatchResult`, `VaultImportPlan`, `buildImportFingerprint`, `buildImportFileFingerprint`, `buildVaultImportPlan`, `importTransactionsFromRows`, `importTransactionsFromCsv`
+- `src/core/finance/importProvenance.ts` (103 satir): `ProvenanceIssueCode`, `ProvenanceIssue`, `formatProvenanceMessage`, `locateFieldCell`, `makeProvenanceIssue`, `findSuspiciousAmountIssue`
+- `src/core/finance/importRowValidation.ts` (247 satir): `RowValidationFailure`, `RowValidationSuccess`, `validateImportRow`
+- `src/core/finance/index.ts` (318 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
 - `src/core/finance/ipoCeilingEngine.ts` (140 satir): `IpoCeilingInput`, `IpoCeilingScenarioRow`, `IpoCeilingResult`, `calculateIpoCeilingScenarios`
 - `src/core/finance/marketChartData.ts` (154 satir): `ChartTimeframe`, `ChartViewMode`, `CHART_TIMEFRAMES`, `CHART_VIEW_MODES`, `OhlcPoint`, `buildPortfolioValueHistory`, `buildCryptoHistory`, `updateLatestCandle`
 - `src/core/finance/privacyMask.ts` (80 satir): `PRIVACY_MASK`, `formatMoney`, `maskSensitiveValue`, `formatPercentageMetric`
+- `src/core/finance/quickEntry.ts` (99 satir): `QUICK_ENTRY_PRESETS`, `QuickEntryKind`, `QuickHoldingDraft`, `NetWorthSnapshot`, `buildQuickHolding`, `createNetWorthSnapshot`, `mergeNetWorthSnapshot`
 - `src/core/finance/trValidation.ts` (68 satir): `formatScale`, `requirePositiveDecimal`, `requireNonNegativeDecimal`, `requireUnitRate`, `requireSymbolOrId`, `requireCurrency`, `requireIsoDate`
 - `src/core/finance/types.ts` (125 satir): `NumericString`, `MoneyDecimal`, `AssetMarket`, `CurrencyCode`, `TradeSide`, `CostMethod`, `Asset`, `FxRate`, `Trade`, `BuySealInput`, `CostLot`, `PositionBook`, `PortfolioPosition`, `ReleasedCost`, `MarketQuote`, `Valuation`, `BuyResult`, `SellResult`, `TradeResult`, `AnonymousDeviceSession`
 - `src/core/finance/usdCostEngine.ts` (387 satir): `QUANTITY_SCALE`, `MONEY_SCALE`, `FX_SCALE`, `PERCENT_SCALE`, `sealBuyCost`, `createPositionBook`, `recordBuy`, `recordSell`, `summarizePosition`, `markToMarket`, `postTrade`
@@ -71,6 +77,7 @@
 - `tests/finans-motoru.test.ts` (297 satir): _sembol yok_
 - `tests/fire-ve-nakit-akisi.test.ts` (258 satir): _sembol yok_
 - `tests/grafik-ve-gizlilik.test.ts` (121 satir): _sembol yok_
+- `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_
 - `tests/v2-anayasa-kilidi.test.ts` (134 satir): _sembol yok_

@@ -2,7 +2,10 @@
 
 import React, { useMemo, useState } from "react";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { ImportIssuePanel } from "@/components/entry/ImportIssuePanel";
+import { sealVaultImportPlan } from "@/components/entry/localImportVault";
 import {
+  buildVaultImportPlan,
   calculateBesContribution,
   calculateIpoCeilingScenarios,
   calculateRealPortfolioReturn,
@@ -19,8 +22,14 @@ const SAMPLE_CSV = [
   "2026-03-02;ASELS;BIST;ALIS;-5;80,00;0;TRY;35,50",
 ].join("\n");
 
-export function TrCalculatorsPanel() {
-  const [tab, setTab] = useState<CalcTab>("IPO");
+export function TrCalculatorsPanel({
+  initialTab = "IPO",
+  deviceId = "local-device",
+}: {
+  initialTab?: CalcTab;
+  deviceId?: string;
+}) {
+  const [tab, setTab] = useState<CalcTab>(initialTab);
 
   // Halka Arz state
   const [ipoLot, setIpoLot] = useState("10");
@@ -43,6 +52,8 @@ export function TrCalculatorsPanel() {
   // CSV Idempotent Import state
   const [csvText, setCsvText] = useState(SAMPLE_CSV);
   const [committedFingerprints, setCommittedFingerprints] = useState<string[]>([]);
+  const [committedFiles, setCommittedFiles] = useState<string[]>([]);
+  const [vaultStatus, setVaultStatus] = useState<string | null>(null);
 
   const ipoState = useMemo(() => {
     try {
@@ -94,8 +105,9 @@ export function TrCalculatorsPanel() {
     () =>
       importTransactionsFromCsv(csvText, {
         existingFingerprints: committedFingerprints,
+        existingFileFingerprints: committedFiles,
       }),
-    [csvText, committedFingerprints],
+    [csvText, committedFingerprints, committedFiles],
   );
 
   const handleCsvFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -106,9 +118,24 @@ export function TrCalculatorsPanel() {
   };
 
   const handleCommitCsv = () => {
-    if (csvPreview.imported.length === 0) return;
-    const next = csvPreview.imported.map((tx) => tx.fingerprint);
-    setCommittedFingerprints((prev) => Array.from(new Set([...prev, ...next])));
+    const plan = buildVaultImportPlan(csvPreview);
+    if (plan.acceptedCount === 0) {
+      return;
+    }
+    void sealVaultImportPlan(plan, deviceId)
+      .then(() => {
+        const next = plan.transactions.map((tx) => tx.fingerprint);
+        setCommittedFingerprints((prev) => Array.from(new Set([...prev, ...next])));
+        if (plan.fileFingerprint) {
+          setCommittedFiles((prev) => Array.from(new Set([...prev, plan.fileFingerprint as string])));
+        }
+        setVaultStatus(
+          `${plan.acceptedCount} geçerli satır şifreli kasaya alındı. ${plan.skippedCount} satır atlandı.`,
+        );
+      })
+      .catch(() => {
+        setVaultStatus("Geçerli satırlar kasaya yazılamadı. Geçersiz satırlar aktarılmadı.");
+      });
   };
 
   const tabButton = (id: CalcTab, label: string) => (
@@ -312,7 +339,9 @@ export function TrCalculatorsPanel() {
               <button
                 type="button"
                 onClick={handleCommitCsv}
-                className="rounded-md border border-slate-900 bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
+                disabled={csvPreview.summary.importedCount === 0}
+                data-testid="csv-commit-button"
+                className="kr-touch-target rounded-md border border-slate-900 bg-slate-900 px-3 text-xs font-medium text-white disabled:opacity-50"
               >
                 Aktarimi Onayla ({csvPreview.summary.importedCount} yeni)
               </button>
@@ -331,21 +360,18 @@ export function TrCalculatorsPanel() {
             onChange={(e) => setCsvText(e.target.value)}
             className="input-field font-mono text-xs"
           />
-          <div className="flex flex-wrap gap-4 text-xs text-slate-700">
+          <div className="kr-tabular flex flex-wrap gap-4 text-xs text-slate-700">
             <span>Toplam Satir: <strong>{csvPreview.summary.totalRows}</strong></span>
             <span>Yeni Aktarilacak: <strong>{csvPreview.summary.importedCount}</strong></span>
             <span>Tekrar (Atlanan): <strong>{csvPreview.summary.duplicateCount}</strong></span>
             <span>Gecersiz Satir: <strong>{csvPreview.summary.invalidCount}</strong></span>
           </div>
-          {csvPreview.invalidRows.length > 0 && (
-            <ul className="space-y-1 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-rose-800">
-              {csvPreview.invalidRows.map((bad) => (
-                <li key={bad.rowNumber}>
-                  Satir {bad.rowNumber}: {bad.errors.join(", ")}
-                </li>
-              ))}
-            </ul>
-          )}
+          {vaultStatus ? (
+            <p className="text-xs text-slate-600" data-testid="csv-vault-status">
+              {vaultStatus}
+            </p>
+          ) : null}
+          <ImportIssuePanel result={csvPreview} />
         </div>
       )}
     </section>
