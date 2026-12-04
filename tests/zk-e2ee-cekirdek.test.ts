@@ -314,9 +314,11 @@ describe("Faz 6 — Neon Zero-Knowledge Semasi ve Sunucu Poka-Yoke Bekcisi", () 
       recordType: "portfolio",
       keyVersion: 1,
     });
-    expect(sqlCalls).toHaveLength(1);
-    expect(sqlCalls[0].sql).toMatch(/INSERT\s+INTO\s+encrypted_vault_records/i);
-    expect(JSON.stringify(sqlCalls[0].params)).not.toContain("GARAN.IS");
+    expect(sqlCalls).toHaveLength(2);
+    expect(sqlCalls[0].sql).toMatch(/INSERT\s+INTO\s+devices/i);
+    expect(sqlCalls[0].params[1]).toBe(`zk-device:${session.deviceId}`);
+    expect(sqlCalls[1].sql).toMatch(/INSERT\s+INTO\s+encrypted_vault_records/i);
+    expect(JSON.stringify(sqlCalls[1].params)).not.toContain("GARAN.IS");
   });
 });
 

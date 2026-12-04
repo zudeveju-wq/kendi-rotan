@@ -17,7 +17,7 @@
 - `src/app/.well-known/assetlinks.json/route.ts` (19 satir): `dynamic`, `GET`
 - `src/app/api/health/healthService.ts` (121 satir): `HealthStatus`, `DatabaseHealthState`, `MarketCacheSummary`, `HealthPayload`, `buildHealthPayload`
 - `src/app/api/health/route.ts` (17 satir): `dynamic`, `GET`
-- `src/app/api/vault/route.ts` (140 satir): `GET`, `POST`
+- `src/app/api/vault/route.ts` (153 satir): `GET`, `POST`
 - `src/app/layout.tsx` (41 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (56 satir): _sembol yok_
 - `src/app/page.tsx` (5 satir): _sembol yok_
@@ -69,7 +69,7 @@
 - `src/core/crypto/recoveryBackup.ts` (180 satir): `RECOVERY_SCHEMA_V1`, `EncryptedRecoveryBackup`, `ExportEncryptedBackupInput`, `ImportEncryptedBackupResult`, `ImportEncryptedBackupOptions`, `exportEncryptedVaultBackup`, `importEncryptedVaultBackup`
 - `src/core/crypto/zeroKnowledgeGuard.ts` (272 satir): `ZeroKnowledgeVaultRequest`, `assertZeroKnowledgeVaultPayload`, `inspectPlaintextLeakage`
 - `src/core/db/index.ts` (334 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
-- `src/core/db/vaultRepository.ts` (199 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `SyncVaultRecordResult`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`
+- `src/core/db/vaultRepository.ts` (220 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `SyncVaultRecordResult`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`
 - `src/core/finance/anonymousSession.ts` (188 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `verifyRecoveryCode`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (390 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
 - `src/core/finance/besEngine.ts` (242 satir): `BES_STATE_MATCH_RATE`, `BesContributionInput`, `BesContributionCalculation`, `BesContributionRecordInput`, `BesContributionRecord`, `BesYearSummary`, `BesPortfolioSummaryOptions`, `BesPortfolioSummary`, `getBesVestingRate`, `createBesContributionRecord`, `calculateBesContribution`, `summarizeBesPortfolio`
@@ -95,7 +95,8 @@
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
-- `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (368 satir): _sembol yok_
+- `tests/faz10-vault-device-fk.test.ts` (191 satir): _sembol yok_
+- `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (176 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_
 - `tests/finans-motoru.test.ts` (297 satir): _sembol yok_
@@ -107,4 +108,4 @@
 - `tests/v2-anayasa-kilidi.test.ts` (134 satir): _sembol yok_
 - `tests/varlik-siniflari.test.ts` (265 satir): _sembol yok_
 - `tests/vault-ui-ve-api.test.ts` (108 satir): _sembol yok_
-- `tests/zk-e2ee-cekirdek.test.ts` (395 satir): _sembol yok_
+- `tests/zk-e2ee-cekirdek.test.ts` (397 satir): _sembol yok_

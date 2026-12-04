@@ -56,6 +56,23 @@ export interface SyncVaultRecordResult {
   vaultVersion: number;
 }
 
+function anonymousDevicePlaceholder(deviceId: string): string {
+  return `zk-device:${deviceId}`;
+}
+
+/**
+ * Canli Neon FK (encrypted_vault_records.device_id -> devices.id) icin
+ * anonim cihaz satirini ayri, idempotent bir sorguyla garanti eder.
+ * CTE icinde parent+child yazmak Postgres'te FK gorunurluk hatasina yol acar.
+ * recovery_code_hash yalnizca zk-device:<uuid> yer tutucusudur; kurtarma kodu yoktur.
+ */
+async function ensureAnonymousDevice(executor: SqlExecutor, deviceId: string): Promise<void> {
+  await executor(
+    `INSERT INTO devices (id, recovery_code_hash, last_seen_at) VALUES ($1::uuid, $2, NOW()) ON CONFLICT (id) DO UPDATE SET last_seen_at = NOW()`,
+    [deviceId, anonymousDevicePlaceholder(deviceId)],
+  );
+}
+
 /**
  * Zero-Knowledge sifreli kasa kaydini Neon Postgres'e parametreli SQL ile yazar.
  * Yazma oncesi Poka-Yoke bekcisiyle duz metin finansal alan olmadigini garanti eder.
@@ -66,6 +83,8 @@ export async function insertEncryptedVaultRecord(
 ): Promise<{ stored: true; deviceId: string; recordType: VaultRecordType; keyVersion: number }> {
   const verified = assertZeroKnowledgeVaultPayload(rawPayload);
   const { deviceId, envelope } = verified;
+
+  await ensureAnonymousDevice(executor, deviceId);
 
   await executor(
     `INSERT INTO encrypted_vault_records (
@@ -130,6 +149,8 @@ export async function syncEncryptedVaultRecord(
   }
 
   const nextVersion = currentVersion + 1;
+
+  await ensureAnonymousDevice(executor, deviceId);
 
   await executor(
     `INSERT INTO encrypted_vault_records (
