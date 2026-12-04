@@ -4,6 +4,8 @@ import {
   createNetWorthSnapshot,
   isValidDeviceId,
   mergeNetWorthSnapshot,
+  replayHoldingTrades,
+  toDecimal,
   type NetWorthSnapshot,
 } from "@/core/finance";
 import type { StoredAppState } from "./portfolioStoreDefaults";
@@ -204,6 +206,40 @@ export function restoreUndo(state: StoredAppState, undo: UndoEntry): StoredAppSt
 }
 
 function normalizeRestoredHolding(item: HoldingRecord, usdTryRate: string): HoldingRecord {
+  if (Array.isArray(item.trades) && item.trades.length > 0) {
+    try {
+      const replay = replayHoldingTrades(item.id, item.trades);
+      const isClosed = replay.isClosed;
+      const marketVal = isClosed ? "0.00" : String(item.marketValueTry ?? replay.openCostTry);
+      return {
+        id: item.id,
+        symbol: item.symbol.trim().toUpperCase(),
+        name: item.name.trim() || item.symbol.trim().toUpperCase(),
+        assetClass: item.assetClass,
+        subType: item.subType,
+        currency: item.currency,
+        quantity: replay.openQuantity,
+        marketValueTry: toDecimal(marketVal).toFixed(2),
+        costTry: replay.openCostTry,
+        priceSource: item.priceSource,
+        priceAsOf: item.priceAsOf ?? null,
+        staleSince: item.staleSince ?? null,
+        lastError: item.lastError ?? null,
+        tradeDate: replay.lastTradeDate,
+        unitPrice: replay.lastUnitPrice,
+        fxAtTradeDate: replay.lastFxAtTradeDate,
+        costUsdHistorical: replay.openCostUsdHistorical,
+        averageCostTry: replay.averageCostTry,
+        averageCostUsdHistorical: replay.averageCostUsdHistorical,
+        realizedPnlTry: replay.totalRealizedPnlTry,
+        realizedPnlUsd: replay.totalRealizedPnlUsd,
+        trades: replay.trades,
+      };
+    } catch {
+      // Bozuk islem dizisi durumunda temel kayit dogrulamasina dus
+    }
+  }
+
   const model = createAssetHolding(item);
   const base: HoldingRecord = {
     id: model.id,

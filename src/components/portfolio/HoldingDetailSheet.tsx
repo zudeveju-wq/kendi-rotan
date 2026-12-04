@@ -1,0 +1,275 @@
+"use client";
+
+import React from "react";
+import type { HoldingRecord } from "@/components/dashboard/recordTypes";
+import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { RecordEditSheet } from "@/components/records/recordUi";
+import { ASSET_CLASS_LABELS, toDecimal, type TradeSide } from "@/core/finance";
+
+export interface HoldingDetailSheetProps {
+  holding: HoldingRecord;
+  usdTryRate: string;
+  onClose: () => void;
+  onAddTrade: (side: TradeSide) => void;
+  onEditHolding: () => void;
+  onDeleteHolding: () => void;
+  onDeleteTrade?: (tradeId: string) => void;
+}
+
+function formatQty(raw: string): string {
+  try {
+    const dec = toDecimal(raw);
+    return dec.toDecimalPlaces(4).toString();
+  } catch {
+    return raw;
+  }
+}
+
+export function HoldingDetailSheet({
+  holding,
+  usdTryRate,
+  onClose,
+  onAddTrade,
+  onEditHolding,
+  onDeleteHolding,
+  onDeleteTrade,
+}: HoldingDetailSheetProps) {
+  const qtyDec = toDecimal(holding.quantity);
+  const isClosed = qtyDec.lte(0);
+  const marketDec = toDecimal(holding.marketValueTry);
+  const costDec = toDecimal(holding.costTry);
+  const unrealizedTry = marketDec.minus(costDec);
+  const unrealizedPct = costDec.gt(0) ? unrealizedTry.div(costDec).mul(100) : toDecimal("0");
+  const isPositiveUnrealized = unrealizedTry.gte(0);
+
+  const avgCostTry =
+    holding.averageCostTry ??
+    (qtyDec.gt(0) ? costDec.div(qtyDec).toFixed(4) : "0.0000");
+
+  const realizedTryDec = toDecimal(holding.realizedPnlTry ?? "0");
+  const realizedUsdDec = toDecimal(holding.realizedPnlUsd ?? "0");
+  const hasRealized = !realizedTryDec.isZero() || !realizedUsdDec.isZero();
+  const isPositiveRealized = realizedTryDec.gte(0);
+
+  const fxDec = toDecimal(usdTryRate);
+  const marketUsd = fxDec.gt(0) ? marketDec.div(fxDec).toFixed(2) : "0.00";
+  const costUsdHist = holding.costUsdHistorical;
+  const trades = holding.trades ?? [];
+
+  return (
+    <RecordEditSheet
+      title={`${holding.symbol} — ${holding.name}`}
+      testId="holding-detail-sheet"
+      onClose={onClose}
+    >
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700">
+              {ASSET_CLASS_LABELS[holding.assetClass]}
+            </span>
+            <span
+              className={`rounded-full px-2.5 py-0.5 font-medium ${
+                isClosed
+                  ? "bg-slate-200 text-slate-700"
+                  : "bg-emerald-50 text-emerald-800"
+              }`}
+            >
+              {isClosed ? "Kapanmış Pozisyon" : `Açık: ${formatQty(holding.quantity)} adet`}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="detail-add-buy-button"
+              onClick={() => onAddTrade("buy")}
+              className="kr-touch-btn rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+            >
+              + Alım Ekle
+            </button>
+            {!isClosed ? (
+              <button
+                type="button"
+                data-testid="detail-add-sell-button"
+                onClick={() => onAddTrade("sell")}
+                className="kr-touch-btn rounded-md border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+              >
+                - Satım Ekle
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+            <p className="text-[11px] uppercase text-slate-500">Güncel Değer</p>
+            <p className="kr-tabular text-base font-bold text-slate-900">
+              <MaskedAmount amount={holding.marketValueTry} currency="TRY" />
+            </p>
+            <p className="kr-tabular text-xs text-slate-500">
+              ≈ <MaskedAmount amount={marketUsd} currency="USD" />
+            </p>
+          </div>
+
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+            <p className="text-[11px] uppercase text-slate-500">Ağırlıklı Ort. Maliyet (WAC)</p>
+            <p className="kr-tabular text-base font-bold text-slate-900" data-testid="detail-wac-try">
+              <MaskedAmount amount={avgCostTry} currency="TRY" />
+            </p>
+            <p className="kr-tabular text-xs text-slate-500">
+              Toplam Maliyet: <MaskedAmount amount={holding.costTry} currency="TRY" />
+              {costUsdHist ? (
+                <>
+                  {" "}
+                  (<MaskedAmount amount={costUsdHist} currency="USD" />)
+                </>
+              ) : null}
+            </p>
+          </div>
+
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+            <p className="text-[11px] uppercase text-slate-500">Gerçekleşmemiş Kâr / Zarar</p>
+            <p
+              className="kr-tabular text-base font-bold"
+              style={{ color: isPositiveUnrealized ? "var(--positive)" : "var(--negative)" }}
+            >
+              <MaskedAmount amount={unrealizedTry.toFixed(2)} currency="TRY" />
+            </p>
+            <p className="kr-tabular text-xs text-slate-500">
+              Getiri:{" "}
+              <MaskedMetric
+                value={unrealizedPct.toFixed(2)}
+                isPercentage
+                maskWhenPrivate={false}
+              />
+            </p>
+          </div>
+
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+            <p className="text-[11px] uppercase text-slate-500">Gerçekleşen Kâr / Zarar</p>
+            <p
+              data-testid="detail-realized-pnl"
+              className="kr-tabular text-base font-bold"
+              style={{
+                color: !hasRealized
+                  ? "var(--foreground)"
+                  : isPositiveRealized
+                    ? "var(--positive)"
+                    : "var(--negative)",
+              }}
+            >
+              <MaskedAmount amount={realizedTryDec.toFixed(2)} currency="TRY" />
+            </p>
+            <p className="kr-tabular text-xs text-slate-500">
+              Tarihsel USD: <MaskedAmount amount={realizedUsdDec.toFixed(2)} currency="USD" />
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-2 border-t border-slate-200 pt-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-semibold uppercase text-slate-500">
+              İşlem Geçmişi ({trades.length})
+            </h4>
+            <span className="text-[11px] text-slate-500">Yöntem: Ağırlıklı Ortalama (WAC)</span>
+          </div>
+
+          {trades.length === 0 ? (
+            <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+              Bu varlık işlem öncesi dönemden aktarıldı. Yeni alım veya satım eklediğinizde mevcut
+              açık pozisyon otomatik olarak açılış lotu kabul edilip WAC hesabına dahil edilir.
+            </p>
+          ) : (
+            <ul className="space-y-2" data-testid="detail-trade-list">
+              {[...trades].reverse().map((tr) => {
+                const isBuy = tr.side === "buy";
+                const realized = tr.realizedPnlTry ? toDecimal(tr.realizedPnlTry) : null;
+                return (
+                  <li
+                    key={tr.id}
+                    data-testid={`trade-row-${tr.id}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white p-2.5 text-xs"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-semibold ${
+                            isBuy
+                              ? "bg-emerald-50 text-emerald-800"
+                              : "bg-rose-50 text-rose-800"
+                          }`}
+                        >
+                          {isBuy ? "ALIM" : "SATIM"}
+                        </span>
+                        <span className="kr-tabular font-medium text-slate-800">{tr.tradeDate}</span>
+                        <span className="kr-tabular text-slate-600">
+                          {formatQty(tr.quantity)} adet ×{" "}
+                          <MaskedAmount amount={tr.unitPrice} currency={tr.currency} />
+                        </span>
+                      </div>
+                      <p className="kr-tabular text-[11px] text-slate-500">
+                        Kur: {toDecimal(tr.fxAtTradeDate).toFixed(4)} •{" "}
+                        {isBuy ? (
+                          <>
+                            Mühürlü Maliyet: <MaskedAmount amount={tr.costTry} currency="TRY" /> (
+                            <MaskedAmount amount={tr.costUsdHistorical} currency="USD" />)
+                          </>
+                        ) : (
+                          <>
+                            Gerçekleşen K/Z:{" "}
+                            <span
+                              style={{
+                                color:
+                                  realized && realized.gte(0)
+                                    ? "var(--positive)"
+                                    : "var(--negative)",
+                              }}
+                              className="font-semibold"
+                            >
+                              <MaskedAmount amount={tr.realizedPnlTry ?? "0"} currency="TRY" />
+                            </span>
+                          </>
+                        )}
+                        {tr.note ? ` • ${tr.note}` : ""}
+                      </p>
+                    </div>
+                    {onDeleteTrade ? (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteTrade(tr.id)}
+                        aria-label={`${tr.tradeDate} işlemini sil`}
+                        className="kr-touch-btn rounded border border-rose-200 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-50"
+                      >
+                        Sil
+                      </button>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
+          <button
+            type="button"
+            onClick={onEditHolding}
+            className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Varlığı Düzenle
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onDeleteHolding();
+              onClose();
+            }}
+            className="kr-touch-btn rounded-md border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+          >
+            Varlığı Sil
+          </button>
+        </div>
+      </div>
+    </RecordEditSheet>
+  );
+}

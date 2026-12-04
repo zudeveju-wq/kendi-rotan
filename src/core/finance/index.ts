@@ -331,3 +331,16 @@ export {
   mapAssetClassToLookupMarket,
   normalizeMatchSymbol,
 } from "./marketValuation";
+
+export type {
+  LegacyHoldingSeedInput,
+  PortfolioTradeInput,
+  PortfolioTradeRecord,
+  PortfolioTradeReplayResult,
+} from "./portfolioTradeEngine";
+
+export {
+  buildOpeningSeedTrade,
+  previewTradeImpact,
+  replayHoldingTrades,
+} from "./portfolioTradeEngine";
