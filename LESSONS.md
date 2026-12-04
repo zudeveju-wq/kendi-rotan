@@ -17,6 +17,11 @@ Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve 
 - **Kök Neden:** Next.js 15'in otomatik ürettiği `next-env.d.ts` dosyası `/// <reference path="./.next/types/routes.d.ts" />` içeriyor ve `@typescript-eslint/triple-slash-reference` kuralına takılıyordu.
 - **Kalıcı Önlem:** `eslint.config.mjs` içindeki `ignores` listesine `"next-env.d.ts"` eklendi.
 
+### [2026-12-04] Anonim cihaz FK (23503) ve sahte DB kör noktası
+- **Bağlam:** İlk `POST /api/vault` çağrısında `encrypted_vault_records.device_id` → `devices(id) ON DELETE CASCADE` ihlali HTTP 500 döndürdü.
+- **Kök Neden:** Canlı Neon FK'sı varken sahte `SqlExecutor` parent satır olmadan INSERT'i kabul ettiği için `devices` kaydı hiç açılmıyordu.
+- **Kalıcı Önlem:** `ensureAnonymousDevice` kasa INSERT'inden hemen önce ayrı sorguda `zk-device:<uuid>` yer tutucusuyla idempotent upsert yapar; sürüm çakışmasında (409) yazmaz. Regresyon testi, cihaz satırı yokken kasa INSERT'ini 23503 ile reddeder.
+
 ### [2026-12-04] TypeScript `tsc --noEmit` Üst Dizin `@types` Sızıntısı
 - **Bağlam:** `.\scripts\kalite_kapisi.ps1` içindeki `2/5 TypeScript Kontrolu (tsc)` adımı sırasında.
 - **Kök Neden:** `tsconfig.json` içinde `typeRoots` belirtilmediği için `tsc` çalışma dizininin dışındaki üst klasörlerdeki (`C:/Users/<user>/node_modules/@types`) ilgisiz tip kütüphanelerini de tarayarak `TS6053` hatası veriyordu.

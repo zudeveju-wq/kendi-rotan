@@ -304,9 +304,14 @@ describe("Faz 9B — d) Iyimser Kilitleme (Version Conflict) ve Kayipsiz Birlest
 
     let serverVersion = 2;
     let insertCount = 0;
+    let deviceWrites = 0;
     const mockExec: SqlExecutor = async <T extends Record<string, unknown>>(sql: string) => {
       if (/SELECT\s+COALESCE\(MAX\(vault_version\)/i.test(sql)) {
         return { rows: [{ current_version: serverVersion } as unknown as T], rowCount: 1 };
+      }
+      if (/INSERT\s+INTO\s+devices/i.test(sql)) {
+        deviceWrites += 1;
+        return { rows: [] as T[], rowCount: 1 };
       }
       insertCount += 1;
       serverVersion += 1;
@@ -321,6 +326,7 @@ describe("Faz 9B — d) Iyimser Kilitleme (Version Conflict) ve Kayipsiz Birlest
       }),
     ).rejects.toBeInstanceOf(VaultVersionConflictError);
     expect(insertCount).toBe(0);
+    expect(deviceWrites).toBe(0);
 
     const okResult = await syncEncryptedVaultRecord(mockExec, {
       deviceId: session.deviceId,
@@ -329,6 +335,7 @@ describe("Faz 9B — d) Iyimser Kilitleme (Version Conflict) ve Kayipsiz Birlest
     });
     expect(okResult.vaultVersion).toBe(3);
     expect(insertCount).toBe(1);
+    expect(deviceWrites).toBe(1);
 
     vi.spyOn(dbModule, "getDatabaseStatus").mockReturnValue({
       configured: true,
