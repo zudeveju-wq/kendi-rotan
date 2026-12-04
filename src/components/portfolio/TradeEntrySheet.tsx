@@ -1,0 +1,383 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import type { HoldingRecord, PortfolioTradeSubmitInput } from "@/components/dashboard/recordTypes";
+import { RecordEditSheet } from "@/components/records/recordUi";
+import {
+  ASSET_CLASSES,
+  ASSET_CLASS_LABELS,
+  buildOpeningSeedTrade,
+  previewTradeImpact,
+  toDecimal,
+  type AssetClass,
+  type AssetSubType,
+  type CurrencyCode,
+  type TradeSide,
+} from "@/core/finance";
+import { SymbolAutocomplete, type SymbolSuggestionItem } from "./SymbolAutocomplete";
+import { TradeImpactPreview, useHistoricalFxLookup } from "./TradeImpactPreview";
+
+export interface TradeEntrySheetProps {
+  holdings: HoldingRecord[];
+  usdTryRate: string;
+  presetHolding?: HoldingRecord | null;
+  initialSide?: TradeSide;
+  onClose: () => void;
+  onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
+}
+
+function getTodayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function defaultCurrencyForClass(assetClass: AssetClass): CurrencyCode {
+  return assetClass === "US_EQUITY" || assetClass === "EUROBOND" || assetClass === "CRYPTO"
+    ? "USD"
+    : "TRY";
+}
+
+export function TradeEntrySheet({
+  holdings,
+  usdTryRate,
+  presetHolding,
+  initialSide = "buy",
+  onClose,
+  onSubmitTrade,
+}: TradeEntrySheetProps) {
+  const [side, setSide] = useState<TradeSide>(initialSide);
+  const [selectedHoldingId, setSelectedHoldingId] = useState<string>(presetHolding?.id ?? "");
+  const [symbol, setSymbol] = useState(presetHolding?.symbol ?? "");
+  const [name, setName] = useState(presetHolding?.name ?? "");
+  const [assetClass, setAssetClass] = useState<AssetClass>(presetHolding?.assetClass ?? "BIST");
+  const [subType, setSubType] = useState<AssetSubType | undefined>(presetHolding?.subType);
+  const [currency, setCurrency] = useState<CurrencyCode>(
+    presetHolding?.currency ?? defaultCurrencyForClass(presetHolding?.assetClass ?? "BIST"),
+  );
+  const [tradeDate, setTradeDate] = useState<string>(getTodayIso);
+  const [quantity, setQuantity] = useState("");
+  const [unitPrice, setUnitPrice] = useState("");
+  const [feeAmount, setFeeAmount] = useState("0");
+  const [liveUnitPrice, setLiveUnitPrice] = useState<string | undefined>(undefined);
+  const [livePriceCurrency, setLivePriceCurrency] = useState<CurrencyCode | undefined>(undefined);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const { fxAtTradeDate, setFxAtTradeDate, fxStatus, fxLoading } = useHistoricalFxLookup(
+    tradeDate,
+    usdTryRate,
+  );
+
+  const openHoldings = useMemo(
+    () =>
+      holdings.filter((item) => {
+        try {
+          return toDecimal(item.quantity).gt(0);
+        } catch {
+          return false;
+        }
+      }),
+    [holdings],
+  );
+
+  const activeHolding = useMemo(() => {
+    if (presetHolding) {
+      return presetHolding;
+    }
+    if (selectedHoldingId) {
+      return holdings.find((item) => item.id === selectedHoldingId) ?? null;
+    }
+    const clean = symbol.trim().toUpperCase();
+    if (!clean) {
+      return null;
+    }
+    return (
+      holdings.find(
+        (item) => item.assetClass === assetClass && item.symbol.trim().toUpperCase() === clean,
+      ) ?? null
+    );
+  }, [presetHolding, selectedHoldingId, holdings, symbol, assetClass]);
+
+  const handleSelectSuggestion = (item: SymbolSuggestionItem) => {
+    setSelectedHoldingId("");
+    setSymbol(item.symbol);
+    setName(item.name);
+    setAssetClass(item.assetClass);
+    setSubType(item.subType);
+    setCurrency(item.currency === "USD" ? "USD" : "TRY");
+    if (item.lastPrice) {
+      setLiveUnitPrice(item.lastPrice);
+      setLivePriceCurrency(item.currency);
+      if (!unitPrice.trim()) {
+        setUnitPrice(item.lastPrice);
+      }
+    }
+  };
+
+  const handlePickExistingHolding = (holdingId: string) => {
+    setSelectedHoldingId(holdingId);
+    const found = holdings.find((item) => item.id === holdingId);
+    if (found) {
+      setSymbol(found.symbol);
+      setName(found.name);
+      setAssetClass(found.assetClass);
+      setSubType(found.subType);
+      setCurrency(found.currency);
+    }
+  };
+
+  const preview = useMemo(() => {
+    if (!quantity.trim() || !unitPrice.trim() || !fxAtTradeDate.trim()) {
+      return null;
+    }
+    try {
+      const baseTrades = activeHolding
+        ? Array.isArray(activeHolding.trades) && activeHolding.trades.length > 0
+          ? activeHolding.trades
+          : toDecimal(activeHolding.quantity).gt(0)
+            ? [buildOpeningSeedTrade(activeHolding, usdTryRate)]
+            : []
+        : [];
+      return previewTradeImpact(activeHolding?.id ?? "preview-asset", baseTrades, {
+        id: "preview-trade",
+        side,
+        tradeDate,
+        quantity,
+        unitPrice,
+        feeAmount: feeAmount.trim() || "0",
+        currency,
+        fxAtTradeDate,
+      });
+    } catch {
+      return null;
+    }
+  }, [activeHolding, currency, feeAmount, fxAtTradeDate, quantity, side, tradeDate, unitPrice, usdTryRate]);
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    try {
+      onSubmitTrade({
+        holdingId: presetHolding?.id || selectedHoldingId || undefined,
+        symbol,
+        name,
+        assetClass,
+        subType,
+        currency,
+        side,
+        tradeDate,
+        quantity,
+        unitPrice,
+        feeAmount: feeAmount.trim() || "0",
+        fxAtTradeDate,
+        liveUnitPrice,
+        livePriceCurrency,
+        note: note.trim() || undefined,
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "İşlem kaydedilemedi.");
+    }
+  };
+
+  const isLockedAsset = Boolean(presetHolding);
+
+  return (
+    <RecordEditSheet
+      title={presetHolding ? `${presetHolding.symbol} — İşlem Ekle` : "Yeni İşlem Ekle"}
+      testId="trade-entry-sheet"
+      onClose={onClose}
+    >
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="İşlem yönü">
+          <button
+            type="button"
+            data-testid="trade-side-buy"
+            onClick={() => setSide("buy")}
+            className={`kr-touch-btn rounded-md border px-3 py-2 text-sm font-semibold ${
+              side === "buy"
+                ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                : "border-slate-300 bg-white text-slate-700"
+            }`}
+          >
+            Alım
+          </button>
+          <button
+            type="button"
+            data-testid="trade-side-sell"
+            onClick={() => setSide("sell")}
+            className={`kr-touch-btn rounded-md border px-3 py-2 text-sm font-semibold ${
+              side === "sell"
+                ? "border-rose-600 bg-rose-50 text-rose-800"
+                : "border-slate-300 bg-white text-slate-700"
+            }`}
+          >
+            Satım
+          </button>
+        </div>
+
+        {!isLockedAsset && side === "sell" && openHoldings.length > 0 ? (
+          <label className="block text-xs text-slate-600">
+            Portföyden Varlık Seç
+            <select
+              value={selectedHoldingId}
+              onChange={(e) => handlePickExistingHolding(e.target.value)}
+              data-testid="trade-sell-holding-select"
+              className="input-field mt-1 w-full"
+            >
+              <option value="">-- Satılacak varlığı seçin --</option>
+              {openHoldings.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.symbol} — {item.name} (Açık: {item.quantity})
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="block text-xs text-slate-600">
+            <span>Sembol</span>
+            {isLockedAsset ? (
+              <input type="text" readOnly value={symbol} className="input-field mt-1 w-full bg-slate-100" />
+            ) : (
+              <SymbolAutocomplete
+                value={symbol}
+                onChange={(val) => {
+                  setSelectedHoldingId("");
+                  setSymbol(val);
+                }}
+                onSelect={handleSelectSuggestion}
+                placeholder="Örn: THYAO.IS, VOO, ALTIN, AFT"
+              />
+            )}
+          </div>
+
+          <label className="block text-xs text-slate-600">
+            Varlık Sınıfı
+            <select
+              value={assetClass}
+              disabled={isLockedAsset}
+              onChange={(e) => {
+                const next = e.target.value as AssetClass;
+                setAssetClass(next);
+                setSubType(undefined);
+                setCurrency(defaultCurrencyForClass(next));
+              }}
+              className="input-field mt-1 w-full disabled:bg-slate-100"
+            >
+              {ASSET_CLASSES.map((cls) => (
+                <option key={cls} value={cls}>
+                  {ASSET_CLASS_LABELS[cls]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block text-xs text-slate-600">
+            Açıklama (İsteğe bağlı)
+            <input
+              type="text"
+              placeholder="Örn: Türk Hava Yolları"
+              value={name}
+              readOnly={isLockedAsset}
+              onChange={(e) => setName(e.target.value)}
+              className="input-field mt-1 w-full read-only:bg-slate-100"
+            />
+          </label>
+
+          <label className="block text-xs text-slate-600">
+            İşlem Tarihi
+            <input
+              type="date"
+              value={tradeDate}
+              onChange={(e) => setTradeDate(e.target.value)}
+              data-testid="trade-entry-date"
+              className="input-field kr-tabular mt-1 w-full"
+            />
+          </label>
+
+          <label className="block text-xs text-slate-600">
+            Adet / Miktar
+            <input
+              type="text"
+              inputMode="decimal"
+              placeholder="Örn: 100"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              data-testid="trade-entry-qty"
+              className="input-field kr-tabular mt-1 w-full"
+            />
+          </label>
+
+          <label className="block text-xs text-slate-600">
+            Birim Fiyat ({currency})
+            <input
+              type="text"
+              inputMode="decimal"
+              placeholder={currency === "USD" ? "Örn: 520.50" : "Örn: 285.40"}
+              value={unitPrice}
+              onChange={(e) => setUnitPrice(e.target.value)}
+              data-testid="trade-entry-price"
+              className="input-field kr-tabular mt-1 w-full"
+            />
+          </label>
+
+          <label className="block text-xs text-slate-600">
+            Komisyon ({currency}, isteğe bağlı)
+            <input
+              type="text"
+              inputMode="decimal"
+              value={feeAmount}
+              onChange={(e) => setFeeAmount(e.target.value)}
+              data-testid="trade-entry-fee"
+              className="input-field kr-tabular mt-1 w-full"
+            />
+          </label>
+
+          <label className="block text-xs text-slate-600">
+            <span className="flex items-center justify-between gap-1">
+              <span>İşlem Tarihi USD/TRY</span>
+              <span className="text-[11px] text-slate-500" data-testid="trade-fx-status">
+                {fxLoading ? "Kur aranıyor..." : fxStatus}
+              </span>
+            </span>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={fxAtTradeDate}
+              onChange={(e) => setFxAtTradeDate(e.target.value)}
+              data-testid="trade-entry-fx"
+              className="input-field kr-tabular mt-1 w-full"
+            />
+          </label>
+        </div>
+
+        <label className="block text-xs text-slate-600">
+          Not (İsteğe bağlı)
+          <input
+            type="text"
+            placeholder="Örn: Kademeli alım #2"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className="input-field mt-1 w-full"
+          />
+        </label>
+
+        {preview ? (
+          <TradeImpactPreview side={side} appliedTrade={preview.appliedTrade} replay={preview.replay} />
+        ) : null}
+
+        {error ? <p className="kr-alert-error">{error}</p> : null}
+
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <span className="text-[11px] text-slate-500">
+            Güncel değer canlı fiyattan otomatik hesaplanır.
+          </span>
+          <button type="submit" data-testid="trade-entry-submit" className="kr-btn-primary">
+            {side === "buy" ? "Alımı Kaydet" : "Satımı Kaydet"}
+          </button>
+        </div>
+      </form>
+    </RecordEditSheet>
+  );
+}

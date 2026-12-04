@@ -23,7 +23,8 @@ import {
 } from "./portfolioStoreDefaults";
 import { normalizeVaultVersion, restoreStoredRecords, sanitizeQuickEntries, sanitizeSnapshots } from "./recordCrud";
 import { syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync";
-import type { HoldingRecord } from "./recordTypes";
+import { applyPortfolioTrade, deleteTradeFromHolding } from "./recordTrade";
+import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
 import { useRecordActions } from "./useRecordActions";
 
 export type { DisplayCurrency, MarketSyncInfo, StoredAppState };
@@ -193,6 +194,33 @@ export function usePortfolioStore() {
     [refreshMarketPrices],
   );
 
+  const recordTrade = useCallback(
+    (input: PortfolioTradeSubmitInput) => {
+      const stamp = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
+      const result = applyPortfolioTrade(state, input, {
+        tradeId: `tr-${stamp}`,
+        holdingId: `h-${stamp}`,
+      });
+      setState(result.state);
+      if (toDecimal(result.holding.quantity).gt(0)) {
+        void refreshMarketPrices([result.holding]);
+      }
+      return result.holding;
+    },
+    [refreshMarketPrices, state],
+  );
+
+  const deleteTrade = useCallback(
+    (holdingId: string, tradeId: string) => {
+      const result = deleteTradeFromHolding(state, holdingId, tradeId);
+      setState(result.state);
+      if (result.holding && toDecimal(result.holding.quantity).gt(0)) {
+        void refreshMarketPrices([result.holding]);
+      }
+    },
+    [refreshMarketPrices, state],
+  );
+
   const addCashflow = useCallback((input: Omit<CashflowEntryInput, "id">) => {
     const id = `cf-${Date.now().toString(36)}`;
     const validated = createCashflowEntry({ ...input, id });
@@ -279,7 +307,15 @@ export function usePortfolioStore() {
     records.dismissUndo();
   }, [records]);
 
-  const holdingModels: AssetHolding[] = state.holdings.map((h) => createAssetHolding(h));
+  const holdingModels: AssetHolding[] = state.holdings
+    .filter((h) => {
+      try {
+        return toDecimal(h.quantity).gt(0);
+      } catch {
+        return false;
+      }
+    })
+    .map((h) => createAssetHolding(h));
   const cashflowModels: CashflowEntry[] = state.cashflows.map((c) => createCashflowEntry(c));
 
   const totalPortfolioTry = holdingModels
@@ -313,6 +349,8 @@ export function usePortfolioStore() {
     refreshMarketPrices,
     toggleCurrency,
     addHolding,
+    recordTrade,
+    deleteTrade,
     removeHolding: records.deleteHolding,
     deleteHolding: records.deleteHolding,
     updateHolding: records.updateHolding,

@@ -64,6 +64,8 @@ function DashboardContent() {
     refreshMarketPrices,
     toggleCurrency,
     addHolding,
+    recordTrade,
+    deleteTrade,
     removeHolding,
     updateHolding,
     addCashflow,
@@ -243,6 +245,8 @@ function DashboardContent() {
               marketSyncInfo={marketSyncInfo}
               onRefreshMarketPrices={() => void refreshMarketPrices()}
               onAddHolding={addHolding}
+              onRecordTrade={recordTrade}
+              onDeleteTrade={deleteTrade}
               onRemoveHolding={removeHolding}
               onUpdateHolding={updateHolding}
             />

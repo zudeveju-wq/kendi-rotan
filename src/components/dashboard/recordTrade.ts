@@ -1,0 +1,272 @@
+import Decimal from "decimal.js";
+import {
+  buildOpeningSeedTrade,
+  createAssetHolding,
+  normalizeMatchSymbol,
+  replayHoldingTrades,
+  toDecimal,
+  type AssetClass,
+  type AssetSubType,
+  type CurrencyCode,
+  type PortfolioTradeInput,
+} from "@/core/finance";
+import type { StoredAppState } from "./portfolioStoreDefaults";
+import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
+
+function resolveSubType(assetClass: AssetClass, subType?: AssetSubType): AssetSubType | undefined {
+  if (assetClass === "FUND") {
+    return subType ?? "MENKUL_KIYMET";
+  }
+  if (assetClass === "TL_CASH") {
+    return subType ?? "VADESIZ_MEVDUAT";
+  }
+  return undefined;
+}
+
+function estimateMarketValueTry(
+  openQuantity: string,
+  openCostTry: string,
+  usdTryRate: string,
+  options: {
+    liveUnitPrice?: string;
+    livePriceCurrency?: CurrencyCode;
+    existing?: HoldingRecord;
+  },
+): string {
+  const openQtyDec = toDecimal(openQuantity);
+  if (openQtyDec.lte(0)) {
+    return "0.00";
+  }
+
+  if (options.liveUnitPrice) {
+    try {
+      const livePrice = toDecimal(options.liveUnitPrice);
+      if (livePrice.gt(0)) {
+        let total = openQtyDec.mul(livePrice);
+        if (options.livePriceCurrency === "USD") {
+          const fx = toDecimal(usdTryRate);
+          if (fx.gt(0)) {
+            total = total.mul(fx);
+          }
+        }
+        return total.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+      }
+    } catch {
+      // Gecersiz canli fiyat durumunda mevcut/maliyet fallback'i kullanilir
+    }
+  }
+
+  if (options.existing) {
+    try {
+      const oldQty = toDecimal(options.existing.quantity);
+      const oldVal = toDecimal(options.existing.marketValueTry);
+      if (oldQty.gt(0) && oldVal.gt(0)) {
+        return oldVal.div(oldQty).mul(openQtyDec).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+      }
+    } catch {
+      // Fallback maliyet degerine duser
+    }
+  }
+
+  return toDecimal(openCostTry).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+}
+
+function findMatchingHoldingIndex(
+  holdings: ReadonlyArray<HoldingRecord>,
+  input: PortfolioTradeSubmitInput,
+  resolvedSubType: AssetSubType | undefined,
+): number {
+  if (input.holdingId) {
+    return holdings.findIndex((item) => item.id === input.holdingId);
+  }
+  const targetNorm = normalizeMatchSymbol(input.symbol, input.assetClass, resolvedSubType);
+  return holdings.findIndex(
+    (item) =>
+      item.assetClass === input.assetClass &&
+      normalizeMatchSymbol(item.symbol, item.assetClass, item.subType) === targetNorm,
+  );
+}
+
+/**
+ * Portfoye islem tabanli alim veya satim uygular.
+ * Ayni varlik varsa kademeli alim/satimda WAC ve Gerceklesen K/Z hesaplar.
+ * Yoksa yeni varlik olusturur (manuel Guncel Deger girisi olmadan).
+ */
+export function applyPortfolioTrade(
+  state: StoredAppState,
+  input: PortfolioTradeSubmitInput,
+  ids: { tradeId: string; holdingId: string },
+): { state: StoredAppState; holding: HoldingRecord } {
+  const cleanSymbol = input.symbol.trim().toUpperCase();
+  if (!cleanSymbol) {
+    throw new Error("Sembol veya varlık kısa adı zorunludur (örn. THYAO.IS).");
+  }
+
+  const resolvedSubType = resolveSubType(input.assetClass, input.subType);
+  const existingIndex = findMatchingHoldingIndex(state.holdings, input, resolvedSubType);
+  const existing = existingIndex >= 0 ? state.holdings[existingIndex] : null;
+
+  if (!existing && input.side === "sell") {
+    throw new Error("Portföyde bulunmayan bir varlık için satım işlemi yapılamaz.");
+  }
+
+  const tradeCurrency: CurrencyCode = existing ? existing.currency : input.currency;
+  const newTrade: PortfolioTradeInput = {
+    id: ids.tradeId,
+    side: input.side,
+    tradeDate: input.tradeDate,
+    quantity: input.quantity,
+    unitPrice: input.unitPrice,
+    feeAmount: input.feeAmount?.trim() ? input.feeAmount : "0",
+    currency: tradeCurrency,
+    fxAtTradeDate: input.fxAtTradeDate,
+    note: input.note,
+  };
+
+  if (existing) {
+    const baseTrades: PortfolioTradeInput[] =
+      Array.isArray(existing.trades) && existing.trades.length > 0
+        ? existing.trades
+        : toDecimal(existing.quantity).gt(0)
+          ? [buildOpeningSeedTrade(existing, state.usdTryRate)]
+          : [];
+
+    const replay = replayHoldingTrades(existing.id, [...baseTrades, newTrade]);
+    const nextMarketValueTry = estimateMarketValueTry(
+      replay.openQuantity,
+      replay.openCostTry,
+      state.usdTryRate,
+      {
+        liveUnitPrice: input.liveUnitPrice,
+        livePriceCurrency: input.livePriceCurrency,
+        existing,
+      },
+    );
+
+    const updated: HoldingRecord = {
+      ...existing,
+      quantity: replay.openQuantity,
+      costTry: replay.openCostTry,
+      costUsdHistorical: replay.openCostUsdHistorical,
+      averageCostTry: replay.averageCostTry,
+      averageCostUsdHistorical: replay.averageCostUsdHistorical,
+      realizedPnlTry: replay.totalRealizedPnlTry,
+      realizedPnlUsd: replay.totalRealizedPnlUsd,
+      marketValueTry: nextMarketValueTry,
+      tradeDate: replay.lastTradeDate ?? existing.tradeDate,
+      unitPrice: replay.lastUnitPrice ?? existing.unitPrice,
+      fxAtTradeDate: replay.lastFxAtTradeDate ?? existing.fxAtTradeDate,
+      trades: replay.trades,
+    };
+
+    const holdings = state.holdings.slice();
+    holdings[existingIndex] = updated;
+    return { state: { ...state, holdings }, holding: updated };
+  }
+
+  const replay = replayHoldingTrades(ids.holdingId, [newTrade]);
+  const initialMarketValueTry = estimateMarketValueTry(
+    replay.openQuantity,
+    replay.openCostTry,
+    state.usdTryRate,
+    {
+      liveUnitPrice: input.liveUnitPrice,
+      livePriceCurrency: input.livePriceCurrency,
+    },
+  );
+
+  const validated = createAssetHolding({
+    id: ids.holdingId,
+    symbol: cleanSymbol,
+    name: input.name.trim() || cleanSymbol,
+    assetClass: input.assetClass,
+    ...(resolvedSubType ? { subType: resolvedSubType } : {}),
+    currency: tradeCurrency,
+    quantity: replay.openQuantity,
+    marketValueTry: initialMarketValueTry,
+    costTry: replay.openCostTry,
+  });
+
+  const created: HoldingRecord = {
+    id: validated.id,
+    symbol: validated.symbol,
+    name: validated.name,
+    assetClass: validated.assetClass,
+    subType: validated.subType,
+    currency: validated.currency,
+    quantity: validated.quantity,
+    marketValueTry: validated.marketValueTry,
+    costTry: validated.costTry,
+    costUsdHistorical: replay.openCostUsdHistorical,
+    averageCostTry: replay.averageCostTry,
+    averageCostUsdHistorical: replay.averageCostUsdHistorical,
+    realizedPnlTry: replay.totalRealizedPnlTry,
+    realizedPnlUsd: replay.totalRealizedPnlUsd,
+    tradeDate: replay.lastTradeDate,
+    unitPrice: replay.lastUnitPrice,
+    fxAtTradeDate: replay.lastFxAtTradeDate,
+    trades: replay.trades,
+  };
+
+  return {
+    state: { ...state, holdings: [...state.holdings, created] },
+    holding: created,
+  };
+}
+
+/**
+ * Varlik detayindan tekil bir islemi siler ve WAC/gerceklesen K-Z degerlerini yeniden hesaplar.
+ */
+export function deleteTradeFromHolding(
+  state: StoredAppState,
+  holdingId: string,
+  tradeId: string,
+): { state: StoredAppState; holding: HoldingRecord | null } {
+  const index = state.holdings.findIndex((item) => item.id === holdingId);
+  if (index < 0) {
+    throw new Error("Varlık kaydı bulunamadı.");
+  }
+  const existing = state.holdings[index];
+  const currentTrades = existing.trades ?? [];
+  const nextTrades = currentTrades.filter((item) => item.id !== tradeId);
+  if (nextTrades.length === currentTrades.length) {
+    throw new Error("İşlem kaydı bulunamadı.");
+  }
+  if (nextTrades.length === 0) {
+    return {
+      state: {
+        ...state,
+        holdings: state.holdings.filter((item) => item.id !== holdingId),
+      },
+      holding: null,
+    };
+  }
+
+  const replay = replayHoldingTrades(existing.id, nextTrades);
+  const nextMarketValueTry = estimateMarketValueTry(
+    replay.openQuantity,
+    replay.openCostTry,
+    state.usdTryRate,
+    { existing },
+  );
+
+  const updated: HoldingRecord = {
+    ...existing,
+    quantity: replay.openQuantity,
+    costTry: replay.openCostTry,
+    costUsdHistorical: replay.openCostUsdHistorical,
+    averageCostTry: replay.averageCostTry,
+    averageCostUsdHistorical: replay.averageCostUsdHistorical,
+    realizedPnlTry: replay.totalRealizedPnlTry,
+    realizedPnlUsd: replay.totalRealizedPnlUsd,
+    marketValueTry: nextMarketValueTry,
+    tradeDate: replay.lastTradeDate,
+    unitPrice: replay.lastUnitPrice,
+    fxAtTradeDate: replay.lastFxAtTradeDate,
+    trades: replay.trades,
+  };
+
+  const holdings = state.holdings.slice();
+  holdings[index] = updated;
+  return { state: { ...state, holdings }, holding: updated };
+}

@@ -1,33 +1,47 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
-import type { HoldingEditPatch, HoldingRecord } from "@/components/dashboard/recordTypes";
+import type {
+  HoldingEditPatch,
+  HoldingRecord,
+  PortfolioTradeSubmitInput,
+} from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
 import { RecordActions } from "@/components/records/recordUi";
 import {
-  ASSET_CLASSES,
   ASSET_CLASS_LABELS,
   toDecimal,
-  type AssetClass,
   type AssetHoldingInput,
-  type AssetSubType,
+  type TradeSide,
 } from "@/core/finance";
-import { SymbolAutocomplete, type SymbolSuggestionItem } from "./SymbolAutocomplete";
+import { HoldingDetailSheet } from "./HoldingDetailSheet";
+import { TradeEntrySheet } from "./TradeEntrySheet";
 
 export interface PortfolioManagerCardProps {
   holdings: HoldingRecord[];
   usdTryRate: string;
   marketSyncInfo?: MarketSyncInfo;
   onRefreshMarketPrices?: () => void;
-  onAddHolding: (input: Omit<AssetHoldingInput, "id">) => void;
+  onAddHolding?: (input: Omit<AssetHoldingInput, "id">) => void;
+  onRecordTrade?: (input: PortfolioTradeSubmitInput) => void;
+  onDeleteTrade?: (holdingId: string, tradeId: string) => void;
   onRemoveHolding: (id: string) => void;
   onUpdateHolding: (id: string, patch: HoldingEditPatch) => void;
 }
 
+function formatQty(raw: string): string {
+  try {
+    return toDecimal(raw).toDecimalPlaces(4).toString();
+  } catch {
+    return raw;
+  }
+}
+
 /**
- * Tek elle kolayca varlik ekleme ve portfoy kalemlerini yonetme karti.
+ * Temiz portfoy ekrani: en ustte varliklar ve ozet, sag ustte "+ Islem Ekle" paneli,
+ * varlik satirina tiklaninca detay gorunumu (WAC + Gerceklesen K/Z + islem gecmisi).
  */
 export function PortfolioManagerCard({
   holdings,
@@ -35,223 +49,179 @@ export function PortfolioManagerCard({
   marketSyncInfo,
   onRefreshMarketPrices,
   onAddHolding,
+  onRecordTrade,
+  onDeleteTrade,
   onRemoveHolding,
   onUpdateHolding,
 }: PortfolioManagerCardProps) {
-  const [symbol, setSymbol] = useState("");
-  const [name, setName] = useState("");
-  const [assetClass, setAssetClass] = useState<AssetClass>("BIST");
-  const [subType, setSubType] = useState<AssetSubType | undefined>(undefined);
-  const [quantity, setQuantity] = useState("100");
-  const [costTry, setCostTry] = useState("25000");
-  const [marketValueTry, setMarketValueTry] = useState("28000");
-  const [error, setError] = useState<string | null>(null);
+  const [tradeSheetState, setTradeSheetState] = useState<{
+    open: boolean;
+    holdingId?: string;
+    side: TradeSide;
+  }>({ open: false, side: "buy" });
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const editing = holdings.find((item) => item.id === editingId) ?? null;
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const handleSelectSuggestion = (item: SymbolSuggestionItem) => {
-    setSymbol(item.symbol);
-    setName(item.name);
-    setAssetClass(item.assetClass);
-    setSubType(item.subType);
-
-    if (item.lastPrice) {
-      try {
-        const priceDec = toDecimal(item.lastPrice);
-        const qtyDec = toDecimal(quantity || "0");
-        if (priceDec.gt(0) && qtyDec.gt(0)) {
-          let totalTry = qtyDec.mul(priceDec);
-          if (item.currency === "USD") {
-            const fxDec = toDecimal(usdTryRate || "0");
-            if (fxDec.gt(0)) {
-              totalTry = totalTry.mul(fxDec);
-            }
-          }
-          setMarketValueTry(totalTry.toDecimalPlaces(2).toFixed(2));
+  const openHoldings = useMemo(
+    () =>
+      holdings.filter((item) => {
+        try {
+          return toDecimal(item.quantity).gt(0);
+        } catch {
+          return false;
         }
-      } catch {
-        // Gecersiz miktar veya kur durumunda mevcut tutar korunur
-      }
+      }),
+    [holdings],
+  );
+
+  const closedHoldings = useMemo(
+    () =>
+      holdings.filter((item) => {
+        try {
+          return toDecimal(item.quantity).lte(0);
+        } catch {
+          return false;
+        }
+      }),
+    [holdings],
+  );
+
+  const detailHolding = holdings.find((item) => item.id === detailId) ?? null;
+  const editingHolding = holdings.find((item) => item.id === editingId) ?? null;
+  const presetTradeHolding = tradeSheetState.holdingId
+    ? holdings.find((item) => item.id === tradeSheetState.holdingId) ?? null
+    : null;
+
+  const handleTradeSubmit = (input: PortfolioTradeSubmitInput) => {
+    setActionError(null);
+    if (onRecordTrade) {
+      onRecordTrade(input);
+      return;
+    }
+    if (onAddHolding && input.side === "buy") {
+      const qtyDec = toDecimal(input.quantity);
+      const priceDec = toDecimal(input.unitPrice);
+      const fxDec = toDecimal(input.fxAtTradeDate);
+      const costTry = (input.currency === "USD" ? qtyDec.mul(priceDec).mul(fxDec) : qtyDec.mul(priceDec)).toFixed(2);
+      onAddHolding({
+        symbol: input.symbol,
+        name: input.name || input.symbol,
+        assetClass: input.assetClass,
+        subType: input.subType,
+        currency: input.currency,
+        quantity: input.quantity,
+        costTry,
+        marketValueTry: costTry,
+      });
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
+  const handleDeleteTrade = (holdingId: string, tradeId: string) => {
+    setActionError(null);
     try {
-      const cleanSymbol = symbol.trim().toUpperCase();
-      if (!cleanSymbol) {
-        setError("Sembol veya varlık kısa adı zorunludur (örn. THYAO.IS).");
-        return;
-      }
-      onAddHolding({
-        symbol: cleanSymbol,
-        name: name.trim() || cleanSymbol,
-        assetClass,
-        ...(assetClass === "FUND" ? { subType: subType ?? "MENKUL_KIYMET" } : {}),
-        currency:
-          assetClass === "US_EQUITY" || assetClass === "EUROBOND" || assetClass === "CRYPTO"
-            ? "USD"
-            : "TRY",
-        quantity,
-        costTry,
-        marketValueTry,
-      });
-      setSymbol("");
-      setName("");
-      setSubType(undefined);
+      onDeleteTrade?.(holdingId, tradeId);
     } catch (err) {
-      setError((err as Error).message);
+      setActionError(err instanceof Error ? err.message : "İşlem silinemedi.");
     }
   };
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Varlık & İşlem Ekle</h2>
+          <h2 className="text-base font-semibold text-slate-900">
+            Portföy Varlıkları ({openHoldings.length})
+          </h2>
           <p className="text-xs text-slate-500">
-            Portföyünüzdeki hisseleri, fonları, nakit veya döviz varlıklarını ekleyin.
+            Detay ve işlem geçmişi için bir varlık satırına tıklayın. Maliyetler WAC ile hesaplanır.
           </p>
         </div>
-        {onRefreshMarketPrices ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              data-testid="market-sync-status"
-              className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600"
-            >
-              {marketSyncInfo?.loading
-                ? "Güncelleniyor..."
-                : (marketSyncInfo?.statusMessage ?? "15 dk gecikmeli önbellek")}
-            </span>
-            <button
-              type="button"
-              data-testid="refresh-market-prices-button"
-              disabled={Boolean(marketSyncInfo?.loading)}
-              onClick={onRefreshMarketPrices}
-              className="kr-touch-btn inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {marketSyncInfo?.loading ? "Güncelleniyor..." : "Fiyatları Güncelle"}
-            </button>
-          </div>
-        ) : null}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {onRefreshMarketPrices ? (
+            <>
+              <span
+                data-testid="market-sync-status"
+                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600"
+              >
+                {marketSyncInfo?.loading
+                  ? "Güncelleniyor..."
+                  : (marketSyncInfo?.statusMessage ?? "15 dk gecikmeli önbellek")}
+              </span>
+              <button
+                type="button"
+                data-testid="refresh-market-prices-button"
+                disabled={Boolean(marketSyncInfo?.loading)}
+                onClick={onRefreshMarketPrices}
+                className="kr-touch-btn inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {marketSyncInfo?.loading ? "Güncelleniyor..." : "Fiyatları Güncelle"}
+              </button>
+            </>
+          ) : null}
+
+          <button
+            type="button"
+            data-testid="open-trade-entry-button"
+            onClick={() => setTradeSheetState({ open: true, side: "buy" })}
+            className="kr-btn-primary kr-touch-btn"
+          >
+            + İşlem Ekle
+          </button>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">
-        <div className="block text-xs text-slate-600">
-          <span>Sembol</span>
-          <SymbolAutocomplete
-            value={symbol}
-            onChange={setSymbol}
-            onSelect={handleSelectSuggestion}
-            placeholder="Örn: THYAO.IS, VOO, ALTIN, AFT"
-          />
+      {actionError ? <p className="kr-alert-error">{actionError}</p> : null}
+
+      {openHoldings.length === 0 ? (
+        <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-6 text-center space-y-2">
+          <p className="text-sm font-medium text-slate-700">Portföyünüzde henüz açık pozisyon yok.</p>
+          <p className="text-xs text-slate-500">
+            Sağ üstteki <strong>+ İşlem Ekle</strong> butonundan ilk alım işleminizi kaydedin.
+          </p>
         </div>
+      ) : (
+        <ul className="space-y-2">
+          {openHoldings.map((h) => {
+            const marketDec = toDecimal(h.marketValueTry);
+            const costDec = toDecimal(h.costTry);
+            const pnlDec = marketDec.minus(costDec);
+            const pnlPctDec = costDec.gt(0) ? pnlDec.div(costDec).times(100) : toDecimal("0");
+            const isPositivePnl = pnlDec.gte(0);
+            const realizedDec = toDecimal(h.realizedPnlTry ?? "0");
+            const hasRealized = !realizedDec.isZero();
+            const tradeCount = h.trades?.length ?? 0;
 
-        <label className="block text-xs text-slate-600">
-          Varlık Sınıfı
-          <select
-            value={assetClass}
-            onChange={(e) => {
-              setAssetClass(e.target.value as AssetClass);
-              setSubType(undefined);
-            }}
-            className="input-field mt-1"
-          >
-            {ASSET_CLASSES.map((cls) => (
-              <option key={cls} value={cls}>
-                {ASSET_CLASS_LABELS[cls]}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="block text-xs text-slate-600">
-          Açıklama (İsteğe bağlı)
-          <input
-            type="text"
-            placeholder="Örn: Türk Hava Yolları"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="input-field mt-1"
-          />
-        </label>
-
-        <label className="block text-xs text-slate-600">
-          Adet / Miktar
-          <input
-            type="text"
-            inputMode="decimal"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            className="input-field mt-1"
-          />
-        </label>
-
-        <label className="block text-xs text-slate-600">
-          Toplam Maliyet (TL)
-          <input
-            type="text"
-            inputMode="decimal"
-            value={costTry}
-            onChange={(e) => setCostTry(e.target.value)}
-            className="input-field mt-1"
-          />
-        </label>
-
-        <label className="block text-xs text-slate-600">
-          Güncel Değer (TL)
-          <input
-            type="text"
-            inputMode="decimal"
-            value={marketValueTry}
-            onChange={(e) => setMarketValueTry(e.target.value)}
-            className="input-field mt-1"
-          />
-        </label>
-
-        <div className="sm:grid-cols-2 flex items-center gap-2 pt-2">
-          <button type="submit" className="kr-btn-primary">
-            Portföye Ekle
-          </button>
-          <span className="text-[11px] text-slate-500">TEFAS/BEFAS: fonfiyat.com.tr</span>
-        </div>
-      </form>
-
-      {error ? <p className="kr-alert-error">{error}</p> : null}
-
-      <div className="space-y-2 border-t border-slate-200 pt-3">
-        <h3 className="text-xs font-semibold uppercase text-slate-500">
-          Mevcut Varlıklar ({holdings.length})
-        </h3>
-        {holdings.length === 0 ? (
-          <p className="text-sm text-slate-500">Henüz varlık eklenmedi.</p>
-        ) : (
-          <ul className="space-y-2">
-            {holdings.map((h) => {
-              const marketDec = toDecimal(h.marketValueTry);
-              const costDec = toDecimal(h.costTry);
-              const pnlDec = marketDec.minus(costDec);
-              const pnlPctDec = costDec.gt(0)
-                ? pnlDec.div(costDec).times(100)
-                : toDecimal("0");
-              const isPositivePnl = pnlDec.gte(0);
-              return (
+            return (
               <li
                 key={h.id}
                 data-testid={`holding-row-${h.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 transition-colors hover:border-slate-300 hover:bg-white"
               >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900">
-                    {h.symbol}{" "}
+                <button
+                  type="button"
+                  data-testid={`holding-detail-trigger-${h.id}`}
+                  onClick={() => setDetailId(h.id)}
+                  className="min-w-0 flex-1 text-left focus:outline-none"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-slate-900">{h.symbol}</span>
                     <span className="text-xs font-normal text-slate-500">
                       ({ASSET_CLASS_LABELS[h.assetClass]})
                     </span>
-                  </p>
-                  <p className="kr-tabular text-xs text-slate-600">
-                    Değer: <MaskedAmount amount={h.marketValueTry} currency="TRY" className="kr-tabular" /> • Maliyet:{" "}
-                    <MaskedAmount amount={h.costTry} currency="TRY" className="kr-tabular" /> • Kâr/Zarar:{" "}
+                    <span className="kr-tabular rounded bg-slate-200/70 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                      {formatQty(h.quantity)} adet
+                    </span>
+                    {tradeCount > 0 ? (
+                      <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700">
+                        {tradeCount} işlem
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="kr-tabular mt-1 text-xs text-slate-600">
+                    Değer: <MaskedAmount amount={h.marketValueTry} currency="TRY" className="kr-tabular" /> •
+                    Maliyet: <MaskedAmount amount={h.costTry} currency="TRY" className="kr-tabular" /> • Kâr/Zarar:{" "}
                     <span
                       data-testid={`holding-pnl-${h.id}`}
                       className="kr-tabular inline-block rounded border border-slate-200 bg-white px-1.5 py-0.5 font-semibold"
@@ -260,8 +230,15 @@ export function PortfolioManagerCard({
                       <MaskedAmount amount={pnlDec.toFixed(2)} currency="TRY" /> (
                       <MaskedMetric value={pnlPctDec.toFixed(2)} isPercentage maskWhenPrivate={false} />)
                     </span>
+                    {hasRealized ? (
+                      <span className="ml-2 inline-block text-[11px] text-slate-500">
+                        Gerç. K/Z:{" "}
+                        <MaskedAmount amount={realizedDec.toFixed(2)} currency="TRY" className="kr-tabular" />
+                      </span>
+                    ) : null}
                   </p>
-                </div>
+                </button>
+
                 <RecordActions
                   editLabel={`${h.symbol} kaydını düzenle`}
                   deleteLabel={`${h.symbol} kaydını sil`}
@@ -271,17 +248,97 @@ export function PortfolioManagerCard({
                   onDelete={() => onRemoveHolding(h.id)}
                 />
               </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {closedHoldings.length > 0 ? (
+        <div className="space-y-2 border-t border-slate-200 pt-3">
+          <h3 className="text-xs font-semibold uppercase text-slate-500">
+            Kapanmış Pozisyonlar ({closedHoldings.length})
+          </h3>
+          <ul className="space-y-1.5">
+            {closedHoldings.map((h) => {
+              const realizedDec = toDecimal(h.realizedPnlTry ?? "0");
+              return (
+                <li
+                  key={h.id}
+                  data-testid={`holding-row-${h.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs"
+                >
+                  <button
+                    type="button"
+                    data-testid={`holding-detail-trigger-${h.id}`}
+                    onClick={() => setDetailId(h.id)}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    <span className="font-semibold text-slate-700">{h.symbol}</span>{" "}
+                    <span className="text-slate-500">({ASSET_CLASS_LABELS[h.assetClass]})</span> •{" "}
+                    <span className="kr-tabular text-slate-600">
+                      Gerçekleşen K/Z:{" "}
+                      <strong
+                        style={{
+                          color: realizedDec.gte(0) ? "var(--positive)" : "var(--negative)",
+                        }}
+                      >
+                        <MaskedAmount amount={realizedDec.toFixed(2)} currency="TRY" />
+                      </strong>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveHolding(h.id)}
+                    className="kr-touch-btn rounded border border-rose-200 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-50"
+                  >
+                    Sil
+                  </button>
+                </li>
               );
             })}
           </ul>
-        )}
-      </div>
-      {editing ? (
+        </div>
+      ) : null}
+
+      {tradeSheetState.open ? (
+        <TradeEntrySheet
+          holdings={holdings}
+          usdTryRate={usdTryRate}
+          presetHolding={presetTradeHolding}
+          initialSide={tradeSheetState.side}
+          onClose={() => setTradeSheetState({ open: false, side: "buy" })}
+          onSubmitTrade={handleTradeSubmit}
+        />
+      ) : null}
+
+      {detailHolding ? (
+        <HoldingDetailSheet
+          holding={detailHolding}
+          usdTryRate={usdTryRate}
+          onClose={() => setDetailId(null)}
+          onAddTrade={(side) => {
+            const targetId = detailHolding.id;
+            setDetailId(null);
+            setTradeSheetState({ open: true, holdingId: targetId, side });
+          }}
+          onEditHolding={() => {
+            const targetId = detailHolding.id;
+            setDetailId(null);
+            setEditingId(targetId);
+          }}
+          onDeleteHolding={() => onRemoveHolding(detailHolding.id)}
+          onDeleteTrade={
+            onDeleteTrade ? (tradeId) => handleDeleteTrade(detailHolding.id, tradeId) : undefined
+          }
+        />
+      ) : null}
+
+      {editingHolding ? (
         <HoldingEditSheet
-          holding={editing}
+          holding={editingHolding}
           usdTryRate={usdTryRate}
           onClose={() => setEditingId(null)}
-          onSave={(patch) => onUpdateHolding(editing.id, patch)}
+          onSave={(patch) => onUpdateHolding(editingHolding.id, patch)}
         />
       ) : null}
     </section>

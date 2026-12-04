@@ -5,11 +5,13 @@ import type {
   CashflowType,
   CurrencyCode,
   NetWorthSnapshot,
+  PortfolioTradeRecord,
   QuickEntryKind,
   QuoteSourceType,
+  TradeSide,
 } from "@/core/finance";
 
-/** Portföy kaydı. Alış tarihi ve tarihsel USD maliyet çekirdek tipi bozulmadan burada durur. */
+/** Portföy kaydı. Alış tarihi, işlem geçmişi ve tarihsel USD maliyet burada durur. */
 export interface HoldingRecord {
   id: string;
   symbol: string;
@@ -28,6 +30,29 @@ export interface HoldingRecord {
   unitPrice?: string;
   fxAtTradeDate?: string;
   costUsdHistorical?: string;
+  averageCostTry?: string;
+  averageCostUsdHistorical?: string;
+  realizedPnlTry?: string;
+  realizedPnlUsd?: string;
+  trades?: PortfolioTradeRecord[];
+}
+
+export interface PortfolioTradeSubmitInput {
+  holdingId?: string;
+  symbol: string;
+  name: string;
+  assetClass: AssetClass;
+  subType?: AssetSubType;
+  currency: CurrencyCode;
+  side: TradeSide;
+  tradeDate: string;
+  quantity: string;
+  unitPrice: string;
+  feeAmount?: string;
+  fxAtTradeDate: string;
+  liveUnitPrice?: string;
+  livePriceCurrency?: CurrencyCode;
+  note?: string;
 }
 
 export interface QuickEntryRecord {
