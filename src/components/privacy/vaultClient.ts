@@ -286,7 +286,9 @@ export async function fetchAndDecryptVault(params: {
   const targetDeviceId = normalizedDeviceId || deriveVaultDeviceId(params.recoveryCode);
   validateVaultCredentials(targetDeviceId, params.recoveryCode);
 
-  const response = await fetch(`/api/vault?deviceId=${encodeURIComponent(targetDeviceId)}`);
+  const response = await fetch(`/api/vault?deviceId=${encodeURIComponent(targetDeviceId)}`, {
+    cache: "no-store",
+  });
   const data = (await response.json().catch(() => ({}))) as {
     records?: VaultRecordRowResponse[];
     message?: string;

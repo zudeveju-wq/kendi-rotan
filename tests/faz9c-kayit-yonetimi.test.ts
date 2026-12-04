@@ -173,4 +173,32 @@ describe("Faz 9C — Kayıt yönetimi CRUD ve geri al", () => {
     expect(html).not.toContain("320000");
     expect(html).not.toContain("5000.00");
   });
+
+  it("varlık düzenlemede Maliyet (TL) doğrudan değiştirildiğinde birim fiyatı maliyetten türetir", () => {
+    const seed = createDefaultState();
+    const state = {
+      ...seed,
+      holdings: [
+        {
+          id: "h-geh",
+          symbol: "GEH",
+          name: "Garanti Emeklilik Hisse EYF",
+          assetClass: "FUND" as const,
+          subType: "EMEKLILIK" as const,
+          currency: "TRY" as const,
+          quantity: "47885",
+          unitPrice: "223.99498799",
+          costTry: "10726000.00",
+          marketValueTry: "118115.58",
+          tradeDate: "2026-01-15",
+          fxAtTradeDate: "50.899900",
+        },
+      ],
+    };
+
+    const fixed = applyHoldingUpdate(state, "h-geh", { costTry: "107260" });
+    const h = fixed.holdings[0]!;
+    expect(h.costTry).toBe("107260.00");
+    expect(toDecimal(h.unitPrice ?? "0").toFixed(4)).toBe("2.2399");
+  });
 });

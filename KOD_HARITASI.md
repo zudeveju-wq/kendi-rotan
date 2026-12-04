@@ -25,7 +25,7 @@
 - `src/app/api/market-prices/lookup/route.ts` (47 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/route.ts` (17 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/search/route.ts` (29 satir): `dynamic`, `GET`
-- `src/app/api/vault/route.ts` (153 satir): `GET`, `POST`
+- `src/app/api/vault/route.ts` (159 satir): `dynamic`, `GET`, `POST`
 - `src/app/layout.tsx` (41 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (56 satir): _sembol yok_
 - `src/app/page.tsx` (5 satir): _sembol yok_
@@ -40,7 +40,7 @@
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/marketPriceSync.ts` (146 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
 - `src/components/dashboard/portfolioStoreDefaults.ts` (165 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`
-- `src/components/dashboard/recordCost.ts` (128 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
+- `src/components/dashboard/recordCost.ts` (133 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
 - `src/components/dashboard/recordCrud.ts` (258 satir): `sumMarketValueTry`, `sumSnapshotNetWorth`, `applyHoldingUpdate`, `applyCashflowUpdate`, `applySnapshotUpdate`, `applyQuickEntryUpdate`, `appendQuickEntry`
 - `src/components/dashboard/recordLifecycle.ts` (330 satir): `normalizeVaultVersion`, `sanitizeSnapshots`, `sanitizeQuickEntries`, `deleteHoldingRecord`, `deleteCashflowRecord`, `deleteSnapshotRecord`, `deleteQuickEntryRecord`, `restoreUndo`, `restoreStoredRecords`
 - `src/components/dashboard/recordList.ts` (10 satir): `cloneRecord`, `insertAt`
@@ -75,12 +75,12 @@
 - `src/components/privacy/VaultCredentialsForm.tsx` (155 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
 - `src/components/privacy/VaultRecoveryCardPreview.tsx` (93 satir): `VaultRecoveryCardPreviewProps`, `VaultRecoveryCardPreview`
 - `src/components/privacy/VaultRestoreSection.tsx` (104 satir): `VaultRestoreSectionProps`, `VaultRestoreSection`
-- `src/components/privacy/vaultClient.ts` (357 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
+- `src/components/privacy/vaultClient.ts` (359 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
 - `src/components/privacy/vaultRecoveryCard.ts` (260 satir): `VaultRecoveryCardData`, `buildRecoveryCardData`, `renderRecoveryCardHtml`, `downloadRecoveryCardHtml`, `printRecoveryCard`
-- `src/components/privacy/vaultRecoveryHelpers.ts` (125 satir): `formatCalmVaultError`, `mergeVaultStates`, `saveVaultCredentialsToPasswordManager`
+- `src/components/privacy/vaultRecoveryHelpers.ts` (138 satir): `formatCalmVaultError`, `mergeVaultStates`, `saveVaultCredentialsToPasswordManager`
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
 - `src/components/records/CashflowEditSheet.tsx` (103 satir): `CashflowEditSheet`
-- `src/components/records/HoldingEditSheet.tsx` (82 satir): `HoldingEditSheet`
+- `src/components/records/HoldingEditSheet.tsx` (92 satir): `HoldingEditSheet`
 - `src/components/records/recordUi.tsx` (133 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
 - `src/components/theme/ThemeProvider.tsx` (159 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
 - `src/components/theme/themeTokens.ts` (188 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
@@ -138,7 +138,7 @@
 - `tests/faz12c-portfoy-islem-kurgusu.test.ts` (356 satir): _sembol yok_
 - `tests/faz12d-butce-nakit-akisi-bes.test.ts` (362 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
-- `tests/faz9c-kayit-yonetimi.test.ts` (176 satir): _sembol yok_
+- `tests/faz9c-kayit-yonetimi.test.ts` (204 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_
 - `tests/finans-motoru.test.ts` (297 satir): _sembol yok_
 - `tests/fire-ve-nakit-akisi.test.ts` (258 satir): _sembol yok_

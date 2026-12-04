@@ -68,6 +68,16 @@ export function mergeVaultStates(
     quickById.set(item.id, item);
   }
 
+  const templatesById = new Map((remoteState.recurringTemplates ?? []).map((item) => [item.id, item]));
+  for (const item of localState.recurringTemplates ?? []) {
+    templatesById.set(item.id, item);
+  }
+
+  const dividendsById = new Map((remoteState.dividends ?? []).map((item) => [item.id, item]));
+  for (const item of localState.dividends ?? []) {
+    dividendsById.set(item.id, item);
+  }
+
   return {
     ...remoteState,
     ...localState,
@@ -76,6 +86,9 @@ export function mergeVaultStates(
     vaultVersion: Math.max(remoteState.vaultVersion ?? 0, localState.vaultVersion ?? 0),
     holdings: Array.from(holdingsById.values()),
     cashflows: Array.from(cashflowsById.values()),
+    recurringTemplates: Array.from(templatesById.values()),
+    dividends: Array.from(dividendsById.values()),
+    besSettings: localState.besSettings ?? remoteState.besSettings,
     netWorthSnapshots: mergedSnapshots,
     quickEntries: Array.from(quickById.values()),
     fireSettings: {

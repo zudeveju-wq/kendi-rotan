@@ -99,11 +99,16 @@ export function resolveHoldingCost(
     patch.costTry !== undefined && !sameMoney(String(patch.costTry), String(current.costTry));
   const fxChanged =
     patch.fxAtTradeDate !== undefined && !sameMoney(String(patch.fxAtTradeDate), String(oldFx));
+  const driveFromCost = costChanged && !unitChanged;
   const driveFromPrice =
-    qtyChanged || unitChanged || (currency === "USD" && fxChanged && !costChanged);
+    !driveFromCost &&
+    (qtyChanged || unitChanged || (currency === "USD" && fxChanged && !costChanged));
 
   let costTry = explicitCost;
-  if (driveFromPrice && (currency === "TRY" || currency === "USD")) {
+  let resolvedUnitPrice = unitPrice;
+  if (driveFromCost) {
+    resolvedUnitPrice = suggestUnitPrice(costTry, quantity, currency, fxAtTradeDate);
+  } else if (driveFromPrice && (currency === "TRY" || currency === "USD")) {
     const lotId = current.id.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64) || "lot";
     const sealed = sealBuyCost({
       lotId,
@@ -119,7 +124,7 @@ export function resolveHoldingCost(
 
   return {
     quantity,
-    unitPrice,
+    unitPrice: resolvedUnitPrice,
     costTry,
     costUsdHistorical: calculateHistoricalUsdCost(costTry, fxAtTradeDate).toFixed(4),
     tradeDate,

@@ -32,6 +32,16 @@ export function HoldingEditSheet({
   const [fxAtTradeDate, setFx] = useState(isPrivacyMode ? "" : fx);
   const [error, setError] = useState<string | null>(null);
 
+  const handleCostChange = (nextCost: string) => {
+    setCostTry(nextCost);
+    if (isPrivacyMode) return;
+    try {
+      setUnitPrice(suggestUnitPrice(nextCost, quantity, holding.currency, fxAtTradeDate));
+    } catch {
+      // Kullanıcı yazmayı tamamlarken mevcut birim fiyat korunur
+    }
+  };
+
   const save = (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -69,7 +79,7 @@ export function HoldingEditSheet({
         </label>
         <PrivateNumberInput label="Adet" value={quantity} masked={isPrivacyMode} testId="holding-edit-qty" onChange={setQuantity} />
         <PrivateNumberInput label="Birim fiyat" value={unitPrice} masked={isPrivacyMode} testId="holding-edit-price" onChange={setUnitPrice} />
-        <PrivateNumberInput label="Maliyet (TL)" value={costTry} masked={isPrivacyMode} testId="holding-edit-cost" onChange={setCostTry} />
+        <PrivateNumberInput label="Maliyet (TL)" value={costTry} masked={isPrivacyMode} testId="holding-edit-cost" onChange={handleCostChange} />
         <PrivateNumberInput label="Güncel değer (TL)" value={marketValueTry} masked={isPrivacyMode} testId="holding-edit-market" onChange={setMarket} />
         <PrivateNumberInput label="Alış USD/TRY kuru" value={fxAtTradeDate} masked={isPrivacyMode} testId="holding-edit-fx" onChange={setFx} />
         {error ? <p className="kr-alert-error sm:col-span-2">{error}</p> : null}

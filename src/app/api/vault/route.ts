@@ -14,6 +14,12 @@ import {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SAFE_ERROR_CODE = /^[A-Za-z0-9_]{1,40}$/;
 
+export const dynamic = "force-dynamic";
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+} as const;
+
 function logVaultServerFault(scope: string, error: unknown): void {
   const name = error instanceof Error ? error.name : "UnknownError";
   const rawCode =
@@ -55,7 +61,7 @@ export async function GET(request: Request) {
   try {
     const executor = createNeonHttpExecutor();
     const records = await listEncryptedVaultRecords(executor, deviceId, "full_vault");
-    return NextResponse.json({ deviceId, records }, { status: 200 });
+    return NextResponse.json({ deviceId, records }, { status: 200, headers: NO_STORE_HEADERS });
   } catch (error) {
     logVaultServerFault("VAULT_READ_FAILED", error);
     return NextResponse.json(
