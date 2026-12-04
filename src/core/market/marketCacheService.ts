@@ -12,6 +12,7 @@ export interface PublicAssetQuote {
   symbol: string;
   market: AssetMarket;
   currency: CurrencyCode;
+  name?: string;
   lastPrice: string;
   priceSource: PriceSource;
   isDelayed: boolean;
@@ -37,6 +38,7 @@ interface AssetCacheRow extends Record<string, unknown> {
   symbol?: string;
   market?: AssetMarket;
   currency?: CurrencyCode;
+  name?: string | null;
   last_price?: string | number | null;
   price_source?: PriceSource;
   is_delayed?: boolean;
@@ -113,7 +115,7 @@ export async function buildMarketPricesPayload(
   try {
     const [assetRes, fxRes] = await Promise.all([
       executor<AssetCacheRow>(
-        `SELECT symbol, market, currency, last_price, price_source, is_delayed, delay_minutes, price_as_of, stale_since
+        `SELECT symbol, market, currency, name, last_price, price_source, is_delayed, delay_minutes, price_as_of, stale_since
          FROM assets
          WHERE last_price IS NOT NULL
          ORDER BY market ASC, symbol ASC`,
@@ -134,10 +136,12 @@ export async function buildMarketPricesPayload(
       if (!lastPrice || !row.symbol || !row.market || !row.currency) {
         continue;
       }
+      const cleanName = typeof row.name === "string" ? row.name.trim() : "";
       assets.push({
         symbol: String(row.symbol).trim().toUpperCase(),
         market: row.market,
         currency: row.currency,
+        ...(cleanName ? { name: cleanName } : {}),
         lastPrice,
         priceSource: row.price_source ?? "manual",
         isDelayed: Boolean(row.is_delayed),

@@ -1,8 +1,12 @@
+import Decimal from "decimal.js";
 import {
   parsePositiveNumeric,
   type CurrencyCode,
   type PriceSource,
 } from "@/core/db";
+
+export const TROY_OUNCE_GRAMS = new Decimal("31.1034768");
+export const QUARTER_GOLD_PURE_GRAMS = new Decimal("1.6054");
 
 export type LookupMarket =
   | "BIST"
@@ -91,46 +95,67 @@ export async function fetchYahooQuote(
   return { price: validPrice, currency, priceSource: "yahoo" };
 }
 
-function formatTefasDate(d: Date): string {
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const yyyy = d.getUTCFullYear();
-  return `${dd}.${mm}.${yyyy}`;
+function extractFonfiyatPrice(row: Record<string, unknown>): string | null {
+  for (const key of ["fiyat", "price", "birim_fiyat", "last_price", "FIYAT"] as const) {
+    const valid = parsePositiveNumeric(row[key], 8);
+    if (valid) {
+      return valid;
+    }
+  }
+  return null;
+}
+
+function extractFonfiyatCode(row: Record<string, unknown>): string {
+  for (const key of ["kod", "code", "fon_kodu", "symbol", "FONKODU"] as const) {
+    const val = row[key];
+    if (typeof val === "string" && val.trim()) {
+      return val.trim().toUpperCase();
+    }
+  }
+  return "";
+}
+
+function unwrapFonfiyatRows(payload: unknown): Array<Record<string, unknown>> {
+  if (Array.isArray(payload)) {
+    return payload.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"));
+  }
+  if (payload && typeof payload === "object") {
+    const obj = payload as Record<string, unknown>;
+    for (const key of ["data", "funds", "items", "results"] as const) {
+      const nested = obj[key];
+      if (Array.isArray(nested)) {
+        return nested.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"));
+      }
+    }
+    return [obj];
+  }
+  return [];
 }
 
 export async function fetchTefasQuote(
   symbol: string,
   market: "TEFAS" | "BEFAS",
   fetchFn: FetchLike,
-  now: Date,
 ): Promise<{ price: string; currency: CurrencyCode; priceSource: PriceSource } | null> {
-  const endDate = now;
-  const startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const body = new URLSearchParams({
-    fontip: market === "BEFAS" ? "EMK" : "YAT",
-    fonkod: symbol,
-    bastarih: formatTefasDate(startDate),
-    bittarih: formatTefasDate(endDate),
-  });
-
-  const response = await fetchWithTimeout(fetchFn, "https://www.tefas.gov.tr/api/DB/BindHistoryInfo", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-      Referer: "https://www.tefas.gov.tr/TarihselVeriler.aspx",
-      "X-Requested-With": "XMLHttpRequest",
-      "User-Agent": "kendi-rotan-lookup/1.0",
-    },
-    body: body.toString(),
+  const cleanCode = symbol.trim().toUpperCase();
+  if (!cleanCode) {
+    return null;
+  }
+  const url = `https://fonfiyat.com.tr/v1/funds/${encodeURIComponent(cleanCode)}.json`;
+  const response = await fetchWithTimeout(fetchFn, url, {
+    headers: { "User-Agent": "kendi-rotan-lookup/1.0" },
   });
   if (!response.ok) {
     return null;
   }
-  const payload = (await response.json()) as { data?: Array<{ TARIH?: unknown; FIYAT?: unknown }> };
-  const rows = Array.isArray(payload?.data) ? [...payload.data] : [];
-  rows.sort((a, b) => Number(b?.TARIH ?? 0) - Number(a?.TARIH ?? 0));
+  const payload = (await response.json()) as unknown;
+  const rows = unwrapFonfiyatRows(payload);
   for (const row of rows) {
-    const validPrice = parsePositiveNumeric(row?.FIYAT, 8);
+    const rowCode = extractFonfiyatCode(row);
+    if (rowCode && rowCode !== cleanCode) {
+      continue;
+    }
+    const validPrice = extractFonfiyatPrice(row);
     if (validPrice) {
       return {
         price: validPrice,
@@ -140,6 +165,30 @@ export async function fetchTefasQuote(
     }
   }
   return null;
+}
+
+export async function fetchDerivedCommodityQuote(
+  symbol: string,
+  fetchFn: FetchLike,
+): Promise<{ price: string; currency: CurrencyCode; priceSource: PriceSource } | null> {
+  const clean = symbol.trim().toUpperCase();
+  const yahooSymbol = clean === "GRAM-GUMUS" ? "SI=F" : "GC=F";
+  const [ounceQuote, usdTry] = await Promise.all([
+    fetchYahooQuote(yahooSymbol, "COMMODITY", fetchFn),
+    fetchTcmbFxQuote("USD", fetchFn),
+  ]);
+  if (!ounceQuote || !usdTry) {
+    return null;
+  }
+  let priceDec = new Decimal(ounceQuote.price).mul(new Decimal(usdTry.price)).div(TROY_OUNCE_GRAMS);
+  if (clean === "CEYREK-ALTIN") {
+    priceDec = priceDec.mul(QUARTER_GOLD_PURE_GRAMS);
+  }
+  const formatted = parsePositiveNumeric(priceDec.toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toFixed(8), 8);
+  if (!formatted) {
+    return null;
+  }
+  return { price: formatted, currency: "TRY", priceSource: "yahoo" };
 }
 
 export async function fetchCryptoQuote(

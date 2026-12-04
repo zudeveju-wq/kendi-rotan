@@ -12,10 +12,22 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Mapping, Sequence
 
-from cron.bist_us_yahoo import collect_bist_us_quotes
+from cron.bist_us_yahoo import collect_bist_us_quotes, fetch_yahoo_quote
 from cron.kripto_tcmb import collect_crypto_quotes, fetch_tcmb_today_rates
-from cron.poka_yoke import AssetQuoteState, FxRateState, parse_positive_decimal, utc_now
+from cron.poka_yoke import (
+    AssetQuoteState,
+    FxRateState,
+    HttpFetcher,
+    apply_asset_poka_yoke,
+    default_http_fetch,
+    parse_positive_decimal,
+    utc_now,
+)
 from cron.tefas_befas import collect_tefas_befas_quotes
+
+TROY_OUNCE_GRAMS = Decimal("31.1034768")
+QUARTER_GOLD_PURE_GRAMS = Decimal("1.6054")
+DERIVED_COMMODITY_SYMBOLS = frozenset({"GRAM-ALTIN", "CEYREK-ALTIN", "GRAM-GUMUS"})
 
 DEFAULT_TARGETS: tuple[tuple[str, str, str], ...] = (
     # BIST (TRY)
@@ -47,6 +59,13 @@ DEFAULT_TARGETS: tuple[tuple[str, str, str], ...] = (
     ("BTCUSDT", "CRYPTO", "USD"),
     ("ETHUSDT", "CRYPTO", "USD"),
     ("SOLUSDT", "CRYPTO", "USD"),
+    # EMTIA (TRY)
+    ("GRAM-ALTIN", "COMMODITY", "TRY"),
+    ("CEYREK-ALTIN", "COMMODITY", "TRY"),
+    ("GRAM-GUMUS", "COMMODITY", "TRY"),
+    # DOVIZ (TRY)
+    ("USD", "FX", "TRY"),
+    ("EUR", "FX", "TRY"),
 )
 
 
@@ -91,7 +110,7 @@ def load_existing_assets(client: NeonHttpClient) -> dict[tuple[str, str], AssetQ
     rows = client.query(
         """SELECT symbol, market, currency, price_source, last_price, price_as_of, stale_since, last_error
            FROM assets
-           WHERE market IN ('BIST', 'US', 'TEFAS', 'BEFAS', 'CRYPTO', 'COMMODITY', 'EUROBOND', 'BYF')"""
+           WHERE market IN ('BIST', 'US', 'TEFAS', 'BEFAS', 'CRYPTO', 'COMMODITY', 'FX', 'EUROBOND', 'BYF')"""
     )
     existing: dict[tuple[str, str], AssetQuoteState] = {}
     for row in rows:
@@ -211,6 +230,90 @@ def build_union_targets(
     return list(merged.values())
 
 
+def collect_derived_commodity_and_fx_quotes(
+    existing_assets: Mapping[tuple[str, str], AssetQuoteState],
+    fx_results: Sequence[FxRateState],
+    *,
+    fetcher: HttpFetcher = default_http_fetch,
+    now: datetime | None = None,
+) -> list[AssetQuoteState]:
+    """Yahoo ons + TCMB USD/TRY ile GRAM-ALTIN, CEYREK-ALTIN, GRAM-GUMUS ve FX varliklarini uretir."""
+    timestamp = now or utc_now()
+    fx_by_code = {fx.base_currency: fx for fx in fx_results}
+    usd_fx = fx_by_code.get("USD")
+    usd_try = usd_fx.rate if (usd_fx and usd_fx.stale_since is None) else None
+
+    results: list[AssetQuoteState] = []
+
+    gc_quote = fetch_yahoo_quote("GC=F", "COMMODITY", "USD", fetcher=fetcher, now=timestamp)
+    gram_altin_price: Decimal | None = None
+    if gc_quote.stale_since is None and gc_quote.last_price is not None and usd_try is not None:
+        gram_altin_price = gc_quote.last_price * usd_try / TROY_OUNCE_GRAMS
+
+    results.append(
+        apply_asset_poka_yoke(
+            existing_assets.get(("GRAM-ALTIN", "COMMODITY")),
+            symbol="GRAM-ALTIN",
+            market="COMMODITY",
+            currency="TRY",
+            price_source="yahoo",
+            raw_price=gram_altin_price,
+            now=timestamp,
+            error_reason=None if gram_altin_price is not None else (gc_quote.last_error or "missing_usd_try"),
+        )
+    )
+
+    ceyreK_price = (gram_altin_price * QUARTER_GOLD_PURE_GRAMS) if gram_altin_price is not None else None
+    results.append(
+        apply_asset_poka_yoke(
+            existing_assets.get(("CEYREK-ALTIN", "COMMODITY")),
+            symbol="CEYREK-ALTIN",
+            market="COMMODITY",
+            currency="TRY",
+            price_source="yahoo",
+            raw_price=ceyreK_price,
+            now=timestamp,
+            error_reason=None if ceyreK_price is not None else (gc_quote.last_error or "missing_usd_try"),
+        )
+    )
+
+    si_quote = fetch_yahoo_quote("SI=F", "COMMODITY", "USD", fetcher=fetcher, now=timestamp)
+    gram_gumus_price: Decimal | None = None
+    if si_quote.stale_since is None and si_quote.last_price is not None and usd_try is not None:
+        gram_gumus_price = si_quote.last_price * usd_try / TROY_OUNCE_GRAMS
+
+    results.append(
+        apply_asset_poka_yoke(
+            existing_assets.get(("GRAM-GUMUS", "COMMODITY")),
+            symbol="GRAM-GUMUS",
+            market="COMMODITY",
+            currency="TRY",
+            price_source="yahoo",
+            raw_price=gram_gumus_price,
+            now=timestamp,
+            error_reason=None if gram_gumus_price is not None else (si_quote.last_error or "missing_usd_try"),
+        )
+    )
+
+    for code in ("USD", "EUR"):
+        fx_state = fx_by_code.get(code)
+        fresh_rate = fx_state.rate if (fx_state and fx_state.stale_since is None) else None
+        results.append(
+            apply_asset_poka_yoke(
+                existing_assets.get((code, "FX")),
+                symbol=code,
+                market="FX",
+                currency="TRY",
+                price_source="tcmb",
+                raw_price=fresh_rate,
+                now=timestamp,
+                error_reason=None if fresh_rate is not None else "tcmb_fx_unavailable",
+            )
+        )
+
+    return results
+
+
 def run_pipeline(*, dry_run: bool = False) -> dict[str, int]:
     """Tum toplayicilari calistirir ve sonuclari (dry_run degilse) Neon DB'ye yazar."""
     now = utc_now()
@@ -221,13 +324,15 @@ def run_pipeline(*, dry_run: bool = False) -> dict[str, int]:
     existing_fx = load_latest_fx_map(client) if client else {}
 
     targets = build_union_targets(existing_assets)
-
-    asset_results: list[AssetQuoteState] = []
-    asset_results.extend(collect_bist_us_quotes(targets, existing_assets, now=now))
-    asset_results.extend(collect_tefas_befas_quotes(targets, existing_assets, now=now))
-    asset_results.extend(collect_crypto_quotes(targets, existing_assets, now=now))
+    yahoo_targets = [t for t in targets if not (t[1] == "COMMODITY" and t[0] in DERIVED_COMMODITY_SYMBOLS)]
 
     fx_results = fetch_tcmb_today_rates(("USD", "EUR"), existing_fx, now=now)
+
+    asset_results: list[AssetQuoteState] = []
+    asset_results.extend(collect_bist_us_quotes(yahoo_targets, existing_assets, now=now))
+    asset_results.extend(collect_tefas_befas_quotes(targets, existing_assets, now=now))
+    asset_results.extend(collect_crypto_quotes(targets, existing_assets, now=now))
+    asset_results.extend(collect_derived_commodity_and_fx_quotes(existing_assets, fx_results, now=now))
 
     if client is not None:
         for quote in asset_results:
