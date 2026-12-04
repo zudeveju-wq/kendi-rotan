@@ -21,7 +21,6 @@ import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupShee
 import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
 import {
-  buildAssetAllocationSeries,
   buildCashflowComparisonSeries,
   buildCryptoHistory,
   buildFireProgressSeries,
@@ -112,7 +111,10 @@ function DashboardContent() {
     [cashflowModels],
   );
   const allocation = useMemo(() => summarizeAssetAllocation(holdingModels), [holdingModels]);
-  const allocationSeries = useMemo(() => buildAssetAllocationSeries(allocation), [allocation]);
+  const hasCryptoHoldings = useMemo(
+    () => holdingModels.some((item) => item.assetClass === "CRYPTO"),
+    [holdingModels],
+  );
   const fireSeries = useMemo(() => {
     try {
       return buildFireProgressSeries(fireInput, 12);
@@ -164,16 +166,6 @@ function DashboardContent() {
     return updateLatestCandle(base, cryptoFeed.priceUsd);
   }, [cryptoFeed.priceUsd, cryptoTimeframe]);
 
-  const displayPortfolio = convertTryToDisplay(
-    totalPortfolioTry,
-    displayCurrency,
-    state.usdTryRate,
-  );
-  const displayFireTarget = convertTryToDisplay(
-    fire.fireTarget,
-    displayCurrency,
-    state.usdTryRate,
-  );
   const displayNetCashflow = convertTryToDisplay(
     cashflow.netCashflow,
     displayCurrency,
@@ -208,41 +200,37 @@ function DashboardContent() {
         </header>
 
         {activeTab === "ozet" ? (
-          <>
-          <QuickEntryPanel
-            snapshots={state.netWorthSnapshots}
-            quickEntries={state.quickEntries}
-            onAddSnapshot={addNetWorthSnapshot}
-            onUpdateSnapshot={updateNetWorthSnapshot}
-            onDeleteSnapshot={deleteNetWorthSnapshot}
-            onAddQuickEntry={addQuickEntry}
-            onUpdateQuickEntry={updateQuickEntry}
-            onDeleteQuickEntry={deleteQuickEntry}
-          />
           <OverviewTab
             financialXRay={financialXRay}
             displayCurrency={displayCurrency}
             usdTryRate={state.usdTryRate}
-            displayPortfolio={displayPortfolio}
-            displayFireTarget={displayFireTarget}
             displayNetCashflow={displayNetCashflow}
             savingsRatePct={cashflow.savingsRatePct}
-            fireYearsPart={fire.yearsPart}
-            fireMonthsPart={fire.monthsPart}
-            fireProgressPct={fire.progressPct}
+            quickEntrySlot={
+              <QuickEntryPanel
+                snapshots={state.netWorthSnapshots}
+                quickEntries={state.quickEntries}
+                onAddSnapshot={addNetWorthSnapshot}
+                onUpdateSnapshot={updateNetWorthSnapshot}
+                onDeleteSnapshot={deleteNetWorthSnapshot}
+                onAddQuickEntry={addQuickEntry}
+                onUpdateQuickEntry={updateQuickEntry}
+                onDeleteQuickEntry={deleteQuickEntry}
+              />
+            }
             portfolioOhlcPoints={portfolioOhlcPoints}
             portfolioTimeframe={portfolioTimeframe}
             onPortfolioTimeframeChange={setPortfolioTimeframe}
+            hasCryptoHoldings={hasCryptoHoldings}
             cryptoFeed={cryptoFeed}
             cryptoOhlcPoints={cryptoOhlcPoints}
             cryptoTimeframe={cryptoTimeframe}
             onCryptoTimeframeChange={setCryptoTimeframe}
             fireSeries={fireSeries}
-            allocationSeries={allocationSeries}
+            allocation={allocation}
             onOpenPortfolioTab={() => setActiveTab("portfoy")}
             onOpenFireTab={() => setActiveTab("fire")}
           />
-          </>
         ) : null}
 
         {activeTab === "portfoy" ? (

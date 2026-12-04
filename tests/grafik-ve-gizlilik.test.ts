@@ -65,7 +65,7 @@ describe("Grafik Veri Donusturuculeri ve Fallback Davranisi", () => {
       }),
     );
     expect(emptyHtml).toContain('data-chart-state="empty"');
-    expect(emptyHtml).toContain("Henuz grafik verisi bulunmuyor.");
+    expect(emptyHtml).toContain("Henüz grafik verisi bulunmuyor.");
 
     const singleHtml = renderToStaticMarkup(
       createElement(FinancialChartCard, {

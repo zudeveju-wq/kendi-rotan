@@ -100,6 +100,11 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
       await expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
       await expect(xrayCard).toContainText("****");
 
+      const cryptoToggle = page.getByTestId("crypto-watch-toggle");
+      if ((await cryptoToggle.count()) > 0 && (await cryptoToggle.getAttribute("aria-expanded")) === "false") {
+        await cryptoToggle.click();
+      }
+
       const chartCards = page.getByTestId("lightweight-chart-card");
       const chartCount = await chartCards.count();
       expect(chartCount).toBeGreaterThanOrEqual(2);

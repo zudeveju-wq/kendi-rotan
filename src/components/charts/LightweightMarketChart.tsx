@@ -99,6 +99,7 @@ export function LightweightMarketChart({
     }
     return ((latestPoint.close - firstPoint.close) / firstPoint.close) * 100;
   }, [firstPoint, latestPoint]);
+  const isNegativePeriod = periodChangePct !== null && periodChangePct < 0;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -150,7 +151,10 @@ export function LightweightMarketChart({
         })),
       );
     } else if (viewMode === "line") {
-      activeSeries = chart.addSeries(LineSeries, seriesPaintOptions(palette, "line") as never);
+      activeSeries = chart.addSeries(
+        LineSeries,
+        seriesPaintOptions(palette, "line", isNegativePeriod) as never,
+      );
       activeSeries.setData(
         points.map((p) => ({
           time: p.time as Time,
@@ -158,7 +162,10 @@ export function LightweightMarketChart({
         })),
       );
     } else {
-      activeSeries = chart.addSeries(AreaSeries, seriesPaintOptions(palette, "area") as never);
+      activeSeries = chart.addSeries(
+        AreaSeries,
+        seriesPaintOptions(palette, "area", isNegativePeriod) as never,
+      );
       activeSeries.setData(
         points.map((p) => ({
           time: p.time as Time,
@@ -210,7 +217,7 @@ export function LightweightMarketChart({
       seriesRef.current = null;
       setHovered(null);
     };
-  }, [points, viewMode, currency, height, masked]);
+  }, [points, viewMode, currency, height, masked, isNegativePeriod]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -219,7 +226,13 @@ export function LightweightMarketChart({
       return;
     }
     const palette = chartPaletteFor(resolvedTheme);
-    applyChartTheme(chart as { applyOptions: (options: object) => void }, series, palette, viewMode);
+    applyChartTheme(
+      chart as { applyOptions: (options: object) => void },
+      series,
+      palette,
+      viewMode,
+      isNegativePeriod,
+    );
     chart.applyOptions({
       localization: {
         priceFormatter: (price: number) =>
@@ -227,7 +240,7 @@ export function LightweightMarketChart({
       },
     });
     containerRef.current?.setAttribute("data-chart-background", palette.background);
-  }, [resolvedTheme, viewMode, masked, currency]);
+  }, [resolvedTheme, viewMode, masked, currency, isNegativePeriod]);
 
   const activeDisplayPrice = hovered?.price ?? latestPoint?.close ?? null;
   const formattedDisplayPrice =
@@ -267,22 +280,35 @@ export function LightweightMarketChart({
           {subtitle ? <p className="mt-0.5 text-xs text-slate-600">{subtitle}</p> : null}
         </div>
 
-        <div className="flex flex-col items-end">
+        <div className="flex flex-col items-end gap-1.5">
           <span
             data-testid="chart-active-price"
             className="kr-tabular text-lg font-bold text-slate-900"
           >
             {formattedDisplayPrice}
           </span>
-          <span className="kr-tabular text-xs text-slate-600">
-            {hovered
-              ? `Tarih: ${hovered.time}`
-              : periodChangePct !== null
-                ? masked
-                  ? `Dönem Değişimi: ${PRIVACY_MASK}`
-                  : `Dönem: ${periodChangePct >= 0 ? "+" : ""}${periodChangePct.toFixed(2)}%`
-                : ""}
-          </span>
+          {hovered ? (
+            <span className="kr-tabular text-xs text-slate-600">{`Tarih: ${hovered.time}`}</span>
+          ) : periodChangePct !== null ? (
+            <span
+              data-testid="chart-period-change"
+              data-trend={isNegativePeriod ? "negative" : "positive"}
+              className="kr-tabular rounded border px-1.5 py-0.5 text-xs font-semibold"
+              style={
+                masked
+                  ? undefined
+                  : {
+                      color: isNegativePeriod ? "var(--negative)" : "var(--positive)",
+                      backgroundColor: "var(--bg-surface-1)",
+                      borderColor: "var(--border-subtle)",
+                    }
+              }
+            >
+              {masked
+                ? `Dönem Değişimi: ${PRIVACY_MASK}`
+                : `Dönem: ${periodChangePct >= 0 ? "+" : ""}${periodChangePct.toFixed(2)}%`}
+            </span>
+          ) : null}
         </div>
       </div>
 

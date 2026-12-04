@@ -24,19 +24,19 @@ export function TrMarketSummaryCard({
 }: TrMarketSummaryCardProps) {
   return (
     <section
-      aria-label="Turkiye Piyasa Modulleri Ozeti"
+      aria-label="Türkiye Piyasa Özeti"
       className="rounded-lg border border-slate-200 bg-white p-4"
     >
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-slate-900">
-          Turkiye Piyasa Modulleri (Faz 4)
+          Türkiye Piyasa Özeti
         </h2>
-        <span className="text-xs text-slate-500">Decimal / NUMERIC</span>
+        <span className="kr-badge-neutral">Örnek Simülasyon</span>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-          <p className="text-xs uppercase text-slate-500">Net Temettu</p>
+          <p className="text-xs uppercase text-slate-500">Net Temettü</p>
           <p className="mt-1 text-lg font-semibold text-slate-900">
             <MaskedAmount amount={dividendSummary.totalNetTry} currency="TRY" />
           </p>
@@ -51,12 +51,12 @@ export function TrMarketSummaryCard({
         </div>
 
         <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-          <p className="text-xs uppercase text-slate-500">BES %30 Devlet Katkisi</p>
+          <p className="text-xs uppercase text-slate-500">BES %30 Devlet Katkısı</p>
           <p className="mt-1 text-lg font-semibold text-slate-900">
             <MaskedAmount amount={besSummary.totalEligibleStateMatch} currency="TRY" />
           </p>
           <p className="mt-1 text-xs text-slate-600">
-            Hak Edis:{" "}
+            Hak Ediş:{" "}
             <MaskedMetric
               value={besSummary.vestingRatePct}
               isPercentage
@@ -66,7 +66,7 @@ export function TrMarketSummaryCard({
         </div>
 
         <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-          <p className="text-xs uppercase text-slate-500">TUFE Reel Getiri</p>
+          <p className="text-xs uppercase text-slate-500">TÜFE Reel Getiri</p>
           <p className="mt-1 text-lg font-semibold text-slate-900">
             <MaskedMetric
               value={realReturn.realReturnPct}
@@ -75,7 +75,7 @@ export function TrMarketSummaryCard({
             />
           </p>
           <p className="mt-1 text-xs text-slate-600">
-            Reel Deger: <MaskedAmount amount={realReturn.realEndingValueTry} currency="TRY" />
+            Reel Değer: <MaskedAmount amount={realReturn.realEndingValueTry} currency="TRY" />
           </p>
         </div>
 

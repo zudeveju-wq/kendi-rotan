@@ -2,12 +2,13 @@
 
 import React, { useState } from "react";
 import type { HoldingEditPatch, HoldingRecord } from "@/components/dashboard/recordTypes";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
 import { RecordActions } from "@/components/records/recordUi";
 import {
   ASSET_CLASSES,
   ASSET_CLASS_LABELS,
+  toDecimal,
   type AssetClass,
   type AssetHoldingInput,
 } from "@/core/finance";
@@ -162,9 +163,18 @@ export function PortfolioManagerCard({
           <p className="text-sm text-slate-500">Henüz varlık eklenmedi.</p>
         ) : (
           <ul className="space-y-2">
-            {holdings.map((h) => (
+            {holdings.map((h) => {
+              const marketDec = toDecimal(h.marketValueTry);
+              const costDec = toDecimal(h.costTry);
+              const pnlDec = marketDec.minus(costDec);
+              const pnlPctDec = costDec.gt(0)
+                ? pnlDec.div(costDec).times(100)
+                : toDecimal("0");
+              const isPositivePnl = pnlDec.gte(0);
+              return (
               <li
                 key={h.id}
+                data-testid={`holding-row-${h.id}`}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
               >
                 <div className="min-w-0">
@@ -176,7 +186,15 @@ export function PortfolioManagerCard({
                   </p>
                   <p className="kr-tabular text-xs text-slate-600">
                     Değer: <MaskedAmount amount={h.marketValueTry} currency="TRY" className="kr-tabular" /> • Maliyet:{" "}
-                    <MaskedAmount amount={h.costTry} currency="TRY" className="kr-tabular" />
+                    <MaskedAmount amount={h.costTry} currency="TRY" className="kr-tabular" /> • Kâr/Zarar:{" "}
+                    <span
+                      data-testid={`holding-pnl-${h.id}`}
+                      className="kr-tabular inline-block rounded border border-slate-200 bg-white px-1.5 py-0.5 font-semibold"
+                      style={{ color: isPositivePnl ? "var(--positive)" : "var(--negative)" }}
+                    >
+                      <MaskedAmount amount={pnlDec.toFixed(2)} currency="TRY" /> (
+                      <MaskedMetric value={pnlPctDec.toFixed(2)} isPercentage maskWhenPrivate={false} />)
+                    </span>
                   </p>
                 </div>
                 <RecordActions
@@ -188,7 +206,8 @@ export function PortfolioManagerCard({
                   onDelete={() => onRemoveHolding(h.id)}
                 />
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </div>

@@ -155,17 +155,17 @@ export function TrCalculatorsPanel({
 
   return (
     <section
-      aria-label="Etkilesimli Turkiye Piyasa Araclari"
+      aria-label="Etkileşimli Türkiye Piyasa Araçları"
       className="rounded-lg border border-slate-200 bg-white p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <h2 className="text-base font-semibold text-slate-900">
-          Etkilesimli Piyasa Hesaplayicilari &amp; CSV Aktarim
+          Etkileşimli Piyasa Hesaplayıcıları &amp; CSV Aktarım
         </h2>
         <div className="flex flex-wrap gap-2">
           {tabButton("IPO", "Halka Arz Tavan")}
           {tabButton("BES", "BES %30")}
-          {tabButton("CPI", "TUFE Reel Getiri")}
+          {tabButton("CPI", "TÜFE Reel Getiri")}
           {tabButton("CSV", "CSV / Excel Aktar")}
         </div>
       </div>
@@ -182,7 +182,7 @@ export function TrCalculatorsPanel({
               />
             </label>
             <label className="text-xs text-slate-600">
-              Arz Fiyati (TL)
+              Arz Fiyatı (TL)
               <input
                 className="input-field mt-1"
                 value={ipoPrice}
@@ -190,7 +190,7 @@ export function TrCalculatorsPanel({
               />
             </label>
             <label className="text-xs text-slate-600">
-              Tavan Gun Sayisi (1-30)
+              Tavan Gün Sayısı (1-30)
               <input
                 className="input-field mt-1"
                 value={ipoDays}
@@ -198,7 +198,7 @@ export function TrCalculatorsPanel({
               />
             </label>
             <label className="text-xs text-slate-600">
-              Komisyon Orani
+              Komisyon Oranı
               <input
                 className="input-field mt-1"
                 value={ipoComm}
@@ -213,11 +213,11 @@ export function TrCalculatorsPanel({
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Gun</th>
-                    <th>Tavan Fiyat</th>
-                    <th>Portfoy Degeri</th>
-                    <th>Net Kar</th>
-                    <th>Getiri</th>
+                    <th>GÜN</th>
+                    <th>TAVAN FİYAT</th>
+                    <th>PORTFÖY DEĞERİ</th>
+                    <th>NET KÂR</th>
+                    <th>GETİRİ</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -241,44 +241,44 @@ export function TrCalculatorsPanel({
         <div className="mt-4 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs text-slate-600">
-              Katki Tutari (TL)
+              Katkı Tutarı (TL)
               <input className="input-field mt-1" value={besAmount} onChange={(e) => setBesAmount(e.target.value)} />
             </label>
             <label className="text-xs text-slate-600">
-              Yillik Brut Asgari Ucret
+              Yıllık Brüt Asgari Ücret
               <input className="input-field mt-1" value={besMinWage} onChange={(e) => setBesMinWage(e.target.value)} />
             </label>
             <label className="text-xs text-slate-600">
-              Yil Ici Onceki Katki
+              Yıl İçi Önceki Katkı
               <input className="input-field mt-1" value={besPrior} onChange={(e) => setBesPrior(e.target.value)} />
             </label>
             <label className="text-xs text-slate-600">
-              Sistemde Kalis (Yil)
+              Sistemde Kalış (Yıl)
               <input className="input-field mt-1" value={besYears} onChange={(e) => setBesYears(e.target.value)} />
             </label>
           </div>
           <label className="flex items-center gap-2 text-xs text-slate-700">
             <input type="checkbox" checked={besRetired} onChange={(e) => setBesRetired(e.target.checked)} />
-            Emeklilik kosulu saglandi (%100 hak edis)
+            Emeklilik koşulu sağlandı (%100 hak ediş)
           </label>
           {!besState.ok ? (
             <p className="text-sm text-rose-800">{besState.error}</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Hak Edilen %30 Katki</p>
+                <p className="text-xs text-slate-500">Hak Edilen %30 Katkı</p>
                 <p className="mt-1 text-base font-semibold text-slate-900">
                   <MaskedAmount amount={besState.calc.eligibleStateMatch} currency="TRY" />
                 </p>
               </div>
               <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Kalan Yillik Tavan</p>
+                <p className="text-xs text-slate-500">Kalan Yıllık Tavan</p>
                 <p className="mt-1 text-base font-semibold text-slate-900">
                   <MaskedAmount amount={besState.calc.remainingStateMatchCap} currency="TRY" />
                 </p>
               </div>
               <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Hak Edis Orani</p>
+                <p className="text-xs text-slate-500">Hak Ediş Oranı</p>
                 <p className="mt-1 text-base font-semibold text-slate-900">
                   %{(Number(besState.vestingRate) * 100).toFixed(0)}
                 </p>
@@ -292,15 +292,15 @@ export function TrCalculatorsPanel({
         <div className="mt-4 space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="text-xs text-slate-600">
-              Baslangic Degeri (TL)
+              Başlangıç Değeri (TL)
               <input className="input-field mt-1" value={cpiInitial} onChange={(e) => setCpiInitial(e.target.value)} />
             </label>
             <label className="text-xs text-slate-600">
-              Donem Sonu Nominal (TL)
+              Dönem Sonu Nominal (TL)
               <input className="input-field mt-1" value={cpiEnding} onChange={(e) => setCpiEnding(e.target.value)} />
             </label>
             <label className="text-xs text-slate-600">
-              Donem TUFE Enflasyonu (%)
+              Dönem TÜFE Enflasyonu (%)
               <input className="input-field mt-1" value={cpiInflation} onChange={(e) => setCpiInflation(e.target.value)} />
             </label>
           </div>
@@ -309,13 +309,13 @@ export function TrCalculatorsPanel({
           ) : (
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Reel Getiri Orani</p>
+                <p className="text-xs text-slate-500">Reel Getiri Oranı</p>
                 <p className="mt-1 text-base font-semibold text-slate-900">
                   <MaskedMetric value={cpiState.data.realReturnPct} isPercentage maskWhenPrivate={false} />
                 </p>
               </div>
               <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Reel Portfoy Degeri</p>
+                <p className="text-xs text-slate-500">Reel Portföy Değeri</p>
                 <p className="mt-1 text-base font-semibold text-slate-900">
                   <MaskedAmount amount={cpiState.data.realEndingValueTry} currency="TRY" />
                 </p>
@@ -343,14 +343,14 @@ export function TrCalculatorsPanel({
                 data-testid="csv-commit-button"
                 className="kr-touch-target rounded-md border border-slate-900 bg-slate-900 px-3 text-xs font-medium text-white disabled:opacity-50"
               >
-                Aktarimi Onayla ({csvPreview.summary.importedCount} yeni)
+                Aktarımı Onayla ({csvPreview.summary.importedCount} yeni)
               </button>
               <button
                 type="button"
                 onClick={() => setCommittedFingerprints([])}
                 className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
               >
-                Bellek Sifirla ({committedFingerprints.length})
+                Belleği Sıfırla ({committedFingerprints.length})
               </button>
             </div>
           </div>
@@ -361,10 +361,10 @@ export function TrCalculatorsPanel({
             className="input-field font-mono text-xs"
           />
           <div className="kr-tabular flex flex-wrap gap-4 text-xs text-slate-700">
-            <span>Toplam Satir: <strong>{csvPreview.summary.totalRows}</strong></span>
-            <span>Yeni Aktarilacak: <strong>{csvPreview.summary.importedCount}</strong></span>
+            <span>Toplam Satır: <strong>{csvPreview.summary.totalRows}</strong></span>
+            <span>Yeni Aktarılacak: <strong>{csvPreview.summary.importedCount}</strong></span>
             <span>Tekrar (Atlanan): <strong>{csvPreview.summary.duplicateCount}</strong></span>
-            <span>Gecersiz Satir: <strong>{csvPreview.summary.invalidCount}</strong></span>
+            <span>Geçersiz Satır: <strong>{csvPreview.summary.invalidCount}</strong></span>
           </div>
           {vaultStatus ? (
             <p className="text-xs text-slate-600" data-testid="csv-vault-status">
