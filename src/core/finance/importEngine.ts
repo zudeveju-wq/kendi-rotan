@@ -1,21 +1,10 @@
 import Decimal from "decimal.js";
-import {
-  type ImportRawRow,
-  normalizeHeaderKey,
-  normalizeImportNumber,
-  parseCsvToImportRows,
-} from "./csvParser";
-import {
-  formatScale,
-  requireCurrency,
-  requireIsoDate,
-  requireNonNegativeDecimal,
-  requirePositiveDecimal,
-  requireSymbolOrId,
-} from "./trValidation";
+import { type CellProvenance, type ImportRawRow, parseCsvToImportRows } from "./csvParser";
+import { validateImportRow } from "./importRowValidation";
+import type { ProvenanceIssue, ProvenanceIssueCode } from "./importProvenance";
 import type { CurrencyCode, NumericString } from "./types";
 
-export type { ImportRawRow };
+export type { CellProvenance, ImportRawRow, ProvenanceIssue, ProvenanceIssueCode };
 export { parseCsvToImportRows };
 
 export type ImportTxType =
@@ -37,36 +26,9 @@ export type ImportMarket =
   | "EUROBOND"
   | "BYF";
 
-const ALLOWED_MARKETS: ReadonlySet<string> = new Set([
-  "BIST",
-  "US",
-  "TEFAS",
-  "BEFAS",
-  "CRYPTO",
-  "CASH",
-  "COMMODITY",
-  "FX",
-  "EUROBOND",
-  "BYF",
-]);
-
-const TX_TYPE_ALIASES: Record<string, ImportTxType> = {
-  BUY: "BUY",
-  ALIS: "BUY",
-  ALIM: "BUY",
-  SELL: "SELL",
-  SATIS: "SELL",
-  SATIM: "SELL",
-  DIVIDEND: "DIVIDEND",
-  TEMETTU: "DIVIDEND",
-  BES_CONTRIBUTION: "BES_CONTRIBUTION",
-  BES_KATKI: "BES_CONTRIBUTION",
-  BES_STATE_MATCH: "BES_STATE_MATCH",
-  BES_DEVLET_KATKISI: "BES_STATE_MATCH",
-};
-
 export interface ImportedTransaction {
   rowNumber: number;
+  fileRowNumber: number;
   fingerprint: string;
   txDate: string;
   symbol: string;
@@ -75,26 +37,32 @@ export interface ImportedTransaction {
   quantity: NumericString;
   unitPrice: NumericString;
   feeAmount: NumericString;
+  notional: NumericString;
   currency: CurrencyCode;
   fxRateUsdTry: NumericString;
   notes: string;
   externalId: string | null;
+  warnings: ProvenanceIssue[];
 }
 
 export interface SkippedDuplicateRow {
   rowNumber: number;
   fingerprint: string;
-  reason: "DUPLICATE_EXISTING" | "DUPLICATE_IN_BATCH";
+  reason: "DUPLICATE_EXISTING" | "DUPLICATE_IN_BATCH" | "DUPLICATE_FILE";
 }
 
 export interface InvalidImportRow {
   rowNumber: number;
+  fileRowNumber: number;
   errors: string[];
+  issues: ProvenanceIssue[];
   raw: ImportRawRow;
 }
 
 export interface ImportBatchOptions {
   existingFingerprints?: Iterable<string>;
+  existingFileFingerprints?: Iterable<string>;
+  fileFingerprint?: string;
   defaultMarket?: ImportMarket;
   defaultCurrency?: CurrencyCode;
   defaultFxRateUsdTry?: NumericString;
@@ -110,6 +78,15 @@ export interface ImportBatchResult {
     duplicateCount: number;
     invalidCount: number;
   };
+  fileFingerprint: string | null;
+}
+
+export interface VaultImportPlan {
+  fileFingerprint: string | null;
+  transactions: ImportedTransaction[];
+  acceptedCount: number;
+  skippedCount: number;
+  blockedInvalidCount: number;
 }
 
 function fnv1aHex(input: string, seed: number): string {
@@ -152,132 +129,22 @@ export function buildImportFingerprint(tx: {
   return `imp_${partA}${partB}`;
 }
 
-function validateImportRow(
-  raw: ImportRawRow,
-  rowNumber: number,
-  options: ImportBatchOptions,
-): { ok: true; value: ImportedTransaction } | { ok: false; errors: string[] } {
-  const errors: string[] = [];
+/** Aynı dosya içeriğinin tekrar yüklenmesini tanımak için kanonik parmak izi. */
+export function buildImportFileFingerprint(source: string): string {
+  const normalized = source.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trim();
+  const partA = fnv1aHex(normalized, 2166136261);
+  const partB = fnv1aHex(normalized.split("").reverse().join(""), 2166136261);
+  return `file_${partA}${partB}`;
+}
 
-  let txDate = "";
-  try {
-    txDate = requireIsoDate((raw.txDate ?? "").trim(), "Islem tarihi");
-  } catch (err) {
-    errors.push((err as Error).message);
-  }
-
-  let symbol = "";
-  try {
-    symbol = requireSymbolOrId(raw.symbol ?? "", "Varlik sembolu").toUpperCase();
-  } catch (err) {
-    errors.push((err as Error).message);
-  }
-
-  const rawMarket = (raw.market ?? options.defaultMarket ?? "BIST").trim().toUpperCase();
-  if (!ALLOWED_MARKETS.has(rawMarket)) {
-    errors.push(`Desteklenmeyen piyasa: ${rawMarket}`);
-  }
-
-  const rawTypeKey = normalizeHeaderKey(raw.txType ?? "").toUpperCase();
-  const mappedType =
-    TX_TYPE_ALIASES[rawTypeKey] ?? TX_TYPE_ALIASES[(raw.txType ?? "").trim().toUpperCase()];
-  if (!mappedType) {
-    errors.push(`Gecersiz islem tipi: ${raw.txType ?? ""}`);
-  }
-
-  let currency: CurrencyCode = "TRY";
-  try {
-    currency = requireCurrency(
-      (raw.currency ?? options.defaultCurrency ?? "TRY").trim().toUpperCase(),
-      "Para birimi",
-    );
-  } catch (err) {
-    errors.push((err as Error).message);
-  }
-
-  let quantity = "0.00000000";
-  try {
-    const q = requirePositiveDecimal(
-      normalizeImportNumber(raw.quantity ?? "", "Miktar"),
-      "Miktar",
-    );
-    quantity = formatScale(q, 8);
-  } catch (err) {
-    errors.push((err as Error).message);
-  }
-
-  let unitPrice = "0.00000000";
-  try {
-    const p = requireNonNegativeDecimal(
-      normalizeImportNumber(raw.unitPrice ?? "", "Birim fiyat"),
-      "Birim fiyat",
-    );
-    if (mappedType !== "DIVIDEND" && p.lte(0)) {
-      errors.push("Alim/satim birim fiyati pozitif olmalidir.");
-    }
-    unitPrice = formatScale(p, 8);
-  } catch (err) {
-    errors.push((err as Error).message);
-  }
-
-  let feeAmount = "0.00000000";
-  try {
-    const feeRaw = (raw.feeAmount ?? "").trim();
-    const f =
-      feeRaw === ""
-        ? new Decimal(0)
-        : requireNonNegativeDecimal(normalizeImportNumber(feeRaw, "Komisyon"), "Komisyon");
-    feeAmount = formatScale(f, 8);
-  } catch (err) {
-    errors.push((err as Error).message);
-  }
-
-  let fxRateUsdTry = "1.000000";
-  try {
-    const fxSource = (raw.fxRateUsdTry ?? options.defaultFxRateUsdTry ?? "1").trim();
-    const fx = requirePositiveDecimal(
-      normalizeImportNumber(fxSource, "USD/TRY kuru"),
-      "USD/TRY kuru",
-    );
-    fxRateUsdTry = formatScale(fx, 6);
-  } catch (err) {
-    errors.push((err as Error).message);
-  }
-
-  if (errors.length > 0 || !mappedType) {
-    return { ok: false, errors };
-  }
-
-  const externalId = raw.externalId?.trim() ? raw.externalId.trim() : null;
-  const fingerprint = buildImportFingerprint({
-    txDate,
-    symbol,
-    market: rawMarket,
-    txType: mappedType,
-    quantity,
-    unitPrice,
-    feeAmount,
-    currency,
-    externalId,
-  });
-
+/** Kasaya yalnızca geçerli ve yeni satırların girmesine izin veren plan. */
+export function buildVaultImportPlan(result: ImportBatchResult): VaultImportPlan {
   return {
-    ok: true,
-    value: {
-      rowNumber,
-      fingerprint,
-      txDate,
-      symbol,
-      market: rawMarket as ImportMarket,
-      txType: mappedType,
-      quantity,
-      unitPrice,
-      feeAmount,
-      currency,
-      fxRateUsdTry,
-      notes: (raw.notes ?? "").trim(),
-      externalId,
-    },
+    fileFingerprint: result.fileFingerprint,
+    transactions: result.imported,
+    acceptedCount: result.imported.length,
+    skippedCount: result.summary.duplicateCount,
+    blockedInvalidCount: result.summary.invalidCount,
   };
 }
 
@@ -289,6 +156,10 @@ export function importTransactionsFromRows(
   options: ImportBatchOptions = {},
 ): ImportBatchResult {
   const existingSet = new Set(options.existingFingerprints ?? []);
+  const existingFiles = new Set(options.existingFileFingerprints ?? []);
+  const fileIsDuplicate = Boolean(
+    options.fileFingerprint && existingFiles.has(options.fileFingerprint),
+  );
   const batchSet = new Set<string>();
 
   const imported: ImportedTransaction[] = [];
@@ -297,13 +168,23 @@ export function importTransactionsFromRows(
 
   rows.forEach((raw, idx) => {
     const rowNumber = idx + 1;
-    const result = validateImportRow(raw, rowNumber, options);
+    const result = validateImportRow(raw, rowNumber, options, buildImportFingerprint);
     if (!result.ok) {
-      invalidRows.push({ rowNumber, errors: result.errors, raw });
+      invalidRows.push({
+        rowNumber,
+        fileRowNumber: raw.fileRowNumber ?? rowNumber,
+        errors: result.issues.map((issue) => issue.message),
+        issues: result.issues,
+        raw,
+      });
       return;
     }
 
     const fp = result.value.fingerprint;
+    if (fileIsDuplicate) {
+      skippedDuplicates.push({ rowNumber, fingerprint: fp, reason: "DUPLICATE_FILE" });
+      return;
+    }
     if (existingSet.has(fp)) {
       skippedDuplicates.push({ rowNumber, fingerprint: fp, reason: "DUPLICATE_EXISTING" });
       return;
@@ -321,6 +202,7 @@ export function importTransactionsFromRows(
     imported,
     skippedDuplicates,
     invalidRows,
+    fileFingerprint: options.fileFingerprint ?? null,
     summary: {
       totalRows: rows.length,
       importedCount: imported.length,
@@ -338,5 +220,6 @@ export function importTransactionsFromCsv(
   options: ImportBatchOptions = {},
 ): ImportBatchResult {
   const rows = parseCsvToImportRows(csvText);
-  return importTransactionsFromRows(rows, options);
+  const fileFingerprint = buildImportFileFingerprint(csvText);
+  return importTransactionsFromRows(rows, { ...options, fileFingerprint });
 }

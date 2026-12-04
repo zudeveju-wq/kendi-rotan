@@ -1,5 +1,14 @@
 import { parseFiniteDecimal } from "./fireEngine";
 
+/** Dosyadaki tek hücrenin 1-indeksli satır/sütun kaynağı. */
+export interface CellProvenance {
+  rowNumber: number;
+  columnIndex: number;
+  columnHeader: string;
+  rawValue: string;
+  field?: keyof ImportRawRow;
+}
+
 export interface ImportRawRow {
   txDate?: string;
   symbol?: string;
@@ -12,9 +21,25 @@ export interface ImportRawRow {
   fxRateUsdTry?: string;
   notes?: string;
   externalId?: string;
+  /** Başlık satırı dahil, dosyadaki 1-indeksli satır numarası. */
+  fileRowNumber?: number;
+  cells?: CellProvenance[];
 }
 
-const HEADER_ALIASES: Record<string, keyof ImportRawRow> = {
+type ImportValueField =
+  | "txDate"
+  | "symbol"
+  | "market"
+  | "txType"
+  | "quantity"
+  | "unitPrice"
+  | "feeAmount"
+  | "currency"
+  | "fxRateUsdTry"
+  | "notes"
+  | "externalId";
+
+const HEADER_ALIASES: Record<string, ImportValueField> = {
   txdate: "txDate",
   date: "txDate",
   tarih: "txDate",
@@ -107,13 +132,13 @@ function splitCsvLine(line: string, delimiter: string): string[] {
         inQuotes = !inQuotes;
       }
     } else if (ch === delimiter && !inQuotes) {
-      cells.push(current.trim());
+      cells.push(current);
       current = "";
     } else {
       current += ch;
     }
   }
-  cells.push(current.trim());
+  cells.push(current);
   return cells;
 }
 
@@ -130,28 +155,52 @@ function detectDelimiter(headerLine: string): string {
  * CSV metnini (virgul, noktali virgul veya tab ayirici destekli) ham islem satirlarina donusturur.
  */
 export function parseCsvToImportRows(csvText: string): ImportRawRow[] {
-  const cleaned = csvText.replace(/^\uFEFF/, "").trim();
-  if (!cleaned) {
+  const withoutBom = csvText.replace(/^\uFEFF/, "");
+  if (!withoutBom.trim()) {
     return [];
   }
 
-  const lines = cleaned.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (lines.length < 2) {
+  const lines = withoutBom.split(/\r?\n/);
+  let headerLineIndex = -1;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (lines[i].trim().length > 0) {
+      headerLineIndex = i;
+      break;
+    }
+  }
+  if (headerLineIndex < 0) {
     return [];
   }
 
-  const delimiter = detectDelimiter(lines[0]);
-  const headers = splitCsvLine(lines[0], delimiter).map(normalizeHeaderKey);
+  const delimiter = detectDelimiter(lines[headerLineIndex]);
+  const headerCells = splitCsvLine(lines[headerLineIndex], delimiter);
+  const headers = headerCells.map((header) => normalizeHeaderKey(header));
+  const rows: ImportRawRow[] = [];
 
-  return lines.slice(1).map((line) => {
-    const cells = splitCsvLine(line, delimiter);
-    const row: ImportRawRow = {};
+  for (let lineIndex = headerLineIndex + 1; lineIndex < lines.length; lineIndex += 1) {
+    if (lines[lineIndex].trim().length === 0) {
+      continue;
+    }
+    const cells = splitCsvLine(lines[lineIndex], delimiter);
+    const fileRowNumber = lineIndex + 1;
+    const row: ImportRawRow = { fileRowNumber, cells: [] };
     headers.forEach((normKey, idx) => {
+      const rawValue = cells[idx] ?? "";
       const mapped = HEADER_ALIASES[normKey];
-      if (mapped && cells[idx] !== undefined) {
-        row[mapped] = cells[idx];
+      const provenance: CellProvenance = {
+        rowNumber: fileRowNumber,
+        columnIndex: idx + 1,
+        columnHeader: headerCells[idx]?.trim() ?? "",
+        rawValue,
+        field: mapped,
+      };
+      row.cells?.push(provenance);
+      if (mapped) {
+        row[mapped] = rawValue.trim();
       }
     });
-    return row;
-  });
+    rows.push(row);
+  }
+
+  return rows;
 }
