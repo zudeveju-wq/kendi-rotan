@@ -5,37 +5,25 @@
 
 ---
 
-## 1. Renk Paleti ve Yüzey Tokenları (Light & Dark)
+## 1. Renk Paleti ve Yüzey Tokenları (Warm Paper & Deep Obsidian)
 
-Kendi Rotan tek odaklı bir vurgu rengi (**Sakin Deniz Yeşili / Deep Teal**) ve yüksek kontrastlı nötr yüzeyler kullanır.
+Tüm yüzey, metin ve vurgu renkleri semantik CSS değişkenleridir. Bileşenler `#000` / `#FFF` veya neon hex taşımaz; `--kr-*` adları bu token'lara takma addır.
 
-### Açık Tema (Varsayılan — Calm Paper)
-| Token | Değer | Kullanım Alanı | Kontrast |
+| Token | Deep Obsidian (`data-theme="dark"`) | Warm Paper (`data-theme="light"`) | Kullanım |
 | --- | --- | --- | --- |
-| `--kr-bg` | `#F8FAFC` | Ana sayfa zemini | — |
-| `--kr-surface` | `#FFFFFF` | Kartlar, tablolar, grafik alanı | — |
-| `--kr-surface-muted` | `#F1F5F9` | İkincil paneller, alt sekmeler | — |
-| `--kr-border` | `#E2E8F0` | Kart ve tablo ayırıcıları | — |
-| `--kr-border-strong` | `#CBD5E1` | Etkileşimli düğme/girdi kenarlığı | — |
-| `--kr-text-primary` | `#0F172A` | Ana başlıklar, parasal tutarlar | **17.4:1 (AAA)** |
-| `--kr-text-secondary` | `#475569` | Açıklamalar, alt etiketler | **7.5:1 (AAA)** |
-| `--kr-text-muted` | `#64748B` | Zaman damgaları, yardımcı metin | **4.7:1 (AA)** |
-| `--kr-accent` | `#0F766E` | Tek odaklı birincil vurgu (CTA, aktif grafik) | **5.4:1 (AA+)** |
-| `--kr-accent-hover` | `#115E59` | Vurgu hover durumu | **7.3:1 (AAA)** |
-| `--kr-accent-soft` | `#CCFBF1` | Vurgu rozeti / aktif seçim zemini | — |
+| `--bg-canvas` | `#0B0F14` | `#F6F5F0` | Ana zemin |
+| `--bg-surface-1` | `#121821` | `#FFFFFF` | Kart, grafik alanı |
+| `--bg-surface-2` | `#1A222E` | `#EFECE4` | İkincil panel |
+| `--border-subtle` | `#243041` | `#E5E2D9` | İnce kenarlık |
+| `--text-primary` | `#E6EDF3` | `#1C2430` | Başlık ve tutar |
+| `--text-secondary` | `#8B98A9` | `#5C6675` | Açıklama, eksen |
+| `--accent-primary` | `#4C8BF5` | `#2563EB` | CTA ve odak halkası |
+| `--accent-gold` | `#D4A853` | `#7A5A1E` | İkincil vurgu (açıkta AA bronz) |
+| `--positive` | `#2FB380` | `#157F5C` | Yumuşak zümrüt, yükselen seri |
+| `--negative` | `#E06C75` | `#C4454D` | Mat mercan, düşen seri |
+| `--on-accent` / `--on-positive` | `#0B0F14` | `#FFFFFF` | Vurgu zemini üstündeki metin |
 
-### Koyu Tema (`prefers-color-scheme: dark` / `[data-theme="dark"]`)
-| Token | Değer | Kullanım Alanı | Kontrast |
-| --- | --- | --- | --- |
-| `--kr-bg` | `#0B111A` | Koyu ana sayfa zemini | — |
-| `--kr-surface` | `#111827` | Koyu kart yüzeyi | — |
-| `--kr-surface-muted` | `#1E293B` | Koyu ikincil panel | — |
-| `--kr-border` | `#1E293B` | Koyu kenarlık | — |
-| `--kr-border-strong` | `#334155` | Koyu girdi/düğme kenarlığı | — |
-| `--kr-text-primary` | `#F8FAFC` | Koyu ana metin | **16.8:1 (AAA)** |
-| `--kr-text-secondary` | `#CBD5E1` | Koyu ikincil metin | **11.5:1 (AAA)** |
-| `--kr-text-muted` | `#94A3B8` | Koyu yardımcı metin | **6.4:1 (AA+)** |
-| `--kr-accent` | `#14B8A6` | Koyu tek odaklı vurgu | **7.8:1 (AAA)** |
+Varsayılan tercih **Koyu Tema**dır. Üst çubuktaki `Koyu` / `Açık` / `Sistem` kontrolü en az `48x48px` dokunma hedefi, `aria-label` ve `focus-visible` halkası taşır. Seçim `localStorage` anahtarı `kendi_rotan_theme` ile kalır. İlk boyamadan önce çalışan engelleyici betik `data-theme` ve `<meta name="theme-color">` değerini (`#0B0F14` veya `#F6F5F0`) yazar; koyu tercihte beyaz flaş oluşmaz.
 
 ---
 
@@ -53,7 +41,7 @@ Kendi Rotan tek odaklı bir vurgu rengi (**Sakin Deniz Yeşili / Deep Teal**) ve
 
 - **Minimum Dokunma Hedefi:** Tüm etkileşimli öğeler (düğmeler, sekme çubukları, zaman aralığı seçiciler, grafik mod düğmeleri, bağlantılar) minimum `48x48px` (`min-width: 48px; min-height: 48px`) dokunma hedefine (`touch-target` / `.kr-touch-target`) sahiptir.
 - **WCAG AA / AAA Kontrast:** Normal metinlerde minimum **4.5:1**, büyük metin ve UI bileşenlerinde minimum **3:1** kontrast oranı zorunludur.
-- **Klavye Odağı (`focus-visible`):** Tüm etkileşimli elemanlarda görünür, yüksek kontrastlı `2px solid var(--kr-accent)` odak halkası bulunur.
+- **Klavye Odağı (`focus-visible`):** Tüm etkileşimli elemanlarda görünür, yüksek kontrastlı `2px solid var(--accent-primary)` odak halkası bulunur. `--kr-accent`, `--accent-primary` takma adıdır.
 - **Viewport Koruması:** Mobil (`390x844`) ve masaüstü (`1440x900`) çözünürlüklerde yatay taşma (`overflow-x`) olmamalıdır.
 
 ---
@@ -69,13 +57,15 @@ Kendi Rotan tek odaklı bir vurgu rengi (**Sakin Deniz Yeşili / Deep Teal**) ve
 
 ## 5. Grafik Renk Semantiği (`lightweight-charts`)
 
-| Semantik | Açık Tema | Koyu Tema | Kullanım |
+Tema değişince grafik yok edilmez. Arka plan, ızgara, eksen yazısı, crosshair ve alan/çizgi/mum boyası `applyOptions(...)` ile aktif token'lara geçer.
+
+| Semantik | Deep Obsidian | Warm Paper | Token |
 | --- | --- | --- | --- |
-| Pozitif / Büyüme | `#0F766E` | `#14B8A6` | Alan/Çizgi ana seri, yükselen mum |
-| Negatif / Düşüş | `#BE123C` | `#FB7185` | Düşen mum, reel kayıp vurgusu |
-| Alan Dolgusu (Üst/Alt) | `rgba(15, 118, 110, 0.22)` / `0.02` | `rgba(20, 184, 166, 0.24)` / `0.02` | Yumuşak alan dolgusu |
-| Izgara (Grid) | `#F1F5F9` | `#1E293B` | Sakin arka plan ızgarası |
-| Crosshair | `#94A3B8` | `#64748B` | Etkileşimli kesikli imleç |
+| Grafik zemini | `#121821` | `#FFFFFF` | `--bg-surface-1` |
+| Izgara ve eksen çizgisi | `#243041` | `#E5E2D9` | `--border-subtle` |
+| Eksen yazısı ve crosshair | `#8B98A9` | `#5C6675` | `--text-secondary` |
+| Pozitif / alan / çizgi / yükselen mum | `#2FB380` | `#157F5C` | `--positive` |
+| Negatif / düşen mum | `#E06C75` | `#C4454D` | `--negative` |
 
 - **Zaman Aralıkları:** `1G` / `1H` / `1A` / `1Y` / `TÜMÜ`
 - **Görünüm Modları:** `Alan` / `Çizgi` / `Mum`

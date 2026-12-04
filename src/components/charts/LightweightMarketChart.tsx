@@ -23,6 +23,13 @@ import {
   type OhlcPoint,
 } from "@/core/finance";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
+import { useTheme } from "@/components/theme/ThemeProvider";
+import {
+  applyChartTheme,
+  chartChromeOptions,
+  chartPaletteFor,
+  seriesPaintOptions,
+} from "@/components/theme/themeTokens";
 
 export interface LightweightMarketChartProps {
   title: string;
@@ -72,12 +79,16 @@ export function LightweightMarketChart({
   headerRightSlot,
 }: LightweightMarketChartProps) {
   const { isPrivacyMode } = usePrivacy();
+  const { resolvedTheme } = useTheme();
   const masked = forcePrivate ?? isPrivacyMode;
 
   const [viewMode, setViewMode] = useState<ChartViewMode>(defaultViewMode);
   const [hovered, setHovered] = useState<CrosshairReadout | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
+  const seriesRef = useRef<{ applyOptions: (options: object) => void } | null>(null);
+  const themeRef = useRef(resolvedTheme);
+  themeRef.current = resolvedTheme;
 
   const latestPoint = points.length > 0 ? points[points.length - 1] : null;
   const firstPoint = points.length > 0 ? points[0] : null;
@@ -96,31 +107,20 @@ export function LightweightMarketChart({
     }
 
     const initialWidth = Math.max(280, container.clientWidth || 480);
+    const palette = chartPaletteFor(themeRef.current);
+    const chrome = chartChromeOptions(palette);
 
     const chart = createChart(container, {
       width: initialWidth,
       height,
+      ...chrome,
       layout: {
-        background: { type: ColorType.Solid, color: "#FFFFFF" },
-        textColor: "#475569",
-        fontFamily:
-          '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-      },
-      grid: {
-        vertLines: { color: "#F1F5F9" },
-        horzLines: { color: "#F1F5F9" },
+        ...chrome.layout,
+        background: { type: ColorType.Solid, color: palette.background },
       },
       crosshair: {
+        ...chrome.crosshair,
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#94A3B8", width: 1, style: 2 },
-        horzLine: { color: "#94A3B8", width: 1, style: 2 },
-      },
-      rightPriceScale: {
-        borderColor: "#E2E8F0",
-      },
-      timeScale: {
-        borderColor: "#E2E8F0",
-        timeVisible: true,
       },
       localization: {
         priceFormatter: (price: number) =>
@@ -131,17 +131,15 @@ export function LightweightMarketChart({
     });
 
     chartRef.current = chart;
+    container.setAttribute("data-chart-background", palette.background);
 
     let activeSeries: ISeriesApi<"Area" | "Line" | "Candlestick">;
 
     if (viewMode === "candlestick") {
-      activeSeries = chart.addSeries(CandlestickSeries, {
-        upColor: "#0F766E",
-        downColor: "#BE123C",
-        borderVisible: false,
-        wickUpColor: "#0F766E",
-        wickDownColor: "#BE123C",
-      });
+      activeSeries = chart.addSeries(
+        CandlestickSeries,
+        seriesPaintOptions(palette, "candlestick") as never,
+      );
       activeSeries.setData(
         points.map((p) => ({
           time: p.time as Time,
@@ -152,11 +150,7 @@ export function LightweightMarketChart({
         })),
       );
     } else if (viewMode === "line") {
-      activeSeries = chart.addSeries(LineSeries, {
-        color: "#0F766E",
-        lineWidth: 2,
-        priceLineVisible: false,
-      });
+      activeSeries = chart.addSeries(LineSeries, seriesPaintOptions(palette, "line") as never);
       activeSeries.setData(
         points.map((p) => ({
           time: p.time as Time,
@@ -164,13 +158,7 @@ export function LightweightMarketChart({
         })),
       );
     } else {
-      activeSeries = chart.addSeries(AreaSeries, {
-        lineColor: "#0F766E",
-        topColor: "rgba(15, 118, 110, 0.22)",
-        bottomColor: "rgba(15, 118, 110, 0.02)",
-        lineWidth: 2,
-        priceLineVisible: false,
-      });
+      activeSeries = chart.addSeries(AreaSeries, seriesPaintOptions(palette, "area") as never);
       activeSeries.setData(
         points.map((p) => ({
           time: p.time as Time,
@@ -179,6 +167,7 @@ export function LightweightMarketChart({
       );
     }
 
+    seriesRef.current = activeSeries;
     chart.timeScale().fitContent();
 
     chart.subscribeCrosshairMove((param) => {
@@ -218,9 +207,27 @@ export function LightweightMarketChart({
       observer?.disconnect();
       chart.remove();
       chartRef.current = null;
+      seriesRef.current = null;
       setHovered(null);
     };
   }, [points, viewMode, currency, height, masked]);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    const series = seriesRef.current;
+    if (!chart || !series) {
+      return;
+    }
+    const palette = chartPaletteFor(resolvedTheme);
+    applyChartTheme(chart as { applyOptions: (options: object) => void }, series, palette, viewMode);
+    chart.applyOptions({
+      localization: {
+        priceFormatter: (price: number) =>
+          masked ? PRIVACY_MASK : formatAxisPrice(price, currency),
+      },
+    });
+    containerRef.current?.setAttribute("data-chart-background", palette.background);
+  }, [resolvedTheme, viewMode, masked, currency]);
 
   const activeDisplayPrice = hovered?.price ?? latestPoint?.close ?? null;
   const formattedDisplayPrice =

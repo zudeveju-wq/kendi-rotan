@@ -84,7 +84,7 @@ export function FinancialChartCard({
         {!series.isSinglePoint && geometry.polylinePoints ? (
           <polyline
             fill="none"
-            stroke="#0f766e"
+            stroke="var(--positive)"
             strokeWidth="2.5"
             points={geometry.polylinePoints}
           />
@@ -95,7 +95,7 @@ export function FinancialChartCard({
             cx={coord.x}
             cy={coord.y}
             r={series.isSinglePoint ? 5 : 3}
-            fill="#0f766e"
+            fill="var(--positive)"
           />
         ))}
       </svg>
