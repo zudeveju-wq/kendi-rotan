@@ -1,0 +1,341 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AreaSeries,
+  CandlestickSeries,
+  ColorType,
+  CrosshairMode,
+  LineSeries,
+  createChart,
+  type IChartApi,
+  type ISeriesApi,
+  type Time,
+} from "lightweight-charts";
+import {
+  CHART_TIMEFRAMES,
+  CHART_VIEW_MODES,
+  PRIVACY_MASK,
+  formatMoney,
+  type ChartTimeframe,
+  type ChartViewMode,
+  type CurrencyCode,
+  type OhlcPoint,
+} from "@/core/finance";
+import { usePrivacy } from "@/components/privacy/PrivacyProvider";
+
+export interface LightweightMarketChartProps {
+  title: string;
+  subtitle?: string;
+  points: ReadonlyArray<OhlcPoint>;
+  currency?: CurrencyCode;
+  timeframe: ChartTimeframe;
+  onTimeframeChange: (tf: ChartTimeframe) => void;
+  defaultViewMode?: ChartViewMode;
+  statusBadge?: {
+    label: string;
+    tone: "live" | "connecting" | "fallback";
+  };
+  height?: number;
+  forcePrivate?: boolean;
+  headerRightSlot?: React.ReactNode;
+}
+
+interface CrosshairReadout {
+  time: string;
+  price: number;
+}
+
+function formatAxisPrice(value: number, currency: CurrencyCode): string {
+  if (!Number.isFinite(value)) {
+    return "";
+  }
+  const suffix = currency === "USD" ? "$" : currency === "EUR" ? "€" : "₺";
+  return `${value.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${suffix}`;
+}
+
+/**
+ * TradingView lightweight-charts tabanli, ResizeObserver destekli,
+ * Calm Fintech ve Gizlilik Modu (****) uyumlu etkilesimli piyasa/portfoy grafigi.
+ */
+export function LightweightMarketChart({
+  title,
+  subtitle,
+  points,
+  currency = "TRY",
+  timeframe,
+  onTimeframeChange,
+  defaultViewMode = "area",
+  statusBadge,
+  height = 280,
+  forcePrivate,
+  headerRightSlot,
+}: LightweightMarketChartProps) {
+  const { isPrivacyMode } = usePrivacy();
+  const masked = forcePrivate ?? isPrivacyMode;
+
+  const [viewMode, setViewMode] = useState<ChartViewMode>(defaultViewMode);
+  const [hovered, setHovered] = useState<CrosshairReadout | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const chartRef = useRef<IChartApi | null>(null);
+
+  const latestPoint = points.length > 0 ? points[points.length - 1] : null;
+  const firstPoint = points.length > 0 ? points[0] : null;
+
+  const periodChangePct = useMemo(() => {
+    if (!firstPoint || !latestPoint || firstPoint.close <= 0) {
+      return null;
+    }
+    return ((latestPoint.close - firstPoint.close) / firstPoint.close) * 100;
+  }, [firstPoint, latestPoint]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || points.length === 0) {
+      return;
+    }
+
+    const initialWidth = Math.max(280, container.clientWidth || 480);
+
+    const chart = createChart(container, {
+      width: initialWidth,
+      height,
+      layout: {
+        background: { type: ColorType.Solid, color: "#FFFFFF" },
+        textColor: "#475569",
+        fontFamily:
+          '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      },
+      grid: {
+        vertLines: { color: "#F1F5F9" },
+        horzLines: { color: "#F1F5F9" },
+      },
+      crosshair: {
+        mode: CrosshairMode.Normal,
+        vertLine: { color: "#94A3B8", width: 1, style: 2 },
+        horzLine: { color: "#94A3B8", width: 1, style: 2 },
+      },
+      rightPriceScale: {
+        borderColor: "#E2E8F0",
+      },
+      timeScale: {
+        borderColor: "#E2E8F0",
+        timeVisible: true,
+      },
+      localization: {
+        priceFormatter: (price: number) =>
+          masked ? PRIVACY_MASK : formatAxisPrice(price, currency),
+      },
+      handleScroll: { mouseWheel: true, pressedMouseMove: true },
+      handleScale: { axisPressedMouseMove: true, pinch: true, mouseWheel: false },
+    });
+
+    chartRef.current = chart;
+
+    let activeSeries: ISeriesApi<"Area" | "Line" | "Candlestick">;
+
+    if (viewMode === "candlestick") {
+      activeSeries = chart.addSeries(CandlestickSeries, {
+        upColor: "#0F766E",
+        downColor: "#BE123C",
+        borderVisible: false,
+        wickUpColor: "#0F766E",
+        wickDownColor: "#BE123C",
+      });
+      activeSeries.setData(
+        points.map((p) => ({
+          time: p.time as Time,
+          open: p.open,
+          high: p.high,
+          low: p.low,
+          close: p.close,
+        })),
+      );
+    } else if (viewMode === "line") {
+      activeSeries = chart.addSeries(LineSeries, {
+        color: "#0F766E",
+        lineWidth: 2,
+        priceLineVisible: false,
+      });
+      activeSeries.setData(
+        points.map((p) => ({
+          time: p.time as Time,
+          value: p.value,
+        })),
+      );
+    } else {
+      activeSeries = chart.addSeries(AreaSeries, {
+        lineColor: "#0F766E",
+        topColor: "rgba(15, 118, 110, 0.22)",
+        bottomColor: "rgba(15, 118, 110, 0.02)",
+        lineWidth: 2,
+        priceLineVisible: false,
+      });
+      activeSeries.setData(
+        points.map((p) => ({
+          time: p.time as Time,
+          value: p.value,
+        })),
+      );
+    }
+
+    chart.timeScale().fitContent();
+
+    chart.subscribeCrosshairMove((param) => {
+      if (!param.time || !param.seriesData) {
+        setHovered(null);
+        return;
+      }
+      const item = param.seriesData.get(activeSeries) as
+        | { value?: number; close?: number }
+        | undefined;
+      const numeric = item?.close ?? item?.value;
+      if (typeof numeric === "number" && Number.isFinite(numeric)) {
+        setHovered({
+          time: String(param.time),
+          price: numeric,
+        });
+      } else {
+        setHovered(null);
+      }
+    });
+
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver((entries) => {
+            const entry = entries[0];
+            if (entry && entry.contentRect.width > 0) {
+              chart.applyOptions({ width: Math.floor(entry.contentRect.width) });
+            }
+          })
+        : null;
+
+    if (observer) {
+      observer.observe(container);
+    }
+
+    return () => {
+      observer?.disconnect();
+      chart.remove();
+      chartRef.current = null;
+      setHovered(null);
+    };
+  }, [points, viewMode, currency, height, masked]);
+
+  const activeDisplayPrice = hovered?.price ?? latestPoint?.close ?? null;
+  const formattedDisplayPrice =
+    activeDisplayPrice !== null
+      ? formatMoney(activeDisplayPrice, currency, masked)
+      : PRIVACY_MASK;
+
+  const badgeToneClass =
+    statusBadge?.tone === "live"
+      ? "kr-badge-emerald"
+      : statusBadge?.tone === "connecting"
+        ? "kr-badge-neutral"
+        : "kr-badge-amber";
+
+  return (
+    <section
+      aria-label={title}
+      data-testid="lightweight-chart-card"
+      data-chart-engine="lightweight-charts"
+      data-privacy-masked={masked ? "true" : "false"}
+      className="kr-card p-4"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+            {statusBadge ? (
+              <span
+                data-testid="chart-feed-status"
+                data-feed-status={statusBadge.tone}
+                className={badgeToneClass}
+              >
+                {statusBadge.label}
+              </span>
+            ) : null}
+          </div>
+          {subtitle ? <p className="mt-0.5 text-xs text-slate-600">{subtitle}</p> : null}
+        </div>
+
+        <div className="flex flex-col items-end">
+          <span
+            data-testid="chart-active-price"
+            className="kr-tabular text-lg font-bold text-slate-900"
+          >
+            {formattedDisplayPrice}
+          </span>
+          <span className="kr-tabular text-xs text-slate-600">
+            {hovered
+              ? `Tarih: ${hovered.time}`
+              : periodChangePct !== null
+                ? masked
+                  ? `Dönem Değişimi: ${PRIVACY_MASK}`
+                  : `Dönem: ${periodChangePct >= 0 ? "+" : ""}${periodChangePct.toFixed(2)}%`
+                : ""}
+          </span>
+        </div>
+      </div>
+
+      {headerRightSlot ? <div className="mt-3">{headerRightSlot}</div> : null}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Zaman aralığı" className="flex flex-wrap gap-1.5">
+          {CHART_TIMEFRAMES.map((tf) => (
+            <button
+              key={tf}
+              type="button"
+              onClick={() => onTimeframeChange(tf)}
+              aria-pressed={timeframe === tf}
+              data-testid={`timeframe-${tf}`}
+              className={`kr-touch-target kr-tabular rounded-md border px-3 text-xs font-semibold ${
+                timeframe === tf
+                  ? "kr-chip-active"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              {tf}
+            </button>
+          ))}
+        </div>
+
+        <div role="group" aria-label="Grafik görünüm modu" className="flex flex-wrap gap-1.5">
+          {CHART_VIEW_MODES.map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => setViewMode(mode.id)}
+              aria-pressed={viewMode === mode.id}
+              data-testid={`view-mode-${mode.id}`}
+              className={`kr-touch-target rounded-md border px-3 text-xs font-semibold ${
+                viewMode === mode.id
+                  ? "kr-chip-active"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {points.length === 0 ? (
+        <div
+          data-chart-state="empty"
+          className="mt-3 flex h-[220px] items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-sm text-slate-600"
+        >
+          Henüz grafik verisi bulunmuyor.
+        </div>
+      ) : (
+        <div
+          ref={containerRef}
+          data-testid="lightweight-chart-canvas"
+          className="mt-3 w-full overflow-hidden rounded-md border border-slate-200 bg-white"
+          style={{ minHeight: `${height}px` }}
+        />
+      )}
+    </section>
+  );
+}

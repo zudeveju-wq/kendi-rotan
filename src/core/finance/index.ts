@@ -281,3 +281,24 @@ export type {
 } from "./ipoCeilingEngine";
 
 export { calculateIpoCeilingScenarios } from "./ipoCeilingEngine";
+
+export type {
+  ChartTimeframe,
+  ChartViewMode,
+  OhlcPoint,
+} from "./marketChartData";
+
+export {
+  CHART_TIMEFRAMES,
+  CHART_VIEW_MODES,
+  buildCryptoHistory,
+  buildPortfolioValueHistory,
+  updateLatestCandle,
+} from "./marketChartData";
+
+export type {
+  FinancialXRayInput,
+  FinancialXRayResult,
+} from "./financialXRay";
+
+export { calculateFinancialXRay } from "./financialXRay";

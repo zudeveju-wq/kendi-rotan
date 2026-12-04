@@ -69,7 +69,7 @@ export function PwaInstallBar() {
       type="button"
       onClick={handleInstall}
       data-testid="pwa-install-button"
-      className="min-h-[44px] rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+      className="kr-touch-target rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
     >
       Telefona Kur
     </button>

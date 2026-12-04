@@ -2,6 +2,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
+import { useCryptoLiveFeed } from "@/components/charts/useCryptoLiveFeed";
+import { OverviewTab } from "@/components/dashboard/OverviewTab";
+import { SupportFooter } from "@/components/dashboard/SupportFooter";
 import {
   convertTryToDisplay,
   usePortfolioStore,
@@ -11,14 +14,16 @@ import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard"
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
-import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { PrivacyProvider, PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
 import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupSheet";
 import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
 import {
   buildAssetAllocationSeries,
   buildCashflowComparisonSeries,
+  buildCryptoHistory,
   buildFireProgressSeries,
+  buildPortfolioValueHistory,
+  calculateFinancialXRay,
   calculateFireProjection,
   calculateIpoCeilingScenarios,
   calculateRealPortfolioReturn,
@@ -30,6 +35,9 @@ import {
   summarizeBesPortfolio,
   summarizeCashflows,
   summarizeDividends,
+  toDecimal,
+  updateLatestCandle,
+  type ChartTimeframe,
 } from "@/core/finance";
 
 export type AppTab = "ozet" | "portfoy" | "fire" | "araclar";
@@ -47,6 +55,8 @@ function parseInitialTab(): AppTab {
 
 function DashboardContent() {
   const [activeTab, setActiveTab] = useState<AppTab>("ozet");
+  const [portfolioTimeframe, setPortfolioTimeframe] = useState<ChartTimeframe>("1A");
+  const [cryptoTimeframe, setCryptoTimeframe] = useState<ChartTimeframe>("1G");
   const {
     state,
     holdingModels,
@@ -62,6 +72,8 @@ function DashboardContent() {
     resetToDemo,
     clearAllData,
   } = usePortfolioStore();
+
+  const cryptoFeed = useCryptoLiveFeed(state.usdTryRate, "BTCUSDT");
 
   useEffect(() => {
     setActiveTab(parseInitialTab());
@@ -156,6 +168,40 @@ function DashboardContent() {
     [],
   );
 
+  const totalCostTry = useMemo(
+    () =>
+      holdingModels
+        .reduce((acc, item) => acc.plus(toDecimal(item.costTry)), toDecimal("0"))
+        .toFixed(2),
+    [holdingModels],
+  );
+
+  const financialXRay = useMemo(
+    () =>
+      calculateFinancialXRay({
+        totalPortfolioTry,
+        totalCostTry,
+        usdTryRate: state.usdTryRate,
+        annualInflationPct: "44.00",
+        fireTargetTry: fire.fireTarget,
+        fireProgressPct: fire.progressPct,
+        fireYearsPart: fire.yearsPart,
+        fireMonthsPart: fire.monthsPart,
+      }),
+    [totalPortfolioTry, totalCostTry, state.usdTryRate, fire],
+  );
+
+  const portfolioOhlcPoints = useMemo(() => {
+    const displayVal = convertTryToDisplay(totalPortfolioTry, displayCurrency, state.usdTryRate);
+    const displayCost = convertTryToDisplay(totalCostTry, displayCurrency, state.usdTryRate);
+    return buildPortfolioValueHistory(displayVal, displayCost, portfolioTimeframe);
+  }, [totalPortfolioTry, totalCostTry, displayCurrency, state.usdTryRate, portfolioTimeframe]);
+
+  const cryptoOhlcPoints = useMemo(() => {
+    const base = buildCryptoHistory(cryptoFeed.priceUsd, cryptoTimeframe);
+    return updateLatestCandle(base, cryptoFeed.priceUsd);
+  }, [cryptoFeed.priceUsd, cryptoTimeframe]);
+
   const displayPortfolio = convertTryToDisplay(
     totalPortfolioTry,
     displayCurrency,
@@ -199,65 +245,29 @@ function DashboardContent() {
         </header>
 
         {activeTab === "ozet" ? (
-          <div className="space-y-4">
-            <section className="grid gap-3 md:grid-cols-3">
-              <div className="rounded-lg border border-slate-200 bg-white p-4">
-                <p className="text-xs uppercase text-slate-500">Toplam Portföy</p>
-                <p className="mt-1 text-xl font-semibold text-slate-900">
-                  <MaskedAmount amount={displayPortfolio} currency={displayCurrency} />
-                </p>
-                <p className="mt-1 text-xs text-slate-600">
-                  FIRE Hedefi: <MaskedAmount amount={displayFireTarget} currency={displayCurrency} />
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-slate-200 bg-white p-4">
-                <p className="text-xs uppercase text-slate-500">Net Nakit Akışı</p>
-                <p className="mt-1 text-xl font-semibold text-slate-900">
-                  <MaskedAmount amount={displayNetCashflow} currency={displayCurrency} />
-                </p>
-                <p className="mt-1 text-xs text-slate-600">
-                  Tasarruf Oranı:{" "}
-                  <MaskedMetric value={cashflow.savingsRatePct} isPercentage maskWhenPrivate={false} />
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-slate-200 bg-white p-4">
-                <p className="text-xs uppercase text-slate-500">Tahmini FIRE Süresi</p>
-                <p className="mt-1 text-xl font-semibold text-slate-900">
-                  {fire.yearsPart !== null
-                    ? `${fire.yearsPart} Yıl ${fire.monthsPart ?? 0} Ay`
-                    : "Ulaşılamıyor"}
-                </p>
-                <p className="mt-1 text-xs text-slate-600">
-                  İlerleme:{" "}
-                  <MaskedMetric value={fire.progressPct} isPercentage maskWhenPrivate={false} />
-                </p>
-              </div>
-            </section>
-
-            <section className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab("portfoy")}
-                className="kr-btn-primary"
-              >
-                + Varlık Ekle
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("fire")}
-                className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100"
-              >
-                + Gelir / Gider Ekle
-              </button>
-            </section>
-
-            <section className="grid gap-4 md:grid-cols-2">
-              <FinancialChartCard title="FIRE Portföy Projeksiyonu" series={fireSeries} currency="TRY" />
-              <FinancialChartCard title="Portföy Dağılım Grafiği" series={allocationSeries} currency="TRY" />
-            </section>
-          </div>
+          <OverviewTab
+            financialXRay={financialXRay}
+            displayCurrency={displayCurrency}
+            usdTryRate={state.usdTryRate}
+            displayPortfolio={displayPortfolio}
+            displayFireTarget={displayFireTarget}
+            displayNetCashflow={displayNetCashflow}
+            savingsRatePct={cashflow.savingsRatePct}
+            fireYearsPart={fire.yearsPart}
+            fireMonthsPart={fire.monthsPart}
+            fireProgressPct={fire.progressPct}
+            portfolioOhlcPoints={portfolioOhlcPoints}
+            portfolioTimeframe={portfolioTimeframe}
+            onPortfolioTimeframeChange={setPortfolioTimeframe}
+            cryptoFeed={cryptoFeed}
+            cryptoOhlcPoints={cryptoOhlcPoints}
+            cryptoTimeframe={cryptoTimeframe}
+            onCryptoTimeframeChange={setCryptoTimeframe}
+            fireSeries={fireSeries}
+            allocationSeries={allocationSeries}
+            onOpenPortfolioTab={() => setActiveTab("portfoy")}
+            onOpenFireTab={() => setActiveTab("fire")}
+          />
         ) : null}
 
         {activeTab === "portfoy" ? (
@@ -301,6 +311,8 @@ function DashboardContent() {
             />
           </div>
         ) : null}
+
+        <SupportFooter />
       </main>
 
       <nav aria-label="Ana menü" className="kr-bottom-nav">
