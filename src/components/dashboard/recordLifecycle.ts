@@ -255,6 +255,9 @@ export function restoreStoredRecords(
     version: 1,
     deviceId: isValidDeviceId(incoming.deviceId) ? (incoming.deviceId as string) : prev.deviceId,
     vaultVersion: normalizeVaultVersion(incoming.vaultVersion, prev.vaultVersion),
+    syncedVaultDeviceId: isValidDeviceId(incoming.syncedVaultDeviceId)
+      ? (incoming.syncedVaultDeviceId as string).toLowerCase()
+      : prev.syncedVaultDeviceId,
     displayCurrency: incoming.displayCurrency === "USD" ? "USD" : "TRY",
     usdTryRate: fxFallback,
     holdings: rawHoldings.map((item) => normalizeRestoredHolding(item, fxFallback)),

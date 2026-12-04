@@ -3,6 +3,7 @@
 import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import { VaultCryptoError } from "@/core/crypto";
 import { mergeNetWorthSnapshot } from "@/core/finance";
+import { isValidRecoveryCode, normalizeRecoveryCode } from "@/core/finance/anonymousSession";
 import { VaultSyncConflictError } from "./vaultClient";
 
 /**
@@ -82,4 +83,43 @@ export function mergeVaultStates(
       ...localState.fireSettings,
     },
   };
+}
+
+interface PasswordCredentialConstructorLike {
+  new (data: { id: string; password: string; name?: string }): Credential;
+}
+
+/**
+ * Destekleyen tarayici ve mobil sistemlerde (Chrome/Android/PWA) kasa bilgilerini
+ * yalnizca yerel Sifre Yoneticisi'ne (Credential Management API) kaydetmeyi onerir.
+ * Sunucuya hicbir veri gondermez; desteklenmeyen ortamlarda sessizce false doner.
+ */
+export async function saveVaultCredentialsToPasswordManager(params: {
+  recoveryCode: string;
+  passphrase?: string;
+}): Promise<boolean> {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return false;
+  }
+  if (!isValidRecoveryCode(params.recoveryCode)) {
+    return false;
+  }
+  const win = window as Window & { PasswordCredential?: PasswordCredentialConstructorLike };
+  const credApi = navigator.credentials;
+  if (!win.PasswordCredential || !credApi || typeof credApi.store !== "function") {
+    return false;
+  }
+  try {
+    const formattedCode = normalizeRecoveryCode(params.recoveryCode).replace(/(.{4})(?=.)/g, "$1-");
+    const trimmedPass = params.passphrase?.trim() ?? "";
+    const credential = new win.PasswordCredential({
+      id: trimmedPass ? formattedCode : "Kendi Rotan Kasa",
+      password: trimmedPass || formattedCode,
+      name: "Kendi Rotan Zero-Knowledge Kasa",
+    });
+    await credApi.store(credential);
+    return true;
+  } catch {
+    return false;
+  }
 }

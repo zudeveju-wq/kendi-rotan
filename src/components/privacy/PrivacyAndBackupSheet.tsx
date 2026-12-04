@@ -6,6 +6,8 @@ import {
   VaultConflictBanner,
   type VaultConflictInfo,
 } from "@/components/privacy/VaultConflictBanner";
+import { VaultCredentialsForm } from "@/components/privacy/VaultCredentialsForm";
+import { VaultRecoveryCardPreview } from "@/components/privacy/VaultRecoveryCardPreview";
 import { VaultRestoreSection } from "@/components/privacy/VaultRestoreSection";
 import {
   VaultSyncConflictError,
@@ -16,8 +18,15 @@ import {
   generateClientRecoveryCode,
 } from "@/components/privacy/vaultClient";
 import {
+  buildRecoveryCardData,
+  downloadRecoveryCardHtml,
+  printRecoveryCard,
+  type VaultRecoveryCardData,
+} from "@/components/privacy/vaultRecoveryCard";
+import {
   formatCalmVaultError,
   mergeVaultStates,
+  saveVaultCredentialsToPasswordManager,
 } from "@/components/privacy/vaultRecoveryHelpers";
 
 export interface PrivacyAndBackupSheetProps {
@@ -25,13 +34,13 @@ export interface PrivacyAndBackupSheetProps {
   onResetToDemo: () => void;
   onClearAll: () => void;
   onRestoreState: (nextState: Partial<StoredAppState>) => void;
-  onVaultVersionChange?: (nextVersion: number) => void;
+  onVaultVersionChange?: (nextVersion: number, vaultDeviceId?: string) => void;
 }
 
 type BusyAction = "sync" | "download" | "restore_vault" | "restore_file" | "conflict_merge" | null;
 
 /**
- * Zero-Knowledge E2EE Kasa Senkronizasyonu, Sifreli Yedekleme ve Cihaz Kontrolu paneli.
+ * Zero-Knowledge E2EE Kasa Senkronizasyonu, Sifreli Yedekleme, Kurtarma Karti ve Cihaz Kontrolu paneli.
  */
 export function PrivacyAndBackupSheet({
   state,
@@ -43,20 +52,21 @@ export function PrivacyAndBackupSheet({
   const [confirmClear, setConfirmClear] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState("");
   const [passphrase, setPassphrase] = useState("");
+  const [showPassphrase, setShowPassphrase] = useState(false);
+  const [isFreshGeneratedKey, setIsFreshGeneratedKey] = useState(false);
   const [restoreDeviceId, setRestoreDeviceId] = useState("");
   const [busyAction, setBusyAction] = useState<BusyAction>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [conflict, setConflict] = useState<VaultConflictInfo | null>(null);
+  const [recoveryCard, setRecoveryCard] = useState<VaultRecoveryCardData | null>(null);
   const [copied, setCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
 
@@ -65,42 +75,49 @@ export function PrivacyAndBackupSheet({
   const handleGenerateCode = () => {
     setErrorMsg(null);
     setConflict(null);
+    setRecoveryCard(null);
     setCopied(false);
+    setIsFreshGeneratedKey(true);
     setRecoveryCode(generateClientRecoveryCode());
-    setStatusMsg("Yeni kasa anahtarı cihazınızda üretildi. Güvenli bir yere not edin.");
+    setStatusMsg(
+      state.vaultVersion > 0
+        ? `Yeni kasa anahtarı cihazınızda üretildi. Senkronize ettiğinizde mevcut verileriniz (v${state.vaultVersion}) yeni kasaya çakışmadan v1 olarak aktarılır.`
+        : "Yeni kasa anahtarı cihazınızda üretildi. Güvenli bir yere not edin veya Kasa Kurtarma Kartı oluşturun.",
+    );
   };
 
   const handleCopyCode = async () => {
     const trimmed = recoveryCode.trim();
-    if (!trimmed) {
-      return;
-    }
+    if (!trimmed) return;
     setErrorMsg(null);
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(trimmed);
       }
       setCopied(true);
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = setTimeout(() => {
-        setCopied(false);
-      }, 2500);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2500);
     } catch {
       setErrorMsg("Kasa anahtarı panoya kopyalanamadı. Lütfen manuel olarak kopyalayın.");
     }
   };
 
-  const handleSyncVault = async () => {
+  const runSyncVault = async (expectedVersionOverride?: number) => {
     setErrorMsg(null);
     setStatusMsg(null);
     setConflict(null);
     setBusyAction("sync");
     try {
-      const result = await encryptAndSyncVault({ state, recoveryCode, passphrase });
+      const result = await encryptAndSyncVault({
+        state,
+        recoveryCode,
+        passphrase,
+        expectedVersion: expectedVersionOverride,
+      });
       if (result.synced) {
-        onVaultVersionChange?.(result.vaultVersion);
+        onVaultVersionChange?.(result.vaultVersion, result.vaultDeviceId);
+        setIsFreshGeneratedKey(false);
+        void saveVaultCredentialsToPasswordManager({ recoveryCode, passphrase });
       }
       setStatusMsg(result.message);
     } catch (err) {
@@ -118,10 +135,14 @@ export function PrivacyAndBackupSheet({
     }
   };
 
+  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busyAction !== null) return;
+    void runSyncVault();
+  };
+
   const handleDownloadEncryptedBackup = async () => {
-    if (typeof window === "undefined") {
-      return;
-    }
+    if (typeof window === "undefined") return;
     setErrorMsg(null);
     setStatusMsg(null);
     setBusyAction("download");
@@ -142,18 +163,31 @@ export function PrivacyAndBackupSheet({
     }
   };
 
+  const handleOpenRecoveryCard = () => {
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const card = buildRecoveryCardData({
+        recoveryCode,
+        vaultVersion: state.vaultVersion,
+        hasPassphrase: passphrase.trim().length > 0,
+      });
+      setRecoveryCard(card);
+    } catch (err) {
+      setErrorMsg(formatCalmVaultError(err, "Kasa Kurtarma Kartı oluşturulamadı."));
+    }
+  };
+
   const handleRestoreFromVault = async () => {
     setErrorMsg(null);
     setStatusMsg(null);
     setConflict(null);
     setBusyAction("restore_vault");
     try {
-      const decrypted = await fetchAndDecryptVault({
-        deviceId: legacyDeviceId,
-        recoveryCode,
-        passphrase,
-      });
+      const decrypted = await fetchAndDecryptVault({ deviceId: legacyDeviceId, recoveryCode, passphrase });
       onRestoreState(decrypted);
+      setIsFreshGeneratedKey(false);
+      void saveVaultCredentialsToPasswordManager({ recoveryCode, passphrase });
       setStatusMsg(`Şifreli kasa cihazda çözüldü ve portföyünüz geri yüklendi (Sürüm v${decrypted.vaultVersion}).`);
     } catch (err) {
       setErrorMsg(formatCalmVaultError(err, "Kasadan geri yükleme başarısız."));
@@ -167,11 +201,7 @@ export function PrivacyAndBackupSheet({
     setStatusMsg(null);
     setBusyAction("conflict_merge");
     try {
-      const remote = await fetchAndDecryptVault({
-        deviceId: legacyDeviceId,
-        recoveryCode,
-        passphrase,
-      });
+      const remote = await fetchAndDecryptVault({ deviceId: legacyDeviceId, recoveryCode, passphrase });
       const merged = mergeVaultStates(state, remote);
       const result = await encryptAndSyncVault({
         state: merged,
@@ -180,7 +210,7 @@ export function PrivacyAndBackupSheet({
         expectedVersion: remote.vaultVersion,
         deviceIdOverride: legacyDeviceId,
       });
-      onRestoreState({ ...merged, vaultVersion: result.vaultVersion });
+      onRestoreState({ ...merged, vaultVersion: result.vaultVersion, syncedVaultDeviceId: result.vaultDeviceId });
       setConflict(null);
       setStatusMsg(
         `Sunucudaki v${remote.vaultVersion} sürümüyle yerel veriler birleştirildi ve v${result.vaultVersion} olarak senkronize edildi.`,
@@ -212,15 +242,9 @@ export function PrivacyAndBackupSheet({
   };
 
   return (
-    <section
-      aria-label="Zero-Knowledge Kasa ve Gizlilik"
-      data-testid="privacy-backup-sheet"
-      className="kr-card p-4 space-y-4"
-    >
+    <section aria-label="Zero-Knowledge Kasa ve Gizlilik" data-testid="privacy-backup-sheet" className="kr-card p-4 space-y-4">
       <div>
-        <h2 className="text-base font-semibold text-slate-900">
-          Zero-Knowledge Kasa, Gizlilik ve Veri Kontrolü
-        </h2>
+        <h2 className="text-base font-semibold text-slate-900">Zero-Knowledge Kasa, Gizlilik ve Veri Kontrolü</h2>
         <p className="text-xs text-slate-600">
           Portföy, hızlı girişler, aylık net varlık anlık görüntüleri, nakit akışı ve FIRE
           hedefleriniz cihazınızda Argon2id + AES-256-GCM (ML-KEM-768 hazır) ile şifrelenir.
@@ -229,93 +253,52 @@ export function PrivacyAndBackupSheet({
 
       <div className="kr-alert-info space-y-1">
         <p className="text-xs text-slate-700 kr-tabular">
-          Kasa Sürümü:{" "}
-          <span data-testid="vault-version-badge" className="font-semibold">
-            v{state.vaultVersion}
-          </span>
-          {" · "}Aylık Snapshot:{" "}
-          <span className="font-semibold">{state.netWorthSnapshots.length}</span>
+          Kasa Sürümü: <span data-testid="vault-version-badge" className="font-semibold">v{state.vaultVersion}</span>
+          {" · "}Aylık Snapshot: <span className="font-semibold">{state.netWorthSnapshots.length}</span>
           {" · "}Zero-Knowledge E2EE
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label htmlFor="vault-recovery-code" className="block text-xs font-semibold text-slate-800">
-            Kasa Anahtarı (XXXX-XXXX-XXXX-XXXX)
-          </label>
-          <div className="mt-1 flex flex-wrap gap-2">
-            <input
-              id="vault-recovery-code"
-              data-testid="vault-recovery-code-input"
-              type="text"
-              value={recoveryCode}
-              onChange={(e) => {
-                setRecoveryCode(e.target.value);
-                setCopied(false);
-              }}
-              placeholder="Örn: ABCD-EFGH-JKLM-NPQR"
-              className="input-field min-w-0 flex-1 font-mono"
-              autoComplete="off"
-            />
-            <button
-              type="button"
-              onClick={handleGenerateCode}
-              data-testid="vault-generate-code-btn"
-              className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
-            >
-              Anahtar Üret
-            </button>
-            <button
-              type="button"
-              onClick={handleCopyCode}
-              disabled={!recoveryCode.trim() || busyAction !== null}
-              data-testid="vault-copy-code-btn"
-              aria-label="Kasa anahtarını kopyala"
-              className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
-            >
-              {copied ? "Kopyalandı" : "Kopyala"}
-            </button>
-          </div>
-        </div>
+      <VaultCredentialsForm
+        recoveryCode={recoveryCode}
+        passphrase={passphrase}
+        showPassphrase={showPassphrase}
+        isFreshGeneratedKey={isFreshGeneratedKey}
+        copied={copied}
+        busyAction={busyAction}
+        onRecoveryCodeChange={(value) => {
+          setRecoveryCode(value);
+          setIsFreshGeneratedKey(false);
+          setRecoveryCard(null);
+          setCopied(false);
+        }}
+        onPassphraseChange={setPassphrase}
+        onToggleShowPassphrase={() => setShowPassphrase((prev) => !prev)}
+        onGenerateCode={handleGenerateCode}
+        onCopyCode={handleCopyCode}
+        onSubmitSync={handleFormSubmit}
+        onDownloadEncryptedBackup={handleDownloadEncryptedBackup}
+        onOpenRecoveryCard={handleOpenRecoveryCard}
+      />
 
-        <div>
-          <label htmlFor="vault-passphrase" className="block text-xs font-semibold text-slate-800">
-            Ek Kasa Parolası (Opsiyonel — Yalnızca Yerel E2EE)
-          </label>
-          <input
-            id="vault-passphrase"
-            data-testid="vault-passphrase-input"
-            type="password"
-            value={passphrase}
-            onChange={(e) => setPassphrase(e.target.value)}
-            placeholder="İsteğe bağlı ek kasa parolası"
-            className="input-field mt-1"
-            autoComplete="off"
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={handleSyncVault}
-          disabled={busyAction !== null}
-          data-testid="vault-sync-btn"
-          className="kr-btn-primary"
-        >
-          {busyAction === "sync" ? "Şifreleniyor..." : "Kasayı Şifrele & Senkronize Et"}
-        </button>
-        <button
-          type="button"
-          onClick={handleDownloadEncryptedBackup}
-          disabled={busyAction !== null}
-          data-testid="vault-download-backup-btn"
-          className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
-        >
-          {busyAction === "download" ? "Hazırlanıyor..." : "Şifreli Yedek İndir (.json)"}
-        </button>
-      </div>
+      {recoveryCard ? (
+        <VaultRecoveryCardPreview
+          card={recoveryCard}
+          onDownload={() => {
+            downloadRecoveryCardHtml(recoveryCard);
+            setStatusMsg("Çevrimdışı Kasa Kurtarma Kartı (.html) cihazınıza indirildi.");
+          }}
+          onPrint={() => {
+            const mode = printRecoveryCard(recoveryCard);
+            setStatusMsg(
+              mode === "printed"
+                ? "Kasa Kurtarma Kartı yazdırma / PDF penceresinde açıldı."
+                : "Açılır pencere engellendiği için Kasa Kurtarma Kartı (.html) cihazınıza indirildi.",
+            );
+          }}
+          onClose={() => setRecoveryCard(null)}
+        />
+      ) : null}
 
       {conflict ? (
         <VaultConflictBanner
@@ -324,6 +307,7 @@ export function PrivacyAndBackupSheet({
           merging={busyAction === "conflict_merge"}
           onRefreshFromServer={handleRestoreFromVault}
           onMergeAndSync={handleConflictMergeAndSync}
+          onStartFreshVault={() => void runSyncVault(0)}
         />
       ) : null}
 

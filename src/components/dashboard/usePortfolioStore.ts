@@ -92,6 +92,9 @@ export function usePortfolioStore() {
             ...parsed,
             deviceId: validId,
             vaultVersion: normalizeVaultVersion(parsed.vaultVersion, 0),
+            syncedVaultDeviceId: isValidDeviceId(parsed.syncedVaultDeviceId)
+              ? (parsed.syncedVaultDeviceId as string).toLowerCase()
+              : undefined,
             netWorthSnapshots: sanitizeSnapshots(parsed.netWorthSnapshots),
             quickEntries: sanitizeQuickEntries(parsed.quickEntries),
           }));
@@ -227,13 +230,18 @@ export function usePortfolioStore() {
     return { skipped: wasSkipped };
   }, []);
 
-  const setVaultVersion = useCallback((nextVersion: number) => {
+  const setVaultVersion = useCallback((nextVersion: number, syncedVaultDeviceId?: string) => {
     if (!Number.isInteger(nextVersion) || nextVersion < 0) {
       return;
     }
+    const normalizedVaultId =
+      syncedVaultDeviceId && isValidDeviceId(syncedVaultDeviceId)
+        ? syncedVaultDeviceId.toLowerCase()
+        : undefined;
     setState((prev) => ({
       ...prev,
       vaultVersion: nextVersion,
+      ...(normalizedVaultId ? { syncedVaultDeviceId: normalizedVaultId } : {}),
     }));
   }, []);
 
