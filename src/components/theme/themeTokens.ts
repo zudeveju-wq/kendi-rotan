@@ -93,6 +93,8 @@ export interface ChartPalette {
   negative: string;
   areaTop: string;
   areaBottom: string;
+  areaNegTop: string;
+  areaNegBottom: string;
 }
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -115,6 +117,8 @@ export function chartPaletteFor(theme: ResolvedTheme): ChartPalette {
     negative: tokens.negative,
     areaTop: hexToRgba(tokens.positive, 0.22),
     areaBottom: hexToRgba(tokens.positive, 0.02),
+    areaNegTop: hexToRgba(tokens.negative, 0.22),
+    areaNegBottom: hexToRgba(tokens.negative, 0.02),
   };
 }
 
@@ -141,6 +145,7 @@ export function chartChromeOptions(palette: ChartPalette) {
 export function seriesPaintOptions(
   palette: ChartPalette,
   mode: ChartViewMode,
+  isNegative = false,
 ): Record<string, string | number | boolean> {
   if (mode === "candlestick") {
     return {
@@ -151,13 +156,14 @@ export function seriesPaintOptions(
       wickDownColor: palette.negative,
     };
   }
+  const stroke = isNegative ? palette.negative : palette.positive;
   if (mode === "line") {
-    return { color: palette.positive, lineWidth: 2 as const, priceLineVisible: false };
+    return { color: stroke, lineWidth: 2 as const, priceLineVisible: false };
   }
   return {
-    lineColor: palette.positive,
-    topColor: palette.areaTop,
-    bottomColor: palette.areaBottom,
+    lineColor: stroke,
+    topColor: isNegative ? palette.areaNegTop : palette.areaTop,
+    bottomColor: isNegative ? palette.areaNegBottom : palette.areaBottom,
     lineWidth: 2 as const,
     priceLineVisible: false,
   };
@@ -173,9 +179,10 @@ export function applyChartTheme(
   series: ThemePaintable,
   palette: ChartPalette,
   mode: ChartViewMode,
+  isNegative = false,
 ): void {
   chart.applyOptions(chartChromeOptions(palette));
-  series.applyOptions(seriesPaintOptions(palette, mode));
+  series.applyOptions(seriesPaintOptions(palette, mode, isNegative));
 }
 
 export const THEME_BOOT_SCRIPT = `(function(){try{var k="${THEME_STORAGE_KEY}";var p=localStorage.getItem(k);if(p!=="dark"&&p!=="light"&&p!=="system")p="${DEFAULT_THEME_PREFERENCE}";var sys=window.matchMedia("(prefers-color-scheme: dark)").matches;var t=p==="light"||(p==="system"&&!sys)?"light":"dark";var root=document.documentElement;root.setAttribute("data-theme",t);root.setAttribute("data-theme-preference",p);var c=t==="light"?"${THEME_TOKENS.light.bgCanvas}":"${THEME_TOKENS.dark.bgCanvas}";var nodes=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<nodes.length;i++){nodes[i].setAttribute("content",c);}if(localStorage.getItem("kendi_rotan_privacy")==="1"){root.setAttribute("data-privacy","1");}}catch(e){}})();`;

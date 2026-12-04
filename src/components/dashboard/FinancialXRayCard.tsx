@@ -9,16 +9,20 @@ export interface FinancialXRayCardProps {
   xray: FinancialXRayResult;
   displayCurrency: DisplayCurrency;
   usdTryRate: string;
+  netCashflowDisplay?: string;
+  savingsRatePct?: string;
 }
 
 /**
- * Calm Fintech tek bakista "Finansal Rontgen" karti:
- * Net Varlik, TUFE & USD Reel Getiri, Kendi Katkin vs. Piyasa Buyumesi ve FIRE Pisti.
+ * Calm Fintech tek bakışta "Finansal Röntgen" kartı:
+ * Net Varlık, TÜFE & USD Reel Getiri, Kendi Katkın vs. Piyasa Büyümesi, FIRE Pisti ve Nakit Akışı.
  */
 export function FinancialXRayCard({
   xray,
   displayCurrency,
   usdTryRate,
+  netCashflowDisplay,
+  savingsRatePct,
 }: FinancialXRayCardProps) {
   const displayNetWorth = convertTryToDisplay(xray.netWorthTry, displayCurrency, usdTryRate);
   const displayOwnContrib = convertTryToDisplay(
@@ -119,6 +123,25 @@ export function FinancialXRayCard({
           </p>
         </div>
       </div>
+
+      {netCashflowDisplay !== undefined ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+          <span className="kr-tabular">
+            Net Nakit Akışı:{" "}
+            <strong className="font-semibold text-slate-900">
+              <MaskedAmount amount={netCashflowDisplay} currency={displayCurrency} />
+            </strong>
+          </span>
+          {savingsRatePct !== undefined ? (
+            <span className="kr-tabular">
+              Tasarruf Oranı:{" "}
+              <strong className="font-semibold text-slate-900">
+                <MaskedMetric value={savingsRatePct} isPercentage maskWhenPrivate={false} />
+              </strong>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

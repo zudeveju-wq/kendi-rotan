@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
 import { LightweightMarketChart } from "@/components/charts/LightweightMarketChart";
 import type {
@@ -9,11 +9,12 @@ import type {
 } from "@/components/charts/useCryptoLiveFeed";
 import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
-import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { StackedAllocationCard } from "@/components/portfolio/StackedAllocationCard";
 import type {
   ChartTimeframe,
   FinancialXRayResult,
   OhlcPoint,
+  PortfolioAllocationSummary,
   PreparedChartSeries,
 } from "@/core/finance";
 
@@ -21,98 +22,113 @@ export interface OverviewTabProps {
   financialXRay: FinancialXRayResult;
   displayCurrency: DisplayCurrency;
   usdTryRate: string;
-  displayPortfolio: string;
-  displayFireTarget: string;
   displayNetCashflow: string;
   savingsRatePct: string;
-  fireYearsPart: number | null;
-  fireMonthsPart: number | null;
-  fireProgressPct: string;
+  quickEntrySlot?: React.ReactNode;
   portfolioOhlcPoints: ReadonlyArray<OhlcPoint>;
   portfolioTimeframe: ChartTimeframe;
   onPortfolioTimeframeChange: (tf: ChartTimeframe) => void;
+  hasCryptoHoldings: boolean;
   cryptoFeed: UseCryptoLiveFeedResult;
   cryptoOhlcPoints: ReadonlyArray<OhlcPoint>;
   cryptoTimeframe: ChartTimeframe;
   onCryptoTimeframeChange: (tf: ChartTimeframe) => void;
   fireSeries: PreparedChartSeries;
-  allocationSeries: PreparedChartSeries;
+  allocation: PortfolioAllocationSummary;
   onOpenPortfolioTab: () => void;
   onOpenFireTab: () => void;
 }
 
 /**
- * Calm Fintech Ana Ekran ("Ozet") sekmesi:
- * Finansal Rontgen, Portfoy Deger Egrisi, Canli Kripto Grafigi ve FIRE projeksiyonu.
+ * Calm Fintech Ana Ekran ("Özet") sekmesi:
+ * Finansal Röntgen, 2 Dokunuşlu Giriş, Portföy Değer Eğrisi,
+ * Kripto odağına göre Canlı Kripto Grafiği, FIRE projeksiyonu ve Yatay Dağılım Çubuğu.
  */
 export function OverviewTab({
   financialXRay,
   displayCurrency,
   usdTryRate,
-  displayPortfolio,
-  displayFireTarget,
   displayNetCashflow,
   savingsRatePct,
-  fireYearsPart,
-  fireMonthsPart,
-  fireProgressPct,
+  quickEntrySlot,
   portfolioOhlcPoints,
   portfolioTimeframe,
   onPortfolioTimeframeChange,
+  hasCryptoHoldings,
   cryptoFeed,
   cryptoOhlcPoints,
   cryptoTimeframe,
   onCryptoTimeframeChange,
   fireSeries,
-  allocationSeries,
+  allocation,
   onOpenPortfolioTab,
   onOpenFireTab,
 }: OverviewTabProps) {
+  const [isCryptoOpen, setIsCryptoOpen] = useState(false);
+  const showCryptoChart = hasCryptoHoldings || isCryptoOpen;
+
+  const cryptoChartNode = (
+    <LightweightMarketChart
+      title={`Canlı Kripto — ${cryptoFeed.label}`}
+      subtitle={`24s Değişim: %${cryptoFeed.change24hPct}`}
+      points={cryptoOhlcPoints}
+      currency="USD"
+      timeframe={cryptoTimeframe}
+      onTimeframeChange={onCryptoTimeframeChange}
+      defaultViewMode="candlestick"
+      statusBadge={{
+        label: cryptoFeed.sourceLabel,
+        tone: cryptoFeed.status,
+      }}
+      headerRightSlot={
+        <div
+          role="group"
+          aria-label="Kripto enstrüman seçimi"
+          className="flex flex-wrap gap-1.5"
+        >
+          {(["BTCUSDT", "ETHUSDT", "SOLUSDT"] as CryptoStreamSymbol[]).map((sym) => (
+            <button
+              key={sym}
+              type="button"
+              onClick={() => cryptoFeed.setSymbol(sym)}
+              aria-pressed={cryptoFeed.symbol === sym}
+              data-testid={`crypto-symbol-${sym}`}
+              className={`kr-touch-target rounded-md border px-3 text-xs font-semibold ${
+                cryptoFeed.symbol === sym
+                  ? "kr-chip-active"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              {sym.replace("USDT", "")}
+            </button>
+          ))}
+          {cryptoFeed.status === "fallback" ? (
+            <button
+              type="button"
+              onClick={cryptoFeed.retryLive}
+              className="kr-touch-target rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Yeniden Bağlan
+            </button>
+          ) : null}
+        </div>
+      }
+    />
+  );
+
   return (
     <div className="space-y-4">
       <FinancialXRayCard
         xray={financialXRay}
         displayCurrency={displayCurrency}
         usdTryRate={usdTryRate}
+        netCashflowDisplay={displayNetCashflow}
+        savingsRatePct={savingsRatePct}
       />
 
-      <section className="grid gap-3 md:grid-cols-3">
-        <div className="kr-card p-4">
-          <p className="text-xs uppercase text-slate-600">Toplam Portföy</p>
-          <p className="kr-tabular mt-1 text-xl font-semibold text-slate-900">
-            <MaskedAmount amount={displayPortfolio} currency={displayCurrency} />
-          </p>
-          <p className="kr-tabular mt-1 text-xs text-slate-600">
-            FIRE Hedefi: <MaskedAmount amount={displayFireTarget} currency={displayCurrency} />
-          </p>
-        </div>
+      {quickEntrySlot}
 
-        <div className="kr-card p-4">
-          <p className="text-xs uppercase text-slate-600">Net Nakit Akışı</p>
-          <p className="kr-tabular mt-1 text-xl font-semibold text-slate-900">
-            <MaskedAmount amount={displayNetCashflow} currency={displayCurrency} />
-          </p>
-          <p className="kr-tabular mt-1 text-xs text-slate-600">
-            Tasarruf Oranı:{" "}
-            <MaskedMetric value={savingsRatePct} isPercentage maskWhenPrivate={false} />
-          </p>
-        </div>
-
-        <div className="kr-card p-4">
-          <p className="text-xs uppercase text-slate-600">Tahmini FIRE Süresi</p>
-          <p className="kr-tabular mt-1 text-xl font-semibold text-slate-900">
-            {fireYearsPart !== null
-              ? `${fireYearsPart} Yıl ${fireMonthsPart ?? 0} Ay`
-              : "Ulaşılamıyor"}
-          </p>
-          <p className="kr-tabular mt-1 text-xs text-slate-600">
-            İlerleme:{" "}
-            <MaskedMetric value={fireProgressPct} isPercentage maskWhenPrivate={false} />
-          </p>
-        </div>
-      </section>
-
-      <section className="flex flex-wrap gap-2">
+      <section aria-label="Hızlı işlemler" className="flex flex-wrap gap-2">
         <button type="button" onClick={onOpenPortfolioTab} className="kr-btn-primary">
           + Varlık Ekle
         </button>
@@ -125,7 +141,7 @@ export function OverviewTab({
         </button>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
+      <section className={hasCryptoHoldings ? "grid gap-4 lg:grid-cols-2" : "space-y-4"}>
         <LightweightMarketChart
           title="Portföy Değer Eğrisi"
           subtitle="Calm Fintech etkileşimli portföy performansı"
@@ -135,52 +151,26 @@ export function OverviewTab({
           onTimeframeChange={onPortfolioTimeframeChange}
           defaultViewMode="area"
         />
-        <LightweightMarketChart
-          title={`Canlı Kripto — ${cryptoFeed.label}`}
-          subtitle={`24s Değişim: %${cryptoFeed.change24hPct}`}
-          points={cryptoOhlcPoints}
-          currency="USD"
-          timeframe={cryptoTimeframe}
-          onTimeframeChange={onCryptoTimeframeChange}
-          defaultViewMode="candlestick"
-          statusBadge={{
-            label: cryptoFeed.sourceLabel,
-            tone: cryptoFeed.status,
-          }}
-          headerRightSlot={
-            <div
-              role="group"
-              aria-label="Kripto enstrüman seçimi"
-              className="flex flex-wrap gap-1.5"
+
+        {hasCryptoHoldings ? (
+          cryptoChartNode
+        ) : (
+          <div className="kr-card p-3 space-y-3" data-testid="crypto-watch-card">
+            <button
+              type="button"
+              data-testid="crypto-watch-toggle"
+              aria-expanded={isCryptoOpen}
+              onClick={() => setIsCryptoOpen((prev) => !prev)}
+              className="kr-touch-target flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm font-semibold text-slate-900 hover:bg-slate-100"
             >
-              {(["BTCUSDT", "ETHUSDT", "SOLUSDT"] as CryptoStreamSymbol[]).map((sym) => (
-                <button
-                  key={sym}
-                  type="button"
-                  onClick={() => cryptoFeed.setSymbol(sym)}
-                  aria-pressed={cryptoFeed.symbol === sym}
-                  data-testid={`crypto-symbol-${sym}`}
-                  className={`kr-touch-target rounded-md border px-3 text-xs font-semibold ${
-                    cryptoFeed.symbol === sym
-                      ? "kr-chip-active"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                  }`}
-                >
-                  {sym.replace("USDT", "")}
-                </button>
-              ))}
-              {cryptoFeed.status === "fallback" ? (
-                <button
-                  type="button"
-                  onClick={cryptoFeed.retryLive}
-                  className="kr-touch-target rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                >
-                  Yeniden Bağlan
-                </button>
-              ) : null}
-            </div>
-          }
-        />
+              <span>Canlı Piyasa İzle — Kripto (BTC / ETH / SOL)</span>
+              <span className="text-xs font-medium text-slate-600">
+                {isCryptoOpen ? "Gizle" : "Göster"}
+              </span>
+            </button>
+            {showCryptoChart ? cryptoChartNode : null}
+          </div>
+        )}
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
@@ -189,11 +179,7 @@ export function OverviewTab({
           series={fireSeries}
           currency="TRY"
         />
-        <FinancialChartCard
-          title="Portföy Dağılım Grafiği"
-          series={allocationSeries}
-          currency="TRY"
-        />
+        <StackedAllocationCard summary={allocation} />
       </section>
     </div>
   );

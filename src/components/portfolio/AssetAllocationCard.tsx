@@ -21,26 +21,26 @@ export function AssetAllocationCard({ summary, forcePrivate }: AssetAllocationCa
   if (summary.items.length === 0) {
     return (
       <section
-        aria-label="Varlik Sinifi Dagilimi"
+        aria-label="Varlık Sınıfı Dağılımı"
         data-allocation-state="empty"
         className="rounded-lg border border-slate-200 bg-white p-4"
       >
-        <h2 className="text-base font-semibold text-slate-900">Varlik Sinifi Dagilimi</h2>
-        <p className="mt-3 text-sm text-slate-500">Portfoyde henuz varlik bulunmuyor.</p>
+        <h2 className="text-base font-semibold text-slate-900">Varlık Sınıfı Dağılımı</h2>
+        <p className="mt-3 text-sm text-slate-500">Portföyde henüz varlık bulunmuyor.</p>
       </section>
     );
   }
 
   return (
     <section
-      aria-label="Varlik Sinifi Dagilimi"
+      aria-label="Varlık Sınıfı Dağılımı"
       data-allocation-state="ready"
       data-privacy-masked={masked ? "true" : "false"}
       className="rounded-lg border border-slate-200 bg-white p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Varlik Sinifi Dagilimi</h2>
+          <h2 className="text-base font-semibold text-slate-900">Varlık Sınıfı Dağılımı</h2>
           <p className="text-xs text-slate-500">{summary.holdingCount} pozisyon</p>
         </div>
         <div className="text-right">

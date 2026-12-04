@@ -26,7 +26,7 @@ export function FinancialChartCard({
   title,
   series,
   currency = "TRY",
-  emptyMessage = "Henuz grafik verisi bulunmuyor.",
+  emptyMessage = "Henüz grafik verisi bulunmuyor.",
   forcePrivate,
 }: FinancialChartCardProps) {
   const { isPrivacyMode } = usePrivacy();
@@ -64,8 +64,8 @@ export function FinancialChartCard({
       </div>
 
       <div className="mt-2 flex gap-4 text-xs text-slate-500">
-        <span>En Dusuk: {minFormatted}</span>
-        <span>En Yuksek: {maxFormatted}</span>
+        <span>En Düşük: {minFormatted}</span>
+        <span>En Yüksek: {maxFormatted}</span>
       </div>
 
       {series.isSinglePoint ? (
@@ -78,7 +78,7 @@ export function FinancialChartCard({
       <svg
         viewBox="0 0 480 180"
         role="img"
-        aria-label={masked ? `${title} grafigi (gizli)` : `${title} grafigi`}
+        aria-label={masked ? `${title} grafiği (gizli)` : `${title} grafiği`}
         className="mt-3 h-40 w-full"
       >
         {!series.isSinglePoint && geometry.polylinePoints ? (
