@@ -18,9 +18,42 @@ export interface EncryptedVaultRecordRow {
   iv: string;
   salt: string;
   key_version: number;
+  vault_version: number;
   kdf_params_json: string;
   pq_kem_meta_json: string;
   updated_at: string;
+}
+
+export class VaultVersionConflictError extends Error {
+  public readonly code = "VAULT_VERSION_CONFLICT" as const;
+  public readonly deviceId: string;
+  public readonly recordType: VaultRecordType;
+  public readonly currentVersion: number;
+  public readonly expectedVersion: number;
+
+  constructor(params: {
+    deviceId: string;
+    recordType: VaultRecordType;
+    currentVersion: number;
+    expectedVersion: number;
+  }) {
+    super(
+      `Kasa surum cakismasi: sunucuda surum ${params.currentVersion} mevcut, istemci surum ${params.expectedVersion} ile yazmaya calisti.`,
+    );
+    this.name = "VaultVersionConflictError";
+    this.deviceId = params.deviceId;
+    this.recordType = params.recordType;
+    this.currentVersion = params.currentVersion;
+    this.expectedVersion = params.expectedVersion;
+  }
+}
+
+export interface SyncVaultRecordResult {
+  stored: true;
+  deviceId: string;
+  recordType: VaultRecordType;
+  keyVersion: number;
+  vaultVersion: number;
 }
 
 /**
@@ -67,6 +100,72 @@ export async function insertEncryptedVaultRecord(
 }
 
 /**
+ * Iyimser kilitleme (optimistic concurrency) ile sifreli kasa kaydini senkronize eder.
+ * Eski surumle gelen yazma istegi guncel kasayi ezmez; VaultVersionConflictError firlatir.
+ */
+export async function syncEncryptedVaultRecord(
+  executor: SqlExecutor,
+  rawPayload: unknown,
+): Promise<SyncVaultRecordResult> {
+  const verified = assertZeroKnowledgeVaultPayload(rawPayload);
+  const { deviceId, envelope, expectedVersion } = verified;
+
+  const latestRes = await executor<{ current_version: number | string | null } & Record<string, unknown>>(
+    `SELECT COALESCE(MAX(vault_version), 0) AS current_version
+     FROM encrypted_vault_records
+     WHERE device_id = $1::uuid AND record_type = $2`,
+    [deviceId, envelope.recordType],
+  );
+
+  const rawCurrent = latestRes.rows[0]?.current_version ?? 0;
+  const currentVersion = Number.isFinite(Number(rawCurrent)) ? Math.max(0, Math.trunc(Number(rawCurrent))) : 0;
+
+  if (expectedVersion !== undefined && expectedVersion !== currentVersion) {
+    throw new VaultVersionConflictError({
+      deviceId,
+      recordType: envelope.recordType,
+      currentVersion,
+      expectedVersion,
+    });
+  }
+
+  const nextVersion = currentVersion + 1;
+
+  await executor(
+    `INSERT INTO encrypted_vault_records (
+       device_id, record_type, envelope_version, alg, kdf, pq_kem,
+       ciphertext, auth_tag, iv, salt, key_version, vault_version,
+       kdf_params_json, pq_kem_meta_json, updated_at
+     )
+     VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW())`,
+    [
+      deviceId,
+      envelope.recordType,
+      envelope.v,
+      envelope.alg,
+      envelope.kdf,
+      envelope.pqKem,
+      envelope.ciphertext,
+      envelope.authTag,
+      envelope.iv,
+      envelope.salt,
+      envelope.keyVersion,
+      nextVersion,
+      JSON.stringify(envelope.kdfParams),
+      JSON.stringify(envelope.pqKemMeta),
+    ],
+  );
+
+  return {
+    stored: true,
+    deviceId,
+    recordType: envelope.recordType,
+    keyVersion: envelope.keyVersion,
+    vaultVersion: nextVersion,
+  };
+}
+
+/**
  * Cihaza ait sifreli kasa kayitlarini (yalnizca ciphertext ve zarf ust verisi) getirir.
  */
 export async function listEncryptedVaultRecords(
@@ -77,11 +176,11 @@ export async function listEncryptedVaultRecords(
   if (recordType) {
     const res = await executor<EncryptedVaultRecordRow & Record<string, unknown>>(
       `SELECT id, device_id, record_type, envelope_version, alg, kdf, pq_kem,
-              ciphertext, auth_tag, iv, salt, key_version,
+              ciphertext, auth_tag, iv, salt, key_version, vault_version,
               kdf_params_json, pq_kem_meta_json, updated_at
        FROM encrypted_vault_records
        WHERE device_id = $1::uuid AND record_type = $2
-       ORDER BY updated_at DESC`,
+       ORDER BY vault_version DESC, updated_at DESC`,
       [deviceId, recordType],
     );
     return res.rows;
@@ -89,11 +188,11 @@ export async function listEncryptedVaultRecords(
 
   const res = await executor<EncryptedVaultRecordRow & Record<string, unknown>>(
     `SELECT id, device_id, record_type, envelope_version, alg, kdf, pq_kem,
-            ciphertext, auth_tag, iv, salt, key_version,
+            ciphertext, auth_tag, iv, salt, key_version, vault_version,
             kdf_params_json, pq_kem_meta_json, updated_at
      FROM encrypted_vault_records
      WHERE device_id = $1::uuid
-     ORDER BY updated_at DESC`,
+     ORDER BY vault_version DESC, updated_at DESC`,
     [deviceId],
   );
   return res.rows;

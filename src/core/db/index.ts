@@ -325,7 +325,10 @@ export async function recordAssetQuotePokaYoke(
 }
 
 export {
+  VaultVersionConflictError,
   insertEncryptedVaultRecord,
   listEncryptedVaultRecords,
+  syncEncryptedVaultRecord,
   type EncryptedVaultRecordRow,
+  type SyncVaultRecordResult,
 } from "./vaultRepository";

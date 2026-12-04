@@ -69,6 +69,8 @@ function DashboardContent() {
     removeHolding,
     addCashflow,
     removeCashflow,
+    addNetWorthSnapshot,
+    setVaultVersion,
     updateFireSettings,
     resetToDemo,
     clearAllData,
@@ -249,6 +251,8 @@ function DashboardContent() {
         {activeTab === "ozet" ? (
           <>
           <QuickEntryPanel
+            snapshots={state.netWorthSnapshots}
+            onAddSnapshot={addNetWorthSnapshot}
             onAddHolding={(draft) =>
               addHolding({
                 symbol: draft.symbol,
@@ -327,6 +331,7 @@ function DashboardContent() {
               onResetToDemo={resetToDemo}
               onClearAll={clearAllData}
               onRestoreState={restoreState}
+              onVaultVersionChange={setVaultVersion}
             />
           </div>
         ) : null}

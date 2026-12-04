@@ -4,10 +4,11 @@ import {
   ZeroKnowledgeViolationError,
 } from "@/core/crypto";
 import {
+  VaultVersionConflictError,
   createNeonHttpExecutor,
   getDatabaseStatus,
-  insertEncryptedVaultRecord,
   listEncryptedVaultRecords,
+  syncEncryptedVaultRecord,
 } from "@/core/db";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -113,9 +114,21 @@ export async function POST(request: Request) {
 
   try {
     const executor = createNeonHttpExecutor();
-    const result = await insertEncryptedVaultRecord(executor, verified);
+    const result = await syncEncryptedVaultRecord(executor, verified);
     return NextResponse.json(result, { status: 201 });
-  } catch {
+  } catch (error) {
+    if (error instanceof VaultVersionConflictError) {
+      return NextResponse.json(
+        {
+          error: error.code,
+          message:
+            "Kasa başka bir cihazda güncellenmiş. Mevcut verileri ezmemek için önce sunucudaki güncel kasayı yenileyin veya birleştirin.",
+          currentVersion: error.currentVersion,
+          expectedVersion: error.expectedVersion,
+        },
+        { status: 409 },
+      );
+    }
     return NextResponse.json(
       {
         error: "VAULT_PERSISTENCE_FAILED",
