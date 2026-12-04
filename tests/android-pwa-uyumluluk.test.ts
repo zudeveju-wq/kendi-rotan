@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { buildAssetLinksPayload } from "@/app/.well-known/assetlinks.json/assetLinksService";
 import manifest from "@/app/manifest";
 import { convertTryToDisplay } from "@/components/dashboard/usePortfolioStore";
 
@@ -20,13 +21,14 @@ describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
     expect((data.shortcuts ?? []).length).toBeGreaterThanOrEqual(2);
   });
 
-  it("zorunlu PWA ikonlari, service worker ve assetlinks.json mevcuttur", () => {
+  it("zorunlu PWA ikonlari, service worker ve dinamik assetlinks route mevcuttur", () => {
     const requiredFiles = [
       "public/icons/icon-192.png",
       "public/icons/icon-512.png",
       "public/icons/icon-maskable-512.png",
+      "public/apple-touch-icon.png",
       "public/sw.js",
-      "public/.well-known/assetlinks.json",
+      "src/app/.well-known/assetlinks.json/route.ts",
     ];
 
     for (const relPath of requiredFiles) {
@@ -35,17 +37,14 @@ describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
       expect(fs.statSync(fullPath).size, `${relPath} bos`).toBeGreaterThan(0);
     }
 
-    const assetLinks = JSON.parse(
-      fs.readFileSync(path.join(ROOT, "public/.well-known/assetlinks.json"), "utf8"),
-    ) as Array<{
-      relation?: string[];
-      target?: { namespace?: string; package_name?: string; sha256_cert_fingerprints?: string[] };
-    }>;
+    expect(buildAssetLinksPayload(undefined, undefined)).toEqual([]);
+    const sampleFp =
+      "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99";
+    const assetLinks = buildAssetLinksPayload("com.kendirotan.app", sampleFp);
     expect(assetLinks[0]?.relation).toContain("delegate_permission/common.handle_all_urls");
     expect(assetLinks[0]?.target?.namespace).toBe("android_app");
     expect(assetLinks[0]?.target?.package_name).toBe("com.kendirotan.app");
-    const fp = assetLinks[0]?.target?.sha256_cert_fingerprints?.[0] ?? "";
-    expect(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/i.test(fp)).toBe(true);
+    expect(assetLinks[0]?.target?.sha256_cert_fingerprints).toEqual([sampleFp]);
 
     const swSource = fs.readFileSync(path.join(ROOT, "public/sw.js"), "utf8");
     expect(swSource).toContain("/.well-known/");

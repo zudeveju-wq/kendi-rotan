@@ -13,7 +13,10 @@
 - `scripts/kalite_kapisi.ps1` (23 satir): _sembol yok_
 - `scripts/kanca_koruma.py` (153 satir): `main`
 - `scripts/kod_haritasi_uret.py` (97 satir): `harita_uret`, `main`
-- `src/app/api/health/route.ts` (14 satir): `GET`
+- `src/app/.well-known/assetlinks.json/assetLinksService.ts` (46 satir): `DigitalAssetLinkStatement`, `buildAssetLinksPayload`
+- `src/app/.well-known/assetlinks.json/route.ts` (19 satir): `dynamic`, `GET`
+- `src/app/api/health/healthService.ts` (121 satir): `HealthStatus`, `DatabaseHealthState`, `MarketCacheSummary`, `HealthPayload`, `buildHealthPayload`
+- `src/app/api/health/route.ts` (17 satir): `dynamic`, `GET`
 - `src/app/api/vault/route.ts` (140 satir): `GET`, `POST`
 - `src/app/layout.tsx` (41 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (56 satir): _sembol yok_
@@ -24,8 +27,9 @@
 - `src/components/dashboard/Faz3Dashboard.tsx` (346 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (124 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/OverviewTab.tsx` (200 satir): `OverviewTabProps`, `OverviewTab`
-- `src/components/dashboard/SupportFooter.tsx` (53 satir): `SupportFooter`
+- `src/components/dashboard/SupportFooter.tsx` (79 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/dashboardInsights.ts` (47 satir): `buildDashboardInsights`
+- `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/portfolioStoreDefaults.ts` (113 satir): `DisplayCurrency`, `StoredAppState`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`
 - `src/components/dashboard/recordCost.ts` (128 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
 - `src/components/dashboard/recordCrud.ts` (258 satir): `sumMarketValueTry`, `sumSnapshotNetWorth`, `applyHoldingUpdate`, `applyCashflowUpdate`, `applySnapshotUpdate`, `applyQuickEntryUpdate`, `appendQuickEntry`
@@ -87,9 +91,10 @@
 - `src/core/finance/trValidation.ts` (68 satir): `formatScale`, `requirePositiveDecimal`, `requireNonNegativeDecimal`, `requireUnitRate`, `requireSymbolOrId`, `requireCurrency`, `requireIsoDate`
 - `src/core/finance/types.ts` (125 satir): `NumericString`, `MoneyDecimal`, `AssetMarket`, `CurrencyCode`, `TradeSide`, `CostMethod`, `Asset`, `FxRate`, `Trade`, `BuySealInput`, `CostLot`, `PositionBook`, `PortfolioPosition`, `ReleasedCost`, `MarketQuote`, `Valuation`, `BuyResult`, `SellResult`, `TradeResult`, `AnonymousDeviceSession`
 - `src/core/finance/usdCostEngine.ts` (387 satir): `QUANTITY_SCALE`, `MONEY_SCALE`, `FX_SCALE`, `PERCENT_SCALE`, `sealBuyCost`, `createPositionBook`, `recordBuy`, `recordSell`, `summarizePosition`, `markToMarket`, `postTrade`
-- `tests/android-pwa-uyumluluk.test.ts` (61 satir): _sembol yok_
+- `tests/android-pwa-uyumluluk.test.ts` (60 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
+- `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (368 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (176 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_
