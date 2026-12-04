@@ -1,0 +1,112 @@
+import type {
+  AssetClass,
+  AssetSubType,
+  CashflowEntryInput,
+  CashflowType,
+  CurrencyCode,
+  NetWorthSnapshot,
+  QuickEntryKind,
+  QuoteSourceType,
+} from "@/core/finance";
+
+/** Portföy kaydı. Alış tarihi ve tarihsel USD maliyet çekirdek tipi bozulmadan burada durur. */
+export interface HoldingRecord {
+  id: string;
+  symbol: string;
+  name: string;
+  assetClass: AssetClass;
+  subType?: AssetSubType;
+  currency: CurrencyCode;
+  quantity: string;
+  marketValueTry: string;
+  costTry: string;
+  priceSource?: QuoteSourceType;
+  priceAsOf?: string | null;
+  staleSince?: string | null;
+  lastError?: string | null;
+  tradeDate?: string;
+  unitPrice?: string;
+  fxAtTradeDate?: string;
+  costUsdHistorical?: string;
+}
+
+export interface QuickEntryRecord {
+  id: string;
+  holdingId: string;
+  kind: Extract<QuickEntryKind, "CASH_ADD" | "ASSET_BUY">;
+  amount: string;
+  tradeDate: string;
+  quantity: string;
+  unitPrice: string;
+  fxAtTradeDate: string;
+  costTry: string;
+  costUsdHistorical: string;
+}
+
+export interface HoldingEditPatch {
+  symbol?: string;
+  name?: string;
+  assetClass?: AssetClass;
+  subType?: AssetSubType;
+  currency?: CurrencyCode;
+  quantity?: string;
+  unitPrice?: string;
+  marketValueTry?: string;
+  costTry?: string;
+  tradeDate?: string;
+  fxAtTradeDate?: string;
+}
+
+export interface CashflowEditPatch {
+  flowType?: CashflowType;
+  category?: string;
+  amount?: string;
+  currency?: CurrencyCode;
+  flowDate?: string;
+  isRecurring?: boolean;
+  note?: string;
+}
+
+export interface SnapshotEditPatch {
+  month?: string;
+  netWorth?: string;
+  currency?: CurrencyCode;
+}
+
+export interface QuickEntryEditPatch {
+  kind?: QuickEntryRecord["kind"];
+  amount?: string;
+  tradeDate?: string;
+  fxAtTradeDate?: string;
+}
+
+export type UndoEntry =
+  | {
+      kind: "holding";
+      index: number;
+      holding: HoldingRecord;
+      quickEntry: QuickEntryRecord | null;
+      quickIndex: number;
+    }
+  | { kind: "cashflow"; index: number; cashflow: CashflowEntryInput }
+  | { kind: "snapshot"; index: number; snapshot: NetWorthSnapshot }
+  | {
+      kind: "quickEntry";
+      index: number;
+      quickEntry: QuickEntryRecord;
+      holding: HoldingRecord | null;
+      holdingIndex: number;
+    };
+
+export function undoAmount(undo: UndoEntry): { amount: string; currency: CurrencyCode } {
+  if (undo.kind === "holding") {
+    return { amount: undo.holding.marketValueTry, currency: undo.holding.currency };
+  }
+  if (undo.kind === "cashflow") {
+    return { amount: String(undo.cashflow.amount), currency: undo.cashflow.currency };
+  }
+  if (undo.kind === "snapshot") {
+    return { amount: undo.snapshot.netWorth, currency: undo.snapshot.currency };
+  }
+  return { amount: undo.quickEntry.amount, currency: "TRY" };
+}

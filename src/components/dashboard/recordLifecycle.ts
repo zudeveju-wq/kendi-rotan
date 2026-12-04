@@ -1,0 +1,283 @@
+import {
+  createAssetHolding,
+  createCashflowEntry,
+  createNetWorthSnapshot,
+  isValidDeviceId,
+  mergeNetWorthSnapshot,
+  type NetWorthSnapshot,
+} from "@/core/finance";
+import type { StoredAppState } from "./portfolioStoreDefaults";
+import { assertPositive, assertTradeDate, resolveHoldingCost } from "./recordCost";
+import { cloneRecord, insertAt } from "./recordList";
+import type { HoldingRecord, QuickEntryRecord, UndoEntry } from "./recordTypes";
+
+export function normalizeVaultVersion(raw: unknown, fallback = 0): number {
+  if (typeof raw === "number" && Number.isInteger(raw) && raw >= 0) {
+    return raw;
+  }
+  return fallback;
+}
+
+export function sanitizeSnapshots(raw: unknown): NetWorthSnapshot[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  let acc: NetWorthSnapshot[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+    const rec = item as Partial<NetWorthSnapshot>;
+    if (typeof rec.month !== "string" || typeof rec.netWorth !== "string") {
+      continue;
+    }
+    try {
+      const valid = createNetWorthSnapshot(rec.month, rec.netWorth, rec.currency ?? "TRY");
+      acc = mergeNetWorthSnapshot(acc, valid).snapshots;
+    } catch {
+      // Gecersiz snapshot kaydi atlanir
+    }
+  }
+  return acc;
+}
+
+export function sanitizeQuickEntries(raw: unknown): QuickEntryRecord[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const out: QuickEntryRecord[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+    const rec = item as Partial<QuickEntryRecord>;
+    if ((rec.kind !== "CASH_ADD" && rec.kind !== "ASSET_BUY") || !rec.id || !rec.holdingId) {
+      continue;
+    }
+    try {
+      const costTry = assertPositive(String(rec.costTry), "Maliyet", 2);
+      const fxAtTradeDate = assertPositive(String(rec.fxAtTradeDate), "USD/TRY kuru", 6);
+      out.push({
+        id: rec.id,
+        holdingId: rec.holdingId,
+        kind: rec.kind,
+        amount: assertPositive(String(rec.amount), "Tutar", 2),
+        tradeDate: assertTradeDate(String(rec.tradeDate)),
+        quantity: assertPositive(String(rec.quantity), "Adet", 8),
+        unitPrice: assertPositive(String(rec.unitPrice), "Birim fiyat", 8),
+        fxAtTradeDate,
+        costTry,
+        costUsdHistorical: resolveHoldingCost(
+          {
+            id: rec.holdingId,
+            symbol: "MANUEL",
+            name: "Hızlı giriş",
+            assetClass: "BIST",
+            currency: "TRY",
+            quantity: String(rec.quantity),
+            marketValueTry: String(rec.amount),
+            costTry,
+            unitPrice: String(rec.unitPrice),
+            tradeDate: String(rec.tradeDate),
+            fxAtTradeDate,
+          },
+          { tradeDate: String(rec.tradeDate), fxAtTradeDate },
+          fxAtTradeDate,
+        ).costUsdHistorical,
+      });
+    } catch {
+      // Bozuk hizli giris kasaya yazilmaz
+    }
+  }
+  return out;
+}
+
+export function deleteHoldingRecord(
+  state: StoredAppState,
+  id: string,
+): { state: StoredAppState; undo: UndoEntry | null } {
+  const index = state.holdings.findIndex((item) => item.id === id);
+  if (index < 0) {
+    return { state, undo: null };
+  }
+  const linked = (state.quickEntries ?? []).find((item) => item.holdingId === id) ?? null;
+  const quickIndex = linked ? (state.quickEntries ?? []).findIndex((item) => item.id === linked.id) : 0;
+  return {
+    state: {
+      ...state,
+      holdings: state.holdings.filter((item) => item.id !== id),
+      quickEntries: linked
+        ? (state.quickEntries ?? []).filter((item) => item.holdingId !== id)
+        : state.quickEntries,
+    },
+    undo: {
+      kind: "holding",
+      index,
+      holding: cloneRecord(state.holdings[index]),
+      quickEntry: linked ? cloneRecord(linked) : null,
+      quickIndex,
+    },
+  };
+}
+
+export function deleteCashflowRecord(
+  state: StoredAppState,
+  id: string,
+): { state: StoredAppState; undo: UndoEntry | null } {
+  const index = state.cashflows.findIndex((item) => item.id === id);
+  if (index < 0) {
+    return { state, undo: null };
+  }
+  return {
+    state: { ...state, cashflows: state.cashflows.filter((item) => item.id !== id) },
+    undo: { kind: "cashflow", index, cashflow: cloneRecord(state.cashflows[index]) },
+  };
+}
+
+export function deleteSnapshotRecord(
+  state: StoredAppState,
+  fingerprint: string,
+): { state: StoredAppState; undo: UndoEntry | null } {
+  const index = state.netWorthSnapshots.findIndex((item) => item.fingerprint === fingerprint);
+  if (index < 0) {
+    return { state, undo: null };
+  }
+  return {
+    state: {
+      ...state,
+      netWorthSnapshots: state.netWorthSnapshots.filter((item) => item.fingerprint !== fingerprint),
+    },
+    undo: { kind: "snapshot", index, snapshot: cloneRecord(state.netWorthSnapshots[index]) },
+  };
+}
+
+export function deleteQuickEntryRecord(
+  state: StoredAppState,
+  id: string,
+): { state: StoredAppState; undo: UndoEntry | null } {
+  const entries = state.quickEntries ?? [];
+  const index = entries.findIndex((item) => item.id === id);
+  if (index < 0) {
+    return { state, undo: null };
+  }
+  const quickEntry = cloneRecord(entries[index]);
+  const holdingIndex = state.holdings.findIndex((item) => item.id === quickEntry.holdingId);
+  const holding = holdingIndex >= 0 ? cloneRecord(state.holdings[holdingIndex]) : null;
+  return {
+    state: {
+      ...state,
+      quickEntries: entries.filter((item) => item.id !== id),
+      holdings: holding
+        ? state.holdings.filter((item) => item.id !== quickEntry.holdingId)
+        : state.holdings,
+    },
+    undo: { kind: "quickEntry", index, quickEntry, holding, holdingIndex },
+  };
+}
+
+export function restoreUndo(state: StoredAppState, undo: UndoEntry): StoredAppState {
+  if (undo.kind === "holding") {
+    return {
+      ...state,
+      holdings: insertAt(state.holdings, undo.index, cloneRecord(undo.holding)),
+      quickEntries: undo.quickEntry
+        ? insertAt(state.quickEntries ?? [], undo.quickIndex, cloneRecord(undo.quickEntry))
+        : state.quickEntries,
+    };
+  }
+  if (undo.kind === "cashflow") {
+    return { ...state, cashflows: insertAt(state.cashflows, undo.index, cloneRecord(undo.cashflow)) };
+  }
+  if (undo.kind === "snapshot") {
+    return {
+      ...state,
+      netWorthSnapshots: insertAt(state.netWorthSnapshots, undo.index, cloneRecord(undo.snapshot)),
+    };
+  }
+  return {
+    ...state,
+    quickEntries: insertAt(state.quickEntries ?? [], undo.index, cloneRecord(undo.quickEntry)),
+    holdings: undo.holding
+      ? insertAt(state.holdings, undo.holdingIndex, cloneRecord(undo.holding))
+      : state.holdings,
+  };
+}
+
+function normalizeRestoredHolding(item: HoldingRecord, usdTryRate: string): HoldingRecord {
+  const model = createAssetHolding(item);
+  const base: HoldingRecord = {
+    id: model.id,
+    symbol: model.symbol,
+    name: model.name,
+    assetClass: model.assetClass,
+    subType: model.subType,
+    currency: model.currency,
+    quantity: model.quantity,
+    marketValueTry: model.marketValueTry,
+    costTry: model.costTry,
+    priceSource: item.priceSource,
+    priceAsOf: item.priceAsOf ?? null,
+    staleSince: item.staleSince ?? null,
+    lastError: item.lastError ?? null,
+  };
+  if (!item.tradeDate && !item.unitPrice && !item.fxAtTradeDate && !item.costUsdHistorical) {
+    return base;
+  }
+  try {
+    const cost = resolveHoldingCost(
+      base,
+      {
+        tradeDate: item.tradeDate,
+        unitPrice: item.unitPrice,
+        fxAtTradeDate: item.fxAtTradeDate,
+        costTry: String(item.costTry),
+        quantity: String(item.quantity),
+      },
+      usdTryRate,
+    );
+    return { ...base, ...cost };
+  } catch {
+    return base;
+  }
+}
+
+export function restoreStoredRecords(
+  prev: StoredAppState,
+  incoming: Partial<StoredAppState>,
+): StoredAppState {
+  const fxFallback =
+    typeof incoming.usdTryRate === "string" && incoming.usdTryRate.length > 0
+      ? incoming.usdTryRate
+      : prev.usdTryRate;
+  const rawHoldings = Array.isArray(incoming.holdings) ? incoming.holdings : [];
+  const rawCashflows = Array.isArray(incoming.cashflows) ? incoming.cashflows : [];
+  return {
+    version: 1,
+    deviceId: isValidDeviceId(incoming.deviceId) ? (incoming.deviceId as string) : prev.deviceId,
+    vaultVersion: normalizeVaultVersion(incoming.vaultVersion, prev.vaultVersion),
+    displayCurrency: incoming.displayCurrency === "USD" ? "USD" : "TRY",
+    usdTryRate: fxFallback,
+    holdings: rawHoldings.map((item) => normalizeRestoredHolding(item, fxFallback)),
+    cashflows: rawCashflows.map((item) => {
+      const model = createCashflowEntry(item);
+      return {
+        id: model.id,
+        flowType: model.flowType,
+        category: model.category,
+        amount: model.amount,
+        currency: model.currency,
+        flowDate: model.flowDate,
+        isRecurring: model.isRecurring,
+        note: model.note,
+      };
+    }),
+    netWorthSnapshots: sanitizeSnapshots(incoming.netWorthSnapshots),
+    quickEntries: sanitizeQuickEntries(incoming.quickEntries),
+    fireSettings: {
+      annualExpense: incoming.fireSettings?.annualExpense ?? prev.fireSettings.annualExpense,
+      withdrawalRate: incoming.fireSettings?.withdrawalRate ?? prev.fireSettings.withdrawalRate,
+      expectedRealReturn:
+        incoming.fireSettings?.expectedRealReturn ?? prev.fireSettings.expectedRealReturn,
+    },
+  };
+}

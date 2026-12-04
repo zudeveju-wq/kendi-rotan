@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   createAssetHolding,
   createCashflowEntry,
-  createNetWorthSnapshot,
   mergeNetWorthSnapshot,
   toDecimal,
   type AssetHolding,
@@ -22,6 +21,8 @@ import {
   type DisplayCurrency,
   type StoredAppState,
 } from "./portfolioStoreDefaults";
+import { normalizeVaultVersion, restoreStoredRecords, sanitizeQuickEntries, sanitizeSnapshots } from "./recordCrud";
+import { useRecordActions } from "./useRecordActions";
 
 export type { DisplayCurrency, StoredAppState };
 
@@ -35,36 +36,6 @@ function generateDeviceId(): string {
     return crypto.randomUUID();
   }
   return SSR_PLACEHOLDER_DEVICE_ID;
-}
-
-function sanitizeSnapshots(raw: unknown): NetWorthSnapshot[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  let acc: NetWorthSnapshot[] = [];
-  for (const item of raw) {
-    if (!item || typeof item !== "object") {
-      continue;
-    }
-    const rec = item as Partial<NetWorthSnapshot>;
-    if (typeof rec.month !== "string" || typeof rec.netWorth !== "string") {
-      continue;
-    }
-    try {
-      const valid = createNetWorthSnapshot(rec.month, rec.netWorth, rec.currency ?? "TRY");
-      acc = mergeNetWorthSnapshot(acc, valid).snapshots;
-    } catch {
-      // Gecersiz snapshot kaydi atlanir
-    }
-  }
-  return acc;
-}
-
-function normalizeVaultVersion(raw: unknown, fallback = 0): number {
-  if (typeof raw === "number" && Number.isInteger(raw) && raw >= 0) {
-    return raw;
-  }
-  return fallback;
 }
 
 export function convertTryToDisplay(
@@ -106,6 +77,7 @@ export function usePortfolioStore() {
             deviceId: validId,
             vaultVersion: normalizeVaultVersion(parsed.vaultVersion, 0),
             netWorthSnapshots: sanitizeSnapshots(parsed.netWorthSnapshots),
+            quickEntries: sanitizeQuickEntries(parsed.quickEntries),
           }));
         } else {
           setState((prev) => ({ ...prev, deviceId: generateDeviceId() }));
@@ -130,6 +102,8 @@ export function usePortfolioStore() {
       // Depolama kotasi dolduysa sessizce devam et
     }
   }, [hydrated, state]);
+
+  const records = useRecordActions(state, setState);
 
   const toggleCurrency = useCallback(() => {
     setState((prev) => ({
@@ -160,13 +134,6 @@ export function usePortfolioStore() {
     }));
   }, []);
 
-  const removeHolding = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      holdings: prev.holdings.filter((item) => item.id !== id),
-    }));
-  }, []);
-
   const addCashflow = useCallback((input: Omit<CashflowEntryInput, "id">) => {
     const id = `cf-${Date.now().toString(36)}`;
     const validated = createCashflowEntry({ ...input, id });
@@ -185,13 +152,6 @@ export function usePortfolioStore() {
           note: validated.note,
         },
       ],
-    }));
-  }, []);
-
-  const removeCashflow = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      cashflows: prev.cashflows.filter((item) => item.id !== id),
     }));
   }, []);
 
@@ -236,7 +196,8 @@ export function usePortfolioStore() {
     fresh.deviceId = state.deviceId;
     fresh.vaultVersion = state.vaultVersion;
     setState(fresh);
-  }, [state.deviceId, state.vaultVersion]);
+    records.dismissUndo();
+  }, [records, state.deviceId, state.vaultVersion]);
 
   const clearAllData = useCallback(() => {
     setState((prev) => ({
@@ -244,64 +205,15 @@ export function usePortfolioStore() {
       holdings: [],
       cashflows: [],
       netWorthSnapshots: [],
+      quickEntries: [],
     }));
-  }, []);
+    records.dismissUndo();
+  }, [records]);
 
   const restoreState = useCallback((incoming: Partial<StoredAppState>) => {
-    const rawHoldings = Array.isArray(incoming.holdings) ? incoming.holdings : [];
-    const rawCashflows = Array.isArray(incoming.cashflows) ? incoming.cashflows : [];
-
-    const validatedHoldings: AssetHoldingInput[] = rawHoldings.map((item) => {
-      const model = createAssetHolding(item);
-      return {
-        id: model.id,
-        symbol: model.symbol,
-        name: model.name,
-        assetClass: model.assetClass,
-        subType: model.subType,
-        currency: model.currency,
-        quantity: model.quantity,
-        marketValueTry: model.marketValueTry,
-        costTry: model.costTry,
-      };
-    });
-
-    const validatedCashflows: CashflowEntryInput[] = rawCashflows.map((item) => {
-      const model = createCashflowEntry(item);
-      return {
-        id: model.id,
-        flowType: model.flowType,
-        category: model.category,
-        amount: model.amount,
-        currency: model.currency,
-        flowDate: model.flowDate,
-        isRecurring: model.isRecurring,
-        note: model.note,
-      };
-    });
-
-    const validatedSnapshots = sanitizeSnapshots(incoming.netWorthSnapshots);
-
-    setState((prev) => ({
-      version: 1,
-      deviceId: isValidDeviceId(incoming.deviceId) ? (incoming.deviceId as string) : prev.deviceId,
-      vaultVersion: normalizeVaultVersion(incoming.vaultVersion, prev.vaultVersion),
-      displayCurrency: incoming.displayCurrency === "USD" ? "USD" : "TRY",
-      usdTryRate:
-        typeof incoming.usdTryRate === "string" && incoming.usdTryRate.length > 0
-          ? incoming.usdTryRate
-          : prev.usdTryRate,
-      holdings: validatedHoldings,
-      cashflows: validatedCashflows,
-      netWorthSnapshots: validatedSnapshots,
-      fireSettings: {
-        annualExpense: incoming.fireSettings?.annualExpense ?? prev.fireSettings.annualExpense,
-        withdrawalRate: incoming.fireSettings?.withdrawalRate ?? prev.fireSettings.withdrawalRate,
-        expectedRealReturn:
-          incoming.fireSettings?.expectedRealReturn ?? prev.fireSettings.expectedRealReturn,
-      },
-    }));
-  }, []);
+    setState((prev) => restoreStoredRecords(prev, incoming));
+    records.dismissUndo();
+  }, [records]);
 
   const holdingModels: AssetHolding[] = state.holdings.map((h) => createAssetHolding(h));
   const cashflowModels: CashflowEntry[] = state.cashflows.map((c) => createCashflowEntry(c));
@@ -335,10 +247,22 @@ export function usePortfolioStore() {
     fireInput,
     toggleCurrency,
     addHolding,
-    removeHolding,
+    removeHolding: records.deleteHolding,
+    deleteHolding: records.deleteHolding,
+    updateHolding: records.updateHolding,
     addCashflow,
-    removeCashflow,
+    removeCashflow: records.deleteCashflow,
+    deleteCashflow: records.deleteCashflow,
+    updateCashflow: records.updateCashflow,
     addNetWorthSnapshot,
+    updateNetWorthSnapshot: records.updateNetWorthSnapshot,
+    deleteNetWorthSnapshot: records.deleteNetWorthSnapshot,
+    addQuickEntry: records.addQuickEntry,
+    updateQuickEntry: records.updateQuickEntry,
+    deleteQuickEntry: records.deleteQuickEntry,
+    undoLastDelete: records.undoLastDelete,
+    dismissUndo: records.dismissUndo,
+    lastUndo: records.lastUndo,
     setVaultVersion,
     updateFireSettings,
     resetToDemo,

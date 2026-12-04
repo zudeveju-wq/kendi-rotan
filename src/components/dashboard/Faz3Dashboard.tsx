@@ -18,6 +18,7 @@ import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard"
 import { PrivacyProvider, PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
 import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupSheet";
 import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
+import { UndoDeleteBanner } from "@/components/records/recordUi";
 import {
   buildAssetAllocationSeries,
   buildCashflowComparisonSeries,
@@ -26,20 +27,15 @@ import {
   buildPortfolioValueHistory,
   calculateFinancialXRay,
   calculateFireProjection,
-  calculateIpoCeilingScenarios,
-  calculateRealPortfolioReturn,
-  createBesContributionRecord,
-  createDividendRecord,
   groupCashflowsByMonth,
   sanitizeSeriesPoints,
   summarizeAssetAllocation,
-  summarizeBesPortfolio,
   summarizeCashflows,
-  summarizeDividends,
   toDecimal,
   updateLatestCandle,
   type ChartTimeframe,
 } from "@/core/finance";
+import { buildDashboardInsights } from "./dashboardInsights";
 
 export type AppTab = "ozet" | "portfoy" | "fire" | "araclar";
 
@@ -67,9 +63,19 @@ function DashboardContent() {
     toggleCurrency,
     addHolding,
     removeHolding,
+    updateHolding,
     addCashflow,
     removeCashflow,
+    updateCashflow,
     addNetWorthSnapshot,
+    updateNetWorthSnapshot,
+    deleteNetWorthSnapshot,
+    addQuickEntry,
+    updateQuickEntry,
+    deleteQuickEntry,
+    undoLastDelete,
+    dismissUndo,
+    lastUndo,
     setVaultVersion,
     updateFireSettings,
     resetToDemo,
@@ -118,58 +124,9 @@ function DashboardContent() {
     [cashflowModels],
   );
 
-  const dividendSummary = useMemo(
-    () =>
-      summarizeDividends(
-        [
-          createDividendRecord({
-            id: "div-1",
-            symbol: "THYAO.IS",
-            payDate: "2026-04-15",
-            grossAmount: "15000",
-            withholdingTax: "1500",
-            currency: "TRY",
-          }),
-        ],
-        { portfolioCostTry: "250000", annualExpenseTargetTry: fireInput.annualExpense },
-      ),
-    [fireInput.annualExpense],
-  );
-
-  const besSummary = useMemo(
-    () =>
-      summarizeBesPortfolio(
-        [
-          createBesContributionRecord({
-            id: "bes-1",
-            contributionDate: "2026-01-10",
-            amount: "50000",
-          }),
-        ],
-        { defaultAnnualGrossMinimumWage: "240030", tenureYears: "4" },
-      ),
-    [],
-  );
-
-  const realReturn = useMemo(
-    () =>
-      calculateRealPortfolioReturn({
-        initialValueTry: "1000000",
-        endingNominalValueTry: "1550000",
-        inflationPct: "44.00",
-      }),
-    [],
-  );
-
-  const ipoScenario = useMemo(
-    () =>
-      calculateIpoCeilingScenarios({
-        symbol: "KENDI",
-        lotCount: "10",
-        ipoPrice: "50.00",
-        ceilingDays: 5,
-      }),
-    [],
+  const insights = useMemo(
+    () => buildDashboardInsights(state.fireSettings.annualExpense),
+    [state.fireSettings.annualExpense],
   );
 
   const totalCostTry = useMemo(
@@ -252,19 +209,13 @@ function DashboardContent() {
           <>
           <QuickEntryPanel
             snapshots={state.netWorthSnapshots}
+            quickEntries={state.quickEntries}
             onAddSnapshot={addNetWorthSnapshot}
-            onAddHolding={(draft) =>
-              addHolding({
-                symbol: draft.symbol,
-                name: draft.name,
-                assetClass: draft.assetClass,
-                subType: draft.subType,
-                currency: draft.currency,
-                quantity: draft.quantity,
-                marketValueTry: draft.marketValueTry,
-                costTry: draft.costTry,
-              })
-            }
+            onUpdateSnapshot={updateNetWorthSnapshot}
+            onDeleteSnapshot={deleteNetWorthSnapshot}
+            onAddQuickEntry={addQuickEntry}
+            onUpdateQuickEntry={updateQuickEntry}
+            onDeleteQuickEntry={deleteQuickEntry}
           />
           <OverviewTab
             financialXRay={financialXRay}
@@ -295,9 +246,11 @@ function DashboardContent() {
         {activeTab === "portfoy" ? (
           <div className="space-y-4">
             <PortfolioManagerCard
-              holdings={holdingModels}
+              holdings={state.holdings}
+              usdTryRate={state.usdTryRate}
               onAddHolding={addHolding}
               onRemoveHolding={removeHolding}
+              onUpdateHolding={updateHolding}
             />
             <AssetAllocationCard summary={allocation} />
           </div>
@@ -312,6 +265,7 @@ function DashboardContent() {
               onUpdateFireSettings={updateFireSettings}
               onAddCashflow={addCashflow}
               onRemoveCashflow={removeCashflow}
+              onUpdateCashflow={updateCashflow}
             />
             <FinancialChartCard title="Aylık Gelir-Gider Serisi" series={cashflowSeries} currency="TRY" />
           </div>
@@ -320,10 +274,10 @@ function DashboardContent() {
         {activeTab === "araclar" ? (
           <div className="space-y-4">
             <TrMarketSummaryCard
-              dividendSummary={dividendSummary}
-              besSummary={besSummary}
-              realReturn={realReturn}
-              ipoScenario={ipoScenario}
+              dividendSummary={insights.dividendSummary}
+              besSummary={insights.besSummary}
+              realReturn={insights.realReturn}
+              ipoScenario={insights.ipoScenario}
             />
             <TrCalculatorsPanel deviceId={state.deviceId} />
             <PrivacyAndBackupSheet
@@ -338,6 +292,8 @@ function DashboardContent() {
 
         <SupportFooter />
       </main>
+
+      <UndoDeleteBanner undo={lastUndo} onUndo={undoLastDelete} onDismiss={dismissUndo} />
 
       <nav aria-label="Ana menü" className="kr-bottom-nav">
         <button
