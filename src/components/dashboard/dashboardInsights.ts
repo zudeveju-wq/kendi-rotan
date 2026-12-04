@@ -1,14 +1,64 @@
 import {
+  calculateBesNetWorthBreakdown,
   calculateIpoCeilingScenarios,
   calculateRealPortfolioReturn,
   createBesContributionRecord,
   createDividendRecord,
+  isBesHolding,
   summarizeBesPortfolio,
   summarizeDividends,
+  toDecimal,
+  type AssetHolding,
+  type BesContributionRecord,
+  type BesNetWorthBreakdown,
+  type BesPortfolioSummary,
+  type CashflowEntry,
+  type DividendRecord,
+  type DividendRecordInput,
+  type DividendSummary,
+  type IpoCeilingResult,
+  type RealPortfolioReturnResult,
 } from "@/core/finance";
+import { DEFAULT_BES_SETTINGS, getTodayIsoDate, type BesSettings } from "./portfolioStoreDefaults";
 
-export function buildDashboardInsights(annualExpense: string) {
+export interface DashboardInsightsResult {
+  isLiveData: boolean;
+  dividendSummary: DividendSummary;
+  besSummary: BesPortfolioSummary;
+  besBreakdown: BesNetWorthBreakdown | null;
+  realReturn: RealPortfolioReturnResult;
+  ipoScenario: IpoCeilingResult;
+}
+
+export interface LiveDashboardInsightsInput {
+  annualExpense: string;
+  holdings: ReadonlyArray<AssetHolding & { isBesStateContribution?: boolean; tradeDate?: string }>;
+  cashflows: ReadonlyArray<CashflowEntry>;
+  dividends?: ReadonlyArray<DividendRecordInput>;
+  besSettings?: BesSettings;
+  annualInflationPct?: string;
+}
+
+const ZERO_REAL_RETURN: RealPortfolioReturnResult = {
+  initialValueTry: "0.00",
+  endingNominalValueTry: "0.00",
+  inflationPct: "44.0000",
+  nominalGainTry: "0.00",
+  nominalReturnPct: "0.0000",
+  realReturnPct: "0.0000",
+  realEndingValueTry: "0.00",
+  realGainTry: "0.00",
+  purchasingPowerErosionTry: "0.00",
+  beatInflation: false,
+};
+
+/**
+ * Ornek simulasyon verisi uretir (gercek kasa baglantisi olmadan cagrilan testler icin).
+ */
+export function buildDashboardInsights(annualExpense: string): DashboardInsightsResult {
   return {
+    isLiveData: false,
+    besBreakdown: null,
     dividendSummary: summarizeDividends(
       [
         createDividendRecord({
@@ -43,5 +93,132 @@ export function buildDashboardInsights(annualExpense: string) {
       ipoPrice: "50.00",
       ceilingDays: 5,
     }),
+  };
+}
+
+/**
+ * Turkiye Piyasa Ozetini kullanicinin gercek kasa verilerine (varliklar, temettu, BEFAS/BES) baglar.
+ */
+export function buildLiveDashboardInsights(
+  input: LiveDashboardInsightsInput,
+): DashboardInsightsResult {
+  const besSettings = input.besSettings ?? DEFAULT_BES_SETTINGS;
+  const inflationPct = input.annualInflationPct ?? "44.00";
+  const todayIso = getTodayIsoDate();
+
+  const totalCostDec = input.holdings.reduce(
+    (acc, h) => acc.plus(toDecimal(h.costTry)),
+    toDecimal("0"),
+  );
+  const besBreakdown = calculateBesNetWorthBreakdown(input.holdings, {
+    tenureYears: besSettings.tenureYears,
+    isRetired: besSettings.isRetired,
+  });
+
+  // 1. Gercek temettu kayitlari: acik temettu kayitlari + nakit akisindaki DIVIDEND gelirleri
+  const dividendRecords: DividendRecord[] = [];
+  for (const raw of input.dividends ?? []) {
+    try {
+      dividendRecords.push(createDividendRecord(raw));
+    } catch {
+      // Gecersiz kayit atlanir
+    }
+  }
+  for (const cf of input.cashflows) {
+    if (cf.flowType === "INCOME" && cf.category === "DIVIDEND") {
+      try {
+        dividendRecords.push(
+          createDividendRecord({
+            id: `cfdiv-${cf.id}`,
+            symbol: cf.note ? cf.note.slice(0, 18).toUpperCase() : "TEMETTU",
+            payDate: cf.flowDate,
+            grossAmount: cf.amount,
+            withholdingTax: "0",
+            currency: cf.currency,
+            fxRateTry: cf.currency === "TRY" ? "1" : undefined,
+            notes: cf.note,
+          }),
+        );
+      } catch {
+        // Dovizli kursuz nakit akisi atlanir
+      }
+    }
+  }
+
+  const safeExpense = (() => {
+    try {
+      const dec = toDecimal(input.annualExpense);
+      return dec.gt(0) ? dec.toFixed(2) : undefined;
+    } catch {
+      return undefined;
+    }
+  })();
+
+  const dividendSummary = summarizeDividends(dividendRecords, {
+    monthsInPeriod: 12,
+    ...(totalCostDec.gt(0) ? { portfolioCostTry: totalCostDec.toFixed(2) } : {}),
+    ...(toDecimal(besBreakdown.netVestedPortfolioTry).gt(0)
+      ? { portfolioMarketValueTry: besBreakdown.netVestedPortfolioTry }
+      : {}),
+    ...(safeExpense ? { annualExpenseTargetTry: safeExpense } : {}),
+  });
+
+  // 2. Gercek BES / BEFAS ozeti (katilimci fon maliyetlerinden + devlet katkisi fonlarindan)
+  const besContributions: BesContributionRecord[] = [];
+  for (const h of input.holdings) {
+    if (isBesHolding(h) && !besBreakdown.stateContributionHoldings.some((s) => s.id === h.id)) {
+      const costDec = toDecimal(h.costTry);
+      if (costDec.gt(0)) {
+        try {
+          besContributions.push(
+            createBesContributionRecord({
+              id: `besh-${h.id}`,
+              contributionDate: h.tradeDate ?? todayIso,
+              amount: costDec.toFixed(2),
+            }),
+          );
+        } catch {
+          // Gecersiz tarih atlanir
+        }
+      }
+    }
+  }
+
+  const totalBesMarketTry = toDecimal(besBreakdown.besPersonalFundsTry)
+    .plus(toDecimal(besBreakdown.stateContributionGrossTry))
+    .toFixed(2);
+
+  const besSummary = summarizeBesPortfolio(besContributions, {
+    defaultAnnualGrossMinimumWage: besSettings.annualGrossMinimumWage,
+    tenureYears: besSettings.tenureYears,
+    isRetired: besSettings.isRetired,
+    currentPortfolioValueTry: totalBesMarketTry,
+  });
+
+  // 3. Gercek TUFE Reel Getiri (kasa toplam maliyeti vs net hak edilmis portfoy degeri)
+  const netMarketDec = toDecimal(besBreakdown.netVestedPortfolioTry);
+  const realReturn =
+    totalCostDec.gt(0)
+      ? calculateRealPortfolioReturn({
+          initialValueTry: totalCostDec.toFixed(2),
+          endingNominalValueTry: netMarketDec.toFixed(2),
+          inflationPct,
+        })
+      : { ...ZERO_REAL_RETURN, inflationPct: `${inflationPct}00`.slice(0, 7) };
+
+  const ipoScenario = calculateIpoCeilingScenarios({
+    symbol: "KENDI",
+    lotCount: "10",
+    ipoPrice: "50.00",
+    ceilingDays: 5,
+  });
+
+  return {
+    isLiveData: true,
+    dividendSummary,
+    besSummary,
+    besBreakdown,
+    realReturn,
+    ipoScenario,
   };
 }

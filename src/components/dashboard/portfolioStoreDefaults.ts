@@ -1,7 +1,25 @@
-import type { CashflowEntryInput, NetWorthSnapshot } from "@/core/finance";
+import {
+  toDecimal,
+  type CashflowEntryInput,
+  type DividendRecordInput,
+  type NetWorthSnapshot,
+  type RecurringCashflowTemplate,
+} from "@/core/finance";
 import type { HoldingRecord, QuickEntryRecord } from "./recordTypes";
 
 export type DisplayCurrency = "TRY" | "USD";
+
+export interface BesSettings {
+  tenureYears: string;
+  isRetired: boolean;
+  annualGrossMinimumWage: string;
+}
+
+export const DEFAULT_BES_SETTINGS: BesSettings = {
+  tenureYears: "4",
+  isRetired: false,
+  annualGrossMinimumWage: "240030",
+};
 
 export interface StoredAppState {
   version: 1;
@@ -12,6 +30,9 @@ export interface StoredAppState {
   usdTryRate: string;
   holdings: HoldingRecord[];
   cashflows: CashflowEntryInput[];
+  recurringTemplates?: RecurringCashflowTemplate[];
+  dividends?: DividendRecordInput[];
+  besSettings?: BesSettings;
   netWorthSnapshots: NetWorthSnapshot[];
   quickEntries?: QuickEntryRecord[];
   fireSettings: {
@@ -19,6 +40,33 @@ export interface StoredAppState {
     withdrawalRate: string;
     expectedRealReturn: string;
   };
+}
+
+/**
+ * Yerel saat dilimine gore bugunun tarihini YYYY-MM-DD biciminde dondurur.
+ */
+export function getTodayIsoDate(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function convertTryToDisplay(
+  amountTry: string,
+  displayCurrency: DisplayCurrency,
+  usdTryRate: string,
+): string {
+  const tryDec = toDecimal(amountTry);
+  if (displayCurrency === "TRY") {
+    return tryDec.toFixed(2);
+  }
+  const rateDec = toDecimal(usdTryRate);
+  if (rateDec.lte(0)) {
+    return tryDec.toFixed(2);
+  }
+  return tryDec.div(rateDec).toFixed(2);
 }
 
 export const STORAGE_KEY = "kendi_rotan_state_v1";
@@ -103,6 +151,9 @@ export function createDefaultState(): StoredAppState {
         flowDate: "2026-01-20",
       },
     ],
+    recurringTemplates: [],
+    dividends: [],
+    besSettings: { ...DEFAULT_BES_SETTINGS },
     netWorthSnapshots: [],
     quickEntries: [],
     fireSettings: {

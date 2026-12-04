@@ -1,0 +1,118 @@
+import {
+  createDividendRecord,
+  createRecurringTemplate,
+  parseFiniteDecimal,
+  type DividendRecordInput,
+  type RecurringCashflowTemplate,
+} from "@/core/finance";
+import { DEFAULT_BES_SETTINGS, type BesSettings } from "./portfolioStoreDefaults";
+
+export function sanitizeRecurringTemplates(raw: unknown): RecurringCashflowTemplate[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const out: RecurringCashflowTemplate[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+    const rec = item as Partial<RecurringCashflowTemplate>;
+    try {
+      const firstRevAmount =
+        Array.isArray(rec.revisions) && rec.revisions.length > 0
+          ? rec.revisions[0]?.amount
+          : undefined;
+      out.push(
+        createRecurringTemplate({
+          id: String(rec.id ?? ""),
+          title: String(rec.title ?? ""),
+          flowType: rec.flowType ?? "FIXED_EXPENSE",
+          category: String(rec.category ?? ""),
+          amount: firstRevAmount ?? "1",
+          currency: rec.currency ?? "TRY",
+          dayOfMonth: typeof rec.dayOfMonth === "number" ? rec.dayOfMonth : 1,
+          startMonth: String(rec.startMonth ?? ""),
+          endMonth: rec.endMonth ?? null,
+          note: typeof rec.note === "string" ? rec.note : "",
+          revisions: Array.isArray(rec.revisions) ? rec.revisions : undefined,
+          active: rec.active ?? true,
+        }),
+      );
+    } catch {
+      // Bozuk tekrarlayan sablon atlanir
+    }
+  }
+  return out;
+}
+
+export function sanitizeDividends(raw: unknown): DividendRecordInput[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const out: DividendRecordInput[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+    const rec = item as Partial<DividendRecordInput>;
+    try {
+      const valid = createDividendRecord({
+        id: String(rec.id ?? ""),
+        symbol: String(rec.symbol ?? ""),
+        payDate: String(rec.payDate ?? ""),
+        grossAmount: rec.grossAmount ?? "",
+        withholdingTax: rec.withholdingTax ?? "0",
+        currency: rec.currency ?? "TRY",
+        fxRateTry: rec.fxRateTry,
+        notes: rec.notes,
+      });
+      out.push({
+        id: valid.id,
+        symbol: valid.symbol,
+        payDate: valid.payDate,
+        grossAmount: valid.grossAmount,
+        withholdingTax: valid.withholdingTax,
+        currency: valid.currency,
+        fxRateTry: valid.fxRateTry,
+        notes: valid.notes,
+      });
+    } catch {
+      // Gecersiz temettu kaydi atlanir
+    }
+  }
+  return out;
+}
+
+export function sanitizeBesSettings(raw: unknown, fallback: BesSettings = DEFAULT_BES_SETTINGS): BesSettings {
+  if (!raw || typeof raw !== "object") {
+    return { ...fallback };
+  }
+  const obj = raw as Partial<BesSettings>;
+  let tenureYears = fallback.tenureYears;
+  if (obj.tenureYears !== undefined) {
+    try {
+      const dec = parseFiniteDecimal(String(obj.tenureYears), "BES sure");
+      if (dec.gte(0) && dec.lte(60)) {
+        tenureYears = dec.toFixed(1).replace(/\.0$/, "");
+      }
+    } catch {
+      // fallback
+    }
+  }
+  let annualGrossMinimumWage = fallback.annualGrossMinimumWage;
+  if (obj.annualGrossMinimumWage !== undefined) {
+    try {
+      const dec = parseFiniteDecimal(String(obj.annualGrossMinimumWage), "Asgari ucret");
+      if (dec.gt(0)) {
+        annualGrossMinimumWage = dec.toFixed(2);
+      }
+    } catch {
+      // fallback
+    }
+  }
+  return {
+    tenureYears,
+    isRetired: Boolean(obj.isRetired),
+    annualGrossMinimumWage,
+  };
+}

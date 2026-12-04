@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  calculateBesNetWorthBreakdown,
   createAssetHolding,
   createCashflowEntry,
+  mergeManualAndRecurringCashflows,
   mergeNetWorthSnapshot,
   toDecimal,
   type AssetHolding,
@@ -15,19 +17,26 @@ import {
 } from "@/core/finance";
 import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
 import {
+  convertTryToDisplay,
   createDefaultState,
+  DEFAULT_BES_SETTINGS,
+  getTodayIsoDate,
   SSR_PLACEHOLDER_DEVICE_ID,
   STORAGE_KEY,
+  type BesSettings,
   type DisplayCurrency,
   type StoredAppState,
 } from "./portfolioStoreDefaults";
 import { normalizeVaultVersion, restoreStoredRecords, sanitizeQuickEntries, sanitizeSnapshots } from "./recordCrud";
+import { sanitizeBesSettings, sanitizeDividends, sanitizeRecurringTemplates } from "./recordSanitizers";
 import { syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync";
 import { applyPortfolioTrade, deleteTradeFromHolding } from "./recordTrade";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
+import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
 import { useRecordActions } from "./useRecordActions";
 
-export type { DisplayCurrency, MarketSyncInfo, StoredAppState };
+export { convertTryToDisplay };
+export type { BesSettings, DisplayCurrency, MarketSyncInfo, StoredAppState };
 
 function generateDeviceId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
@@ -39,22 +48,6 @@ function generateDeviceId(): string {
     return crypto.randomUUID();
   }
   return SSR_PLACEHOLDER_DEVICE_ID;
-}
-
-export function convertTryToDisplay(
-  amountTry: string,
-  displayCurrency: DisplayCurrency,
-  usdTryRate: string,
-): string {
-  const tryDec = toDecimal(amountTry);
-  if (displayCurrency === "TRY") {
-    return tryDec.toFixed(2);
-  }
-  const rateDec = toDecimal(usdTryRate);
-  if (rateDec.lte(0)) {
-    return tryDec.toFixed(2);
-  }
-  return tryDec.div(rateDec).toFixed(2);
 }
 
 export function usePortfolioStore() {
@@ -96,6 +89,9 @@ export function usePortfolioStore() {
             syncedVaultDeviceId: isValidDeviceId(parsed.syncedVaultDeviceId)
               ? (parsed.syncedVaultDeviceId as string).toLowerCase()
               : undefined,
+            recurringTemplates: sanitizeRecurringTemplates(parsed.recurringTemplates),
+            dividends: sanitizeDividends(parsed.dividends),
+            besSettings: sanitizeBesSettings(parsed.besSettings, prev.besSettings),
             netWorthSnapshots: sanitizeSnapshots(parsed.netWorthSnapshots),
             quickEntries: sanitizeQuickEntries(parsed.quickEntries),
           }));
@@ -162,6 +158,7 @@ export function usePortfolioStore() {
   }, [hydrated, refreshMarketPrices]);
 
   const records = useRecordActions(state, setState);
+  const budgetTr = useBudgetAndTrActions(setState);
 
   const toggleCurrency = useCallback(() => {
     setState((prev) => ({
@@ -296,6 +293,8 @@ export function usePortfolioStore() {
       ...prev,
       holdings: [],
       cashflows: [],
+      recurringTemplates: [],
+      dividends: [],
       netWorthSnapshots: [],
       quickEntries: [],
     }));
@@ -317,22 +316,41 @@ export function usePortfolioStore() {
     })
     .map((h) => createAssetHolding(h));
   const cashflowModels: CashflowEntry[] = state.cashflows.map((c) => createCashflowEntry(c));
+  const recurringTemplates = state.recurringTemplates ?? [];
+  const besSettings = state.besSettings ?? DEFAULT_BES_SETTINGS;
 
-  const totalPortfolioTry = holdingModels
-    .reduce((acc, item) => acc.plus(toDecimal(item.marketValueTry)), toDecimal("0"))
-    .toFixed(2);
+  const besNetWorth = calculateBesNetWorthBreakdown(
+    holdingModels.map((h) => {
+      const raw = state.holdings.find((item) => item.id === h.id);
+      return { ...h, isBesStateContribution: raw?.isBesStateContribution };
+    }),
+    { tenureYears: besSettings.tenureYears, isRetired: besSettings.isRetired },
+  );
 
-  const totalIncomeTry = cashflowModels
+  const totalPortfolioTry = besNetWorth.grossPortfolioTry;
+  const netVestedPortfolioTry = besNetWorth.netVestedPortfolioTry;
+
+  const activeMonth =
+    cashflowModels.length > 0
+      ? cashflowModels.map((c) => c.flowDate.slice(0, 7)).sort().slice(-1)[0]!
+      : getTodayIsoDate().slice(0, 7);
+  const latestMonthFlows = mergeManualAndRecurringCashflows(
+    cashflowModels.filter((c) => c.flowDate.startsWith(activeMonth)),
+    recurringTemplates,
+    [activeMonth],
+  );
+
+  const totalIncomeTry = latestMonthFlows
     .filter((c) => c.flowType === "INCOME")
     .reduce((acc, item) => acc.plus(toDecimal(item.amount)), toDecimal("0"));
-  const totalExpenseTry = cashflowModels
+  const totalExpenseTry = latestMonthFlows
     .filter((c) => c.flowType !== "INCOME")
     .reduce((acc, item) => acc.plus(toDecimal(item.amount)), toDecimal("0"));
   const monthlySavingsTry = totalIncomeTry.minus(totalExpenseTry);
 
   const fireInput: FireProjectionInput = {
     annualExpense: state.fireSettings.annualExpense,
-    currentPortfolio: totalPortfolioTry,
+    currentPortfolio: netVestedPortfolioTry,
     monthlyContribution: monthlySavingsTry.gt(0) ? monthlySavingsTry.toFixed(2) : "0",
     monthlyIncome: totalIncomeTry.toFixed(2),
     withdrawalRate: state.fireSettings.withdrawalRate,
@@ -343,7 +361,11 @@ export function usePortfolioStore() {
     state,
     holdingModels,
     cashflowModels,
+    recurringTemplates,
+    besSettings,
+    besNetWorth,
     totalPortfolioTry,
+    netVestedPortfolioTry,
     fireInput,
     marketSyncInfo,
     refreshMarketPrices,
@@ -358,6 +380,7 @@ export function usePortfolioStore() {
     removeCashflow: records.deleteCashflow,
     deleteCashflow: records.deleteCashflow,
     updateCashflow: records.updateCashflow,
+    ...budgetTr,
     addNetWorthSnapshot,
     updateNetWorthSnapshot: records.updateNetWorthSnapshot,
     deleteNetWorthSnapshot: records.deleteNetWorthSnapshot,

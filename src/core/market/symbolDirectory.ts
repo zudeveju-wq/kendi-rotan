@@ -75,6 +75,9 @@ export const CORE_SYMBOL_DIRECTORY: readonly SymbolSearchItem[] = [
   { symbol: "YAY", name: "Yapı Kredi Portföy Yabancı Teknoloji Sektörü Hisse Fonu", assetClass: "FUND", subType: "MENKUL_KIYMET", market: "TEFAS", currency: "TRY" },
   { symbol: "MAC", name: "Marmara Capital Portföy Hisse Senedi Fonu", assetClass: "FUND", subType: "MENKUL_KIYMET", market: "TEFAS", currency: "TRY" },
   { symbol: "AEY", name: "Anadolu Hayat Emeklilik Dengeli Değişken EYF", assetClass: "FUND", subType: "EMEKLILIK", market: "BEFAS", currency: "TRY" },
+  { symbol: "GHK", name: "Garanti Emeklilik Katkı EYF (Devlet Katkısı)", assetClass: "FUND", subType: "EMEKLILIK", market: "BEFAS", currency: "TRY" },
+  { symbol: "GEK", name: "Garanti Emeklilik Katılım Devlet Katkısı EYF", assetClass: "FUND", subType: "EMEKLILIK", market: "BEFAS", currency: "TRY" },
+  { symbol: "AEK", name: "Anadolu Hayat Emeklilik Katkı EYF (Devlet Katkısı)", assetClass: "FUND", subType: "EMEKLILIK", market: "BEFAS", currency: "TRY" },
 ];
 
 function foldSearchText(value: string): string {

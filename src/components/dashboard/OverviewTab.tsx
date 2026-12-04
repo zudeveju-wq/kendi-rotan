@@ -11,6 +11,7 @@ import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { StackedAllocationCard } from "@/components/portfolio/StackedAllocationCard";
 import type {
+  BesNetWorthBreakdown,
   ChartTimeframe,
   FinancialXRayResult,
   OhlcPoint,
@@ -20,6 +21,7 @@ import type {
 
 export interface OverviewTabProps {
   financialXRay: FinancialXRayResult;
+  besBreakdown?: BesNetWorthBreakdown | null;
   displayCurrency: DisplayCurrency;
   usdTryRate: string;
   displayNetCashflow: string;
@@ -46,6 +48,7 @@ export interface OverviewTabProps {
  */
 export function OverviewTab({
   financialXRay,
+  besBreakdown = null,
   displayCurrency,
   usdTryRate,
   displayNetCashflow,
@@ -120,6 +123,7 @@ export function OverviewTab({
     <div className="space-y-4">
       <FinancialXRayCard
         xray={financialXRay}
+        besBreakdown={besBreakdown}
         displayCurrency={displayCurrency}
         usdTryRate={usdTryRate}
         netCashflowDisplay={displayNetCashflow}

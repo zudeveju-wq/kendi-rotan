@@ -3,7 +3,7 @@
 import React from "react";
 import { convertTryToDisplay, type DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
-import type { FinancialXRayResult } from "@/core/finance";
+import type { BesNetWorthBreakdown, FinancialXRayResult } from "@/core/finance";
 
 export interface FinancialXRayCardProps {
   xray: FinancialXRayResult;
@@ -11,6 +11,7 @@ export interface FinancialXRayCardProps {
   usdTryRate: string;
   netCashflowDisplay?: string;
   savingsRatePct?: string;
+  besBreakdown?: BesNetWorthBreakdown | null;
 }
 
 /**
@@ -23,6 +24,7 @@ export function FinancialXRayCard({
   usdTryRate,
   netCashflowDisplay,
   savingsRatePct,
+  besBreakdown = null,
 }: FinancialXRayCardProps) {
   const displayNetWorth = convertTryToDisplay(xray.netWorthTry, displayCurrency, usdTryRate);
   const displayOwnContrib = convertTryToDisplay(
@@ -64,6 +66,27 @@ export function FinancialXRayCard({
           <p className="kr-tabular mt-1 text-xs text-slate-600">
             USD Karşılığı: <MaskedAmount amount={xray.netWorthUsd} currency="USD" />
           </p>
+          {besBreakdown?.hasStateContributionFunds ? (
+            <p
+              data-testid="xray-bes-vesting-note"
+              className="kr-tabular mt-1 text-[11px] text-slate-500"
+            >
+              Brüt:{" "}
+              <MaskedAmount
+                amount={convertTryToDisplay(besBreakdown.grossPortfolioTry, displayCurrency, usdTryRate)}
+                currency={displayCurrency}
+              />{" "}
+              · Hak Edilmeyen BES:{" "}
+              <MaskedAmount
+                amount={convertTryToDisplay(
+                  besBreakdown.unvestedStateContributionTry,
+                  displayCurrency,
+                  usdTryRate,
+                )}
+                currency={displayCurrency}
+              />
+            </p>
+          ) : null}
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
