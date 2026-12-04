@@ -151,6 +151,44 @@ describe("FAZ 12A - TEFAS fonfiyat.com.tr, Gram Altin/Gumus/Doviz ve Canli Sembo
     expect(valued.holdings[1]?.marketValueTry).toBe("3650.00");
   });
 
+  it("eski eklenen kripto varliklar (BITCOIN, BTC-USD, ETHUSD, currency=TRY) canli fiyatla guncellenir", () => {
+    expect(normalizeMatchSymbol("BITCOIN", "CRYPTO")).toBe("BTCUSDT");
+    expect(normalizeMatchSymbol("BTC-USD", "CRYPTO")).toBe("BTCUSDT");
+    expect(normalizeMatchSymbol("ETH/USD", "CRYPTO")).toBe("ETHUSDT");
+    expect(normalizeMatchSymbol("solana", "CRYPTO")).toBe("SOLUSDT");
+
+    const oldHoldings: ValuationHoldingLike[] = [
+      {
+        id: "c1",
+        symbol: "BITCOIN",
+        assetClass: "CRYPTO",
+        currency: "TRY",
+        quantity: "0.2",
+        marketValueTry: "500000.00",
+      },
+      {
+        id: "c2",
+        symbol: "ETH-USD",
+        assetClass: "CRYPTO",
+        currency: "TRY",
+        quantity: "2",
+        marketValueTry: "180000.00",
+      },
+    ];
+
+    const res = applyMarketPricesToHoldings(
+      oldHoldings,
+      [
+        { symbol: "BTCUSDT", market: "CRYPTO", currency: "USD", lastPrice: "95000" },
+        { symbol: "ETHUSDT", market: "CRYPTO", currency: "USD", lastPrice: "3500" },
+      ],
+      "36.00",
+    );
+    expect(res.updatedCount).toBe(2);
+    expect(res.holdings[0]?.marketValueTry).toBe("684000.00"); // 0.2 * 95000 * 36
+    expect(res.holdings[1]?.marketValueTry).toBe("252000.00"); // 2 * 3500 * 36
+  });
+
   it("GET /api/market-prices/search?q=altin ve ?q=aft dogru oneriler doner ve gizli bilgi sizdirmaz", async () => {
     vi.stubGlobal(
       "fetch",

@@ -129,6 +129,18 @@ const COMMODITY_ALIASES: Record<string, string> = {
   "GRAM-GUMUS": "GRAM-GUMUS",
 };
 
+const CRYPTO_NAME_ALIASES: Record<string, string> = {
+  BITCOIN: "BTCUSDT",
+  ETHEREUM: "ETHUSDT",
+  SOLANA: "SOLUSDT",
+  RIPPLE: "XRPUSDT",
+  CARDANO: "ADAUSDT",
+  DOGECOIN: "DOGEUSDT",
+  AVALANCHE: "AVAXUSDT",
+  POLKADOT: "DOTUSDT",
+  CHAINLINK: "LINKUSDT",
+};
+
 const FX_ALIASES: Record<string, string> = {
   DOLAR: "USD",
   USDTRY: "USD",
@@ -157,14 +169,15 @@ export function normalizeMatchSymbol(
     return clean.endsWith(".IS") ? clean : `${clean}.IS`;
   }
   if (assetClass === "CRYPTO") {
-    const compact = clean.replace(/[-/]/g, "");
-    if (
-      compact.endsWith("USDT") ||
-      compact.endsWith("TRY") ||
-      compact.endsWith("USD") ||
-      compact.endsWith("EUR")
-    ) {
+    const compact = foldTurkishAscii(clean).replace(/[-/\s]/g, "");
+    if (CRYPTO_NAME_ALIASES[compact]) {
+      return CRYPTO_NAME_ALIASES[compact];
+    }
+    if (compact.endsWith("USDT") || compact.endsWith("TRY") || compact.endsWith("EUR")) {
       return compact;
+    }
+    if (compact.endsWith("USD") && compact.length > 3) {
+      return `${compact.slice(0, -3)}USDT`;
     }
     return `${compact}USDT`;
   }

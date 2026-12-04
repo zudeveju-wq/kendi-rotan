@@ -114,7 +114,6 @@ async function fetchLiveQuoteByMarket(
   symbol: string,
   market: LookupMarket,
   fetchFn: FetchLike,
-  now: Date,
 ): Promise<{ price: string; currency: CurrencyCode; priceSource: PriceSource } | null> {
   try {
     if (market === "TEFAS" || market === "BEFAS") {
@@ -206,7 +205,7 @@ export async function lookupAndCacheAssetQuote(
     }
   }
 
-  const live = await fetchLiveQuoteByMarket(symbol, market, fetchFn, now);
+  const live = await fetchLiveQuoteByMarket(symbol, market, fetchFn);
   if (!live) {
     return { found: false };
   }

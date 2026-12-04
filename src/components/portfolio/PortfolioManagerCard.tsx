@@ -89,7 +89,10 @@ export function PortfolioManagerCard({
         name: name.trim() || cleanSymbol,
         assetClass,
         ...(assetClass === "FUND" ? { subType: subType ?? "MENKUL_KIYMET" } : {}),
-        currency: assetClass === "US_EQUITY" || assetClass === "EUROBOND" ? "USD" : "TRY",
+        currency:
+          assetClass === "US_EQUITY" || assetClass === "EUROBOND" || assetClass === "CRYPTO"
+            ? "USD"
+            : "TRY",
         quantity,
         costTry,
         marketValueTry,

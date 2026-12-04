@@ -195,20 +195,26 @@ export async function fetchCryptoQuote(
   symbol: string,
   fetchFn: FetchLike,
 ): Promise<{ price: string; currency: CurrencyCode; priceSource: PriceSource } | null> {
-  const binanceUrl = `https://api.binance.com/api/v3/ticker/price?symbol=${encodeURIComponent(symbol)}`;
+  const clean = symbol.trim().toUpperCase();
+  const binanceCurrency: CurrencyCode = clean.endsWith("TRY")
+    ? "TRY"
+    : clean.endsWith("EUR")
+      ? "EUR"
+      : "USD";
+  const binanceUrl = `https://api.binance.com/api/v3/ticker/price?symbol=${encodeURIComponent(clean)}`;
   try {
     const response = await fetchWithTimeout(fetchFn, binanceUrl);
     if (response.ok) {
       const data = (await response.json()) as { price?: unknown };
       const validPrice = parsePositiveNumeric(data?.price, 8);
       if (validPrice) {
-        return { price: validPrice, currency: "USD", priceSource: "binance" };
+        return { price: validPrice, currency: binanceCurrency, priceSource: "binance" };
       }
     }
   } catch {
     // Binance erisilemezse Yahoo Finance yedegine dus
   }
-  return fetchYahooQuote(normalizeYahooCryptoSymbol(symbol), "CRYPTO", fetchFn);
+  return fetchYahooQuote(normalizeYahooCryptoSymbol(clean), "CRYPTO", fetchFn);
 }
 
 export async function fetchTcmbFxQuote(
