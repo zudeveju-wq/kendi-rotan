@@ -18,6 +18,16 @@ export interface FinancialChartCardProps {
   forcePrivate?: boolean;
 }
 
+function formatAxisLabel(label?: string): string {
+  if (!label) {
+    return "";
+  }
+  if (label === "Baslangic") {
+    return "Başlangıç";
+  }
+  return label.replace(/^(\d+)\.\s*Yil$/, "$1. Yıl");
+}
+
 /**
  * Portfoy, FIRE ve nakit akisi serileri icin guvenli SVG grafik bileseni.
  * Bos seri, tek nokta ve gizlilik modu durumlarini guvenle isler.
@@ -70,7 +80,7 @@ export function FinancialChartCard({
 
       {series.isSinglePoint ? (
         <div className="mt-4 flex items-center justify-between rounded bg-slate-50 p-3 text-sm">
-          <span>{series.points[0]?.label}</span>
+          <span>{formatAxisLabel(series.points[0]?.label)}</span>
           <strong>{latestFormatted}</strong>
         </div>
       ) : null}
@@ -101,8 +111,8 @@ export function FinancialChartCard({
       </svg>
 
       <div className="mt-2 flex justify-between text-xs text-slate-500">
-        <span>{series.points[0]?.label}</span>
-        <span>{series.points[series.points.length - 1]?.label}</span>
+        <span>{formatAxisLabel(series.points[0]?.label)}</span>
+        <span>{formatAxisLabel(series.points[series.points.length - 1]?.label)}</span>
       </div>
     </section>
   );

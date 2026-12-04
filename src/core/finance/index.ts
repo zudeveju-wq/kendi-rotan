@@ -317,3 +317,17 @@ export {
   createNetWorthSnapshot,
   mergeNetWorthSnapshot,
 } from "./quickEntry";
+
+export type {
+  ApplyMarketPricesResult,
+  LookupMarketName,
+  MarketPriceQuote,
+  UnmatchedLookupTarget,
+  ValuationHoldingLike,
+} from "./marketValuation";
+
+export {
+  applyMarketPricesToHoldings,
+  mapAssetClassToLookupMarket,
+  normalizeMatchSymbol,
+} from "./marketValuation";

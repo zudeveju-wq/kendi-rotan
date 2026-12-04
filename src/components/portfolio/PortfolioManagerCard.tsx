@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
 import type { HoldingEditPatch, HoldingRecord } from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
@@ -16,6 +17,8 @@ import {
 export interface PortfolioManagerCardProps {
   holdings: HoldingRecord[];
   usdTryRate: string;
+  marketSyncInfo?: MarketSyncInfo;
+  onRefreshMarketPrices?: () => void;
   onAddHolding: (input: Omit<AssetHoldingInput, "id">) => void;
   onRemoveHolding: (id: string) => void;
   onUpdateHolding: (id: string, patch: HoldingEditPatch) => void;
@@ -27,6 +30,8 @@ export interface PortfolioManagerCardProps {
 export function PortfolioManagerCard({
   holdings,
   usdTryRate,
+  marketSyncInfo,
+  onRefreshMarketPrices,
   onAddHolding,
   onRemoveHolding,
   onUpdateHolding,
@@ -68,11 +73,34 @@ export function PortfolioManagerCard({
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
-      <div>
-        <h2 className="text-base font-semibold text-slate-900">Varlık & İşlem Ekle</h2>
-        <p className="text-xs text-slate-500">
-          Portföyünüzdeki hisseleri, fonları, nakit veya döviz varlıklarını ekleyin.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">Varlık & İşlem Ekle</h2>
+          <p className="text-xs text-slate-500">
+            Portföyünüzdeki hisseleri, fonları, nakit veya döviz varlıklarını ekleyin.
+          </p>
+        </div>
+        {onRefreshMarketPrices ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              data-testid="market-sync-status"
+              className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600"
+            >
+              {marketSyncInfo?.loading
+                ? "Güncelleniyor..."
+                : (marketSyncInfo?.statusMessage ?? "15 dk gecikmeli önbellek")}
+            </span>
+            <button
+              type="button"
+              data-testid="refresh-market-prices-button"
+              disabled={Boolean(marketSyncInfo?.loading)}
+              onClick={onRefreshMarketPrices}
+              className="kr-touch-btn inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {marketSyncInfo?.loading ? "Güncelleniyor..." : "Fiyatları Güncelle"}
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">

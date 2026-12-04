@@ -1,0 +1,214 @@
+import Decimal from "decimal.js";
+import type { AssetClass, AssetSubType, QuoteSourceType } from "./assetClasses";
+import type { CurrencyCode, NumericString } from "./types";
+
+export type LookupMarketName =
+  | "BIST"
+  | "US"
+  | "TEFAS"
+  | "BEFAS"
+  | "CRYPTO"
+  | "COMMODITY"
+  | "EUROBOND"
+  | "BYF"
+  | "FX";
+
+export interface MarketPriceQuote {
+  symbol: string;
+  market: string;
+  currency: CurrencyCode;
+  lastPrice: Decimal.Value;
+  priceSource?: QuoteSourceType;
+  isDelayed?: boolean;
+  delayMinutes?: number;
+  priceAsOf?: string | null;
+  staleSince?: string | null;
+}
+
+export interface ValuationHoldingLike {
+  id: string;
+  symbol: string;
+  assetClass: AssetClass;
+  subType?: AssetSubType;
+  currency: CurrencyCode;
+  quantity: Decimal.Value;
+  marketValueTry: NumericString;
+  priceSource?: QuoteSourceType;
+  priceAsOf?: string | null;
+  staleSince?: string | null;
+  lastError?: string | null;
+}
+
+export interface UnmatchedLookupTarget {
+  symbol: string;
+  market: LookupMarketName;
+}
+
+export interface ApplyMarketPricesResult<T extends ValuationHoldingLike> {
+  holdings: T[];
+  updatedCount: number;
+  unmatchedLookups: UnmatchedLookupTarget[];
+}
+
+function parsePositiveDecimal(raw: Decimal.Value | null | undefined): Decimal | null {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  const text = String(raw).trim().replace(",", ".");
+  if (!text) {
+    return null;
+  }
+  try {
+    const dec = new Decimal(text);
+    return dec.isFinite() && dec.gt(0) ? dec : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Portfoy varlik sinifini ve alt turunu sunucu lookup piyasa adina esler.
+ * TL_CASH icin null doner (piyasa fiyati cekilmez).
+ */
+export function mapAssetClassToLookupMarket(
+  assetClass: AssetClass,
+  subType?: AssetSubType,
+): LookupMarketName | null {
+  switch (assetClass) {
+    case "BIST":
+      return "BIST";
+    case "US_EQUITY":
+      return "US";
+    case "CRYPTO":
+      return "CRYPTO";
+    case "COMMODITY":
+      return "COMMODITY";
+    case "EUROBOND":
+      return "EUROBOND";
+    case "FX":
+      return "FX";
+    case "FUND":
+      if (subType === "EMEKLILIK") {
+        return "BEFAS";
+      }
+      if (subType === "BYF") {
+        return "BYF";
+      }
+      return "TEFAS";
+    case "TL_CASH":
+      return null;
+  }
+}
+
+/**
+ * Varlik sembolunu piyasa eslestirme standardina cevirir
+ * (orn. BIST: MOGAN -> MOGAN.IS, CRYPTO: BTC -> BTCUSDT).
+ */
+export function normalizeMatchSymbol(
+  symbol: string,
+  assetClass: AssetClass,
+  subType?: AssetSubType,
+): string {
+  const clean = symbol.trim().toUpperCase();
+  if (!clean) {
+    return "";
+  }
+  if (assetClass === "BIST" || (assetClass === "FUND" && subType === "BYF")) {
+    return clean.endsWith(".IS") ? clean : `${clean}.IS`;
+  }
+  if (assetClass === "CRYPTO") {
+    const compact = clean.replace(/[-/]/g, "");
+    if (
+      compact.endsWith("USDT") ||
+      compact.endsWith("TRY") ||
+      compact.endsWith("USD") ||
+      compact.endsWith("EUR")
+    ) {
+      return compact;
+    }
+    return `${compact}USDT`;
+  }
+  return clean;
+}
+
+/**
+ * Piyasa fiyatlarini portfoy varliklarina yalnizca Decimal hassasiyetiyle uygular.
+ * Gecersiz/0 fiyatlarda mevcut marketValueTry korunur (Poka-Yoke).
+ */
+export function applyMarketPricesToHoldings<T extends ValuationHoldingLike>(
+  holdings: ReadonlyArray<T>,
+  marketQuotes: ReadonlyArray<MarketPriceQuote>,
+  usdTryRate: Decimal.Value,
+  eurTryRate?: Decimal.Value,
+): ApplyMarketPricesResult<T> {
+  const quoteMap = new Map<string, MarketPriceQuote>();
+  for (const quote of marketQuotes) {
+    const marketKey = quote.market.trim().toUpperCase();
+    const symKey = quote.symbol.trim().toUpperCase();
+    if (marketKey && symKey) {
+      quoteMap.set(`${marketKey}::${symKey}`, quote);
+    }
+  }
+
+  const usdTryDec = parsePositiveDecimal(usdTryRate);
+  const eurTryDec = parsePositiveDecimal(eurTryRate);
+  const unmatchedSeen = new Set<string>();
+  const unmatchedLookups: UnmatchedLookupTarget[] = [];
+  let updatedCount = 0;
+
+  const nextHoldings = holdings.map((holding) => {
+    const lookupMarket = mapAssetClassToLookupMarket(holding.assetClass, holding.subType);
+    if (!lookupMarket) {
+      return holding;
+    }
+
+    const matchSymbol = normalizeMatchSymbol(holding.symbol, holding.assetClass, holding.subType);
+    if (!matchSymbol) {
+      return holding;
+    }
+
+    const quote = quoteMap.get(`${lookupMarket}::${matchSymbol}`);
+    if (!quote) {
+      const dedupeKey = `${lookupMarket}::${matchSymbol}`;
+      if (!unmatchedSeen.has(dedupeKey)) {
+        unmatchedSeen.add(dedupeKey);
+        unmatchedLookups.push({ symbol: matchSymbol, market: lookupMarket });
+      }
+      return holding;
+    }
+
+    const priceDec = parsePositiveDecimal(quote.lastPrice);
+    const qtyDec = parsePositiveDecimal(holding.quantity);
+    if (!priceDec || !qtyDec) {
+      return holding;
+    }
+
+    let nextValueDec: Decimal | null = null;
+    if (quote.currency === "TRY") {
+      nextValueDec = qtyDec.mul(priceDec);
+    } else if (quote.currency === "USD" && usdTryDec) {
+      nextValueDec = qtyDec.mul(priceDec).mul(usdTryDec);
+    } else if (quote.currency === "EUR" && eurTryDec) {
+      nextValueDec = qtyDec.mul(priceDec).mul(eurTryDec);
+    }
+
+    if (!nextValueDec || !nextValueDec.isFinite() || nextValueDec.lte(0)) {
+      return holding;
+    }
+
+    updatedCount += 1;
+    return {
+      ...holding,
+      marketValueTry: nextValueDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+      priceSource: quote.priceSource ?? holding.priceSource,
+      priceAsOf: quote.priceAsOf ?? holding.priceAsOf ?? null,
+      staleSince: quote.staleSince ?? null,
+    };
+  });
+
+  return {
+    holdings: nextHoldings,
+    updatedCount,
+    unmatchedLookups,
+  };
+}

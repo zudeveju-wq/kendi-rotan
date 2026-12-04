@@ -60,6 +60,8 @@ function DashboardContent() {
     cashflowModels,
     totalPortfolioTry,
     fireInput,
+    marketSyncInfo,
+    refreshMarketPrices,
     toggleCurrency,
     addHolding,
     removeHolding,
@@ -238,6 +240,8 @@ function DashboardContent() {
             <PortfolioManagerCard
               holdings={state.holdings}
               usdTryRate={state.usdTryRate}
+              marketSyncInfo={marketSyncInfo}
+              onRefreshMarketPrices={() => void refreshMarketPrices()}
               onAddHolding={addHolding}
               onRemoveHolding={removeHolding}
               onUpdateHolding={updateHolding}

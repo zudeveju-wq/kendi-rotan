@@ -23,6 +23,7 @@ from cron.poka_yoke import (
     parse_positive_decimal,
     resolve_fx_rate_with_fallback,
 )
+from cron.runner import DEFAULT_TARGETS, build_union_targets
 from cron.tefas_befas import fetch_tefas_befas_quote
 
 T0 = datetime(2026, 3, 10, 9, 0, tzinfo=timezone.utc)
@@ -176,3 +177,58 @@ def test_resolve_fx_rate_with_fallback_helper() -> None:
 
     missing = resolve_fx_rate_with_fallback(table, date(2026, 4, 1), max_lookback_days=5)
     assert missing is None
+
+
+def test_binance_451_falls_back_to_yahoo_and_preserves_stale_when_both_fail() -> None:
+    seen_urls: list[str] = []
+
+    def binance_451_yahoo_ok(url: str, _timeout: float, _headers: Mapping[str, str] | None) -> bytes:
+        seen_urls.append(url)
+        if "api.binance.com" in url:
+            raise urllib.error.HTTPError(url, 451, "Unavailable For Legal Reasons", hdrs={}, fp=None)  # type: ignore[arg-type]
+        return json.dumps({"chart": {"result": [{"meta": {"regularMarketPrice": "94120.55"}}]}}).encode()
+
+    recovered = fetch_binance_quote("BTCUSDT", "USD", fetcher=binance_451_yahoo_ok, now=T0)
+    assert any("BTC-USD" in u for u in seen_urls)
+    assert recovered.last_price == Decimal("94120.55000000")
+    assert recovered.price_source == "yahoo"
+    assert recovered.stale_since is None
+
+    def both_fail(url: str, _timeout: float, _headers: Mapping[str, str] | None) -> bytes:
+        if "api.binance.com" in url:
+            raise urllib.error.HTTPError(url, 403, "Forbidden", hdrs={}, fp=None)  # type: ignore[arg-type]
+        raise TimeoutError("yahoo timeout")
+
+    stale = fetch_binance_quote("BTCUSDT", "USD", existing=recovered, fetcher=both_fail, now=T1)
+    assert stale.last_price == Decimal("94120.55000000")
+    assert stale.stale_since == T1
+    assert stale.last_error == "http_403|yahoo_timeout"
+
+
+def test_build_union_targets_merges_default_catalog_and_existing_assets() -> None:
+    existing = {
+        ("AKSA.IS", "BIST"): AssetQuoteState(
+            symbol="AKSA.IS",
+            market="BIST",
+            currency="TRY",
+            price_source="yahoo",
+            last_price=Decimal("12.50000000"),
+            price_as_of=T0,
+        ),
+        ("GLD", "COMMODITY"): AssetQuoteState(
+            symbol="GLD",
+            market="COMMODITY",
+            currency="USD",
+            price_source="yahoo",
+            last_price=Decimal("240.00000000"),
+            price_as_of=T0,
+        ),
+    }
+
+    union = build_union_targets(existing)
+    keys = {(s, m) for s, m, _c in union}
+    assert ("AKSA.IS", "BIST") in keys
+    assert ("GLD", "COMMODITY") in keys
+    for default_symbol, default_market, _default_currency in DEFAULT_TARGETS:
+        assert (default_symbol, default_market) in keys
+    assert len(union) == len(DEFAULT_TARGETS) + 2
