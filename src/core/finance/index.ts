@@ -344,3 +344,37 @@ export {
   previewTradeImpact,
   replayHoldingTrades,
 } from "./portfolioTradeEngine";
+
+export type {
+  CategoryBreakdownItem,
+  RecurringAmountRevision,
+  RecurringAmountRevisionInput,
+  RecurringCashflowTemplate,
+  RecurringCashflowTemplateInput,
+} from "./recurringCashflowEngine";
+
+export {
+  applyRecurringTemplateRevision,
+  buildCategoryBreakdown,
+  createRecurringTemplate,
+  enumerateYearMonths,
+  getDaysInMonth,
+  isValidYearMonth,
+  materializeRecurringForMonth,
+  mergeManualAndRecurringCashflows,
+  resolveTemplateAmountForMonth,
+  shiftYearMonth,
+} from "./recurringCashflowEngine";
+
+export type {
+  BesHoldingLike,
+  BesNetWorthBreakdown,
+  BesStateFundBreakdownItem,
+} from "./besStateContribution";
+
+export {
+  BEFAS_STATE_CONTRIBUTION_CODES,
+  calculateBesNetWorthBreakdown,
+  isBefasStateContributionFund,
+  isBesHolding,
+} from "./besStateContribution";

@@ -11,6 +11,11 @@ import {
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import { assertPositive, assertTradeDate, resolveHoldingCost } from "./recordCost";
 import { cloneRecord, insertAt } from "./recordList";
+import {
+  sanitizeBesSettings,
+  sanitizeDividends,
+  sanitizeRecurringTemplates,
+} from "./recordSanitizers";
 import type { HoldingRecord, QuickEntryRecord, UndoEntry } from "./recordTypes";
 
 export function normalizeVaultVersion(raw: unknown, fallback = 0): number {
@@ -310,6 +315,9 @@ export function restoreStoredRecords(
         note: model.note,
       };
     }),
+    recurringTemplates: sanitizeRecurringTemplates(incoming.recurringTemplates),
+    dividends: sanitizeDividends(incoming.dividends),
+    besSettings: sanitizeBesSettings(incoming.besSettings, prev.besSettings),
     netWorthSnapshots: sanitizeSnapshots(incoming.netWorthSnapshots),
     quickEntries: sanitizeQuickEntries(incoming.quickEntries),
     fireSettings: {

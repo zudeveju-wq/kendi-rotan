@@ -1,23 +1,34 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
-import { CashflowEditSheet } from "@/components/records/CashflowEditSheet";
-import { RecordActions } from "@/components/records/recordUi";
+import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import {
-  EXPENSE_CATEGORIES,
-  INCOME_CATEGORIES,
-  type CashflowCategory,
+  groupCashflowsByMonth,
+  mergeManualAndRecurringCashflows,
+  shiftYearMonth,
+  summarizeCashflows,
   type CashflowEntry,
   type CashflowEntryInput,
-  type CashflowType,
+  type DecimalInput,
+  type RecurringCashflowTemplate,
+  type RecurringCashflowTemplateInput,
 } from "@/core/finance";
+import { CashflowBarAndCategoryCard } from "./CashflowBarAndCategoryCard";
+import {
+  formatYearMonthTr,
+  percentInputToRatio,
+  ratioToPercentInput,
+} from "./cashflowLabels";
+import { ManualCashflowSection } from "./ManualCashflowSection";
+import { RecurringTemplatesSection } from "./RecurringTemplatesSection";
 
 export interface FireAndCashflowPanelProps {
   annualExpense: string;
   expectedRealReturn: string;
   cashflows: CashflowEntry[];
+  recurringTemplates?: RecurringCashflowTemplate[];
   onUpdateFireSettings: (patch: {
     annualExpense?: string;
     expectedRealReturn?: string;
@@ -25,66 +36,78 @@ export interface FireAndCashflowPanelProps {
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
   onRemoveCashflow: (id: string) => void;
   onUpdateCashflow: (id: string, patch: CashflowEditPatch) => void;
+  onAddRecurringTemplate?: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
+  onReviseRecurringTemplate?: (
+    templateId: string,
+    effectiveFromMonth: string,
+    newAmount: DecimalInput,
+  ) => void;
+  onToggleRecurringTemplate?: (templateId: string) => void;
+  onRemoveRecurringTemplate?: (templateId: string) => void;
 }
 
-const CATEGORY_LABELS: Record<CashflowCategory, string> = {
-  SALARY: "Maaş",
-  DIVIDEND: "Temettü",
-  FREELANCE: "Ek Gelir",
-  RENTAL: "Kira Geliri",
-  OTHER_INCOME: "Diğer Gelir",
-  HOUSING: "Konut / Kira",
-  FOOD: "Gıda",
-  TRANSPORT: "Ulaşım",
-  UTILITIES: "Faturalar",
-  HEALTH: "Sağlık",
-  EDUCATION: "Eğitim",
-  ENTERTAINMENT: "Yaşam / Eğlence",
-  INVESTMENT: "Yatırım",
-  OTHER_EXPENSE: "Diğer Gider",
-};
-
 /**
- * FIRE hedef ayarlarini ve aylik gelir-gider kayitlarini yoneten sade panel.
+ * FIRE hedef ayarlari (% reel getiri girisi), ay secici, tekrarlayan gelir-gider sablonlari,
+ * Gelir/Gider/Net sutun grafigi ve kategori dagilimini yoneten butce paneli.
  */
 export function FireAndCashflowPanel({
   annualExpense,
   expectedRealReturn,
   cashflows,
+  recurringTemplates = [],
   onUpdateFireSettings,
   onAddCashflow,
   onRemoveCashflow,
   onUpdateCashflow,
+  onAddRecurringTemplate,
+  onReviseRecurringTemplate,
+  onToggleRecurringTemplate,
+  onRemoveRecurringTemplate,
 }: FireAndCashflowPanelProps) {
-  const [flowType, setFlowType] = useState<CashflowType>("VARIABLE_EXPENSE");
-  const [category, setCategory] = useState<CashflowCategory>("FOOD");
-  const [amount, setAmount] = useState("2500");
-  const [flowDate, setFlowDate] = useState("2026-03-01");
-  const [error, setError] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const editing = cashflows.find((item) => item.id === editingId) ?? null;
+  const todayIso = useMemo(() => getTodayIsoDate(), []);
+  const currentMonth = todayIso.slice(0, 7);
 
-  const availableCategories =
-    flowType === "INCOME" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
+  const [realReturnPctDraft, setRealReturnPctDraft] = useState<string>(() =>
+    ratioToPercentInput(expectedRealReturn),
+  );
 
-  const handleFlowTypeChange = (next: CashflowType) => {
-    setFlowType(next);
-    setCategory(next === "INCOME" ? "SALARY" : "FOOD");
-  };
+  const chartMonths = useMemo(() => {
+    const monthsSet = new Set<string>();
+    for (let offset = -5; offset <= 0; offset += 1) {
+      monthsSet.add(shiftYearMonth(selectedMonth, offset));
+    }
+    for (const cf of cashflows) {
+      monthsSet.add(cf.flowDate.slice(0, 7));
+    }
+    return Array.from(monthsSet).sort();
+  }, [cashflows, selectedMonth]);
 
-  const handleAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    try {
-      onAddCashflow({
-        flowType,
-        category,
-        amount,
-        currency: "TRY",
-        flowDate,
-      });
-    } catch (err) {
-      setError((err as Error).message);
+  const mergedAllCashflows = useMemo(
+    () => mergeManualAndRecurringCashflows(cashflows, recurringTemplates, chartMonths),
+    [cashflows, recurringTemplates, chartMonths],
+  );
+
+  const monthlySummaries = useMemo(
+    () => groupCashflowsByMonth(mergedAllCashflows, "TRY"),
+    [mergedAllCashflows],
+  );
+
+  const selectedMonthEntries = useMemo(
+    () => mergedAllCashflows.filter((cf) => cf.flowDate.startsWith(selectedMonth)),
+    [mergedAllCashflows, selectedMonth],
+  );
+
+  const selectedMonthSummary = useMemo(
+    () => summarizeCashflows(selectedMonthEntries, { currency: "TRY" }),
+    [selectedMonthEntries],
+  );
+
+  const handleRealReturnPctChange = (raw: string) => {
+    setRealReturnPctDraft(raw);
+    const ratio = percentInputToRatio(raw);
+    if (ratio !== null) {
+      onUpdateFireSettings({ expectedRealReturn: ratio });
     }
   };
 
@@ -94,7 +117,7 @@ export function FireAndCashflowPanel({
         <div>
           <h2 className="text-base font-semibold text-slate-900">FIRE Hedef Ayarları</h2>
           <p className="text-xs text-slate-500">
-            Yıllık harcamanızı azalttığınızda FIRE tarihiniz anında öne çekilir.
+            Yıllık harcamanızı azalttığınızda veya reel getiriniz arttığında FIRE tarihiniz anında güncellenir.
           </p>
         </div>
 
@@ -110,129 +133,137 @@ export function FireAndCashflowPanel({
             />
           </label>
           <label className="block text-xs text-slate-600">
-            Beklenen Yıllık Reel Getiri (örn. 0.05 = %5)
-            <input
-              type="text"
-              inputMode="decimal"
-              value={expectedRealReturn}
-              onChange={(e) => onUpdateFireSettings({ expectedRealReturn: e.target.value })}
-              className="input-field mt-1"
-            />
+            Beklenen Yıllık Reel Getiri (%)
+            <div className="relative mt-1">
+              <input
+                type="text"
+                inputMode="decimal"
+                data-testid="real-return-pct-input"
+                placeholder="5"
+                value={realReturnPctDraft}
+                onChange={(e) => handleRealReturnPctChange(e.target.value)}
+                className="input-field pr-8"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500">
+                %
+              </span>
+            </div>
           </label>
         </div>
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">Gelir / Gider Ekle</h2>
-          <p className="text-xs text-slate-500">
-            Nakit akışınız tasarruf oranınızı ve FIRE sürenizi otomatik günceller.
-          </p>
-        </div>
-
-        <form onSubmit={handleAdd} className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-xs text-slate-600">
-            Tür
-            <select
-              value={flowType}
-              onChange={(e) => handleFlowTypeChange(e.target.value as CashflowType)}
-              className="input-field mt-1"
-            >
-              <option value="INCOME">Gelir</option>
-              <option value="FIXED_EXPENSE">Sabit Gider</option>
-              <option value="VARIABLE_EXPENSE">Değişken Gider</option>
-            </select>
-          </label>
-
-          <label className="block text-xs text-slate-600">
-            Kategori
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as CashflowCategory)}
-              className="input-field mt-1"
-            >
-              {availableCategories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {CATEGORY_LABELS[cat]}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="block text-xs text-slate-600">
-            Tutar (TL)
-            <input
-              type="text"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="input-field mt-1"
-            />
-          </label>
-
-          <label className="block text-xs text-slate-600">
-            Tarih
-            <input
-              type="date"
-              value={flowDate}
-              onChange={(e) => setFlowDate(e.target.value)}
-              className="input-field mt-1"
-            />
-          </label>
-
-          <div className="pt-2">
-            <button type="submit" className="kr-btn-primary">
-              Kayıt Ekle
-            </button>
+      <section
+        aria-label="Aylık Bütçe Özeti"
+        data-testid="monthly-budget-header"
+        className="rounded-lg border border-slate-200 bg-white p-4 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+              Aylık Bütçe — {formatYearMonthTr(selectedMonth)}
+            </h2>
+            <p className="text-xs text-slate-500">
+              Seçili aydaki tekil kayıtlar ve aktif tekrarlayan şablonlar birlikte hesaplanır.
+            </p>
           </div>
-        </form>
-
-        {error ? <p className="kr-alert-error">{error}</p> : null}
-
-        <div className="space-y-2 border-t border-slate-200 pt-3">
-          <h3 className="text-xs font-semibold uppercase text-slate-500">
-            Son Nakit Akışları ({cashflows.length})
-          </h3>
-          {cashflows.length === 0 ? (
-            <p className="text-sm text-slate-500">Henüz gelir veya gider kaydı yok.</p>
-          ) : (
-            <ul className="space-y-2">
-              {cashflows.map((cf) => (
-                <li
-                  key={cf.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900">
-                      {CATEGORY_LABELS[cf.category]}{" "}
-                      <span className="kr-tabular text-xs text-slate-500">({cf.flowDate})</span>
-                    </p>
-                    <p className="kr-tabular text-xs text-slate-600">
-                      {cf.flowType === "INCOME" ? "Gelir" : "Gider"}:{" "}
-                      <MaskedAmount amount={cf.amount} currency="TRY" className="kr-tabular" />
-                    </p>
-                  </div>
-                  <RecordActions
-                    editLabel={`${CATEGORY_LABELS[cf.category]} kaydını düzenle`}
-                    deleteLabel={`${CATEGORY_LABELS[cf.category]} kaydını sil`}
-                    editTestId={`cashflow-edit-${cf.id}`}
-                    deleteTestId={`cashflow-delete-${cf.id}`}
-                    onEdit={() => setEditingId(cf.id)}
-                    onDelete={() => onRemoveCashflow(cf.id)}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Önceki ay"
+              data-testid="month-prev-btn"
+              onClick={() => setSelectedMonth((m) => shiftYearMonth(m, -1))}
+              className="kr-touch-btn rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              ←
+            </button>
+            <input
+              type="month"
+              aria-label="Ay seçici"
+              data-testid="budget-month-picker"
+              value={selectedMonth}
+              onChange={(e) => e.target.value && setSelectedMonth(e.target.value)}
+              className="input-field w-auto py-1 text-xs"
+            />
+            <button
+              type="button"
+              aria-label="Sonraki ay"
+              data-testid="month-next-btn"
+              onClick={() => setSelectedMonth((m) => shiftYearMonth(m, 1))}
+              className="kr-touch-btn rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              →
+            </button>
+            {selectedMonth !== currentMonth ? (
+              <button
+                type="button"
+                onClick={() => setSelectedMonth(currentMonth)}
+                className="kr-touch-btn rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Bu Ay
+              </button>
+            ) : null}
+          </div>
         </div>
-        {editing ? (
-          <CashflowEditSheet
-            entry={editing}
-            onClose={() => setEditingId(null)}
-            onSave={(patch) => onUpdateCashflow(editing.id, patch)}
-          />
-        ) : null}
+
+        <div className="grid gap-3 sm:grid-cols-4">
+          <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
+            <p className="text-[11px] uppercase text-slate-500">Gelir</p>
+            <p className="kr-tabular mt-1 text-base font-semibold" style={{ color: "var(--positive)" }}>
+              <MaskedAmount amount={selectedMonthSummary.totalIncome} currency="TRY" />
+            </p>
+          </div>
+          <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
+            <p className="text-[11px] uppercase text-slate-500">Gider</p>
+            <p className="kr-tabular mt-1 text-base font-semibold" style={{ color: "var(--negative)" }}>
+              <MaskedAmount amount={selectedMonthSummary.totalExpense} currency="TRY" />
+            </p>
+          </div>
+          <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
+            <p className="text-[11px] uppercase text-slate-500">Net Nakit Akışı</p>
+            <p className="kr-tabular mt-1 text-base font-semibold text-slate-900">
+              <MaskedAmount amount={selectedMonthSummary.netCashflow} currency="TRY" />
+            </p>
+          </div>
+          <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
+            <p className="text-[11px] uppercase text-slate-500">Tasarruf Oranı</p>
+            <p className="kr-tabular mt-1 text-base font-semibold text-slate-900">
+              <MaskedMetric value={selectedMonthSummary.savingsRatePct} isPercentage maskWhenPrivate={false} />
+            </p>
+          </div>
+        </div>
       </section>
+
+      <CashflowBarAndCategoryCard
+        monthlySummaries={monthlySummaries}
+        selectedMonth={selectedMonth}
+        selectedMonthSummary={selectedMonthSummary}
+        onSelectMonth={setSelectedMonth}
+      />
+
+      {onAddRecurringTemplate &&
+      onReviseRecurringTemplate &&
+      onToggleRecurringTemplate &&
+      onRemoveRecurringTemplate ? (
+        <RecurringTemplatesSection
+          templates={recurringTemplates}
+          selectedMonth={selectedMonth}
+          onAddTemplate={onAddRecurringTemplate}
+          onReviseTemplate={onReviseRecurringTemplate}
+          onToggleTemplate={onToggleRecurringTemplate}
+          onRemoveTemplate={onRemoveRecurringTemplate}
+        />
+      ) : null}
+
+      <ManualCashflowSection
+        todayIso={todayIso}
+        selectedMonth={selectedMonth}
+        allManualCashflows={cashflows}
+        selectedMonthEntries={selectedMonthEntries}
+        onAddCashflow={onAddCashflow}
+        onRemoveCashflow={onRemoveCashflow}
+        onUpdateCashflow={onUpdateCashflow}
+        onSelectMonth={setSelectedMonth}
+      />
     </div>
   );
 }

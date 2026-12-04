@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
 import { QuickEntryPanel } from "@/components/entry/QuickEntryPanel";
 import { useCryptoLiveFeed } from "@/components/charts/useCryptoLiveFeed";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
@@ -21,13 +20,12 @@ import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupShee
 import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
 import {
-  buildCashflowComparisonSeries,
   buildCryptoHistory,
   buildFireProgressSeries,
   buildPortfolioValueHistory,
   calculateFinancialXRay,
   calculateFireProjection,
-  groupCashflowsByMonth,
+  mergeManualAndRecurringCashflows,
   sanitizeSeriesPoints,
   summarizeAssetAllocation,
   summarizeCashflows,
@@ -35,7 +33,8 @@ import {
   updateLatestCandle,
   type ChartTimeframe,
 } from "@/core/finance";
-import { buildDashboardInsights } from "./dashboardInsights";
+import { buildLiveDashboardInsights } from "./dashboardInsights";
+import { getTodayIsoDate } from "./portfolioStoreDefaults";
 
 export type AppTab = "ozet" | "portfoy" | "fire" | "araclar";
 
@@ -58,7 +57,10 @@ function DashboardContent() {
     state,
     holdingModels,
     cashflowModels,
-    totalPortfolioTry,
+    recurringTemplates,
+    besSettings,
+    besNetWorth,
+    netVestedPortfolioTry,
     fireInput,
     marketSyncInfo,
     refreshMarketPrices,
@@ -71,6 +73,11 @@ function DashboardContent() {
     addCashflow,
     removeCashflow,
     updateCashflow,
+    addRecurringTemplate,
+    reviseRecurringTemplate,
+    toggleRecurringTemplate,
+    removeRecurringTemplate,
+    updateBesSettings,
     addNetWorthSnapshot,
     updateNetWorthSnapshot,
     deleteNetWorthSnapshot,
@@ -101,18 +108,26 @@ function DashboardContent() {
     } catch {
       return calculateFireProjection({
         annualExpense: "420000",
-        currentPortfolio: totalPortfolioTry,
+        currentPortfolio: netVestedPortfolioTry,
         monthlyContribution: "0",
         monthlyIncome: "0",
         withdrawalRate: "0.04",
         expectedRealReturn: "0.05",
       });
     }
-  }, [fireInput, totalPortfolioTry]);
+  }, [fireInput, netVestedPortfolioTry]);
+
+  const activeCashflows = useMemo(() => {
+    const todayMonth = getTodayIsoDate().slice(0, 7);
+    const months = Array.from(
+      new Set([todayMonth, ...cashflowModels.map((c) => c.flowDate.slice(0, 7))]),
+    );
+    return mergeManualAndRecurringCashflows(cashflowModels, recurringTemplates, months);
+  }, [cashflowModels, recurringTemplates]);
 
   const cashflow = useMemo(
-    () => summarizeCashflows(cashflowModels, { currency: "TRY" }),
-    [cashflowModels],
+    () => summarizeCashflows(activeCashflows, { currency: "TRY" }),
+    [activeCashflows],
   );
   const allocation = useMemo(() => summarizeAssetAllocation(holdingModels), [holdingModels]);
   const hasCryptoHoldings = useMemo(
@@ -126,14 +141,24 @@ function DashboardContent() {
       return sanitizeSeriesPoints([]);
     }
   }, [fireInput]);
-  const cashflowSeries = useMemo(
-    () => buildCashflowComparisonSeries(groupCashflowsByMonth(cashflowModels, "TRY")),
-    [cashflowModels],
-  );
 
   const insights = useMemo(
-    () => buildDashboardInsights(state.fireSettings.annualExpense),
-    [state.fireSettings.annualExpense],
+    () =>
+      buildLiveDashboardInsights({
+        annualExpense: state.fireSettings.annualExpense,
+        holdings: holdingModels.map((h) => {
+          const raw = state.holdings.find((item) => item.id === h.id);
+          return {
+            ...h,
+            isBesStateContribution: raw?.isBesStateContribution,
+            tradeDate: raw?.tradeDate,
+          };
+        }),
+        cashflows: activeCashflows,
+        dividends: state.dividends,
+        besSettings,
+      }),
+    [state.fireSettings.annualExpense, state.holdings, state.dividends, holdingModels, activeCashflows, besSettings],
   );
 
   const totalCostTry = useMemo(
@@ -147,7 +172,7 @@ function DashboardContent() {
   const financialXRay = useMemo(
     () =>
       calculateFinancialXRay({
-        totalPortfolioTry,
+        totalPortfolioTry: netVestedPortfolioTry,
         totalCostTry,
         usdTryRate: state.usdTryRate,
         annualInflationPct: "44.00",
@@ -156,14 +181,14 @@ function DashboardContent() {
         fireYearsPart: fire.yearsPart,
         fireMonthsPart: fire.monthsPart,
       }),
-    [totalPortfolioTry, totalCostTry, state.usdTryRate, fire],
+    [netVestedPortfolioTry, totalCostTry, state.usdTryRate, fire],
   );
 
   const portfolioOhlcPoints = useMemo(() => {
-    const displayVal = convertTryToDisplay(totalPortfolioTry, displayCurrency, state.usdTryRate);
+    const displayVal = convertTryToDisplay(netVestedPortfolioTry, displayCurrency, state.usdTryRate);
     const displayCost = convertTryToDisplay(totalCostTry, displayCurrency, state.usdTryRate);
     return buildPortfolioValueHistory(displayVal, displayCost, portfolioTimeframe);
-  }, [totalPortfolioTry, totalCostTry, displayCurrency, state.usdTryRate, portfolioTimeframe]);
+  }, [netVestedPortfolioTry, totalCostTry, displayCurrency, state.usdTryRate, portfolioTimeframe]);
 
   const cryptoOhlcPoints = useMemo(() => {
     const base = buildCryptoHistory(cryptoFeed.priceUsd, cryptoTimeframe);
@@ -206,6 +231,7 @@ function DashboardContent() {
         {activeTab === "ozet" ? (
           <OverviewTab
             financialXRay={financialXRay}
+            besBreakdown={besNetWorth}
             displayCurrency={displayCurrency}
             usdTryRate={state.usdTryRate}
             displayNetCashflow={displayNetCashflow}
@@ -260,12 +286,16 @@ function DashboardContent() {
               annualExpense={state.fireSettings.annualExpense}
               expectedRealReturn={state.fireSettings.expectedRealReturn}
               cashflows={cashflowModels}
+              recurringTemplates={recurringTemplates}
               onUpdateFireSettings={updateFireSettings}
               onAddCashflow={addCashflow}
               onRemoveCashflow={removeCashflow}
               onUpdateCashflow={updateCashflow}
+              onAddRecurringTemplate={addRecurringTemplate}
+              onReviseRecurringTemplate={reviseRecurringTemplate}
+              onToggleRecurringTemplate={toggleRecurringTemplate}
+              onRemoveRecurringTemplate={removeRecurringTemplate}
             />
-            <FinancialChartCard title="Aylık Gelir-Gider Serisi" series={cashflowSeries} currency="TRY" />
           </div>
         ) : null}
 
@@ -276,6 +306,10 @@ function DashboardContent() {
               besSummary={insights.besSummary}
               realReturn={insights.realReturn}
               ipoScenario={insights.ipoScenario}
+              isLiveData={insights.isLiveData}
+              besBreakdown={insights.besBreakdown}
+              besSettings={besSettings}
+              onUpdateBesSettings={updateBesSettings}
             />
             <TrCalculatorsPanel deviceId={state.deviceId} />
             <PrivacyAndBackupSheet

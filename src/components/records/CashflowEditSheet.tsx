@@ -10,24 +10,8 @@ import {
 } from "@/core/finance";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
+import { CATEGORY_LABELS } from "@/components/fire/cashflowLabels";
 import { PrivateNumberInput, RecordEditSheet, pickDraft } from "./recordUi";
-
-const CATEGORY_LABELS: Record<CashflowCategory, string> = {
-  SALARY: "Maaş",
-  DIVIDEND: "Temettü",
-  FREELANCE: "Ek Gelir",
-  RENTAL: "Kira Geliri",
-  OTHER_INCOME: "Diğer Gelir",
-  HOUSING: "Konut / Kira",
-  FOOD: "Gıda",
-  TRANSPORT: "Ulaşım",
-  UTILITIES: "Faturalar",
-  HEALTH: "Sağlık",
-  EDUCATION: "Eğitim",
-  ENTERTAINMENT: "Yaşam / Eğlence",
-  INVESTMENT: "Yatırım",
-  OTHER_EXPENSE: "Diğer Gider",
-};
 
 export function CashflowEditSheet({
   entry,
@@ -43,6 +27,7 @@ export function CashflowEditSheet({
   const [category, setCategory] = useState(entry.category);
   const [flowDate, setFlowDate] = useState(entry.flowDate);
   const [amount, setAmount] = useState(isPrivacyMode ? "" : entry.amount);
+  const [note, setNote] = useState(entry.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const categories = flowType === "INCOME" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
@@ -56,6 +41,7 @@ export function CashflowEditSheet({
         flowDate,
         amount: pickDraft(amount, entry.amount, isPrivacyMode),
         currency: "TRY",
+        note: note.trim(),
       });
       onClose();
     } catch (err) {
@@ -96,6 +82,16 @@ export function CashflowEditSheet({
         <label className="block text-xs text-slate-600">
           Tarih
           <input className="input-field kr-tabular mt-1 w-full" type="date" value={flowDate} onChange={(event) => setFlowDate(event.target.value)} />
+        </label>
+        <label className="block text-xs text-slate-600 sm:col-span-2">
+          Kısa Not
+          <input
+            className="input-field mt-1 w-full"
+            type="text"
+            maxLength={120}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
         </label>
         {error ? <p className="kr-alert-error sm:col-span-2">{error}</p> : null}
         <button type="submit" className="kr-btn-primary" data-testid="cashflow-edit-save">

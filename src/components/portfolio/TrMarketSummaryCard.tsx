@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
+import type { BesSettings } from "@/components/dashboard/portfolioStoreDefaults";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import type {
+  BesNetWorthBreakdown,
   BesPortfolioSummary,
   DividendSummary,
   IpoCeilingResult,
@@ -14,6 +16,10 @@ export interface TrMarketSummaryCardProps {
   besSummary: BesPortfolioSummary;
   realReturn: RealPortfolioReturnResult;
   ipoScenario: IpoCeilingResult;
+  isLiveData?: boolean;
+  besBreakdown?: BesNetWorthBreakdown | null;
+  besSettings?: BesSettings;
+  onUpdateBesSettings?: (patch: Partial<BesSettings>) => void;
 }
 
 export function TrMarketSummaryCard({
@@ -21,26 +27,40 @@ export function TrMarketSummaryCard({
   besSummary,
   realReturn,
   ipoScenario,
+  isLiveData = false,
+  besBreakdown = null,
+  besSettings,
+  onUpdateBesSettings,
 }: TrMarketSummaryCardProps) {
+  const hasStateFunds = Boolean(besBreakdown?.hasStateContributionFunds);
+  const besPrimaryAmount = hasStateFunds
+    ? besBreakdown!.vestedStateContributionTry
+    : besSummary.totalEligibleStateMatch;
+  const besVestingPct = besBreakdown ? besBreakdown.vestingRatePct : besSummary.vestingRatePct;
+
   return (
     <section
       aria-label="Türkiye Piyasa Özeti"
-      className="rounded-lg border border-slate-200 bg-white p-4"
+      data-testid="tr-market-summary-card"
+      data-live-vault={isLiveData ? "true" : "false"}
+      className="rounded-lg border border-slate-200 bg-white p-4 space-y-4"
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-slate-900">
           Türkiye Piyasa Özeti
         </h2>
-        <span className="kr-badge-neutral">Örnek Simülasyon</span>
+        <span className={isLiveData ? "kr-badge-emerald" : "kr-badge-neutral"}>
+          {isLiveData ? "Gerçek Kasa Verisi" : "Örnek Simülasyon"}
+        </span>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
           <p className="text-xs uppercase text-slate-500">Net Temettü</p>
-          <p className="mt-1 text-lg font-semibold text-slate-900">
+          <p className="kr-tabular mt-1 text-lg font-semibold text-slate-900">
             <MaskedAmount amount={dividendSummary.totalNetTry} currency="TRY" />
           </p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="kr-tabular mt-1 text-xs text-slate-600">
             Maliyet Verimi:{" "}
             <MaskedMetric
               value={dividendSummary.yieldOnCostPct ?? "0.00"}
@@ -52,13 +72,13 @@ export function TrMarketSummaryCard({
 
         <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
           <p className="text-xs uppercase text-slate-500">BES %30 Devlet Katkısı</p>
-          <p className="mt-1 text-lg font-semibold text-slate-900">
-            <MaskedAmount amount={besSummary.totalEligibleStateMatch} currency="TRY" />
+          <p className="kr-tabular mt-1 text-lg font-semibold text-slate-900">
+            <MaskedAmount amount={besPrimaryAmount} currency="TRY" />
           </p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="kr-tabular mt-1 text-xs text-slate-600">
             Hak Ediş:{" "}
             <MaskedMetric
-              value={besSummary.vestingRatePct}
+              value={besVestingPct}
               isPercentage
               maskWhenPrivate={false}
             />
@@ -67,14 +87,14 @@ export function TrMarketSummaryCard({
 
         <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
           <p className="text-xs uppercase text-slate-500">TÜFE Reel Getiri</p>
-          <p className="mt-1 text-lg font-semibold text-slate-900">
+          <p className="kr-tabular mt-1 text-lg font-semibold text-slate-900">
             <MaskedMetric
               value={realReturn.realReturnPct}
               isPercentage
               maskWhenPrivate={false}
             />
           </p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="kr-tabular mt-1 text-xs text-slate-600">
             Reel Değer: <MaskedAmount amount={realReturn.realEndingValueTry} currency="TRY" />
           </p>
         </div>
@@ -83,14 +103,82 @@ export function TrMarketSummaryCard({
           <p className="text-xs uppercase text-slate-500">
             Halka Arz ({ipoScenario.scenarios.length} Tavan)
           </p>
-          <p className="mt-1 text-lg font-semibold text-slate-900">
+          <p className="kr-tabular mt-1 text-lg font-semibold text-slate-900">
             <MaskedAmount amount={ipoScenario.finalNetProfitTry} currency="TRY" />
           </p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="kr-tabular mt-1 text-xs text-slate-600">
             Tavan Fiyat: <MaskedAmount amount={ipoScenario.finalCeilingPrice} currency="TRY" />
           </p>
         </div>
       </div>
+
+      {hasStateFunds && besBreakdown ? (
+        <div
+          data-testid="befas-vesting-breakdown"
+          className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-slate-900">
+                BEFAS Devlet Katkısı Hak Ediş Ayrımı (
+                {besBreakdown.stateContributionHoldings.map((h) => h.symbol).join(", ")})
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Hak edilmeyen devlet katkısı tutarı net varlığınızdan otomatik ayrıştırılır.
+              </p>
+            </div>
+            <span className="kr-badge-neutral">Hak Ediş: %{besBreakdown.vestingRatePct}</span>
+          </div>
+
+          <div className="grid gap-2 text-xs sm:grid-cols-3">
+            <div className="rounded border border-slate-200 bg-white p-2">
+              <span className="text-slate-500">Brüt Devlet Katkısı</span>
+              <p className="kr-tabular mt-0.5 font-semibold text-slate-900">
+                <MaskedAmount amount={besBreakdown.stateContributionGrossTry} currency="TRY" />
+              </p>
+            </div>
+            <div className="rounded border border-slate-200 bg-white p-2">
+              <span className="text-slate-500">Net Varlığa Dahil (Hak Edilen)</span>
+              <p className="kr-tabular mt-0.5 font-semibold" style={{ color: "var(--positive)" }}>
+                <MaskedAmount amount={besBreakdown.vestedStateContributionTry} currency="TRY" />
+              </p>
+            </div>
+            <div className="rounded border border-slate-200 bg-white p-2">
+              <span className="text-slate-500">Hak Edilmemiş (Ayrıştırılan)</span>
+              <p className="kr-tabular mt-0.5 font-semibold text-amber-700">
+                <MaskedAmount amount={besBreakdown.unvestedStateContributionTry} currency="TRY" />
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {besSettings && onUpdateBesSettings ? (
+        <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-xs text-slate-600">
+          <label className="flex items-center gap-2">
+            <span>BES Sistemde Kalış (Yıl):</span>
+            <input
+              type="number"
+              min={0}
+              max={60}
+              step={1}
+              data-testid="bes-tenure-years-input"
+              value={besSettings.tenureYears}
+              onChange={(e) => onUpdateBesSettings({ tenureYears: e.target.value })}
+              className="input-field w-20 py-1 text-xs"
+            />
+          </label>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              data-testid="bes-retired-checkbox"
+              checked={besSettings.isRetired}
+              onChange={(e) => onUpdateBesSettings({ isRetired: e.target.checked })}
+            />
+            <span>Emeklilik (%100 hak ediş)</span>
+          </label>
+        </div>
+      ) : null}
     </section>
   );
 }

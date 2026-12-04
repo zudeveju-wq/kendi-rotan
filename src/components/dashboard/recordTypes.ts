@@ -35,6 +35,7 @@ export interface HoldingRecord {
   realizedPnlTry?: string;
   realizedPnlUsd?: string;
   trades?: PortfolioTradeRecord[];
+  isBesStateContribution?: boolean;
 }
 
 export interface PortfolioTradeSubmitInput {

@@ -12,6 +12,7 @@ import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
 import { RecordActions } from "@/components/records/recordUi";
 import {
   ASSET_CLASS_LABELS,
+  isBefasStateContributionFund,
   toDecimal,
   type AssetHoldingInput,
   type TradeSide,
@@ -216,6 +217,14 @@ export function PortfolioManagerCard({
                     {tradeCount > 0 ? (
                       <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700">
                         {tradeCount} işlem
+                      </span>
+                    ) : null}
+                    {isBefasStateContributionFund(h) ? (
+                      <span
+                        data-testid={`holding-bes-state-badge-${h.id}`}
+                        className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800"
+                      >
+                        Devlet Katkısı (BEFAS)
                       </span>
                     ) : null}
                   </div>
