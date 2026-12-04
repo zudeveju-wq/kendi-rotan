@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createAssetHolding,
   createCashflowEntry,
@@ -22,9 +22,11 @@ import {
   type StoredAppState,
 } from "./portfolioStoreDefaults";
 import { normalizeVaultVersion, restoreStoredRecords, sanitizeQuickEntries, sanitizeSnapshots } from "./recordCrud";
+import { syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync";
+import type { HoldingRecord } from "./recordTypes";
 import { useRecordActions } from "./useRecordActions";
 
-export type { DisplayCurrency, StoredAppState };
+export type { DisplayCurrency, MarketSyncInfo, StoredAppState };
 
 function generateDeviceId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
@@ -57,6 +59,20 @@ export function convertTryToDisplay(
 export function usePortfolioStore() {
   const [state, setState] = useState<StoredAppState>(createDefaultState);
   const [hydrated, setHydrated] = useState(false);
+  const [marketSyncInfo, setMarketSyncInfo] = useState<MarketSyncInfo>({
+    lastUpdatedAt: null,
+    updatedCount: 0,
+    loading: false,
+    statusMessage: "15 dk gecikmeli önbellek",
+  });
+  const initialSyncTriggeredRef = useRef(false);
+  const latestHoldingsRef = useRef<HoldingRecord[]>(state.holdings);
+  const latestUsdTryRef = useRef<string>(state.usdTryRate);
+
+  useEffect(() => {
+    latestHoldingsRef.current = state.holdings;
+    latestUsdTryRef.current = state.usdTryRate;
+  }, [state.holdings, state.usdTryRate]);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -103,6 +119,44 @@ export function usePortfolioStore() {
     }
   }, [hydrated, state]);
 
+  const refreshMarketPrices = useCallback(async (targetHoldings?: HoldingRecord[]) => {
+    const sourceHoldings = targetHoldings ?? latestHoldingsRef.current;
+    setMarketSyncInfo((prev) => ({
+      ...prev,
+      loading: true,
+      statusMessage: "Güncelleniyor...",
+    }));
+
+    try {
+      const result = await syncMarketPricesFromApi(sourceHoldings, latestUsdTryRef.current);
+      setState((prev) => ({
+        ...prev,
+        usdTryRate: result.usdTryRate ?? prev.usdTryRate,
+        holdings: prev.holdings.map((h) => result.updatedHoldingsById.get(h.id) ?? h),
+      }));
+      setMarketSyncInfo({
+        lastUpdatedAt: result.updatedAt,
+        updatedCount: result.updatedCount,
+        loading: false,
+        statusMessage: result.statusMessage,
+      });
+    } catch {
+      setMarketSyncInfo((prev) => ({
+        ...prev,
+        loading: false,
+        statusMessage: "Önbellek şu an erişilemiyor",
+      }));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || initialSyncTriggeredRef.current) {
+      return;
+    }
+    initialSyncTriggeredRef.current = true;
+    void refreshMarketPrices();
+  }, [hydrated, refreshMarketPrices]);
+
   const records = useRecordActions(state, setState);
 
   const toggleCurrency = useCallback(() => {
@@ -112,27 +166,29 @@ export function usePortfolioStore() {
     }));
   }, []);
 
-  const addHolding = useCallback((input: Omit<AssetHoldingInput, "id">) => {
-    const id = `h-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
-    const validated = createAssetHolding({ ...input, id });
-    setState((prev) => ({
-      ...prev,
-      holdings: [
-        ...prev.holdings,
-        {
-          id: validated.id,
-          symbol: validated.symbol,
-          name: validated.name,
-          assetClass: validated.assetClass,
-          subType: validated.subType,
-          currency: validated.currency,
-          quantity: validated.quantity,
-          marketValueTry: validated.marketValueTry,
-          costTry: validated.costTry,
-        },
-      ],
-    }));
-  }, []);
+  const addHolding = useCallback(
+    (input: Omit<AssetHoldingInput, "id">) => {
+      const id = `h-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
+      const validated = createAssetHolding({ ...input, id });
+      const nextRecord: HoldingRecord = {
+        id: validated.id,
+        symbol: validated.symbol,
+        name: validated.name,
+        assetClass: validated.assetClass,
+        subType: validated.subType,
+        currency: validated.currency,
+        quantity: validated.quantity,
+        marketValueTry: validated.marketValueTry,
+        costTry: validated.costTry,
+      };
+      setState((prev) => ({
+        ...prev,
+        holdings: [...prev.holdings, nextRecord],
+      }));
+      void refreshMarketPrices([nextRecord]);
+    },
+    [refreshMarketPrices],
+  );
 
   const addCashflow = useCallback((input: Omit<CashflowEntryInput, "id">) => {
     const id = `cf-${Date.now().toString(36)}`;
@@ -245,6 +301,8 @@ export function usePortfolioStore() {
     cashflowModels,
     totalPortfolioTry,
     fireInput,
+    marketSyncInfo,
+    refreshMarketPrices,
     toggleCurrency,
     addHolding,
     removeHolding: records.deleteHolding,

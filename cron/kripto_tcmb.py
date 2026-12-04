@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Mapping, Sequence
 
+from cron.bist_us_yahoo import YAHOO_CHART_URL, extract_yahoo_price
 from cron.poka_yoke import (
     AssetQuoteState,
     FxRateState,
@@ -26,12 +27,75 @@ TCMB_TODAY_URL = "https://www.tcmb.gov.tr/kurlar/today.xml"
 TCMB_HISTORY_URL = "https://www.tcmb.gov.tr/kurlar/{ym}/{dmy}.xml"
 
 
+CRYPTO_YAHOO_FALLBACK_ERRORS = frozenset({"http_451", "http_403", "timeout"})
+
+
 def normalize_binance_symbol(symbol: str) -> str:
     """Kripto sembolunu Binance spot ciftine normalize eder (orn. BTC -> BTCUSDT)."""
     clean = symbol.strip().upper().replace("-", "").replace("/", "")
     if clean.endswith(("USDT", "TRY", "USD", "EUR")):
         return clean
     return f"{clean}USDT"
+
+
+def normalize_yahoo_crypto_symbol(symbol: str) -> str:
+    """Kripto sembolunu Yahoo Finance ciftine cevirir (orn. BTCUSDT -> BTC-USD)."""
+    clean = symbol.strip().upper().replace("/", "-")
+    if clean.endswith("-USD"):
+        return clean
+    if clean.endswith("USDT"):
+        return f"{clean[:-4]}-USD"
+    if clean.endswith("USD") and len(clean) > 3:
+        return f"{clean[:-3]}-USD"
+    return f"{clean}-USD"
+
+
+def _fetch_crypto_yahoo_fallback(
+    symbol: str,
+    currency: str,
+    existing: AssetQuoteState | None,
+    *,
+    timeout: float,
+    fetcher: HttpFetcher,
+    timestamp: datetime,
+    primary_error: str,
+) -> AssetQuoteState:
+    yahoo_symbol = normalize_yahoo_crypto_symbol(symbol)
+    yahoo_url = YAHOO_CHART_URL.format(symbol=urllib.parse.quote(yahoo_symbol, safe="-."))
+    try:
+        raw_bytes = fetcher(yahoo_url, timeout, None)
+        raw_price = extract_yahoo_price(raw_bytes)
+        if parse_positive_decimal(raw_price, scale=8) is not None:
+            return apply_asset_poka_yoke(
+                existing,
+                symbol=symbol,
+                market="CRYPTO",
+                currency=currency,
+                price_source="yahoo",
+                raw_price=raw_price,
+                now=timestamp,
+            )
+        return apply_asset_poka_yoke(
+            existing,
+            symbol=symbol,
+            market="CRYPTO",
+            currency=currency,
+            price_source="yahoo",
+            raw_price=None,
+            now=timestamp,
+            error_reason=f"{primary_error}|yahoo_invalid_price",
+        )
+    except Exception as fallback_exc:
+        return apply_asset_poka_yoke(
+            existing,
+            symbol=symbol,
+            market="CRYPTO",
+            currency=currency,
+            price_source="yahoo",
+            raw_price=None,
+            now=timestamp,
+            error_reason=f"{primary_error}|yahoo_{classify_fetch_error(fallback_exc)}",
+        )
 
 
 def fetch_binance_quote(
@@ -43,7 +107,7 @@ def fetch_binance_quote(
     fetcher: HttpFetcher = default_http_fetch,
     now: datetime | None = None,
 ) -> AssetQuoteState:
-    """Binance spot fiyatini Poka-Yoke zirhiyla gunceller."""
+    """Binance spot fiyatini Poka-Yoke zirhiyla gunceller; 451/403/timeout'ta Yahoo'ya duser."""
     timestamp = now or utc_now()
     pair = normalize_binance_symbol(symbol)
     url = BINANCE_TICKER_URL.format(symbol=urllib.parse.quote(pair, safe=""))
@@ -62,6 +126,17 @@ def fetch_binance_quote(
             now=timestamp,
         )
     except Exception as exc:
+        reason = classify_fetch_error(exc)
+        if reason in CRYPTO_YAHOO_FALLBACK_ERRORS:
+            return _fetch_crypto_yahoo_fallback(
+                symbol=symbol,
+                currency=currency,
+                existing=existing,
+                timeout=timeout,
+                fetcher=fetcher,
+                timestamp=timestamp,
+                primary_error=reason,
+            )
         return apply_asset_poka_yoke(
             existing,
             symbol=symbol,
@@ -70,7 +145,7 @@ def fetch_binance_quote(
             price_source="binance",
             raw_price=None,
             now=timestamp,
-            error_reason=classify_fetch_error(exc),
+            error_reason=reason,
         )
 
 

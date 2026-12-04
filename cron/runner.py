@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 from cron.bist_us_yahoo import collect_bist_us_quotes
 from cron.kripto_tcmb import collect_crypto_quotes, fetch_tcmb_today_rates
@@ -18,10 +18,35 @@ from cron.poka_yoke import AssetQuoteState, FxRateState, parse_positive_decimal,
 from cron.tefas_befas import collect_tefas_befas_quotes
 
 DEFAULT_TARGETS: tuple[tuple[str, str, str], ...] = (
+    # BIST (TRY)
     ("THYAO.IS", "BIST", "TRY"),
+    ("ASELS.IS", "BIST", "TRY"),
+    ("GARAN.IS", "BIST", "TRY"),
+    ("AKBNK.IS", "BIST", "TRY"),
+    ("KCHOL.IS", "BIST", "TRY"),
+    ("TUPRS.IS", "BIST", "TRY"),
+    ("BIMAS.IS", "BIST", "TRY"),
+    ("EREGL.IS", "BIST", "TRY"),
+    ("SISE.IS", "BIST", "TRY"),
+    ("SAHOL.IS", "BIST", "TRY"),
+    ("TCELL.IS", "BIST", "TRY"),
+    ("FROTO.IS", "BIST", "TRY"),
+    ("MOGAN.IS", "BIST", "TRY"),
+    # US (USD)
+    ("VOO", "US", "USD"),
+    ("QQQ", "US", "USD"),
     ("AAPL", "US", "USD"),
+    ("MSFT", "US", "USD"),
+    ("NVDA", "US", "USD"),
+    # TEFAS (TRY)
     ("TTE", "TEFAS", "TRY"),
+    ("AFT", "TEFAS", "TRY"),
+    ("YAY", "TEFAS", "TRY"),
+    ("MAC", "TEFAS", "TRY"),
+    # CRYPTO (USD)
     ("BTCUSDT", "CRYPTO", "USD"),
+    ("ETHUSDT", "CRYPTO", "USD"),
+    ("SOLUSDT", "CRYPTO", "USD"),
 )
 
 
@@ -66,7 +91,7 @@ def load_existing_assets(client: NeonHttpClient) -> dict[tuple[str, str], AssetQ
     rows = client.query(
         """SELECT symbol, market, currency, price_source, last_price, price_as_of, stale_since, last_error
            FROM assets
-           WHERE market IN ('BIST', 'US', 'TEFAS', 'BEFAS', 'CRYPTO')"""
+           WHERE market IN ('BIST', 'US', 'TEFAS', 'BEFAS', 'CRYPTO', 'COMMODITY', 'EUROBOND', 'BYF')"""
     )
     existing: dict[tuple[str, str], AssetQuoteState] = {}
     for row in rows:
@@ -173,6 +198,19 @@ def persist_fx_rate(client: NeonHttpClient, state: FxRateState, now: datetime) -
     )
 
 
+def build_union_targets(
+    existing_assets: Mapping[tuple[str, str], AssetQuoteState],
+) -> list[tuple[str, str, str]]:
+    """DEFAULT_TARGETS ile Neon assets tablosundaki mevcut tum sembollerin birlesimini uretir."""
+    merged: dict[tuple[str, str], tuple[str, str, str]] = {
+        (symbol, market): (symbol, market, currency)
+        for symbol, market, currency in DEFAULT_TARGETS
+    }
+    for (symbol, market), state in existing_assets.items():
+        merged[(symbol, market)] = (state.symbol, state.market, state.currency)
+    return list(merged.values())
+
+
 def run_pipeline(*, dry_run: bool = False) -> dict[str, int]:
     """Tum toplayicilari calistirir ve sonuclari (dry_run degilse) Neon DB'ye yazar."""
     now = utc_now()
@@ -182,11 +220,7 @@ def run_pipeline(*, dry_run: bool = False) -> dict[str, int]:
     existing_assets = load_existing_assets(client) if client else {}
     existing_fx = load_latest_fx_map(client) if client else {}
 
-    targets: list[tuple[str, str, str]] = (
-        [(s.symbol, s.market, s.currency) for s in existing_assets.values()]
-        if existing_assets
-        else list(DEFAULT_TARGETS)
-    )
+    targets = build_union_targets(existing_assets)
 
     asset_results: list[AssetQuoteState] = []
     asset_results.extend(collect_bist_us_quotes(targets, existing_assets, now=now))
