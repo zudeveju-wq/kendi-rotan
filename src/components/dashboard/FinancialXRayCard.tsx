@@ -1,0 +1,124 @@
+"use client";
+
+import React from "react";
+import { convertTryToDisplay, type DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
+import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
+import type { FinancialXRayResult } from "@/core/finance";
+
+export interface FinancialXRayCardProps {
+  xray: FinancialXRayResult;
+  displayCurrency: DisplayCurrency;
+  usdTryRate: string;
+}
+
+/**
+ * Calm Fintech tek bakista "Finansal Rontgen" karti:
+ * Net Varlik, TUFE & USD Reel Getiri, Kendi Katkin vs. Piyasa Buyumesi ve FIRE Pisti.
+ */
+export function FinancialXRayCard({
+  xray,
+  displayCurrency,
+  usdTryRate,
+}: FinancialXRayCardProps) {
+  const displayNetWorth = convertTryToDisplay(xray.netWorthTry, displayCurrency, usdTryRate);
+  const displayOwnContrib = convertTryToDisplay(
+    xray.ownContributionTry,
+    displayCurrency,
+    usdTryRate,
+  );
+  const displayMarketGrowth = convertTryToDisplay(
+    xray.marketGrowthTry,
+    displayCurrency,
+    usdTryRate,
+  );
+
+  const ownShareNum = Math.max(0, Math.min(100, Number(xray.ownContributionSharePct) || 0));
+  const fireProgressNum = Math.max(0, Math.min(100, Number(xray.fireProgressPct) || 0));
+
+  return (
+    <section
+      aria-label="Finansal Röntgen"
+      data-testid="financial-xray-card"
+      className="kr-card p-4 space-y-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">Finansal Röntgen</h2>
+          <p className="text-xs text-slate-600">{xray.calmStatusMessage}</p>
+        </div>
+        <span className={xray.beatInflation ? "kr-badge-emerald" : "kr-badge-neutral"}>
+          {xray.beatInflation ? "Enflasyon Üstü Reel Büyüme" : "Dengeli Birikim"}
+        </span>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs font-medium uppercase text-slate-600">Toplam Net Varlık</p>
+          <p className="kr-tabular mt-1 text-xl font-bold text-slate-900">
+            <MaskedAmount amount={displayNetWorth} currency={displayCurrency} />
+          </p>
+          <p className="kr-tabular mt-1 text-xs text-slate-600">
+            USD Karşılığı: <MaskedAmount amount={xray.netWorthUsd} currency="USD" />
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs font-medium uppercase text-slate-600">TÜFE &amp; USD Reel Getiri</p>
+          <p className="kr-tabular mt-1 text-xl font-bold text-slate-900">
+            <MaskedMetric value={xray.cpiRealReturnPct} isPercentage maskWhenPrivate={false} />
+          </p>
+          <p className="kr-tabular mt-1 text-xs text-slate-600">
+            USD Bazlı:{" "}
+            <MaskedMetric value={xray.usdRealReturnPct} isPercentage maskWhenPrivate={false} />
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs font-medium uppercase text-slate-600">
+            Kendi Katkın vs. Piyasa Büyümesi
+          </p>
+          <div className="mt-1 flex items-baseline justify-between gap-2 text-xs">
+            <span className="kr-tabular font-semibold text-slate-800">
+              Katkı: <MaskedAmount amount={displayOwnContrib} currency={displayCurrency} />
+            </span>
+            <span className="kr-tabular font-semibold text-slate-800">
+              Büyüme: <MaskedAmount amount={displayMarketGrowth} currency={displayCurrency} />
+            </span>
+          </div>
+          <div
+            aria-label="Katkı ve piyasa büyümesi oranı"
+            className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-slate-200"
+          >
+            <div
+              style={{ width: `${ownShareNum}%`, backgroundColor: "#475569" }}
+              title="Kendi Katkın"
+            />
+            <div
+              style={{ width: `${Math.max(0, 100 - ownShareNum)}%`, backgroundColor: "#0F766E" }}
+              title="Piyasa Büyümesi"
+            />
+          </div>
+          <p className="kr-tabular mt-1 text-xs text-slate-600">
+            %{xray.ownContributionSharePct} Katkı · %{xray.marketGrowthSharePct} Piyasa
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs font-medium uppercase text-slate-600">FIRE Pisti (Runway)</p>
+          <p className="kr-tabular mt-1 text-xl font-bold text-slate-900">
+            {xray.fireRunwayLabel}
+          </p>
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+            <div
+              style={{ width: `${fireProgressNum}%`, backgroundColor: "#0F766E", height: "100%" }}
+            />
+          </div>
+          <p className="kr-tabular mt-1 text-xs text-slate-600">
+            Hedef İlerlemesi:{" "}
+            <MaskedMetric value={xray.fireProgressPct} isPercentage maskWhenPrivate={false} />
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
