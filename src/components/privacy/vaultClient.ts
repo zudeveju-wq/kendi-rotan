@@ -23,6 +23,8 @@ export interface VaultSyncResult {
   synced: boolean;
   dbConfigured: boolean;
   vaultVersion: number;
+  vaultDeviceId: string;
+  migratedFromVersion?: number;
   envelope: EncryptedEnvelopeV2;
   message: string;
 }
@@ -89,37 +91,26 @@ function validateVaultCredentials(deviceId: string, recoveryCode: string): void 
   }
 }
 
-/**
- * Portfoy, aylik net varlik snapshotlari, nakit akisi ve FIRE durumunu istemcide
- * Argon2id + AES-256-GCM zarfina sifreler, iyimser surum kilidiyle POST /api/vault ucuna gonderir.
- */
-export async function encryptAndSyncVault(params: {
-  state: StoredAppState;
-  recoveryCode: string;
-  passphrase?: string;
-  expectedVersion?: number;
-  deviceIdOverride?: string;
-}): Promise<VaultSyncResult> {
-  const { state, recoveryCode, passphrase } = params;
-  if (!isValidRecoveryCode(recoveryCode)) {
-    throw new Error("Kurtarma anahtarı XXXX-XXXX-XXXX-XXXX biçiminde olmalıdır.");
-  }
-  const targetDeviceId =
-    params.deviceIdOverride?.trim().toLowerCase() || deriveVaultDeviceId(recoveryCode);
-  validateVaultCredentials(targetDeviceId, recoveryCode);
-  const expectedVersion = params.expectedVersion ?? state.vaultVersion ?? 0;
-
-  const { backup } = await exportEncryptedVaultBackup<StoredAppState>({
-    deviceId: targetDeviceId,
-    recoveryCode,
-    passphrase: passphrase?.trim() || undefined,
-    payload: state,
-  });
-
+async function postVaultEnvelope(params: {
+  deviceId: string;
+  envelope: EncryptedEnvelopeV2;
+  expectedVersion: number;
+}): Promise<{
+  response: Response;
+  data: {
+    stored?: boolean;
+    zeroKnowledgeVerified?: boolean;
+    vaultVersion?: number;
+    currentVersion?: number;
+    expectedVersion?: number;
+    error?: string;
+    message?: string;
+  };
+}> {
   const requestBody = {
-    deviceId: targetDeviceId,
-    envelope: backup.envelope,
-    expectedVersion,
+    deviceId: params.deviceId,
+    envelope: params.envelope,
+    expectedVersion: params.expectedVersion,
   };
 
   const leakage = inspectPlaintextLeakage(requestBody);
@@ -145,25 +136,99 @@ export async function encryptAndSyncVault(params: {
     message?: string;
   };
 
+  return { response, data };
+}
+
+/**
+ * Portfoy, aylik net varlik snapshotlari, nakit akisi ve FIRE durumunu istemcide
+ * Argon2id + AES-256-GCM zarfina sifreler, iyimser surum kilidiyle POST /api/vault ucuna gonderir.
+ * Yeni kasa anahtarina geciste (ornek: yerel v8 -> yeni anahtar sunucu v0) cakisma kilidini
+ * yalnizca hedef kasa sunucuda 0 surumundeyse guvenle v0'dan baslatarak cozer.
+ */
+export async function encryptAndSyncVault(params: {
+  state: StoredAppState;
+  recoveryCode: string;
+  passphrase?: string;
+  expectedVersion?: number;
+  deviceIdOverride?: string;
+}): Promise<VaultSyncResult> {
+  const { state, recoveryCode, passphrase } = params;
+  if (!isValidRecoveryCode(recoveryCode)) {
+    throw new Error("Kurtarma anahtarı XXXX-XXXX-XXXX-XXXX biçiminde olmalıdır.");
+  }
+  const targetDeviceId =
+    params.deviceIdOverride?.trim().toLowerCase() || deriveVaultDeviceId(recoveryCode);
+  validateVaultCredentials(targetDeviceId, recoveryCode);
+
+  const localVersion = state.vaultVersion ?? 0;
+  const knownVaultId = state.syncedVaultDeviceId?.trim().toLowerCase();
+  const isKnownKeyMigration =
+    params.expectedVersion === undefined &&
+    localVersion > 0 &&
+    Boolean(knownVaultId) &&
+    knownVaultId !== targetDeviceId;
+  const initialExpectedVersion =
+    params.expectedVersion ?? (isKnownKeyMigration ? 0 : localVersion);
+
+  const { backup } = await exportEncryptedVaultBackup<StoredAppState>({
+    deviceId: targetDeviceId,
+    recoveryCode,
+    passphrase: passphrase?.trim() || undefined,
+    payload: state,
+  });
+
+  let usedExpectedVersion = initialExpectedVersion;
+  let migratedFromVersion = isKnownKeyMigration ? localVersion : undefined;
+  let { response, data } = await postVaultEnvelope({
+    deviceId: targetDeviceId,
+    envelope: backup.envelope,
+    expectedVersion: usedExpectedVersion,
+  });
+
+  // Faz 12B: Eski cihaz/localStorage (syncedVaultDeviceId yok) uzerinde yeni anahtara geciste
+  // sunucuda hedef kasa henuz yoksa (currentVersion === 0) yalnizca 1 kez v0 ile guvenle baslat.
+  if (
+    (response.status === 409 || data.error === "VAULT_VERSION_CONFLICT") &&
+    params.expectedVersion === undefined &&
+    data.currentVersion === 0 &&
+    usedExpectedVersion > 0
+  ) {
+    migratedFromVersion = usedExpectedVersion;
+    usedExpectedVersion = 0;
+    const retry = await postVaultEnvelope({
+      deviceId: targetDeviceId,
+      envelope: backup.envelope,
+      expectedVersion: 0,
+    });
+    response = retry.response;
+    data = retry.data;
+  }
+
   if (response.status === 409 || data.error === "VAULT_VERSION_CONFLICT") {
     throw new VaultSyncConflictError({
       currentVersion:
-        typeof data.currentVersion === "number" ? data.currentVersion : expectedVersion + 1,
+        typeof data.currentVersion === "number" ? data.currentVersion : usedExpectedVersion + 1,
       expectedVersion:
-        typeof data.expectedVersion === "number" ? data.expectedVersion : expectedVersion,
+        typeof data.expectedVersion === "number" ? data.expectedVersion : usedExpectedVersion,
       message: data.message,
     });
   }
 
   if (response.ok) {
     const nextVersion =
-      typeof data.vaultVersion === "number" ? data.vaultVersion : expectedVersion + 1;
+      typeof data.vaultVersion === "number" ? data.vaultVersion : usedExpectedVersion + 1;
+    const message =
+      migratedFromVersion !== undefined
+        ? `Yeni kasa anahtarına geçiş tamamlandı (v${migratedFromVersion} → v${nextVersion}). Şifreli kasa Zero-Knowledge olarak sunucuya senkronize edildi.`
+        : `Şifreli kasa zarfı Zero-Knowledge olarak sunucuya senkronize edildi (Sürüm v${nextVersion}).`;
     return {
       synced: true,
       dbConfigured: true,
       vaultVersion: nextVersion,
+      vaultDeviceId: targetDeviceId,
+      ...(migratedFromVersion !== undefined ? { migratedFromVersion } : {}),
       envelope: backup.envelope,
-      message: `Şifreli kasa zarfı Zero-Knowledge olarak sunucuya senkronize edildi (Sürüm v${nextVersion}).`,
+      message,
     };
   }
 
@@ -171,7 +236,8 @@ export async function encryptAndSyncVault(params: {
     return {
       synced: false,
       dbConfigured: false,
-      vaultVersion: expectedVersion,
+      vaultVersion: usedExpectedVersion,
+      vaultDeviceId: targetDeviceId,
       envelope: backup.envelope,
       message:
         "E2EE zarf sunucu bekçisi tarafından doğrulandı (veritabanı bağlı olmadığından şifreli JSON yedeğini indirebilirsiniz).",
@@ -260,6 +326,7 @@ export async function fetchAndDecryptVault(params: {
   return {
     ...decrypted,
     vaultVersion: serverVersion,
+    syncedVaultDeviceId: targetDeviceId,
     netWorthSnapshots: Array.isArray(decrypted.netWorthSnapshots) ? decrypted.netWorthSnapshots : [],
   };
 }

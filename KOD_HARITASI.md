@@ -37,13 +37,13 @@
 - `src/components/dashboard/dashboardInsights.ts` (47 satir): `buildDashboardInsights`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/marketPriceSync.ts` (146 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
-- `src/components/dashboard/portfolioStoreDefaults.ts` (113 satir): `DisplayCurrency`, `StoredAppState`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`
+- `src/components/dashboard/portfolioStoreDefaults.ts` (114 satir): `DisplayCurrency`, `StoredAppState`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`
 - `src/components/dashboard/recordCost.ts` (128 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
 - `src/components/dashboard/recordCrud.ts` (258 satir): `sumMarketValueTry`, `sumSnapshotNetWorth`, `applyHoldingUpdate`, `applyCashflowUpdate`, `applySnapshotUpdate`, `applyQuickEntryUpdate`, `appendQuickEntry`
-- `src/components/dashboard/recordLifecycle.ts` (283 satir): `normalizeVaultVersion`, `sanitizeSnapshots`, `sanitizeQuickEntries`, `deleteHoldingRecord`, `deleteCashflowRecord`, `deleteSnapshotRecord`, `deleteQuickEntryRecord`, `restoreUndo`, `restoreStoredRecords`
+- `src/components/dashboard/recordLifecycle.ts` (286 satir): `normalizeVaultVersion`, `sanitizeSnapshots`, `sanitizeQuickEntries`, `deleteHoldingRecord`, `deleteCashflowRecord`, `deleteSnapshotRecord`, `deleteQuickEntryRecord`, `restoreUndo`, `restoreStoredRecords`
 - `src/components/dashboard/recordList.ts` (10 satir): `cloneRecord`, `insertAt`
 - `src/components/dashboard/recordTypes.ts` (112 satir): `HoldingRecord`, `QuickEntryRecord`, `HoldingEditPatch`, `CashflowEditPatch`, `SnapshotEditPatch`, `QuickEntryEditPatch`, `UndoEntry`, `undoAmount`
-- `src/components/dashboard/usePortfolioStore.ts` (330 satir): `convertTryToDisplay`, `usePortfolioStore`
+- `src/components/dashboard/usePortfolioStore.ts` (338 satir): `convertTryToDisplay`, `usePortfolioStore`
 - `src/components/dashboard/useRecordActions.ts` (137 satir): `useRecordActions`
 - `src/components/entry/ImportIssuePanel.tsx` (36 satir): `ImportIssuePanel`
 - `src/components/entry/QuickEntryPanel.tsx` (188 satir): `QuickEntryPanelProps`, `QuickEntryPanel`
@@ -57,12 +57,15 @@
 - `src/components/portfolio/TrCalculatorsPanel.tsx` (379 satir): `TrCalculatorsPanel`
 - `src/components/portfolio/TrMarketSummaryCard.tsx` (96 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
-- `src/components/privacy/PrivacyAndBackupSheet.tsx` (397 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
+- `src/components/privacy/PrivacyAndBackupSheet.tsx` (381 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
 - `src/components/privacy/PrivacyProvider.tsx` (135 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
-- `src/components/privacy/VaultConflictBanner.tsx` (59 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
+- `src/components/privacy/VaultConflictBanner.tsx` (82 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
+- `src/components/privacy/VaultCredentialsForm.tsx` (155 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
+- `src/components/privacy/VaultRecoveryCardPreview.tsx` (93 satir): `VaultRecoveryCardPreviewProps`, `VaultRecoveryCardPreview`
 - `src/components/privacy/VaultRestoreSection.tsx` (104 satir): `VaultRestoreSectionProps`, `VaultRestoreSection`
-- `src/components/privacy/vaultClient.ts` (290 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
-- `src/components/privacy/vaultRecoveryHelpers.ts` (85 satir): `formatCalmVaultError`, `mergeVaultStates`
+- `src/components/privacy/vaultClient.ts` (357 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
+- `src/components/privacy/vaultRecoveryCard.ts` (260 satir): `VaultRecoveryCardData`, `buildRecoveryCardData`, `renderRecoveryCardHtml`, `downloadRecoveryCardHtml`, `printRecoveryCard`
+- `src/components/privacy/vaultRecoveryHelpers.ts` (125 satir): `formatCalmVaultError`, `mergeVaultStates`, `saveVaultCredentialsToPasswordManager`
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
 - `src/components/records/CashflowEditSheet.tsx` (107 satir): `CashflowEditSheet`
 - `src/components/records/HoldingEditSheet.tsx` (82 satir): `HoldingEditSheet`
@@ -115,6 +118,7 @@
 - `tests/faz11a-ui-ux-cilasi.test.ts` (282 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
 - `tests/faz12a-tefas-altin-arama.test.ts` (240 satir): _sembol yok_
+- `tests/faz12b-kasa-guvenlik-anahtar-gecisi.test.ts` (331 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (176 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_

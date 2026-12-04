@@ -7,6 +7,7 @@ export interface StoredAppState {
   version: 1;
   deviceId: string;
   vaultVersion: number;
+  syncedVaultDeviceId?: string;
   displayCurrency: DisplayCurrency;
   usdTryRate: string;
   holdings: HoldingRecord[];
