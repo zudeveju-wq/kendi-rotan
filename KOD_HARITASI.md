@@ -69,15 +69,15 @@
 - `src/components/portfolio/TradeEntrySheet.tsx` (383 satir): `TradeEntrySheetProps`, `TradeEntrySheet`
 - `src/components/portfolio/TradeImpactPreview.tsx` (131 satir): `useHistoricalFxLookup`, `TradeImpactPreview`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
-- `src/components/privacy/PrivacyAndBackupSheet.tsx` (381 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
+- `src/components/privacy/PrivacyAndBackupSheet.tsx` (380 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
 - `src/components/privacy/PrivacyProvider.tsx` (135 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
 - `src/components/privacy/VaultConflictBanner.tsx` (82 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
-- `src/components/privacy/VaultCredentialsForm.tsx` (155 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
+- `src/components/privacy/VaultCredentialsForm.tsx` (179 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
 - `src/components/privacy/VaultRecoveryCardPreview.tsx` (93 satir): `VaultRecoveryCardPreviewProps`, `VaultRecoveryCardPreview`
 - `src/components/privacy/VaultRestoreSection.tsx` (104 satir): `VaultRestoreSectionProps`, `VaultRestoreSection`
-- `src/components/privacy/vaultClient.ts` (359 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
+- `src/components/privacy/vaultClient.ts` (379 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
 - `src/components/privacy/vaultRecoveryCard.ts` (260 satir): `VaultRecoveryCardData`, `buildRecoveryCardData`, `renderRecoveryCardHtml`, `downloadRecoveryCardHtml`, `printRecoveryCard`
-- `src/components/privacy/vaultRecoveryHelpers.ts` (138 satir): `formatCalmVaultError`, `mergeVaultStates`, `saveVaultCredentialsToPasswordManager`
+- `src/components/privacy/vaultRecoveryHelpers.ts` (206 satir): `SESSION_VAULT_KEY_STORAGE`, `resolveVaultFingerprint`, `readSessionVaultKey`, `writeSessionVaultKey`, `clearSessionVaultKey`, `triggerJsonDownload`, `formatCalmVaultError`, `mergeVaultStates`, `saveVaultCredentialsToPasswordManager`
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
 - `src/components/records/CashflowEditSheet.tsx` (103 satir): `CashflowEditSheet`
 - `src/components/records/HoldingEditSheet.tsx` (92 satir): `HoldingEditSheet`
@@ -94,7 +94,7 @@
 - `src/core/crypto/recoveryBackup.ts` (180 satir): `RECOVERY_SCHEMA_V1`, `EncryptedRecoveryBackup`, `ExportEncryptedBackupInput`, `ImportEncryptedBackupResult`, `ImportEncryptedBackupOptions`, `exportEncryptedVaultBackup`, `importEncryptedVaultBackup`
 - `src/core/crypto/zeroKnowledgeGuard.ts` (272 satir): `ZeroKnowledgeVaultRequest`, `assertZeroKnowledgeVaultPayload`, `inspectPlaintextLeakage`
 - `src/core/db/index.ts` (334 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
-- `src/core/db/vaultRepository.ts` (220 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `SyncVaultRecordResult`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`
+- `src/core/db/vaultRepository.ts` (221 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `SyncVaultRecordResult`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`
 - `src/core/finance/anonymousSession.ts` (206 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `deriveVaultDeviceId`, `verifyRecoveryCode`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (390 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
 - `src/core/finance/besEngine.ts` (242 satir): `BES_STATE_MATCH_RATE`, `BesContributionInput`, `BesContributionCalculation`, `BesContributionRecordInput`, `BesContributionRecord`, `BesYearSummary`, `BesPortfolioSummaryOptions`, `BesPortfolioSummary`, `getBesVestingRate`, `createBesContributionRecord`, `calculateBesContribution`, `summarizeBesPortfolio`
@@ -134,7 +134,7 @@
 - `tests/faz11a-ui-ux-cilasi.test.ts` (282 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
 - `tests/faz12a-tefas-altin-arama.test.ts` (240 satir): _sembol yok_
-- `tests/faz12b-kasa-guvenlik-anahtar-gecisi.test.ts` (331 satir): _sembol yok_
+- `tests/faz12b-kasa-guvenlik-anahtar-gecisi.test.ts` (332 satir): _sembol yok_
 - `tests/faz12c-portfoy-islem-kurgusu.test.ts` (356 satir): _sembol yok_
 - `tests/faz12d-butce-nakit-akisi-bes.test.ts` (362 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
@@ -144,6 +144,7 @@
 - `tests/fire-ve-nakit-akisi.test.ts` (258 satir): _sembol yok_
 - `tests/grafik-ve-gizlilik.test.ts` (121 satir): _sembol yok_
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
+- `tests/kasa-senkron-stabilite.test.ts` (289 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_
 - `tests/v2-anayasa-kilidi.test.ts` (134 satir): _sembol yok_

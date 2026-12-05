@@ -201,7 +201,8 @@ export async function listEncryptedVaultRecords(
               kdf_params_json, pq_kem_meta_json, updated_at
        FROM encrypted_vault_records
        WHERE device_id = $1::uuid AND record_type = $2
-       ORDER BY vault_version DESC, updated_at DESC`,
+       ORDER BY vault_version DESC, updated_at DESC
+       LIMIT 1`,
       [deviceId, recordType],
     );
     return res.rows;

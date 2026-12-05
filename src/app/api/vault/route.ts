@@ -126,14 +126,14 @@ export async function POST(request: Request) {
         zeroKnowledgeVerified: true,
         recordType: verified.envelope.recordType,
       },
-      { status: 503 },
+      { status: 503, headers: NO_STORE_HEADERS },
     );
   }
 
   try {
     const executor = createNeonHttpExecutor();
     const result = await syncEncryptedVaultRecord(executor, verified);
-    return NextResponse.json(result, { status: 201 });
+    return NextResponse.json(result, { status: 201, headers: NO_STORE_HEADERS });
   } catch (error) {
     if (error instanceof VaultVersionConflictError) {
       return NextResponse.json(
@@ -144,7 +144,7 @@ export async function POST(request: Request) {
           currentVersion: error.currentVersion,
           expectedVersion: error.expectedVersion,
         },
-        { status: 409 },
+        { status: 409, headers: NO_STORE_HEADERS },
       );
     }
     logVaultServerFault("VAULT_PERSISTENCE_FAILED", error);
@@ -153,7 +153,7 @@ export async function POST(request: Request) {
         error: "VAULT_PERSISTENCE_FAILED",
         message: "Sifreli kasa kaydi veritabanina yazilamadi.",
       },
-      { status: 500 },
+      { status: 500, headers: NO_STORE_HEADERS },
     );
   }
 }

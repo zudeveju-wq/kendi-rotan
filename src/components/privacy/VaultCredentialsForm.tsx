@@ -6,7 +6,7 @@ export interface VaultCredentialsFormProps {
   recoveryCode: string;
   passphrase: string;
   showPassphrase: boolean;
-  isFreshGeneratedKey: boolean;
+  isFreshGeneratedKey?: boolean;
   copied: boolean;
   busyAction: string | null;
   onRecoveryCodeChange: (value: string) => void;
@@ -14,20 +14,20 @@ export interface VaultCredentialsFormProps {
   onToggleShowPassphrase: () => void;
   onGenerateCode: () => void;
   onCopyCode: () => void;
+  onClearSessionKey?: () => void;
   onSubmitSync: (event: React.FormEvent<HTMLFormElement>) => void;
   onDownloadEncryptedBackup: () => void;
   onOpenRecoveryCard: () => void;
 }
 
 /**
- * Tarayici ve telefon Sifre Yoneticisi (iCloud Keychain, Google Password Manager, Bitwarden vb.)
- * uyumlu Zero-Knowledge kasa kimlik formu ve tek tikla yedekleme/kurtarma karti aksiyonlari.
+ * Tarayici gizli otomatik doldurmasindan korunan Zero-Knowledge kasa kimlik formu
+ * ve tek tikla yedekleme/kurtarma karti aksiyonlari.
  */
 export function VaultCredentialsForm({
   recoveryCode,
   passphrase,
   showPassphrase,
-  isFreshGeneratedKey,
   copied,
   busyAction,
   onRecoveryCodeChange,
@@ -35,15 +35,18 @@ export function VaultCredentialsForm({
   onToggleShowPassphrase,
   onGenerateCode,
   onCopyCode,
+  onClearSessionKey,
   onSubmitSync,
   onDownloadEncryptedBackup,
   onOpenRecoveryCard,
 }: VaultCredentialsFormProps) {
+  const hasPassphrase = passphrase.trim().length > 0;
+
   return (
     <form
       onSubmit={onSubmitSync}
       method="post"
-      autoComplete="on"
+      autoComplete="off"
       data-testid="vault-credentials-form"
       className="space-y-3"
     >
@@ -55,14 +58,15 @@ export function VaultCredentialsForm({
           <div className="mt-1 flex flex-wrap gap-2">
             <input
               id="vault-recovery-code"
-              name="username"
+              name="vault-recovery-code"
               data-testid="vault-recovery-code-input"
+              data-lpignore="true"
               type="text"
               value={recoveryCode}
               onChange={(e) => onRecoveryCodeChange(e.target.value)}
               placeholder="Örn: ABCD-EFGH-JKLM-NPQR"
               className="input-field min-w-0 flex-1 font-mono"
-              autoComplete="username"
+              autoComplete="off"
               autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
@@ -95,14 +99,15 @@ export function VaultCredentialsForm({
           <div className="mt-1 flex gap-2">
             <input
               id="vault-passphrase"
-              name="password"
+              name="vault-passphrase"
               data-testid="vault-passphrase-input"
+              data-lpignore="true"
               type={showPassphrase ? "text" : "password"}
               value={passphrase}
               onChange={(e) => onPassphraseChange(e.target.value)}
               placeholder="İsteğe bağlı ek kasa parolası"
               className="input-field min-w-0 flex-1"
-              autoComplete={isFreshGeneratedKey ? "new-password" : "current-password"}
+              autoComplete="off"
             />
             <button
               type="button"
@@ -114,12 +119,20 @@ export function VaultCredentialsForm({
               {showPassphrase ? "Gizle" : "Göster"}
             </button>
           </div>
+          {hasPassphrase ? (
+            <p
+              data-testid="vault-passphrase-active-badge"
+              className="mt-1.5 inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900"
+            >
+              Ek parola aktif — diğer cihazda da aynı parolayı girmelisiniz
+            </p>
+          ) : null}
         </div>
       </div>
 
       <p className="text-[11px] text-slate-500">
-        Tarayıcı veya telefonunuzun Şifre Yöneticisi (iCloud Keychain, Google Şifre Yöneticisi,
-        Bitwarden vb.) bu formu yerel olarak kaydedebilir; anahtarınız sunucuya asla gönderilmez.
+        Kasa anahtarınız yalnızca bu tarayıcı sekmesi açıkken bellekte tutulur ve sekme kapanınca
+        silinir; sunucuya veya kalıcı depolamaya düz metin olarak asla yazılmaz.
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -149,6 +162,17 @@ export function VaultCredentialsForm({
         >
           Kasa Kurtarma Kartı
         </button>
+        {onClearSessionKey && (recoveryCode.trim().length > 0 || hasPassphrase) ? (
+          <button
+            type="button"
+            onClick={onClearSessionKey}
+            disabled={busyAction !== null}
+            data-testid="vault-clear-session-btn"
+            className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+          >
+            Oturumdan Temizle
+          </button>
+        ) : null}
       </div>
     </form>
   );
