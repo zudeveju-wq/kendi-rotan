@@ -16,6 +16,8 @@ export interface FinancialChartCardProps {
   currency?: CurrencyCode;
   emptyMessage?: string;
   forcePrivate?: boolean;
+  loading?: boolean;
+  loadingMessage?: string;
 }
 
 function formatAxisLabel(label?: string): string {
@@ -30,7 +32,7 @@ function formatAxisLabel(label?: string): string {
 
 /**
  * Portfoy, FIRE ve nakit akisi serileri icin guvenli SVG grafik bileseni.
- * Bos seri, tek nokta ve gizlilik modu durumlarini guvenle isler.
+ * Bos seri, tek nokta, yukleme durumu ve gizlilik modu durumlarini guvenle isler.
  */
 export function FinancialChartCard({
   title,
@@ -38,9 +40,26 @@ export function FinancialChartCard({
   currency = "TRY",
   emptyMessage = "Henüz grafik verisi bulunmuyor.",
   forcePrivate,
+  loading = false,
+  loadingMessage = "Tarihsel portföy verisi hesaplanıyor...",
 }: FinancialChartCardProps) {
   const { isPrivacyMode } = usePrivacy();
   const masked = forcePrivate ?? isPrivacyMode;
+
+  if (loading && (series.isEmpty || series.points.length === 0)) {
+    return (
+      <section
+        aria-label={title}
+        data-chart-state="loading"
+        className="rounded-lg border border-slate-200 bg-white p-4"
+      >
+        <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+        <div className="mt-4 flex items-center gap-2 rounded-md bg-slate-50 px-3 py-6 text-sm text-slate-500 animate-pulse">
+          <span>{loadingMessage}</span>
+        </div>
+      </section>
+    );
+  }
 
   if (series.isEmpty || series.points.length === 0) {
     return (
@@ -79,6 +98,12 @@ export function FinancialChartCard({
         <h3 className="text-base font-semibold text-slate-900">{title}</h3>
         <span className="text-sm font-medium text-slate-700">{latestFormatted}</span>
       </div>
+
+      {loading ? (
+        <p data-testid="chart-loading-hint" className="mt-1 text-xs text-slate-500 animate-pulse">
+          {loadingMessage}
+        </p>
+      ) : null}
 
       <div className="mt-2 flex gap-4 text-xs text-slate-500">
         <span>En Düşük: {minFormatted}</span>
