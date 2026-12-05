@@ -31,8 +31,29 @@ export function RecordEditSheet({
     }
     const previousFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const root = document.documentElement;
+    const main = document.querySelector("main");
     const previousOverflow = document.body.style.overflow;
+    const previousOverscroll = document.body.style.overscrollBehavior;
+    const previousRootOverflow = root.style.overflow;
+    const previousRootOverscroll = root.style.overscrollBehavior;
+    const previousMainOverflow = main instanceof HTMLElement ? main.style.overflow : "";
+    const previousMainOverscroll = main instanceof HTMLElement ? main.style.overscrollBehavior : "";
     document.body.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "contain";
+    root.style.overflow = "hidden";
+    root.style.overscrollBehavior = "contain";
+    if (main instanceof HTMLElement) {
+      main.style.overflow = "hidden";
+      main.style.overscrollBehavior = "contain";
+    }
+
+    const blockBackgroundScroll = (event: Event) => {
+      const raw = event.target;
+      const el = raw instanceof Element ? raw : raw instanceof Node ? raw.parentElement : null;
+      if (el?.closest("[role='dialog']")) return;
+      event.preventDefault();
+    };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -41,10 +62,21 @@ export function RecordEditSheet({
       }
     };
     document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("wheel", blockBackgroundScroll, { passive: false });
+    document.addEventListener("touchmove", blockBackgroundScroll, { passive: false });
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("wheel", blockBackgroundScroll);
+      document.removeEventListener("touchmove", blockBackgroundScroll);
       document.body.style.overflow = previousOverflow;
+      document.body.style.overscrollBehavior = previousOverscroll;
+      root.style.overflow = previousRootOverflow;
+      root.style.overscrollBehavior = previousRootOverscroll;
+      if (main instanceof HTMLElement) {
+        main.style.overflow = previousMainOverflow;
+        main.style.overscrollBehavior = previousMainOverscroll;
+      }
       if (previousFocus && previousFocus.isConnected) {
         previousFocus.focus({ preventScroll: true });
       }

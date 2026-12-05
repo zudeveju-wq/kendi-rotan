@@ -32,7 +32,12 @@ export function PortfolioWatchlistChart({
   const { activeItem, watchlist } = feed;
 
   return (
-    <div ref={wrapperRef} data-testid="portfolio-watchlist-chart">
+    <div
+      ref={wrapperRef}
+      data-testid="portfolio-watchlist-chart"
+      data-change-24h={feed.isCrypto ? feed.change24hPct : undefined}
+      className="min-w-0 w-full overflow-hidden"
+    >
       <LightweightMarketChart
         title={`Piyasa Grafiği — ${activeItem.displaySymbol}`}
         subtitle={feed.subtitle}

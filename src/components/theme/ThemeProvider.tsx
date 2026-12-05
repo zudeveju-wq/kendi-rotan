@@ -6,12 +6,14 @@ import React, {
   useContext,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import {
   DEFAULT_THEME_PREFERENCE,
   THEME_TOKENS,
+  isThemePreference,
   readThemePreference,
   resolveTheme,
   writeThemePreference,
@@ -61,11 +63,17 @@ function paintTheme(preference: ThemePreference): ResolvedTheme {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(DEFAULT_THEME_PREFERENCE);
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("dark");
+  const themeTouched = useRef(false);
 
   useLayoutEffect(() => {
-    const stored = readThemePreference((key) => window.localStorage.getItem(key));
-    setPreferenceState(stored);
-    setResolvedTheme(paintTheme(stored));
+    if (!themeTouched.current) {
+      const domPref = document.documentElement.getAttribute("data-theme-preference");
+      const stored = isThemePreference(domPref)
+        ? domPref
+        : readThemePreference((key) => window.localStorage.getItem(key));
+      setPreferenceState(stored);
+      setResolvedTheme(paintTheme(stored));
+    }
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => {
@@ -79,6 +87,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setPreference = useCallback((next: ThemePreference) => {
+    themeTouched.current = true;
     setPreferenceState(next);
     setResolvedTheme(paintTheme(next));
   }, []);
@@ -145,9 +154,14 @@ export function ThemeSwitcher() {
             aria-checked={selected}
             aria-label={item.aria}
             data-testid={`theme-option-${item.id}`}
+            data-theme-choice={item.id}
+            onPointerDown={(event) => {
+              if (event.pointerType === "mouse" && event.button !== 0) return;
+              setPreference(item.id);
+            }}
             onClick={() => setPreference(item.id)}
             className={`kr-touch-target rounded-md border px-3 text-xs font-semibold ${
-              selected ? "kr-chip-active" : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
+              selected ? "kr-chip-active" : "border-slate-300 bg-white text-slate-800"
             }`}
           >
             {item.label}
