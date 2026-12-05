@@ -177,7 +177,7 @@ export function FireMilestonesCard({
                 setExtraSteps(0);
               }
             }}
-            className="mt-2 w-full"
+            className="mt-2 min-h-[48px] w-full cursor-pointer"
           />
           <span className="kr-tabular mt-1 block text-sm font-semibold text-slate-900" data-testid="fire-extra-savings-value">
             +<MaskedAmount amount={extraAmount} currency="TRY" className="kr-tabular" />
@@ -202,7 +202,7 @@ export function FireMilestonesCard({
                 setReturnSteps(baselineReturnSteps);
               }
             }}
-            className="mt-2 w-full"
+            className="mt-2 min-h-[48px] w-full cursor-pointer"
           />
           <span className="kr-tabular mt-1 block text-sm font-semibold text-slate-900" data-testid="fire-return-value">
             {returnLabel}

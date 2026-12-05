@@ -46,7 +46,7 @@ export function VaultAutoSyncToggle() {
       <div className="min-w-0 flex-1 space-y-1">
         <label
           htmlFor="vault-autosync-checkbox"
-          className="flex cursor-pointer items-center gap-2 text-xs font-semibold"
+          className="flex min-h-[48px] cursor-pointer items-center gap-2 text-xs font-semibold"
           style={{ color: "var(--text-primary)" }}
         >
           <input
@@ -55,7 +55,7 @@ export function VaultAutoSyncToggle() {
             type="checkbox"
             checked={enabled}
             onChange={handleToggle}
-            className="h-4 w-4 rounded border-slate-300"
+            className="h-5 w-5 shrink-0 rounded border-slate-300"
           />
           <span>Bu cihazda otomatik senkron açık</span>
         </label>

@@ -34,7 +34,7 @@ export function ClosedHoldingsList({
                 type="button"
                 data-testid={`holding-detail-trigger-${holding.id}`}
                 onClick={() => onSelectDetail(holding.id)}
-                className="min-h-[48px] w-full min-w-0 flex-1 border-0 bg-transparent p-0 text-left focus:outline-none"
+                className="min-h-[48px] w-full min-w-0 flex-1 border-0 bg-transparent p-0 text-left"
               >
                 <span className="font-semibold text-slate-700">{holding.symbol}</span>{" "}
                 <span className="text-slate-500">({ASSET_CLASS_LABELS[holding.assetClass]})</span> •{" "}
