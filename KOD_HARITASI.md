@@ -38,7 +38,7 @@
 - `src/components/charts/usePortfolioChartFeed.ts` (386 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromDailyCloses`, `changePctFromCandles`, `portfolioChartStatusBadge`, `usePortfolioChartFeed`
 - `src/components/charts/useRealPortfolioHistory.ts` (215 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (41 satir): `DashboardHydratingSkeleton`
-- `src/components/dashboard/Faz3Dashboard.tsx` (393 satir): `AppTab`, `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (392 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (176 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/OverviewTab.tsx` (300 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/SupportFooter.tsx` (79 satir): `SupportFooterProps`, `SupportFooter`
@@ -68,18 +68,21 @@
 - `src/components/fire/ManualCashflowSection.tsx` (110 satir): `ManualCashflowSectionProps`, `ManualCashflowSection`
 - `src/components/fire/RecurringTemplatesSection.tsx` (345 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
 - `src/components/fire/cashflowLabels.ts` (149 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
-- `src/components/portfolio/AllocationDonutChart.tsx` (133 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutChartProps`, `AllocationDonutChart`
-- `src/components/portfolio/AssetAllocationCard.tsx` (146 satir): `AssetAllocationCardProps`, `AssetAllocationCard`
-- `src/components/portfolio/HoldingDetailSheet.tsx` (277 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
+- `src/components/portfolio/AllocationDonutChart.tsx` (155 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
+- `src/components/portfolio/AssetAllocationCard.tsx` (183 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
+- `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
+- `src/components/portfolio/HoldingDetailSheet.tsx` (292 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
-- `src/components/portfolio/PortfolioCategoryGroup.tsx` (204 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
-- `src/components/portfolio/PortfolioManagerCard.tsx` (375 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
+- `src/components/portfolio/PortfolioCategoryGroup.tsx` (205 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
+- `src/components/portfolio/PortfolioManagerCard.tsx` (366 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
+- `src/components/portfolio/PortfolioViewSwitch.tsx` (44 satir): `PortfolioViewSwitch`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (215 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
 - `src/components/portfolio/TrCalculatorsPanel.tsx` (379 satir): `TrCalculatorsPanel`
-- `src/components/portfolio/TrMarketSummaryCard.tsx` (184 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
+- `src/components/portfolio/TrMarketSummaryCard.tsx` (189 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
 - `src/components/portfolio/TradeEntrySheet.tsx` (385 satir): `TradeEntrySheetProps`, `TradeEntrySheet`
 - `src/components/portfolio/TradeImpactPreview.tsx` (146 satir): `useHistoricalFxLookup`, `TradeImpactPreview`
+- `src/components/portfolio/portfolioPresentation.ts` (99 satir): `PortfolioViewMode`, `DONUT_VISIBLE_LIMIT`, `DONUT_OTHER_KEY`, `DONUT_OTHER_LABEL`, `DonutSliceSource`, `DonutSlice`, `unitPriceTry`, `unrealizedPnl`, `buildDonutSlices`
 - `src/components/portfolio/useHoldingsSparklines.ts` (101 satir): `useHoldingsSparklines`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
 - `src/components/privacy/PrivacyAndBackupSheet.tsx` (267 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
@@ -166,7 +169,7 @@
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
 - `tests/faz10-tek-kasa-anahtari.test.ts` (219 satir): _sembol yok_
 - `tests/faz10-vault-device-fk.test.ts` (191 satir): _sembol yok_
-- `tests/faz11a-ui-ux-cilasi.test.ts` (282 satir): _sembol yok_
+- `tests/faz11a-ui-ux-cilasi.test.ts` (283 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
 - `tests/faz12a-tefas-altin-arama.test.ts` (240 satir): _sembol yok_
 - `tests/faz12b-kasa-guvenlik-anahtar-gecisi.test.ts` (332 satir): _sembol yok_
@@ -187,6 +190,7 @@
 - `tests/faz15g-sheet-ve-sabit-gelir.test.ts` (207 satir): _sembol yok_
 - `tests/faz15h-kategori-degerleme-ve-rozet.test.ts` (244 satir): _sembol yok_
 - `tests/faz16a-otomatik-e2ee-senkron.test.ts` (393 satir): _sembol yok_
+- `tests/faz16b-portfoy-gorunum.test.ts` (246 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (204 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_

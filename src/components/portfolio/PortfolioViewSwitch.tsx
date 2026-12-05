@@ -1,0 +1,44 @@
+"use client";
+
+import React from "react";
+import type { PortfolioViewMode } from "./portfolioPresentation";
+
+const OPTIONS: ReadonlyArray<{ id: PortfolioViewMode; label: string; testId: string }> = [
+  { id: "value", label: "Değer", testId: "portfolio-view-value" },
+  { id: "pnl", label: "Kâr / Zarar", testId: "portfolio-view-pnl" },
+];
+
+export function PortfolioViewSwitch({
+  mode,
+  onChange,
+}: {
+  mode: PortfolioViewMode;
+  onChange: (mode: PortfolioViewMode) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Portföy görünümü"
+      data-testid="portfolio-view-switch"
+      className="inline-flex rounded-md border border-slate-300 p-0.5"
+    >
+      {OPTIONS.map((option) => {
+        const active = mode === option.id;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            data-testid={option.testId}
+            aria-pressed={active}
+            onClick={() => onChange(option.id)}
+            className={`kr-touch-target inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md px-3 text-xs font-semibold ${
+              active ? "kr-chip-active" : "text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,9 +1,17 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { toDecimal, type PortfolioAllocationSummary } from "@/core/finance";
+import { AllocationDonutChart } from "./AllocationDonutChart";
+import type { DonutSlice } from "./portfolioPresentation";
+
+export interface AllocationDonutFocus {
+  label: string;
+  amountTry: string;
+  slices: DonutSlice[];
+}
 
 function allocationPnl(valueTry: string, costTry: string) {
   const valueDec = toDecimal(valueTry);
@@ -40,15 +48,26 @@ function AllocationPnlLine({
 export interface AssetAllocationCardProps {
   summary: PortfolioAllocationSummary;
   forcePrivate?: boolean;
+  donutFocus?: AllocationDonutFocus | null;
 }
 
 /**
  * Tum varlik siniflari, TL/Fon alt kirilimlari ve 15 dk gecikmeli kaynak
  * rozetlerini Gizlilik Modu (****) uyumlu sekilde gosterir.
  */
-export function AssetAllocationCard({ summary, forcePrivate }: AssetAllocationCardProps) {
+export function AssetAllocationCard({
+  summary,
+  forcePrivate,
+  donutFocus = null,
+}: AssetAllocationCardProps) {
   const { isPrivacyMode } = usePrivacy();
   const masked = forcePrivate ?? isPrivacyMode;
+  const [selectedAssetClass, setSelectedAssetClass] = useState<string | null>(null);
+  const focusKey = donutFocus ? `${donutFocus.label}:${donutFocus.amountTry}` : "";
+
+  useEffect(() => {
+    setSelectedAssetClass(null);
+  }, [focusKey]);
 
   if (summary.items.length === 0) {
     return (
@@ -68,6 +87,7 @@ export function AssetAllocationCard({ summary, forcePrivate }: AssetAllocationCa
       aria-label="Varlık Sınıfı Dağılımı"
       data-allocation-state="ready"
       data-privacy-masked={masked ? "true" : "false"}
+      data-donut-scope={donutFocus ? "category" : "portfolio"}
       className="rounded-lg border border-slate-200 bg-white p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -76,10 +96,10 @@ export function AssetAllocationCard({ summary, forcePrivate }: AssetAllocationCa
           <p className="text-xs text-slate-500">{summary.holdingCount} pozisyon</p>
         </div>
         <div className="text-right">
-          <p className="text-sm font-semibold text-slate-900">
+          <p className="kr-tabular text-sm font-semibold text-slate-900">
             <MaskedAmount amount={summary.totalValueTry} currency="TRY" forcePrivate={masked} />
           </p>
-          <p className="text-xs text-slate-500">
+          <p className="kr-tabular text-xs text-slate-500">
             Getiri:{" "}
             <MaskedMetric
               value={summary.returnPct}
@@ -90,6 +110,23 @@ export function AssetAllocationCard({ summary, forcePrivate }: AssetAllocationCa
           </p>
         </div>
       </div>
+
+      <AllocationDonutChart
+        items={
+          donutFocus
+            ? donutFocus.slices
+            : summary.items.map((item) => ({
+                assetClass: item.assetClass,
+                label: item.label,
+                allocationPct: item.allocationPct,
+              }))
+        }
+        totalValueTry={summary.totalValueTry}
+        masked={masked}
+        selectedAssetClass={selectedAssetClass}
+        onSelectAssetClass={setSelectedAssetClass}
+        centerFocus={donutFocus ? { label: donutFocus.label, amount: donutFocus.amountTry } : null}
+      />
 
       <ul className="mt-3 space-y-3">
         {summary.items.map((item) => (

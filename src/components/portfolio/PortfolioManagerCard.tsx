@@ -7,21 +7,23 @@ import type {
   HoldingRecord,
   PortfolioTradeSubmitInput,
 } from "@/components/dashboard/recordTypes";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
 import {
-  ASSET_CLASS_LABELS,
   groupPortfolioHoldings,
   toDecimal,
   type AssetClass,
   type AssetHoldingInput,
+  type PortfolioAllocationSummary,
   type PortfolioSortKey,
   type TradeSide,
 } from "@/core/finance";
+import { AssetAllocationCard, type AllocationDonutFocus } from "./AssetAllocationCard";
+import { ClosedHoldingsList } from "./ClosedHoldingsList";
 import { HoldingDetailSheet } from "./HoldingDetailSheet";
 import { PortfolioCategoryGroup } from "./PortfolioCategoryGroup";
+import { PortfolioViewSwitch } from "./PortfolioViewSwitch";
 import { TradeEntrySheet } from "./TradeEntrySheet";
-import { useHoldingsSparklines } from "./useHoldingsSparklines";
+import { buildDonutSlices, type PortfolioViewMode } from "./portfolioPresentation";
 
 export interface PortfolioManagerCardProps {
   holdings: HoldingRecord[];
@@ -34,6 +36,7 @@ export interface PortfolioManagerCardProps {
   onRemoveHolding: (id: string) => void;
   onUpdateHolding: (id: string, patch: HoldingEditPatch) => void;
   onOpenChart?: (symbol: string) => void;
+  allocation?: PortfolioAllocationSummary;
 }
 
 const SORT_OPTIONS: ReadonlyArray<{ value: PortfolioSortKey; label: string }> = [
@@ -59,6 +62,7 @@ export function PortfolioManagerCard({
   onRemoveHolding,
   onUpdateHolding,
   onOpenChart,
+  allocation,
 }: PortfolioManagerCardProps) {
   const [tradeSheetState, setTradeSheetState] = useState<{
     open: boolean;
@@ -71,6 +75,8 @@ export function PortfolioManagerCard({
   const [categoryFilter, setCategoryFilter] = useState<AssetClass | "ALL">("ALL");
   const [sortBy, setSortBy] = useState<PortfolioSortKey>("value_desc");
   const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
+  const [viewMode, setViewMode] = useState<PortfolioViewMode>("value");
+  const [focusedClass, setFocusedClass] = useState<AssetClass | null>(null);
 
   const allGroups = useMemo(
     () => groupPortfolioHoldings(holdings, { sortBy, categoryFilter: "ALL" }),
@@ -88,11 +94,30 @@ export function PortfolioManagerCard({
     [allGroups],
   );
 
-  const visibleHoldings = useMemo(
-    () => visibleGroups.flatMap((g) => g.holdings),
-    [visibleGroups],
-  );
-  const sparklines = useHoldingsSparklines(visibleHoldings);
+  const donutFocus = useMemo<AllocationDonutFocus | null>(() => {
+    if (!focusedClass || collapsedMap[focusedClass]) return null;
+    const group = visibleGroups.find((item) => item.assetClass === focusedClass);
+    if (!group) return null;
+    return {
+      label: group.label,
+      amountTry: viewMode === "pnl" ? group.pnlTry : group.totalValueTry,
+      slices: buildDonutSlices(
+        group.holdings.map((holding) => ({
+          key: holding.id,
+          label: holding.symbol,
+          valueTry: String(holding.marketValueTry),
+        })),
+      ),
+    };
+  }, [collapsedMap, focusedClass, viewMode, visibleGroups]);
+
+  const toggleGroup = (assetClass: AssetClass) => {
+    const currentlyExpanded = !collapsedMap[assetClass];
+    setCollapsedMap((prev) => ({ ...prev, [assetClass]: currentlyExpanded }));
+    setFocusedClass((current) =>
+      currentlyExpanded ? (current === assetClass ? null : current) : assetClass,
+    );
+  };
 
   const closedHoldings = useMemo(
     () =>
@@ -148,7 +173,9 @@ export function PortfolioManagerCard({
   };
 
   return (
+    <>
     <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
+      <PortfolioViewSwitch mode={viewMode} onChange={setViewMode} />
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
@@ -277,68 +304,22 @@ export function PortfolioManagerCard({
               key={group.assetClass}
               group={group}
               isExpanded={!collapsedMap[group.assetClass]}
-              onToggle={() =>
-                setCollapsedMap((prev) => ({
-                  ...prev,
-                  [group.assetClass]: !prev[group.assetClass],
-                }))
-              }
-              sparklines={sparklines}
+              onToggle={() => toggleGroup(group.assetClass)}
               onSelectDetail={setDetailId}
               onEdit={setEditingId}
               onDelete={onRemoveHolding}
               onOpenChart={onOpenChart}
+              viewMode={viewMode}
             />
           ))}
         </div>
       )}
 
-      {closedHoldings.length > 0 ? (
-        <div className="space-y-2 border-t border-slate-200 pt-3">
-          <h3 className="text-xs font-semibold uppercase text-slate-500">
-            Kapanmış Pozisyonlar ({closedHoldings.length})
-          </h3>
-          <ul className="space-y-1.5">
-            {closedHoldings.map((h) => {
-              const realizedDec = toDecimal(h.realizedPnlTry ?? "0");
-              return (
-                <li
-                  key={h.id}
-                  data-testid={`holding-row-${h.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
-                >
-                  <button
-                    type="button"
-                    data-testid={`holding-detail-trigger-${h.id}`}
-                    onClick={() => setDetailId(h.id)}
-                    className="min-w-0 min-h-[48px] flex-1 w-full text-left border-0 bg-transparent p-0 focus:outline-none"
-                  >
-                    <span className="font-semibold text-slate-700">{h.symbol}</span>{" "}
-                    <span className="text-slate-500">({ASSET_CLASS_LABELS[h.assetClass]})</span> •{" "}
-                    <span className="kr-tabular text-slate-600">
-                      Gerçekleşen K/Z:{" "}
-                      <strong
-                        style={{
-                          color: realizedDec.gte(0) ? "var(--positive)" : "var(--negative)",
-                        }}
-                      >
-                        <MaskedAmount amount={realizedDec.toFixed(2)} currency="TRY" />
-                      </strong>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRemoveHolding(h.id)}
-                    className="kr-touch-btn kr-tone-negative rounded border px-2.5 py-1 text-[11px] font-medium"
-                  >
-                    Sil
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
+      <ClosedHoldingsList
+        holdings={closedHoldings}
+        onSelectDetail={setDetailId}
+        onRemove={onRemoveHolding}
+      />
 
       {detailHolding ? (
         <HoldingDetailSheet
@@ -359,6 +340,14 @@ export function PortfolioManagerCard({
           onDeleteTrade={
             onDeleteTrade ? (tradeId) => handleDeleteTrade(detailHolding.id, tradeId) : undefined
           }
+          onOpenChart={
+            onOpenChart
+              ? (symbol) => {
+                  setDetailId(null);
+                  onOpenChart(symbol);
+                }
+              : undefined
+          }
         />
       ) : null}
 
@@ -371,5 +360,7 @@ export function PortfolioManagerCard({
         />
       ) : null}
     </section>
+    {allocation ? <AssetAllocationCard summary={allocation} donutFocus={donutFocus} /> : null}
+    </>
   );
 }

@@ -163,7 +163,7 @@ describe("Faz 9C — Kayıt yönetimi CRUD ve geri al", () => {
       ),
     );
     expect(html).toContain("****");
-    expect(html).toContain("Düzenle");
+    expect(html).toContain("holding-detail-trigger");
     expect(html).toContain("Geri Al");
     expect(html).toContain("kr-tabular");
     expect(html).toContain("kr-touch-btn");
