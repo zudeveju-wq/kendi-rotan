@@ -20,6 +20,7 @@ import {
   formatApproxTry,
   formatAxisQuote,
   formatQuotePrice,
+  quotePeriodChangePct,
   type ChartTimeframe,
   type ChartViewMode,
   type CurrencyCode,
@@ -49,6 +50,7 @@ export interface LightweightMarketChartProps {
     tone: "live" | "connecting" | "fallback";
   };
   loading?: boolean;
+  intervalLabel?: string;
   height?: number;
   forcePrivate?: boolean;
   headerRightSlot?: React.ReactNode;
@@ -60,16 +62,10 @@ interface CrosshairReadout {
 }
 
 function toChartTime(t: string | number): Time {
-  if (typeof t === "number") {
-    return t as Time;
-  }
-  if (/^\d+$/.test(t)) {
-    return Number(t) as Time;
-  }
-  return t as Time;
+  if (typeof t === "number") return t as Time;
+  return (/^\d+$/.test(t) ? Number(t) : t) as Time;
 }
 
-/** TradingView lightweight-charts tabanli, gizlilik maskesine duyarli piyasa grafigi. */
 export function LightweightMarketChart({
   title,
   subtitle,
@@ -82,6 +78,7 @@ export function LightweightMarketChart({
   defaultViewMode = "area",
   statusBadge,
   loading = false,
+  intervalLabel,
   height = 280,
   forcePrivate,
   headerRightSlot,
@@ -106,18 +103,14 @@ export function LightweightMarketChart({
   const firstPoint = points.length > 0 ? points[0] : null;
 
   const periodChangePct = useMemo(() => {
-    if (!firstPoint || !latestPoint || firstPoint.close <= 0) {
-      return null;
-    }
-    return ((latestPoint.close - firstPoint.close) / firstPoint.close) * 100;
+    if (!firstPoint || !latestPoint) return null;
+    return quotePeriodChangePct(firstPoint.close, latestPoint.close);
   }, [firstPoint, latestPoint]);
-  const isNegativePeriod = periodChangePct !== null && periodChangePct < 0;
+  const isNegativePeriod = periodChangePct !== null && periodChangePct.startsWith("-");
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || points.length === 0) {
-      return;
-    }
+    if (!container || points.length === 0) return;
 
     const initialWidth = Math.max(1, Math.floor(container.clientWidth));
     const palette = chartPaletteFor(themeRef.current);
@@ -140,6 +133,7 @@ export function LightweightMarketChart({
         priceFormatter: (price: number) =>
           masked ? PRIVACY_MASK : formatAxisQuote(price, currency),
       },
+      timeScale: { ...chrome.timeScale, rightOffset: 8, fixLeftEdge: false, fixRightEdge: true },
       handleScroll: { mouseWheel: true, pressedMouseMove: true },
       handleScale: { axisPressedMouseMove: true, pinch: true, mouseWheel: false },
     });
@@ -189,6 +183,10 @@ export function LightweightMarketChart({
 
     seriesRef.current = activeSeries;
     chart.timeScale().fitContent();
+    if (timeframe === "TÜMÜ") {
+      const logical = chart.timeScale().getVisibleLogicalRange();
+      if (logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - 1, to: logical.to });
+    }
 
     chart.subscribeCrosshairMove((param) => {
       if (!param.time || !param.seriesData) {
@@ -231,7 +229,7 @@ export function LightweightMarketChart({
       seriesRef.current = null;
       setHovered(null);
     };
-  }, [points, viewMode, currency, height, masked, isNegativePeriod]);
+  }, [points, viewMode, currency, height, masked, isNegativePeriod, timeframe]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -295,6 +293,11 @@ export function LightweightMarketChart({
             ) : null}
           </div>
           {subtitle ? <p className="mt-0.5 text-xs text-slate-600">{subtitle}</p> : null}
+          {intervalLabel ? (
+            <p data-testid="chart-interval-label" className="mt-0.5 text-[11px] font-medium text-slate-500">
+              {intervalLabel}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-col items-end gap-1.5">
@@ -328,7 +331,7 @@ export function LightweightMarketChart({
             >
               {masked
                 ? `Dönem Değişimi: ${PRIVACY_MASK}`
-                : `Dönem: ${periodChangePct >= 0 ? "+" : ""}${periodChangePct.toFixed(2)}%`}
+                : `Dönem: ${periodChangePct.startsWith("-") ? periodChangePct : `+${periodChangePct}`}%`}
             </span>
           ) : null}
         </div>

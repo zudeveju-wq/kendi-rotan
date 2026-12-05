@@ -106,9 +106,10 @@ export function resolveHoldingCost(
 
   let costTry = explicitCost;
   let resolvedUnitPrice = unitPrice;
+  const hasLedger = Array.isArray(current.trades) && current.trades.length > 0;
   if (driveFromCost) {
     resolvedUnitPrice = suggestUnitPrice(costTry, quantity, currency, fxAtTradeDate);
-  } else if (driveFromPrice && (currency === "TRY" || currency === "USD")) {
+  } else if (!hasLedger && driveFromPrice && (currency === "TRY" || currency === "USD")) {
     const lotId = current.id.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64) || "lot";
     const sealed = sealBuyCost({
       lotId,
@@ -119,7 +120,14 @@ export function resolveHoldingCost(
       fxAtTradeDate,
       feeAmount: "0",
     });
-    costTry = assertPositive(new Decimal(sealed.costTry).toFixed(8), "Maliyet", 2);
+    const sealedCost = assertPositive(new Decimal(sealed.costTry).toFixed(8), "Maliyet", 2);
+    const explicitDec = toDecimal(explicitCost);
+    const sealedDec = toDecimal(sealedCost);
+    // Mühürlü TL toplam, son fiyat × adet × kur ile uyuşmuyorsa WAC korunur.
+    // Aksi halde kur ikinci kez çarpılır veya çok işlemli maliyet şişer.
+    if (patch.costTry === undefined || explicitDec.minus(sealedDec).abs().lte("0.05")) {
+      costTry = sealedCost;
+    }
   }
 
   return {

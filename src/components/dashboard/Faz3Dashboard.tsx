@@ -64,6 +64,7 @@ function DashboardContent() {
     hydrated,
     pricesReady,
     holdingModels,
+    reconciledHoldings,
     cashflowModels,
     recurringTemplates,
     besSettings,
@@ -156,11 +157,11 @@ function DashboardContent() {
   );
 
   const totalCostUsdHistorical = useMemo(() => {
-    const sum = state.holdings
+    const sum = reconciledHoldings
       .filter((h) => toDecimal(h.quantity).gt(0) && h.costUsdHistorical && toDecimal(h.costUsdHistorical).gt(0))
       .reduce((acc, h) => acc.plus(toDecimal(h.costUsdHistorical!)), toDecimal("0"));
     return sum.gt(0) ? sum.toFixed(2) : undefined;
-  }, [state.holdings]);
+  }, [reconciledHoldings]);
 
   const financialXRay = useMemo(
     () =>
@@ -281,7 +282,7 @@ function DashboardContent() {
                 portfolioOhlcPoints={portfolioOhlcPoints}
                 portfolioTimeframe={portfolioTimeframe}
                 onPortfolioTimeframeChange={setPortfolioTimeframe}
-                holdings={state.holdings}
+                holdings={reconciledHoldings}
                 focusedChartSymbol={focusedChartSymbol}
                 fireSeries={fireSeries}
                 allocation={allocation}
@@ -295,7 +296,7 @@ function DashboardContent() {
             {activeTab === "portfoy" ? (
               <div className="space-y-4">
                 <PortfolioManagerCard
-                  holdings={state.holdings}
+                  holdings={reconciledHoldings}
                   usdTryRate={state.usdTryRate}
                   marketSyncInfo={marketSyncInfo}
                   onRefreshMarketPrices={() => void store.refreshMarketPrices()}

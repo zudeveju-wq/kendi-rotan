@@ -71,9 +71,38 @@ export interface UseCryptoLiveFeedResult {
   retryLive: () => void;
 }
 
-interface BinanceMiniTickerPayload {
+interface BinanceTickerPayload {
   c?: string;
   o?: string;
+  P?: string;
+}
+
+/** Binance 24hr ticker `P`, yoksa 24s açılış (`o`) ile kapanış (`c`). Aralık mumlarından okunmaz. */
+export function tickerChangePct(data: BinanceTickerPayload): string | null {
+  const rawP = data.P === undefined || data.P === null ? "" : String(data.P).trim();
+  if (rawP !== "") {
+    try {
+      const pct = toDecimal(rawP);
+      if (pct.isFinite()) {
+        return pct.toDecimalPlaces(2).toFixed(2);
+      }
+    } catch {
+      // `P` yoksa 24s referans kapanışına düş
+    }
+  }
+  if (!data.c || !data.o) {
+    return null;
+  }
+  try {
+    const closeDec = toDecimal(data.c);
+    const openDec = toDecimal(data.o);
+    if (closeDec.gt(0) && openDec.gt(0)) {
+      return closeDec.minus(openDec).div(openDec).mul(100).toDecimalPlaces(2).toFixed(2);
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 const CONNECT_TIMEOUT_MS = 4500;
@@ -133,7 +162,7 @@ export function useCryptoLiveFeed(
 
     let settled = false;
     let closedByCleanup = false;
-    const streamUrl = `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@miniTicker`;
+    const streamUrl = `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@ticker`;
 
     let ws: WebSocket;
     try {
@@ -158,7 +187,7 @@ export function useCryptoLiveFeed(
     ws.onmessage = (event) => {
       if (closedByCleanup) return;
       try {
-        const data = JSON.parse(String(event.data)) as BinanceMiniTickerPayload;
+        const data = JSON.parse(String(event.data)) as BinanceTickerPayload;
         if (!data.c) return;
         const closeDec = toDecimal(data.c);
         if (!closeDec.isFinite() || closeDec.lte(0)) return;
@@ -168,12 +197,9 @@ export function useCryptoLiveFeed(
         const priceScale = quoteFractionDigits(closeDec);
         setPriceUsd(closeDec.toDecimalPlaces(priceScale).toFixed(priceScale));
 
-        if (data.o) {
-          const openDec = toDecimal(data.o);
-          if (openDec.gt(0)) {
-            const pct = closeDec.minus(openDec).div(openDec).mul(100);
-            setChange24hPct(pct.toDecimalPlaces(2).toFixed(2));
-          }
+        const pct = tickerChangePct(data);
+        if (pct !== null) {
+          setChange24hPct(pct);
         }
         setStatus("live");
         setLastUpdatedIso(new Date().toISOString());
@@ -209,6 +235,7 @@ export function useCryptoLiveFeed(
       }
     };
   }, [symbol, retryToken, enabled, applyFallback]);
+  // Zaman aralığı bu etki alanına girmez; 1G/1H/1A/1Y/TÜMÜ soketi kapatmaz.
 
   const retryLive = useCallback(() => {
     setRetryToken((prev) => prev + 1);

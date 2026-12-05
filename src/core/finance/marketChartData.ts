@@ -7,6 +7,29 @@ export type ChartViewMode = "area" | "line" | "candlestick";
 
 export const CHART_TIMEFRAMES: readonly ChartTimeframe[] = ["1G", "1H", "1A", "1Y", "TÜMÜ"];
 
+/** Seçili aralığın mum periyodu. 1s = 1 saat, 1h = 1 hafta. */
+export const CHART_INTERVAL_LABELS: Record<ChartTimeframe, string> = {
+  "1G": "1G · 15dk mum",
+  "1H": "1H · 1s mum",
+  "1A": "1A · 4s mum",
+  "1Y": "1Y · 1g mum",
+  "TÜMÜ": "TÜMÜ · 1h mum",
+};
+
+/** Dönem yüzdesi: (bitiş − başlangıç) / başlangıç. Loose float kullanmaz. */
+export function quotePeriodChangePct(firstClose: DecimalInput, lastClose: DecimalInput): string | null {
+  try {
+    const first = new Decimal(firstClose);
+    const last = new Decimal(lastClose);
+    if (!first.isFinite() || !last.isFinite() || !first.gt(0)) {
+      return null;
+    }
+    return last.minus(first).div(first).mul(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+  } catch {
+    return null;
+  }
+}
+
 export const CHART_VIEW_MODES: ReadonlyArray<{ id: ChartViewMode; label: string }> = [
   { id: "area", label: "Alan" },
   { id: "line", label: "Çizgi" },
@@ -162,8 +185,8 @@ export function buildPortfolioValueHistory(
     const progress = count === 1 ? new Decimal(1) : new Decimal(i).div(count - 1);
     const linear = startDec.plus(endDec.minus(startDec).mul(progress));
     const wave = i === count - 1 ? new Decimal(0) : new Decimal(WAVE_FACTORS[i % WAVE_FACTORS.length] ?? "0");
-    const closeDec = i === count - 1
-      ? endDec
+    const closeDec = i === count - 1 || i === 0
+      ? (i === count - 1 ? endDec : startDec)
       : Decimal.max(new Decimal(1), linear.mul(new Decimal(1).plus(wave)));
 
     const openDec = i === 0 ? startDec : prevClose;

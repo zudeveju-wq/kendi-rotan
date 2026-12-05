@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
+import { CHART_INTERVAL_LABELS } from "@/core/finance";
 import { LightweightMarketChart } from "./LightweightMarketChart";
 import { usePortfolioChartFeed } from "./usePortfolioChartFeed";
 
@@ -21,6 +22,7 @@ export function PortfolioWatchlistChart({
   focusedSymbol,
 }: PortfolioWatchlistChartProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const activeChipRef = useRef<HTMLButtonElement | null>(null);
   const feed = usePortfolioChartFeed(holdings, usdTryRate, focusedSymbol);
 
   useEffect(() => {
@@ -28,6 +30,10 @@ export function PortfolioWatchlistChart({
       wrapperRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }, [focusedSymbol]);
+
+  useEffect(() => {
+    activeChipRef.current?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [feed.activeItem.symbol]);
 
   const { activeItem, watchlist } = feed;
 
@@ -50,12 +56,13 @@ export function PortfolioWatchlistChart({
         defaultViewMode={activeItem.defaultViewMode}
         statusBadge={feed.statusBadge}
         loading={feed.historyLoading}
+        intervalLabel={CHART_INTERVAL_LABELS[feed.timeframe]}
         headerRightSlot={
           <div
             role="group"
             aria-label="Portföy varlık grafik seçimi"
             data-testid="watchlist-symbol-group"
-            className="flex flex-wrap gap-1.5"
+            className="flex flex-nowrap gap-1.5 overflow-x-auto scrollbar-none"
           >
             {watchlist.map((item) => {
               const isActive = item.symbol === activeItem.symbol;
@@ -63,10 +70,11 @@ export function PortfolioWatchlistChart({
                 <button
                   key={`${item.market}-${item.symbol}`}
                   type="button"
+                  ref={isActive ? activeChipRef : undefined}
                   onClick={() => feed.setSelectedSymbol(item.symbol)}
                   aria-pressed={isActive}
                   data-testid={`watchlist-symbol-${item.symbol}`}
-                  className={`kr-touch-target rounded-md border px-3 text-xs font-semibold ${
+                  className={`kr-touch-target shrink-0 whitespace-nowrap rounded-md border px-3 text-xs font-semibold ${
                     isActive
                       ? "kr-chip-active"
                       : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"

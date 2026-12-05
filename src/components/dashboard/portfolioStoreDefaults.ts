@@ -3,6 +3,7 @@ import {
   createAssetHolding,
   createCashflowEntry,
   mergeManualAndRecurringCashflows,
+  reconcileOpenCost,
   toDecimal,
   type AssetHolding,
   type CashflowEntry,
@@ -172,7 +173,8 @@ export function createDefaultState(): StoredAppState {
 }
 
 export function derivePortfolioMetrics(state: StoredAppState) {
-  const holdingModels: AssetHolding[] = state.holdings
+  const reconciledHoldings = state.holdings.map((h) => reconcileOpenCost(h, state.usdTryRate));
+  const holdingModels: AssetHolding[] = reconciledHoldings
     .filter((h) => {
       try {
         return toDecimal(h.quantity).gt(0);
@@ -225,6 +227,7 @@ export function derivePortfolioMetrics(state: StoredAppState) {
 
   return {
     holdingModels,
+    reconciledHoldings,
     cashflowModels,
     recurringTemplates,
     besSettings,

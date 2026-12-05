@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import {
   displayAssetCode,
@@ -147,6 +147,26 @@ function candleTimeMs(time: string | number): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** Günlük serinin son iki kapanış farkı. Seçili grafik aralığının mumlarından okunmaz. */
+export function changePctFromDailyCloses(
+  points: ReadonlyArray<Pick<OhlcPoint, "close">>,
+): string | null {
+  if (points.length < 2) return null;
+  const prev = points[points.length - 2];
+  const last = points[points.length - 1];
+  if (!prev || !last) return null;
+  let lastDec: ReturnType<typeof toDecimal>;
+  let prevDec: ReturnType<typeof toDecimal>;
+  try {
+    lastDec = toDecimal(String(last.close));
+    prevDec = toDecimal(String(prev.close));
+  } catch {
+    return null;
+  }
+  if (!lastDec.isFinite() || !prevDec.isFinite() || !prevDec.gt(0) || lastDec.lte(0)) return null;
+  return lastDec.minus(prevDec).div(prevDec).mul(100).toDecimalPlaces(2).toFixed(2);
+}
+
 /** Fallback modunda son 24s (yoksa en yakın iki kapanış) yüzdesini Decimal ile üretir. */
 export function changePctFromCandles(
   points: ReadonlyArray<Pick<OhlcPoint, "time" | "close">>,
@@ -215,6 +235,8 @@ export function usePortfolioChartFeed(
   const [historyPoints, setHistoryPoints] = useState<OhlcPoint[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historySource, setHistorySource] = useState<string | null>(null);
+  const [dailyChange24h, setDailyChange24h] = useState<string | null>(null);
+  const seriesKeyRef = useRef<string>("");
 
   useEffect(() => {
     if (!focusedSymbol) return;
@@ -239,7 +261,13 @@ export function usePortfolioChartFeed(
 
   useEffect(() => {
     const controller = new AbortController();
-    setHistoryLoading(true);
+    const seriesKey = `${activeItem.market}:${activeItem.symbol}`;
+    const symbolChanged = seriesKeyRef.current !== seriesKey;
+    seriesKeyRef.current = seriesKey;
+    if (symbolChanged) {
+      setHistoryPoints([]);
+      setHistoryLoading(true);
+    }
 
     const url = `/api/market-prices/history?symbol=${encodeURIComponent(
       activeItem.symbol,
@@ -252,16 +280,16 @@ export function usePortfolioChartFeed(
       })
       .then((data) => {
         if (controller.signal.aborted) return;
-        if (data?.found && Array.isArray(data.points)) {
+        if (data?.found && Array.isArray(data.points) && data.points.length > 0) {
           setHistoryPoints(data.points);
           setHistorySource(data.source ?? activeItem.market);
-        } else {
+        } else if (symbolChanged) {
           setHistoryPoints([]);
           setHistorySource(null);
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && symbolChanged) {
           setHistoryPoints([]);
           setHistorySource(null);
         }
@@ -275,6 +303,35 @@ export function usePortfolioChartFeed(
     return () => controller.abort();
   }, [activeItem.symbol, activeItem.market, timeframe]);
 
+  useEffect(() => {
+    if (isCrypto) {
+      return;
+    }
+    const controller = new AbortController();
+    const url = `/api/market-prices/history?symbol=${encodeURIComponent(
+      activeItem.symbol,
+    )}&market=${encodeURIComponent(activeItem.market)}&timeframe=1Y`;
+
+    fetch(url, { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as HistoryApiResponse;
+      })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setDailyChange24h(
+          data?.found && Array.isArray(data.points) ? changePctFromDailyCloses(data.points) : null,
+        );
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setDailyChange24h(null);
+        }
+      });
+
+    return () => controller.abort();
+  }, [activeItem.symbol, activeItem.market, isCrypto]);
+
   const points = useMemo(() => {
     if (isCrypto && historyPoints.length > 0 && Number(cryptoFeed.priceUsd) > 0) {
       return updateLatestCandle(historyPoints, cryptoFeed.priceUsd);
@@ -286,30 +343,23 @@ export function usePortfolioChartFeed(
     if (isCrypto) {
       return { label: cryptoFeed.sourceLabel, tone: cryptoFeed.status };
     }
-    if (historyLoading) {
-      return { label: "Yükleniyor...", tone: "connecting" };
-    }
     if (points.length > 0) {
       return {
         label: `Piyasa Verisi (${(historySource ?? activeItem.market).toUpperCase()})`,
         tone: "live",
       };
     }
+    if (historyLoading) {
+      return { label: "Yükleniyor...", tone: "connecting" };
+    }
     return { label: "Veri Bekleniyor", tone: "fallback" };
   }, [isCrypto, cryptoFeed.sourceLabel, cryptoFeed.status, historyLoading, points.length, historySource, activeItem.market]);
 
-  const candleChange24h = useMemo(
-    () => (isCrypto ? changePctFromCandles(points) : null),
-    [isCrypto, points],
-  );
-  const change24hPct =
-    isCrypto && cryptoFeed.status === "fallback" && candleChange24h !== null
-      ? candleChange24h
-      : cryptoFeed.change24hPct;
+  const change24hPct = isCrypto ? cryptoFeed.change24hPct : (dailyChange24h ?? "0.00");
 
   const subtitle = isCrypto
     ? `24s Değişim: %${change24hPct}`
-    : `${activeItem.name} • ${activeItem.market}`;
+    : `${activeItem.name} • 24s Değişim: %${change24hPct}`;
 
   return {
     watchlist,
