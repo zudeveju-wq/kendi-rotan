@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { BesBasketCard, type BesBasketCardProps } from "./BesBasketCard";
 import { ImportIssuePanel } from "@/components/entry/ImportIssuePanel";
 import { sealVaultImportPlan } from "@/components/entry/localImportVault";
 import {
@@ -25,9 +26,13 @@ const SAMPLE_CSV = [
 export function TrCalculatorsPanel({
   initialTab = "IPO",
   deviceId = "local-device",
+  onApplyBesContribution,
+  onApplyBesRebalance,
 }: {
   initialTab?: CalcTab;
   deviceId?: string;
+  onApplyBesContribution?: BesBasketCardProps["onApplyContribution"];
+  onApplyBesRebalance?: BesBasketCardProps["onApplyRebalance"];
 }) {
   const [tab, setTab] = useState<CalcTab>(initialTab);
 
@@ -239,6 +244,10 @@ export function TrCalculatorsPanel({
 
       {tab === "BES" && (
         <div className="mt-4 space-y-4">
+          <BesBasketCard
+            onApplyContribution={onApplyBesContribution}
+            onApplyRebalance={onApplyBesRebalance}
+          />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs text-slate-600">
               Katkı Tutarı (TL)
