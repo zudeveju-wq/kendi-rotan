@@ -5,7 +5,9 @@ import {
   toDecimal,
   type MarketPriceQuote,
 } from "@/core/finance";
-import { isBistMarketHours, overlayLiveCryptoPrices } from "./clientLiveMarketSync";
+import { isBistSessionOpen, isListedSessionOpen } from "@/core/market/sessionCalendar";
+import { isHoldingSessionOpen, resolvePortfolioBadge } from "@/core/market/marketStatusBadge";
+import { overlayLiveCryptoPrices } from "./clientLiveMarketSync";
 import type { HoldingRecord } from "./recordTypes";
 
 export interface MarketSyncInfo {
@@ -53,11 +55,12 @@ function isPositiveRate(raw: string | null | undefined): raw is string {
 async function loadInternalMarketSnapshot(
   targetHoldings: ReadonlyArray<HoldingRecord>,
   fallbackUsdTryRate: string,
+  fetchImpl: typeof fetch,
 ): Promise<{
   updatedHoldingsById: Map<string, HoldingRecord>;
   usdTryRate: string | null;
 }> {
-  const cacheRes = await fetch("/api/market-prices", { cache: "no-store" });
+  const cacheRes = await fetchImpl("/api/market-prices", { cache: "no-store" });
   if (!cacheRes.ok) {
     throw new Error(`HTTP ${cacheRes.status}`);
   }
@@ -84,8 +87,8 @@ async function loadInternalMarketSnapshot(
     const batch = firstPass.unmatchedLookups.slice(0, MAX_LOOKUPS_PER_SYNC);
     const lookupResults = await Promise.allSettled(
       batch.map(async (item) => {
-        const res = await fetch(
-          `/api/market-prices/lookup?symbol=${encodeURIComponent(item.symbol)}&market=${encodeURIComponent(item.market)}`,
+        const res = await fetchImpl(
+          `/api/market-prices?symbol=${encodeURIComponent(item.symbol)}&market=${encodeURIComponent(item.market)}`,
           { cache: "no-store" },
         );
         if (!res.ok) {
@@ -124,10 +127,27 @@ async function loadInternalMarketSnapshot(
   };
 }
 
+function hasPositiveMarketValue(holding: HoldingRecord): boolean {
+  try {
+    return toDecimal(holding.marketValueTry).gt(0);
+  } catch {
+    return false;
+  }
+}
+
+function includeInPriceFetch(holding: HoldingRecord, sessionNow: Date): boolean {
+  if (hasPositiveMarketValue(holding)) {
+    if (holding.assetClass === "BIST" && !isBistSessionOpen(sessionNow)) return false;
+    if (holding.assetClass === "US_EQUITY" && !isListedSessionOpen(holding.symbol, sessionNow)) return false;
+  }
+  return true;
+}
+
 export async function syncMarketPricesFromApi(
   targetHoldings: ReadonlyArray<HoldingRecord>,
   fallbackUsdTryRate: string,
   sessionNow: Date = new Date(),
+  options?: { online?: boolean; fetchImpl?: typeof fetch },
 ): Promise<{
   updatedHoldingsById: Map<string, HoldingRecord>;
   usdTryRate: string | null;
@@ -136,26 +156,51 @@ export async function syncMarketPricesFromApi(
   updatedAt: string;
 }> {
   const updatedAt = sessionNow.toISOString();
-  const apiTargets = targetHoldings.filter(
-    (holding) => holding.assetClass !== "BIST" || isBistMarketHours(sessionNow),
-  );
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  const online = options?.online ?? (typeof navigator === "undefined" ? true : navigator.onLine !== false);
+  const preserved = new Map<string, HoldingRecord>();
+  for (const holding of targetHoldings) preserved.set(holding.id, holding);
+  if (!online) {
+    return {
+      updatedHoldingsById: preserved,
+      usdTryRate: null,
+      updatedCount: 0,
+      statusMessage: resolvePortfolioBadge(targetHoldings, sessionNow, {
+        online: false,
+        networkError: false,
+        liveFeedActive: false,
+      }).statusMessage,
+      updatedAt,
+    };
+  }
 
+  const apiTargets = targetHoldings.filter((holding) => includeInPriceFetch(holding, sessionNow));
   let working: ReadonlyArray<HoldingRecord> = targetHoldings;
   let nextUsdTry: string | null = null;
   let apiOk = false;
+  let networkError = false;
   try {
-    const internal = await loadInternalMarketSnapshot(apiTargets, fallbackUsdTryRate);
+    const internal = await loadInternalMarketSnapshot(apiTargets, fallbackUsdTryRate, fetchImpl);
     nextUsdTry = internal.usdTryRate;
     working = targetHoldings.map((holding) => internal.updatedHoldingsById.get(holding.id) ?? holding);
     apiOk = true;
   } catch {
     apiOk = false;
+    networkError = true;
   }
 
-  const live = await overlayLiveCryptoPrices(working, nextUsdTry ?? fallbackUsdTryRate, fetch, sessionNow);
-  if (!apiOk && live.badgeKind !== "live") {
-    throw new Error("market-sync-offline");
-  }
+  const live = await overlayLiveCryptoPrices(
+    working,
+    nextUsdTry ?? fallbackUsdTryRate,
+    fetchImpl,
+    sessionNow,
+    online,
+  );
+  const exchangeOpen = targetHoldings.some(
+    (holding) => holding.assetClass !== "CRYPTO" && isHoldingSessionOpen(holding, sessionNow),
+  );
+  const liveFeedActive = live.badgeKind === "live" || (apiOk && exchangeOpen);
+  if (live.badgeKind === "offline") networkError = true;
 
   const updatedHoldingsById = new Map<string, HoldingRecord>();
   let updatedCount = 0;
@@ -169,7 +214,11 @@ export async function syncMarketPricesFromApi(
     updatedHoldingsById,
     usdTryRate: nextUsdTry,
     updatedCount,
-    statusMessage: live.statusMessage,
+    statusMessage: resolvePortfolioBadge(targetHoldings, sessionNow, {
+      online: true,
+      networkError: networkError && !liveFeedActive,
+      liveFeedActive,
+    }).statusMessage,
     updatedAt,
   };
 }

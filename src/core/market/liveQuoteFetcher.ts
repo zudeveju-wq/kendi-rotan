@@ -19,6 +19,7 @@ import {
   type FetchLike,
   type LookupMarket,
 } from "./providerQuotes";
+import { isExtremePriceDeviation } from "./quoteGuard";
 
 export type { FetchLike, LookupMarket };
 
@@ -137,6 +138,11 @@ async function fetchLiveQuoteByMarket(
   }
 }
 
+function isTrustedBaseline(row: AssetLookupRow | null): boolean {
+  if (!row) return false;
+  return !(row.market === "CRYPTO" && row.price_source === "yahoo");
+}
+
 function isFreshCacheRow(row: AssetLookupRow, nowMs: number): boolean {
   if (row.market === "CRYPTO" && row.price_source === "yahoo") {
     return false;
@@ -174,6 +180,8 @@ export async function lookupAndCacheAssetQuote(
     }
   }
 
+  let previousPrice: string | null = null;
+  let previousRow: AssetLookupRow | null = null;
   if (executor) {
     try {
       const cached = await executor<AssetLookupRow>(
@@ -185,6 +193,10 @@ export async function lookupAndCacheAssetQuote(
       );
       const row = cached.rows[0];
       const cachedPrice = row ? parsePositiveNumeric(row.last_price, 8) : null;
+      if (row && cachedPrice) {
+        previousPrice = cachedPrice;
+        previousRow = row;
+      }
       if (row && cachedPrice && isFreshCacheRow(row, now.getTime())) {
         const delayMeta = resolveMarketDelayMetadata(market);
         return {
@@ -209,8 +221,43 @@ export async function lookupAndCacheAssetQuote(
   }
 
   const live = await fetchLiveQuoteByMarket(symbol, market, fetchFn);
-  if (!live) {
-    return { found: false };
+  const trusted = Boolean(previousPrice && isTrustedBaseline(previousRow));
+  const deviant = Boolean(live && trusted && isExtremePriceDeviation(previousPrice, live.price));
+  if (!live || deviant) {
+    if (executor && trusted && previousRow) {
+      try {
+        await recordAssetQuotePokaYoke(executor, {
+          symbol,
+          market,
+          currency: previousRow.currency ?? defaultCurrencyForMarket(market),
+          priceSource: previousRow.price_source ?? "yahoo",
+          rawPrice: null,
+          asOfIso: nowIso,
+          errorReason: deviant ? "extreme_deviation" : "invalid_or_zero_price",
+        });
+      } catch {
+        // Bayatlik damgasi yazilamasa da eski fiyat korunur
+      }
+    }
+    if (!trusted || !previousPrice || !previousRow) {
+      return { found: false };
+    }
+    const delayMeta = resolveMarketDelayMetadata(market);
+    return {
+      found: true,
+      source: "cache",
+      asset: {
+        symbol,
+        market,
+        currency: previousRow.currency ?? defaultCurrencyForMarket(market),
+        lastPrice: previousPrice,
+        priceSource: previousRow.price_source ?? "manual",
+        isDelayed: previousRow.is_delayed ?? delayMeta.isDelayed,
+        delayMinutes: previousRow.delay_minutes ?? delayMeta.delayMinutes,
+        priceAsOf: previousRow.price_as_of ? new Date(previousRow.price_as_of).toISOString() : null,
+        staleSince: nowIso,
+      },
+    };
   }
 
   if (executor) {

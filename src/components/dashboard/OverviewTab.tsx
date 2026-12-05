@@ -187,7 +187,7 @@ export function OverviewTab({
   return (
     <div className="min-w-0 space-y-4">
       {onRefreshMarketPrices ? (
-        <div className="flex justify-end">
+        <div className="flex min-w-0 max-w-full justify-end">
           <MarketRefreshBadge
             statusMessage={marketSyncInfo?.statusMessage ?? null}
             loading={Boolean(marketSyncInfo?.loading)}

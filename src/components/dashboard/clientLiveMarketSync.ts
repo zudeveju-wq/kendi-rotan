@@ -6,16 +6,15 @@ import {
   type MarketPriceQuote,
   type ValuationHoldingLike,
 } from "@/core/finance";
+import { formatMarketBadge, type MarketBadgeKind } from "@/core/market/marketStatusBadge";
+import { isBistSessionOpen } from "@/core/market/sessionCalendar";
+
+export { formatMarketBadge, type MarketBadgeKind };
 
 export const LIVE_MARKET_INTERVAL_MS = 900_000;
 export const LIVE_FETCH_TIMEOUT_MS = 8_000;
 
 const LIVE_CRYPTO_TICKER_ENDPOINT = "https://data-api.binance.vision/api/v3/ticker/price";
-const BIST_OPEN_MIN = 9 * 60 + 55;
-const BIST_CLOSE_MIN = 18 * 60 + 15;
-const WEEKDAYS = new Set(["Mon", "Tue", "Wed", "Thu", "Fri"]);
-
-export type MarketBadgeKind = "live" | "last" | "offline";
 
 interface TickerRow {
   symbol: string;
@@ -29,42 +28,9 @@ export interface LiveCryptoOverlayResult<T> {
   priceTryBySymbol: Record<string, string>;
 }
 
-function istanbulParts(now: Date): { weekday: string; minutes: number; hhmm: string } | null {
-  if (Number.isNaN(now.getTime())) return null;
-  const bag = new Map(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/Istanbul",
-      weekday: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    })
-      .formatToParts(now)
-      .map((part) => [part.type, part.value]),
-  );
-  const weekday = bag.get("weekday") ?? "";
-  const hour = Number(bag.get("hour"));
-  const minute = Number(bag.get("minute"));
-  if (!Number.isInteger(hour) || !Number.isInteger(minute)) return null;
-  return {
-    weekday,
-    minutes: hour * 60 + minute,
-    hhmm: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
-  };
-}
-
 /** Hafta içi 09:55–18:15, İstanbul. Hafta sonu ve seans dışı false. */
 export function isBistMarketHours(now: Date): boolean {
-  const parts = istanbulParts(now);
-  if (!parts || !WEEKDAYS.has(parts.weekday)) return false;
-  return parts.minutes >= BIST_OPEN_MIN && parts.minutes <= BIST_CLOSE_MIN;
-}
-
-export function formatMarketBadge(kind: MarketBadgeKind, at: Date): string {
-  const hhmm = istanbulParts(at)?.hhmm ?? "--:--";
-  if (kind === "live") return `Canlı · ${hhmm}`;
-  if (kind === "last") return `Son Fiyat · ${hhmm}`;
-  return `Çevrimdışı · ${hhmm}`;
+  return isBistSessionOpen(now);
 }
 
 export function beginRefreshClick(lock: { current: boolean }): boolean {
@@ -129,10 +95,10 @@ function parseTickerRows(payload: unknown): TickerRow[] | null {
     const price = typeof record.price === "string" || typeof record.price === "number"
       ? String(record.price)
       : "";
-    if (!price) return null;
+    if (!price) continue;
     parsed.push({ symbol: record.symbol, price });
   }
-  return parsed;
+  return parsed.length > 0 ? parsed : null;
 }
 
 async function fetchTickerRows(symbols: readonly string[], fetchImpl: typeof fetch): Promise<TickerRow[] | null> {
@@ -161,32 +127,37 @@ function offlineResult<T>(holdings: ReadonlyArray<T>, now: Date): LiveCryptoOver
   };
 }
 
+function cacheResult<T>(holdings: ReadonlyArray<T>, now: Date): LiveCryptoOverlayResult<T> {
+  return {
+    holdings: [...holdings],
+    badgeKind: "cache",
+    statusMessage: formatMarketBadge("cache", now),
+    priceTryBySymbol: {},
+  };
+}
+
 /**
  * Kripto için tek toplu istek. Fon ve BIST bu fonksiyondan dışarı çıkmaz.
- * Sıfır, negatif, NaN, boş veya zaman aşımı mevcut fiyatı değiştirmez.
+ * Sıfır, negatif, NaN veya boş fiyat mevcut degeri degistirmez.
+ * Cevrimdisi yalnizca ag kesintisinde doner.
  */
 export async function overlayLiveCryptoPrices<T extends ValuationHoldingLike>(
   holdings: ReadonlyArray<T>,
   fallbackUsdTryRate: string,
   fetchImpl: typeof fetch = fetch,
   now: Date = new Date(),
+  online = true,
 ): Promise<LiveCryptoOverlayResult<T>> {
+  if (!online) return offlineResult(holdings, now);
   const pairs = cryptoPairs(holdings);
-  if (pairs.length === 0) {
-    return {
-      holdings: [...holdings],
-      badgeKind: "last",
-      statusMessage: formatMarketBadge("last", now),
-      priceTryBySymbol: {},
-    };
-  }
+  if (pairs.length === 0) return cacheResult(holdings, now);
 
   const rows = await fetchTickerRows([...pairs, "USDTTRY"], fetchImpl);
   if (!rows) return offlineResult(holdings, now);
 
   const usdtTry = positiveDecimalText(rows.find((row) => row.symbol.toUpperCase() === "USDTTRY")?.price)
     ?? positiveDecimalText(fallbackUsdTryRate);
-  if (!usdtTry) return offlineResult(holdings, now);
+  if (!usdtTry) return cacheResult(holdings, now);
 
   const priceTryBySymbol: Record<string, string> = {};
   const quotes: MarketPriceQuote[] = [];
@@ -205,7 +176,7 @@ export async function overlayLiveCryptoPrices<T extends ValuationHoldingLike>(
       isDelayed: false,
     });
   }
-  if (quotes.length === 0) return offlineResult(holdings, now);
+  if (quotes.length === 0) return cacheResult(holdings, now);
 
   const applied = applyMarketPricesToHoldings(holdings, quotes, usdtTry);
   return {

@@ -102,19 +102,29 @@ describe("faz16g canli kripto ve seans ici bist", () => {
     expect(fallback.badgeKind).toBe("live");
   });
 
-  it("sifir, NaN ve ag hatasinda eski fiyati ve Cevrimdisi rozetini korur", async () => {
+  it("sifir ve NaN eski fiyati korur; ag kesintisi Cevrimdisi doner", async () => {
     const cases: Array<typeof fetch> = [
       (async () => jsonResponse([{ symbol: "BTCUSDT", price: "0" }, { symbol: "USDTTRY", price: "32.25" }])) as typeof fetch,
       (async () => jsonResponse([{ symbol: "BTCUSDT", price: "NaN" }, { symbol: "USDTTRY", price: "32.25" }])) as typeof fetch,
       (async () => jsonResponse([{ symbol: "BTCUSDT", price: "-4" }, { symbol: "USDTTRY", price: "32.25" }])) as typeof fetch,
       (async () => jsonResponse([{ symbol: "BTCUSDT", price: "" }, { symbol: "USDTTRY", price: "32.25" }])) as typeof fetch,
+    ];
+
+    for (const fetchImpl of cases) {
+      const live = await overlayLiveCryptoPrices([btc], "32.25", fetchImpl, AT);
+      expect(live.holdings[0]?.marketValueTry).toBe("1000.00");
+      expect(live.priceTryBySymbol).toEqual({});
+      expect(live.statusMessage).toBe("Önbellek · 10:30");
+      expect(live.badgeKind).toBe("cache");
+    }
+
+    const networkCases: Array<typeof fetch> = [
       (async () => {
         throw new Error("offline");
       }) as typeof fetch,
       (async () => jsonResponse({ code: -1 }, 500)) as typeof fetch,
     ];
-
-    for (const fetchImpl of cases) {
+    for (const fetchImpl of networkCases) {
       const live = await overlayLiveCryptoPrices([btc], "32.25", fetchImpl, AT);
       expect(live.holdings[0]?.marketValueTry).toBe("1000.00");
       expect(live.priceTryBySymbol).toEqual({});
@@ -156,7 +166,7 @@ describe("faz16g canli kripto ve seans ici bist", () => {
     const assets = [{ symbol: "AAK", market: "BEFAS", currency: "TRY", lastPrice: "4.50" }];
     const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.includes("/lookup")) {
+      if (url.includes("/lookup") || url.includes("symbol=")) {
         return jsonResponse({
           found: true,
           source: "cache",
@@ -171,7 +181,7 @@ describe("faz16g canli kripto ve seans ici bist", () => {
     expect(fetchImpl.mock.calls.some(([url]) => String(url).includes("/lookup"))).toBe(false);
     expect(closed.updatedHoldingsById.get("bist")?.marketValueTry).toBe("3000.00");
     expect(closed.updatedHoldingsById.get("fon")?.marketValueTry).toBe("450.00");
-    expect(closed.statusMessage.startsWith("Son Fiyat")).toBe(true);
+    expect(closed.statusMessage.startsWith("Piyasa Kapalı")).toBe(true);
     expect(fetchImpl.mock.calls.some(([url]) => String(url).includes("binance"))).toBe(false);
 
     fetchImpl.mockClear();
@@ -184,10 +194,10 @@ describe("faz16g canli kripto ve seans ici bist", () => {
   it("rozet metninde saglayici kelimeleri gecmez ve cift tik kilitlenir", () => {
     const labels = [
       formatMarketBadge("live", AT),
-      formatMarketBadge("last", MONDAY_CLOSE),
+      formatMarketBadge("closed", MONDAY_CLOSE),
       formatMarketBadge("offline", WEDNESDAY_NIGHT),
     ];
-    expect(labels).toEqual(["Canlı · 10:30", "Son Fiyat · 18:15", "Çevrimdışı · 02:00"]);
+    expect(labels).toEqual(["Canlı · 10:30", "Piyasa Kapalı · 18:15", "Çevrimdışı · 02:00"]);
 
     for (const statusMessage of labels) {
       const html = renderToStaticMarkup(
@@ -196,7 +206,7 @@ describe("faz16g canli kripto ve seans ici bist", () => {
       expect(html).toContain(statusMessage);
       expect(html).toContain("Fiyatları Yenile");
       expect(html).toContain("tabular-nums");
-      expect(html).not.toMatch(/Binance|Neon|Yahoo|TCMB|Önbellek|önbellek/);
+      expect(html).not.toMatch(/Binance|Neon|Yahoo|TCMB/);
     }
 
     const lock = { current: false };

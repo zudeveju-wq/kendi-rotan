@@ -25,7 +25,7 @@ describe("FAZ 11B - Canli Fiyat Motoru ve Portfoy Degerleme", () => {
 
   it("GET /api/market-prices DB yapilandirilmadiginda guvenli bos yanit doner", async () => {
     delete process.env.DATABASE_URL;
-    const response = await getMarketPrices();
+    const response = await getMarketPrices(new Request("http://localhost/api/market-prices"));
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
       configured: boolean;

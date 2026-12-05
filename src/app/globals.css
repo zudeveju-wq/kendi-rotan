@@ -529,6 +529,18 @@ select:focus-visible {
   padding: 0.125rem 0.5rem;
   font-size: 0.75rem;
   font-weight: 600;
+  max-width: 100%;
+}
+
+.kr-badge-offline {
+  display: inline-block;
+  border-radius: 9999px;
+  background-color: var(--negative);
+  color: #ffffff;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  max-width: 100%;
 }
 
 .kr-alert-error {

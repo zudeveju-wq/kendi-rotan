@@ -14,7 +14,7 @@ export type AssetMarket =
   | "FX"
   | "EUROBOND"
   | "BYF";
-export type CurrencyCode = "TRY" | "USD" | "EUR";
+export type CurrencyCode = "TRY" | "USD" | "EUR" | "GBP" | "JPY" | "CHF";
 export type PriceSource = "yahoo" | "tefas" | "befas" | "binance" | "tcmb" | "manual";
 
 export interface DatabaseStatus {

@@ -54,7 +54,7 @@ export function buildContentSecurityPolicy({
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self' wss://stream.binance.com:9443",
+    "connect-src 'self' wss://stream.binance.com:9443 https://data-api.binance.vision",
     "worker-src 'self'",
     "manifest-src 'self'",
   ];

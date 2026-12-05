@@ -50,6 +50,12 @@ DEFAULT_TARGETS: tuple[tuple[str, str, str], ...] = (
     ("AAPL", "US", "USD"),
     ("MSFT", "US", "USD"),
     ("NVDA", "US", "USD"),
+    ("VWCE.DE", "US", "EUR"),
+    ("^GSPC", "US", "USD"),
+    ("^IXIC", "US", "USD"),
+    ("CSPX.L", "US", "GBP"),
+    ("7203.T", "US", "JPY"),
+    ("GC=F", "COMMODITY", "USD"),
     # TEFAS (TRY)
     ("TTE", "TEFAS", "TRY"),
     ("AFT", "TEFAS", "TRY"),

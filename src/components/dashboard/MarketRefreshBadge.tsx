@@ -9,14 +9,25 @@ export interface MarketRefreshBadgeProps {
   onRefresh: () => void | Promise<void>;
 }
 
+function badgeTone(statusMessage: string | null): string {
+  if (statusMessage?.startsWith("Canlı")) return "kr-badge-emerald";
+  if (statusMessage?.startsWith("Çevrimdışı")) return "kr-badge-offline";
+  if (statusMessage?.startsWith("Piyasa Kapalı") || statusMessage?.startsWith("Önbellek")) {
+    return "kr-badge-amber";
+  }
+  return "kr-badge-neutral";
+}
+
 export function MarketRefreshBadge({ statusMessage, loading, onRefresh }: MarketRefreshBadgeProps) {
   const lockRef = useRef({ current: false });
+  const tone = badgeTone(statusMessage);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
       <span
         data-testid="market-sync-status"
-        className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 tabular-nums"
+        data-badge-tone={tone}
+        className={`${tone} max-w-full truncate tabular-nums`}
       >
         {statusMessage}
       </span>
