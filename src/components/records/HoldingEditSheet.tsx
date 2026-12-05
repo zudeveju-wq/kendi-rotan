@@ -1,11 +1,52 @@
 "use client";
 
 import React, { useState } from "react";
+import Decimal from "decimal.js";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { suggestUnitPrice } from "@/components/dashboard/recordCost";
 import type { HoldingEditPatch, HoldingRecord } from "@/components/dashboard/recordTypes";
 import { PrivateNumberInput, RecordEditSheet, pickDraft } from "./recordUi";
 import { toDecimal } from "@/core/finance";
+
+function parsePositiveDraft(raw: string): Decimal | null {
+  const trimmed = raw.trim();
+  if (!trimmed || (trimmed.includes(",") && trimmed.includes(".")) || /nan|infinity/i.test(trimmed)) {
+    return null;
+  }
+  try {
+    const parsed = toDecimal(trimmed.replace(",", "."));
+    return parsed.isFinite() && parsed.gt(0) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function computeLiveCostTry(
+  nextQty: string,
+  nextUnitPrice: string,
+  nextFx: string,
+  currency: HoldingRecord["currency"],
+): string | null {
+  const qtyDec = parsePositiveDraft(nextQty);
+  const unitDec = parsePositiveDraft(nextUnitPrice);
+  if (!qtyDec || !unitDec) {
+    return null;
+  }
+  let totalDec: Decimal;
+  if (currency === "USD") {
+    const fxDec = parsePositiveDraft(nextFx);
+    if (!fxDec) {
+      return null;
+    }
+    totalDec = qtyDec.mul(unitDec).mul(fxDec);
+  } else {
+    totalDec = qtyDec.mul(unitDec);
+  }
+  if (!totalDec.isFinite() || totalDec.lte(0)) {
+    return null;
+  }
+  return totalDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+}
 
 function trimTrailingZeros(raw: string): string {
   const trimmed = raw.trim();
@@ -55,6 +96,33 @@ export function HoldingEditSheet({
     }
   };
 
+  const handleQuantityChange = (nextQuantity: string) => {
+    setQuantity(nextQuantity);
+    if (isPrivacyMode) return;
+    const nextCost = computeLiveCostTry(nextQuantity, unitPrice, fxAtTradeDate, holding.currency);
+    if (nextCost) {
+      setCostTry(nextCost);
+    }
+  };
+
+  const handleUnitPriceChange = (nextUnitPrice: string) => {
+    setUnitPrice(nextUnitPrice);
+    if (isPrivacyMode) return;
+    const nextCost = computeLiveCostTry(quantity, nextUnitPrice, fxAtTradeDate, holding.currency);
+    if (nextCost) {
+      setCostTry(nextCost);
+    }
+  };
+
+  const handleFxChange = (nextFx: string) => {
+    setFx(nextFx);
+    if (isPrivacyMode) return;
+    const nextCost = computeLiveCostTry(quantity, unitPrice, nextFx, holding.currency);
+    if (nextCost) {
+      setCostTry(nextCost);
+    }
+  };
+
   const save = (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -90,18 +158,20 @@ export function HoldingEditSheet({
           Alış tarihi
           <input className="input-field kr-tabular mt-1 w-full" type="date" value={tradeDate} onChange={(event) => setTradeDate(event.target.value)} data-testid="holding-edit-date" />
         </label>
-        <PrivateNumberInput label="Adet" value={quantity} masked={isPrivacyMode} testId="holding-edit-qty" onChange={setQuantity} />
-        <PrivateNumberInput label={`Birim fiyat (${holding.currency})`} value={unitPrice} masked={isPrivacyMode} testId="holding-edit-price" onChange={setUnitPrice} />
+        <PrivateNumberInput label="Adet" value={quantity} masked={isPrivacyMode} testId="holding-edit-qty" onChange={handleQuantityChange} />
+        <PrivateNumberInput label={`Birim fiyat (${holding.currency})`} value={unitPrice} masked={isPrivacyMode} testId="holding-edit-price" onChange={handleUnitPriceChange} />
         <PrivateNumberInput label="Maliyet (TL)" value={costTry} masked={isPrivacyMode} testId="holding-edit-cost" onChange={handleCostChange} />
         <div>
           <PrivateNumberInput label="Güncel değer (TL)" value={marketValueTry} masked={isPrivacyMode} testId="holding-edit-market" onChange={setMarket} />
           {holding.assetClass !== "TL_CASH" ? (
             <p className="mt-1 text-[11px] text-slate-500">
-              Canlı fiyattan otomatik güncellenir
+              {!isPrivacyMode && holding.priceSource
+                ? `Canlı fiyattan otomatik güncellenir (Kaynak: ${holding.priceSource})`
+                : "Canlı fiyattan otomatik güncellenir"}
             </p>
           ) : null}
         </div>
-        <PrivateNumberInput label="Alış USD/TRY kuru" value={fxAtTradeDate} masked={isPrivacyMode} testId="holding-edit-fx" onChange={setFx} />
+        <PrivateNumberInput label="Alış USD/TRY kuru" value={fxAtTradeDate} masked={isPrivacyMode} testId="holding-edit-fx" onChange={handleFxChange} />
         {error ? <p className="kr-alert-error sm:col-span-2">{error}</p> : null}
         <div className="sm:col-span-2 flex justify-end pt-1">
           <button type="submit" className="kr-btn-primary" data-testid="holding-edit-save">

@@ -270,18 +270,19 @@ def test_binance_451_falls_back_to_yahoo_and_preserves_stale_when_both_fail() ->
 
     def binance_451_yahoo_ok(url: str, _timeout: float, _headers: Mapping[str, str] | None) -> bytes:
         seen_urls.append(url)
-        if "api.binance.com" in url:
+        if "binance" in url:
             raise urllib.error.HTTPError(url, 451, "Unavailable For Legal Reasons", hdrs={}, fp=None)  # type: ignore[arg-type]
         return json.dumps({"chart": {"result": [{"meta": {"regularMarketPrice": "94120.55"}}]}}).encode()
 
     recovered = fetch_binance_quote("BTCUSDT", "USD", fetcher=binance_451_yahoo_ok, now=T0)
+    assert seen_urls[0].startswith("https://data-api.binance.vision/")
     assert any("BTC-USD" in u for u in seen_urls)
     assert recovered.last_price == Decimal("94120.55000000")
     assert recovered.price_source == "yahoo"
     assert recovered.stale_since is None
 
     def both_fail(url: str, _timeout: float, _headers: Mapping[str, str] | None) -> bytes:
-        if "api.binance.com" in url:
+        if "binance" in url:
             raise urllib.error.HTTPError(url, 403, "Forbidden", hdrs={}, fp=None)  # type: ignore[arg-type]
         raise TimeoutError("yahoo timeout")
 
@@ -289,6 +290,44 @@ def test_binance_451_falls_back_to_yahoo_and_preserves_stale_when_both_fail() ->
     assert stale.last_price == Decimal("94120.55000000")
     assert stale.stale_since == T1
     assert stale.last_error == "http_403|yahoo_timeout"
+
+
+def test_arbusdt_binance_vision_priority_verified_yahoo_and_no_blind_fallback() -> None:
+    vision_urls: list[str] = []
+
+    def vision_ok(url: str, _timeout: float, _headers: Mapping[str, str] | None) -> bytes:
+        vision_urls.append(url)
+        return json.dumps({"symbol": "ARBUSDT", "price": "0.8425"}).encode()
+
+    arb_live = fetch_binance_quote("ARBUSDT", "USD", fetcher=vision_ok, now=T0)
+    assert vision_urls == ["https://data-api.binance.vision/api/v3/ticker/price?symbol=ARBUSDT"]
+    assert arb_live.last_price == Decimal("0.84250000")
+    assert arb_live.price_source == "binance"
+
+    yahoo_urls: list[str] = []
+
+    def binance_blocked_yahoo_ok(url: str, _timeout: float, _headers: Mapping[str, str] | None) -> bytes:
+        yahoo_urls.append(url)
+        if "binance" in url:
+            raise urllib.error.HTTPError(url, 451, "Unavailable For Legal Reasons", hdrs={}, fp=None)  # type: ignore[arg-type]
+        return json.dumps({"chart": {"result": [{"meta": {"regularMarketPrice": "0.8510"}}]}}).encode()
+
+    arb_yahoo = fetch_binance_quote("ARBUSDT", "USD", fetcher=binance_blocked_yahoo_ok, now=T0)
+    assert any("ARB11841-USD" in u for u in yahoo_urls)
+    assert not any("ARB-USD" in u for u in yahoo_urls)
+    assert arb_yahoo.last_price == Decimal("0.85100000")
+    assert arb_yahoo.price_source == "yahoo"
+
+    unverified_urls: list[str] = []
+
+    def all_binance_blocked(url: str, _timeout: float, _headers: Mapping[str, str] | None) -> bytes:
+        unverified_urls.append(url)
+        raise urllib.error.HTTPError(url, 451, "Unavailable For Legal Reasons", hdrs={}, fp=None)  # type: ignore[arg-type]
+
+    unverified = fetch_binance_quote("EIGENUSDT", "USD", fetcher=all_binance_blocked, now=T0)
+    assert not any("yahoo" in u for u in unverified_urls)
+    assert unverified.last_price is None
+    assert unverified.last_error == "http_451|yahoo_unverified_symbol"
 
 
 def test_build_union_targets_merges_default_catalog_and_existing_assets() -> None:

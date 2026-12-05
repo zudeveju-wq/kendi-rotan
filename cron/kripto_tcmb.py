@@ -22,32 +22,50 @@ from cron.poka_yoke import (
     utc_now,
 )
 
-BINANCE_TICKER_URL = "https://api.binance.com/api/v3/ticker/price?symbol={symbol}"
+BINANCE_TICKER_URLS: tuple[str, ...] = (
+    "https://data-api.binance.vision/api/v3/ticker/price?symbol={symbol}",
+    "https://api.binance.com/api/v3/ticker/price?symbol={symbol}",
+)
+BINANCE_TICKER_URL = BINANCE_TICKER_URLS[0]
 TCMB_TODAY_URL = "https://www.tcmb.gov.tr/kurlar/today.xml"
 TCMB_HISTORY_URL = "https://www.tcmb.gov.tr/kurlar/{ym}/{dmy}.xml"
 
 
 CRYPTO_YAHOO_FALLBACK_ERRORS = frozenset({"http_451", "http_403", "timeout"})
 
+VERIFIED_YAHOO_CRYPTO_MAP: dict[str, str] = {
+    "BTCUSDT": "BTC-USD",
+    "ETHUSDT": "ETH-USD",
+    "SOLUSDT": "SOL-USD",
+    "BNBUSDT": "BNB-USD",
+    "XRPUSDT": "XRP-USD",
+    "AVAXUSDT": "AVAX-USD",
+    "ADAUSDT": "ADA-USD",
+    "DOGEUSDT": "DOGE-USD",
+    "DOTUSDT": "DOT-USD",
+    "LINKUSDT": "LINK-USD",
+    "ARBUSDT": "ARB11841-USD",
+    "OPUSDT": "OP-USD",
+    "SUIUSDT": "SUI20947-USD",
+    "TONUSDT": "TON11419-USD",
+    "APTUSDT": "APT21794-USD",
+}
+
 
 def normalize_binance_symbol(symbol: str) -> str:
     """Kripto sembolunu Binance spot ciftine normalize eder (orn. BTC -> BTCUSDT)."""
     clean = symbol.strip().upper().replace("-", "").replace("/", "")
-    if clean.endswith(("USDT", "TRY", "USD", "EUR")):
+    if clean.endswith(("USDT", "TRY", "EUR")):
         return clean
+    if clean.endswith("USD") and len(clean) > 3:
+        return f"{clean[:-3]}USDT"
     return f"{clean}USDT"
 
 
-def normalize_yahoo_crypto_symbol(symbol: str) -> str:
-    """Kripto sembolunu Yahoo Finance ciftine cevirir (orn. BTCUSDT -> BTC-USD)."""
-    clean = symbol.strip().upper().replace("/", "-")
-    if clean.endswith("-USD"):
-        return clean
-    if clean.endswith("USDT"):
-        return f"{clean[:-4]}-USD"
-    if clean.endswith("USD") and len(clean) > 3:
-        return f"{clean[:-3]}-USD"
-    return f"{clean}-USD"
+def normalize_yahoo_crypto_symbol(symbol: str) -> str | None:
+    """Yalnizca dogrulanmis kripto sembollerini Yahoo Finance ciftine cevirir."""
+    pair = normalize_binance_symbol(symbol)
+    return VERIFIED_YAHOO_CRYPTO_MAP.get(pair)
 
 
 def _fetch_crypto_yahoo_fallback(
@@ -61,6 +79,17 @@ def _fetch_crypto_yahoo_fallback(
     primary_error: str,
 ) -> AssetQuoteState:
     yahoo_symbol = normalize_yahoo_crypto_symbol(symbol)
+    if yahoo_symbol is None:
+        return apply_asset_poka_yoke(
+            existing,
+            symbol=symbol,
+            market="CRYPTO",
+            currency=currency,
+            price_source="binance",
+            raw_price=None,
+            now=timestamp,
+            error_reason=f"{primary_error}|yahoo_unverified_symbol",
+        )
     yahoo_url = YAHOO_CHART_URL.format(symbol=urllib.parse.quote(yahoo_symbol, safe="-."))
     try:
         raw_bytes = fetcher(yahoo_url, timeout, None)
@@ -107,46 +136,51 @@ def fetch_binance_quote(
     fetcher: HttpFetcher = default_http_fetch,
     now: datetime | None = None,
 ) -> AssetQuoteState:
-    """Binance spot fiyatini Poka-Yoke zirhiyla gunceller; 451/403/timeout'ta Yahoo'ya duser."""
+    """Binance spot fiyatini Poka-Yoke zirhiyla gunceller; 451/403/timeout'ta dogrulanmis Yahoo'ya duser."""
     timestamp = now or utc_now()
     pair = normalize_binance_symbol(symbol)
-    url = BINANCE_TICKER_URL.format(symbol=urllib.parse.quote(pair, safe=""))
+    last_error = "invalid_or_zero_price"
 
-    try:
-        payload = fetcher(url, timeout, None)
-        data = json.loads(payload.decode("utf-8"))
-        raw_price = data.get("price") if isinstance(data, dict) else None
-        return apply_asset_poka_yoke(
-            existing,
+    for template in BINANCE_TICKER_URLS:
+        url = template.format(symbol=urllib.parse.quote(pair, safe=""))
+        try:
+            payload = fetcher(url, timeout, None)
+            data = json.loads(payload.decode("utf-8"))
+            raw_price = data.get("price") if isinstance(data, dict) else None
+            if parse_positive_decimal(raw_price, scale=8) is not None:
+                return apply_asset_poka_yoke(
+                    existing,
+                    symbol=symbol,
+                    market="CRYPTO",
+                    currency=currency,
+                    price_source="binance",
+                    raw_price=raw_price,
+                    now=timestamp,
+                )
+            last_error = "invalid_or_zero_price"
+        except Exception as exc:
+            last_error = classify_fetch_error(exc)
+
+    if last_error in CRYPTO_YAHOO_FALLBACK_ERRORS:
+        return _fetch_crypto_yahoo_fallback(
             symbol=symbol,
-            market="CRYPTO",
             currency=currency,
-            price_source="binance",
-            raw_price=raw_price,
-            now=timestamp,
+            existing=existing,
+            timeout=timeout,
+            fetcher=fetcher,
+            timestamp=timestamp,
+            primary_error=last_error,
         )
-    except Exception as exc:
-        reason = classify_fetch_error(exc)
-        if reason in CRYPTO_YAHOO_FALLBACK_ERRORS:
-            return _fetch_crypto_yahoo_fallback(
-                symbol=symbol,
-                currency=currency,
-                existing=existing,
-                timeout=timeout,
-                fetcher=fetcher,
-                timestamp=timestamp,
-                primary_error=reason,
-            )
-        return apply_asset_poka_yoke(
-            existing,
-            symbol=symbol,
-            market="CRYPTO",
-            currency=currency,
-            price_source="binance",
-            raw_price=None,
-            now=timestamp,
-            error_reason=reason,
-        )
+    return apply_asset_poka_yoke(
+        existing,
+        symbol=symbol,
+        market="CRYPTO",
+        currency=currency,
+        price_source="binance",
+        raw_price=None,
+        now=timestamp,
+        error_reason=last_error,
+    )
 
 
 def collect_crypto_quotes(

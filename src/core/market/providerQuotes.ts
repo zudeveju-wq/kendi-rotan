@@ -30,18 +30,54 @@ export function defaultCurrencyForMarket(market: LookupMarket): CurrencyCode {
   return "TRY";
 }
 
-function normalizeYahooCryptoSymbol(symbol: string): string {
-  const clean = symbol.trim().toUpperCase().replace(/\//g, "-");
-  if (clean.endsWith("-USD")) {
-    return clean;
+export const VERIFIED_YAHOO_CRYPTO_MAP: Readonly<Record<string, string>> = {
+  BTCUSDT: "BTC-USD",
+  ETHUSDT: "ETH-USD",
+  SOLUSDT: "SOL-USD",
+  BNBUSDT: "BNB-USD",
+  XRPUSDT: "XRP-USD",
+  AVAXUSDT: "AVAX-USD",
+  ADAUSDT: "ADA-USD",
+  DOGEUSDT: "DOGE-USD",
+  DOTUSDT: "DOT-USD",
+  LINKUSDT: "LINK-USD",
+  ARBUSDT: "ARB11841-USD",
+  OPUSDT: "OP-USD",
+  SUIUSDT: "SUI20947-USD",
+  TONUSDT: "TON11419-USD",
+  APTUSDT: "APT21794-USD",
+};
+
+function normalizeBinanceCryptoPair(symbol: string): string {
+  const compact = symbol.trim().toUpperCase().replace(/[-/\s]/g, "");
+  if (compact.endsWith("USDT") || compact.endsWith("TRY") || compact.endsWith("EUR")) {
+    return compact;
   }
-  if (clean.endsWith("USDT")) {
-    return `${clean.slice(0, -4)}-USD`;
+  if (compact.endsWith("USD") && compact.length > 3) {
+    return `${compact.slice(0, -3)}USDT`;
   }
-  if (clean.endsWith("USD") && clean.length > 3) {
-    return `${clean.slice(0, -3)}-USD`;
+  return `${compact}USDT`;
+}
+
+function toOkxInstId(pair: string): string | null {
+  if (pair.endsWith("USDT") && pair.length > 4) {
+    return `${pair.slice(0, -4)}-USDT`;
   }
-  return `${clean}-USD`;
+  if (pair.endsWith("TRY") && pair.length > 3) {
+    return `${pair.slice(0, -3)}-TRY`;
+  }
+  if (pair.endsWith("EUR") && pair.length > 3) {
+    return `${pair.slice(0, -3)}-EUR`;
+  }
+  if (pair.endsWith("USD") && pair.length > 3) {
+    return `${pair.slice(0, -3)}-USD`;
+  }
+  return null;
+}
+
+export function resolveVerifiedYahooCryptoSymbol(symbol: string): string | null {
+  const pair = normalizeBinanceCryptoPair(symbol);
+  return VERIFIED_YAHOO_CRYPTO_MAP[pair] ?? null;
 }
 
 async function fetchWithTimeout(
@@ -195,17 +231,17 @@ export async function fetchCryptoQuote(
   symbol: string,
   fetchFn: FetchLike,
 ): Promise<{ price: string; currency: CurrencyCode; priceSource: PriceSource } | null> {
-  const clean = symbol.trim().toUpperCase();
-  const binanceCurrency: CurrencyCode = clean.endsWith("TRY")
+  const pair = normalizeBinanceCryptoPair(symbol);
+  const binanceCurrency: CurrencyCode = pair.endsWith("TRY")
     ? "TRY"
-    : clean.endsWith("EUR")
+    : pair.endsWith("EUR")
       ? "EUR"
       : "USD";
-  const urls = [
-    `https://api.binance.com/api/v3/ticker/price?symbol=${encodeURIComponent(clean)}`,
-    `https://data-api.binance.vision/api/v3/ticker/price?symbol=${encodeURIComponent(clean)}`,
+  const binanceUrls = [
+    `https://data-api.binance.vision/api/v3/ticker/price?symbol=${encodeURIComponent(pair)}`,
+    `https://api.binance.com/api/v3/ticker/price?symbol=${encodeURIComponent(pair)}`,
   ];
-  for (const binanceUrl of urls) {
+  for (const binanceUrl of binanceUrls) {
     try {
       const response = await fetchWithTimeout(fetchFn, binanceUrl);
       if (response.ok) {
@@ -216,10 +252,32 @@ export async function fetchCryptoQuote(
         }
       }
     } catch {
-      // Bir sonraki Binance ucuna veya Yahoo yedegine gec
+      // Bir sonraki Binance ucuna, OKX veya dogrulanmis Yahoo yedegine gec
     }
   }
-  return fetchYahooQuote(normalizeYahooCryptoSymbol(clean), "CRYPTO", fetchFn);
+
+  const okxInstId = toOkxInstId(pair);
+  if (okxInstId) {
+    try {
+      const okxUrl = `https://www.okx.com/api/v5/market/ticker?instId=${encodeURIComponent(okxInstId)}`;
+      const response = await fetchWithTimeout(fetchFn, okxUrl);
+      if (response.ok) {
+        const payload = (await response.json()) as { data?: Array<{ last?: unknown }> };
+        const validPrice = parsePositiveNumeric(payload?.data?.[0]?.last, 8);
+        if (validPrice) {
+          return { price: validPrice, currency: binanceCurrency, priceSource: "binance" };
+        }
+      }
+    } catch {
+      // Dogrulanmis Yahoo haritasina dus
+    }
+  }
+
+  const verifiedYahooSymbol = resolveVerifiedYahooCryptoSymbol(pair);
+  if (!verifiedYahooSymbol) {
+    return null;
+  }
+  return fetchYahooQuote(verifiedYahooSymbol, "CRYPTO", fetchFn);
 }
 
 export async function fetchTcmbFxQuote(
