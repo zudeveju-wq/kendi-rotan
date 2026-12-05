@@ -25,6 +25,11 @@ export interface SymbolAutocompleteProps {
   onChange: (nextValue: string) => void;
   onSelect: (item: SymbolSuggestionItem) => void;
   placeholder?: string;
+  ariaLabel?: string;
+  inputTestId?: string;
+  inputClassName?: string;
+  wrapperClassName?: string;
+  assetClass?: string;
 }
 
 /**
@@ -36,6 +41,11 @@ export function SymbolAutocomplete({
   onChange,
   onSelect,
   placeholder = "Örn: THYAO.IS, VOO, ALTIN, AFT",
+  ariaLabel,
+  inputTestId = "symbol-autocomplete-input",
+  inputClassName = "input-field",
+  wrapperClassName = "relative mt-1",
+  assetClass,
 }: SymbolAutocompleteProps) {
   const listboxId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -72,7 +82,9 @@ export function SymbolAutocomplete({
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/market-prices/search?q=${encodeURIComponent(query)}`, {
+        const params = new URLSearchParams({ q: query });
+        if (assetClass) params.set("assetClass", assetClass);
+        const res = await fetch(`/api/market-prices/search?${params.toString()}`, {
           signal: controller.signal,
           cache: "no-store",
         });
@@ -102,7 +114,7 @@ export function SymbolAutocomplete({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [value]);
+  }, [assetClass, value]);
 
   const handleChoose = (item: SymbolSuggestionItem) => {
     skipNextFetchRef.current = true;
@@ -131,17 +143,18 @@ export function SymbolAutocomplete({
   };
 
   return (
-    <div ref={containerRef} className="relative mt-1">
+    <div ref={containerRef} className={wrapperClassName}>
       <input
         type="text"
         role="combobox"
+        aria-label={ariaLabel}
         aria-expanded={open}
         aria-controls={listboxId}
         aria-autocomplete="list"
         aria-activedescendant={
           open && activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined
         }
-        data-testid="symbol-autocomplete-input"
+        data-testid={inputTestId}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -149,7 +162,7 @@ export function SymbolAutocomplete({
           if (suggestions.length > 0) setOpen(true);
         }}
         onKeyDown={handleKeyDown}
-        className="input-field"
+        className={inputClassName}
       />
       {loading ? (
         <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-500">

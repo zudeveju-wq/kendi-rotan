@@ -1,31 +1,25 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
+import React, { useMemo, useRef, useState } from "react";
+import type { BesBasketTemplate } from "@/components/dashboard/portfolioStoreDefaults";
+import { getBesBasketTemplate } from "@/components/dashboard/besBasketTemplateBridge";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import {
   buildBesContributionBuys,
-  calculateBesRebalance,
-  calculateMonthlyBesContribution,
-  summarizeBesWeights,
-  type BesAllocationFundInput,
   type BesExistingFundPosition,
   type BesMonthlyContributionPlan,
   type BesRebalancePlan,
   type BesSuggestedTrade,
 } from "@/core/finance/besAllocationBasket";
+import { useBesBasketMemory } from "./besBasketMemory";
+import { buildBesBasketPreview, seedBesFundDrafts, summarizeBesDraftWeights, type BesFundDraft } from "./besBasketDraft";
+import { quoteUnitPrice, useBesFundPriceAutofill } from "./besFundPrice";
+import { SymbolAutocomplete } from "./SymbolAutocomplete";
 
 type BesAction = "contribution" | "rebalance";
 
-interface FundRow {
-  key: string;
-  symbol: string;
-  weightPercent: string;
-  unitPrice: string;
-}
-
 export interface BesBasketCardProps {
-  initialFunds?: ReadonlyArray<Pick<FundRow, "symbol" | "weightPercent" | "unitPrice">>;
+  initialFunds?: ReadonlyArray<Pick<BesFundDraft, "symbol" | "weightPercent" | "unitPrice">>;
   initialKatkiTL?: string;
   initialBalanceTL?: string;
   initialAction?: BesAction;
@@ -33,6 +27,8 @@ export interface BesBasketCardProps {
   initialStateSymbol?: string;
   initialStatePrice?: string;
   initialDate?: string;
+  savedTemplate?: BesBasketTemplate | null;
+  onSaveTemplate?: (template: BesBasketTemplate) => void;
   existingPositions?: ReadonlyArray<BesExistingFundPosition>;
   onApplyContribution?: (plan: BesMonthlyContributionPlan, trades: BesSuggestedTrade[]) => void;
   onApplyRebalance?: (plan: BesRebalancePlan) => void;
@@ -42,36 +38,10 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function seedRows(initial: BesBasketCardProps["initialFunds"]): FundRow[] {
-  if (!initial || initial.length === 0) {
-    return [{ key: "bes-fund-1", symbol: "", weightPercent: "", unitPrice: "" }];
-  }
-  return initial.map((row, index) => ({
-    key: `bes-fund-${index + 1}`,
-    symbol: row.symbol,
-    weightPercent: row.weightPercent,
-    unitPrice: row.unitPrice,
-  }));
-}
-
-function collectFunds(rows: ReadonlyArray<FundRow>, priceDate: string): BesAllocationFundInput[] | null {
-  const active = rows.filter((row) => row.symbol.trim() || row.weightPercent.trim() || row.unitPrice.trim());
-  if (active.length === 0) {
-    return [];
-  }
-  if (active.some((row) => !row.symbol.trim() || !row.weightPercent.trim() || !row.unitPrice.trim())) {
-    return null;
-  }
-  return active.map((row) => ({
-    symbol: row.symbol,
-    weightPercent: canonicalLocaleDecimal(row.weightPercent),
-    unitPrice: canonicalLocaleDecimal(row.unitPrice),
-    ...(priceDate ? { priceDate } : {}),
-  }));
-}
-
-function caughtMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "BES planı hesaplanamadı.";
+function openedTemplate(props: BesBasketCardProps): BesBasketTemplate | null {
+  if (props.initialFunds && props.initialFunds.length > 0) return null;
+  if (props.savedTemplate !== undefined) return props.savedTemplate;
+  return getBesBasketTemplate();
 }
 
 function actionStyle(active: boolean): React.CSSProperties {
@@ -92,89 +62,80 @@ export function BesBasketCard({
   initialStatePrice = "",
   initialDate,
   existingPositions = [],
+  savedTemplate,
+  onSaveTemplate,
   onApplyContribution,
   onApplyRebalance,
 }: BesBasketCardProps) {
-  const [funds, setFunds] = useState<FundRow[]>(() => seedRows(initialFunds));
-  const [keySeed, setKeySeed] = useState(() => seedRows(initialFunds).length + 1);
+  const remembered = openedTemplate({ initialFunds, savedTemplate });
+  const [funds, setFunds] = useState<BesFundDraft[]>(() =>
+    seedBesFundDrafts(
+      initialFunds && initialFunds.length > 0
+        ? initialFunds
+        : remembered?.funds.map((row) => ({ symbol: row.symbol, weightPercent: row.weightPercent })),
+    ),
+  );
+  const [keySeed, setKeySeed] = useState(() => (initialFunds?.length || remembered?.funds.length || 1) + 1);
   const [action, setAction] = useState<BesAction>(initialAction);
   const [tradeDate, setTradeDate] = useState(initialDate ?? todayIso);
   const [katkiTL, setKatkiTL] = useState(initialKatkiTL);
   const [balanceTL, setBalanceTL] = useState(initialBalanceTL);
-  const [includeState, setIncludeState] = useState(initialIncludeState);
-  const [stateSymbol, setStateSymbol] = useState(initialStateSymbol);
+  const [includeState, setIncludeState] = useState(remembered?.includeStateContribution ?? initialIncludeState);
+  const [stateSymbol, setStateSymbol] = useState(remembered?.stateSymbol || initialStateSymbol);
   const [statePrice, setStatePrice] = useState(initialStatePrice);
   const [status, setStatus] = useState<string | null>(null);
+  const userEditedRef = useRef(false);
+  useBesBasketMemory({
+    initialFundCount: initialFunds?.length ?? 0,
+    savedTemplate,
+    onSaveTemplate,
+    userEditedRef,
+    funds,
+    setFunds,
+    setKeySeed,
+    includeState,
+    setIncludeState,
+    stateSymbol,
+    setStateSymbol,
+    setStatePrice,
+  });
+  useBesFundPriceAutofill({ funds, setFunds, includeState, stateSymbol, statePrice, setStatePrice });
 
-  const weightInfo = useMemo(() => {
-    const active = funds.filter((row) => row.symbol.trim() || row.weightPercent.trim() || row.unitPrice.trim());
-    const weights = active
-      .map((row) => row.weightPercent.trim())
-      .filter((value) => value.length > 0)
-      .map((value) => canonicalLocaleDecimal(value));
-    const complete =
-      active.length > 0 &&
-      active.every((row) => row.symbol.trim() && row.weightPercent.trim() && row.unitPrice.trim());
-    if (weights.length === 0) {
-      return { totalPercent: "0.00", isHundred: false, error: null as string | null };
-    }
-    try {
-      const summary = summarizeBesWeights(weights);
-      return { ...summary, isHundred: summary.isHundred && complete, error: null as string | null };
-    } catch (err) {
-      return {
-        totalPercent: "0.00",
-        isHundred: false,
-        error: err instanceof Error ? err.message : "Yüzde okunamadı.",
-      };
-    }
-  }, [funds]);
+  const weightInfo = useMemo(() => summarizeBesDraftWeights(funds), [funds]);
+  const preview = useMemo(
+    () =>
+      buildBesBasketPreview({
+        funds,
+        tradeDate,
+        katkiTL,
+        balanceTL,
+        includeState,
+        stateSymbol,
+        statePrice,
+        action,
+        isHundred: weightInfo.isHundred,
+        existingPositions,
+      }),
+    [action, balanceTL, existingPositions, funds, includeState, katkiTL, statePrice, stateSymbol, tradeDate, weightInfo.isHundred],
+  );
 
-  const preview = useMemo(() => {
-    const rows = collectFunds(funds, tradeDate);
-    if (rows === null) {
-      return { error: "Her fon için sembol, yüzde ve BEFAS birim fiyatı girin.", contribution: null, rebalance: null };
-    }
-    if (rows.length === 0 || !weightInfo.isHundred) {
-      return { error: null as string | null, contribution: null, rebalance: null };
-    }
-    let contribution: BesMonthlyContributionPlan | null = null;
-    let rebalance: BesRebalancePlan | null = null;
-    let contributionError: string | null = null;
-    let rebalanceError: string | null = null;
-    if (katkiTL.trim()) {
-      try {
-        contribution = calculateMonthlyBesContribution({
-          contributionDate: tradeDate,
-          katkiTL: canonicalLocaleDecimal(katkiTL),
-          funds: rows,
-          includeStateContribution: includeState,
-          ...(includeState
-            ? { stateContribution: { symbol: stateSymbol, unitPrice: canonicalLocaleDecimal(statePrice), priceDate: tradeDate, name: "Devlet Katkısı" } }
-            : {}),
-        });
-      } catch (err) {
-        contributionError = caughtMessage(err);
-      }
-    }
-    if (balanceTL.trim()) {
-      try {
-        rebalance = calculateBesRebalance({
-          tradeDate,
-          toplamMevcutBirikimTL: canonicalLocaleDecimal(balanceTL),
-          funds: rows,
-          existingPositions,
-        });
-      } catch (err) {
-        rebalanceError = caughtMessage(err);
-      }
-    }
-    return { error: action === "rebalance" ? rebalanceError : contributionError, contribution, rebalance };
-  }, [action, balanceTL, existingPositions, funds, includeState, katkiTL, statePrice, stateSymbol, tradeDate, weightInfo.isHundred]);
-
-  const patchFund = (key: string, field: keyof Omit<FundRow, "key">, value: string) => {
+  const patchFund = (key: string, field: keyof Omit<BesFundDraft, "key">, value: string) => {
+    userEditedRef.current = true;
     setStatus(null);
-    setFunds((prev) => prev.map((row) => (row.key === key ? { ...row, [field]: value } : row)));
+    setFunds((prev) =>
+      prev.map((row) => {
+        if (row.key !== key) return row;
+        if (field === "symbol" && row.symbol !== value) return { ...row, symbol: value, unitPrice: "" };
+        return { ...row, [field]: value };
+      }),
+    );
+  };
+
+  const chooseFund = (key: string, symbol: string, lastPrice: unknown) => {
+    userEditedRef.current = true;
+    setStatus(null);
+    const price = quoteUnitPrice(lastPrice) ?? "";
+    setFunds((prev) => prev.map((row) => (row.key === key ? { ...row, symbol, unitPrice: price } : row)));
   };
 
   const applyContribution = () => {
@@ -218,14 +179,14 @@ export function BesBasketCard({
       <ul className="mt-3 space-y-2">
         {funds.map((row, index) => (
           <li key={row.key} className="grid gap-2 sm:grid-cols-[1fr_5.5rem_1fr_auto]">
-            <input aria-label={`${index + 1}. fon sembolü`} value={row.symbol} placeholder="Fon kodu" data-testid={`bes-fund-symbol-${index}`} onChange={(event) => patchFund(row.key, "symbol", event.target.value)} className="input-field min-h-[48px]" />
+            <SymbolAutocomplete ariaLabel={`${index + 1}. fon sembolü`} value={row.symbol} placeholder="Fon kodu" inputTestId={`bes-fund-symbol-${index}`} assetClass="FUND" inputClassName="input-field min-h-[48px] w-full" wrapperClassName="relative" onChange={(value) => patchFund(row.key, "symbol", value)} onSelect={(item) => chooseFund(row.key, item.symbol, item.lastPrice)} />
             <input aria-label={`${index + 1}. fon yüzdesi`} inputMode="decimal" value={row.weightPercent} placeholder="%" data-testid={`bes-fund-weight-${index}`} onChange={(event) => patchFund(row.key, "weightPercent", event.target.value)} className="input-field kr-tabular min-h-[48px]" />
             <input aria-label={`${index + 1}. fon birim fiyatı`} inputMode="decimal" value={row.unitPrice} placeholder="BEFAS fiyat" data-testid={`bes-fund-price-${index}`} onChange={(event) => patchFund(row.key, "unitPrice", event.target.value)} className="input-field kr-tabular min-h-[48px]" />
-            <button type="button" aria-label={`${index + 1}. fonu çıkar`} data-testid={`bes-fund-remove-${index}`} className="kr-touch-btn rounded-md border border-slate-300 px-3 text-xs font-medium text-slate-700" onClick={() => { setStatus(null); setFunds((prev) => { const next = prev.filter((item) => item.key !== row.key); return next.length > 0 ? next : [{ key: "bes-fund-1", symbol: "", weightPercent: "", unitPrice: "" }]; }); }}>Çıkar</button>
+            <button type="button" aria-label={`${index + 1}. fonu çıkar`} data-testid={`bes-fund-remove-${index}`} className="kr-touch-btn rounded-md border border-slate-300 px-3 text-xs font-medium text-slate-700" onClick={() => { userEditedRef.current = true; setStatus(null); setFunds((prev) => { const next = prev.filter((item) => item.key !== row.key); return next.length > 0 ? next : [{ key: "bes-fund-1", symbol: "", weightPercent: "", unitPrice: "" }]; }); }}>Çıkar</button>
           </li>
         ))}
       </ul>
-      <button type="button" data-testid="bes-add-fund" className="kr-touch-btn mt-2 rounded-md border border-slate-300 px-3 text-xs font-medium text-slate-800" onClick={() => { setStatus(null); const key = `bes-fund-${keySeed}`; setKeySeed((value) => value + 1); setFunds((prev) => [...prev, { key, symbol: "", weightPercent: "", unitPrice: "" }]); }}>Fon Ekle</button>
+      <button type="button" data-testid="bes-add-fund" className="kr-touch-btn mt-2 rounded-md border border-slate-300 px-3 text-xs font-medium text-slate-800" onClick={() => { userEditedRef.current = true; setStatus(null); const key = `bes-fund-${keySeed}`; setKeySeed((value) => value + 1); setFunds((prev) => [...prev, { key, symbol: "", weightPercent: "", unitPrice: "" }]); }}>Fon Ekle</button>
 
       <div role="tablist" aria-label="BES aksiyonu" className="mt-3 grid gap-2 sm:grid-cols-2">
         <button type="button" role="tab" aria-selected={action === "contribution"} data-testid="bes-action-contribution" onClick={() => setAction("contribution")} className="kr-touch-btn rounded-md border px-3 text-sm font-semibold" style={actionStyle(action === "contribution")}>Aylık Katkı Ekle</button>
@@ -261,7 +222,10 @@ export function BesBasketCard({
             <input
               type="checkbox"
               checked={includeState}
-              onChange={(event) => setIncludeState(event.target.checked)}
+              onChange={(event) => {
+                userEditedRef.current = true;
+                setIncludeState(event.target.checked);
+              }}
               data-testid="bes-include-state"
               className="h-5 w-5 shrink-0"
             />
@@ -271,11 +235,23 @@ export function BesBasketCard({
             <>
               <label className="text-xs text-slate-600">
                 Devlet Katkısı Fonu
-                <input
+                <SymbolAutocomplete
+                  ariaLabel="Devlet katkısı fonu"
                   value={stateSymbol}
-                  onChange={(event) => setStateSymbol(event.target.value)}
-                  data-testid="bes-state-symbol"
-                  className="input-field mt-1 min-h-[48px]"
+                  placeholder="AGK"
+                  inputTestId="bes-state-symbol"
+                  assetClass="FUND"
+                  inputClassName="input-field min-h-[48px]"
+                  onChange={(value) => {
+                    userEditedRef.current = true;
+                    if (value !== stateSymbol) setStatePrice("");
+                    setStateSymbol(value);
+                  }}
+                  onSelect={(item) => {
+                    userEditedRef.current = true;
+                    setStateSymbol(item.symbol);
+                    setStatePrice(quoteUnitPrice(item.lastPrice) ?? "");
+                  }}
                 />
               </label>
               <label className="text-xs text-slate-600">
@@ -283,7 +259,10 @@ export function BesBasketCard({
                 <input
                   inputMode="decimal"
                   value={statePrice}
-                  onChange={(event) => setStatePrice(event.target.value)}
+                  onChange={(event) => {
+                    userEditedRef.current = true;
+                    setStatePrice(event.target.value);
+                  }}
                   data-testid="bes-state-price"
                   className="input-field kr-tabular mt-1 min-h-[48px]"
                 />

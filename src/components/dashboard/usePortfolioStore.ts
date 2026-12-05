@@ -18,11 +18,17 @@ import {
   createDefaultState,
   derivePortfolioMetrics,
   STORAGE_KEY,
+  type BesBasketTemplate,
   type BesSettings,
   type DisplayCurrency,
   type StoredAppState,
 } from "./portfolioStoreDefaults";
+import {
+  clearBesBasketTemplateBridge,
+  publishBesBasketTemplate,
+} from "./besBasketTemplateBridge";
 import { generateDeviceId, parseStoredAppState } from "./portfolioStoreStorage";
+import { sameBesBasketTemplate, sanitizeBesBasketTemplate } from "./recordSanitizers";
 import { restoreStoredRecords } from "./recordCrud";
 import { syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync";
 import { applyPortfolioTrade, deleteTradeFromHolding } from "./recordTrade";
@@ -32,7 +38,7 @@ import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
 import { useRecordActions } from "./useRecordActions";
 
 export { convertTryToDisplay };
-export type { BesSettings, DisplayCurrency, MarketSyncInfo, StoredAppState };
+export type { BesBasketTemplate, BesSettings, DisplayCurrency, MarketSyncInfo, StoredAppState };
 
 export function usePortfolioStore() {
   const [state, setState] = useState<StoredAppState>(createDefaultState);
@@ -311,9 +317,24 @@ export function usePortfolioStore() {
       dividends: [],
       netWorthSnapshots: [],
       quickEntries: [],
+      besBasketTemplate: null,
     }));
     records.dismissUndo();
   }, [records, setUserState]);
+
+  const saveBesBasketTemplate = useCallback((template: BesBasketTemplate) => {
+    const clean = sanitizeBesBasketTemplate(template);
+    if (!clean) return;
+    setUserState((prev) => (
+      sameBesBasketTemplate(prev.besBasketTemplate, clean) ? prev : { ...prev, besBasketTemplate: clean }
+    ));
+  }, [setUserState]);
+
+  useEffect(() => {
+    publishBesBasketTemplate(state.besBasketTemplate, saveBesBasketTemplate);
+  }, [saveBesBasketTemplate, state.besBasketTemplate]);
+
+  useEffect(() => () => clearBesBasketTemplateBridge(), []);
 
   const restoreState = useCallback(
     (incoming: Partial<StoredAppState>) => {
@@ -361,5 +382,6 @@ export function usePortfolioStore() {
     resetToDemo,
     clearAllData,
     restoreState,
+    saveBesBasketTemplate,
   };
 }
