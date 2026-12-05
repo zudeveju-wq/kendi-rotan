@@ -5,6 +5,7 @@ import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
 import { buildLiveDashboardInsights } from "@/components/dashboard/dashboardInsights";
 import { createDefaultState, getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import { restoreStoredRecords } from "@/components/dashboard/recordLifecycle";
+import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { percentInputToRatio, ratioToPercentInput } from "@/components/fire/cashflowLabels";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
@@ -261,13 +262,24 @@ describe("Faz 12D — Arayüz ve Kasa Geri Yükleme Doğrulaması", () => {
 
     expect(html).toContain("Beklenen Yıllık Reel Getiri (%)");
     expect(html).toContain('value="5"');
-    expect(html).toContain(`value="${today}"`);
-    expect(html).toContain("cashflow-note-input");
+    expect(html).toContain("budget-add-cashflow-btn");
+    expect(html).toContain("manual-cashflow-list-section");
     expect(html).toContain("budget-month-picker");
     expect(html).toContain("cashflow-bar-chart-card");
     expect(html).toContain("cashflow-category-breakdown-card");
     expect(html).toContain("recurring-templates-section");
     expect(html).toContain("90.000,00 TL");
+
+    const sheetHtml = renderToStaticMarkup(
+      createElement(CashflowAddSheet, {
+        defaultDate: today,
+        onClose: noop,
+        onAddCashflow: noop,
+      }),
+    );
+    expect(sheetHtml).toContain(`value="${today}"`);
+    expect(sheetHtml).toContain("cashflow-note-input");
+    expect(sheetHtml).toContain("cashflow-add-sheet");
   });
 
   it("TrMarketSummaryCard, FinancialXRayCard ve PortfolioManagerCard BEFAS ayrımını ve Gizlilik Modunu korur", () => {

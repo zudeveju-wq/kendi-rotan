@@ -1,4 +1,4 @@
-# DESIGN.md — Kendi Rotan Calm Fintech Tasarım Sistemi
+# DESIGN.md — Kendi Rotan Calm Fintech Tasarım Sistemi (V2.1)
 
 > **Standart:** `google-labs-code/design.md` uyumlu, tek doğruluk kaynağı (SSOT) tasarım sözleşmesi.  
 > **Felsefe:** **Calm Fintech** — finansal kaygıyı azaltan, düşük göz yorgunluğu sunan, reklam/paywall/neon/kumarhane efektlerinden arındırılmış sade, güvenilir ve erişilebilir arayüz.
@@ -73,7 +73,35 @@ Tema değişince grafik yok edilmez. Arka plan, ızgara, eksen yazısı, crossha
 
 ---
 
-## 6. Yasaklı Tasarım Desenleri (Anayasa Kilidi)
+## 6. Responsive Navigasyon, Drawer / Bottom Sheet ve Katman Mimarisi (V2.1)
+
+### 6.1 Responsive Navigasyon Kuralı
+- **Masaüstü (`>= 768px`):** 4 ana sekme (`Özet`, `Portföy`, `FIRE & Bütçe`, `TR & Gizlilik`) üst başlık altında temiz, yatay sekme çubuğu (`.kr-top-nav` / `.kr-bottom-nav` desktop modu) olarak konumlanır; alt floating dock kullanılmaz ve gereksiz alt sayfa boşluğu bırakılmaz.
+- **Mobil (`< 768px`):** Sabit alt sekme çubuğu alt kenara oturur ve `env(safe-area-inset-bottom, 0px)` ile çentik/hareket çubuğu koruması sağlar.
+- Tüm sekme düğmeleri en az `48x48px` dokunma hedefine ve `aria-current="page"` / `data-active` durumuna sahiptir.
+
+### 6.2 Drawer & Bottom Sheet Kuralı
+- **Portal Render:** Tüm `RecordEditSheet` katmanları istemcide `createPortal(..., document.body)` ile render edilir (SSR için güvenli fallback korunur).
+- **Masaüstü (`>= 640px`):** Sağ kenardan açılan, tam yükseklikli (`height: 100dvh`), maksimum `max-w-lg` (`32rem`) genişlikte **Drawer (Slide-over)** olarak sunulur.
+- **Mobil (`< 640px`):** Alt kenara sıfır oturan, üstte sade sürükleme tutamaç çizgisi (`aria-hidden="true"`) ve altta `calc(1rem + env(safe-area-inset-bottom, 0px))` dolgusu bulunan **Bottom Sheet** olarak sunulur.
+- **Erişilebilirlik & Kapatma:** Açıldığında `document.body.style.overflow = "hidden"` ile arka plan kaydırması kilitlenir; başlık/kapat düğmesine başlangıç odağı verilir; `Escape` tuşu veya backdrop tıklamasıyla kapanır ve tetikleyici öğeye odak döndürülür (focus return).
+- **Hareket Hassasiyeti:** Geçiş animasyonu sakin ve kısadır (`160ms`); `prefers-reduced-motion: reduce` ortamında animasyon devre dışı bırakılır.
+
+### 6.3 Z-Index Katman Skalası ve Semantik Ton Sınıfları
+- **Z-Index Skalası:**
+  - `--z-nav: 40` (Ana navigasyon çubuğu)
+  - `--z-toast: 45` (Geri al / bildirim şeridi)
+  - `--z-sheet: 50` (Drawer & Bottom Sheet katmanı)
+- **Semantik Ton Sınıfları:** Bileşenlerde ham Tailwind renk sınıfları yerine her iki temada WCAG AA (`>= 4.5:1`) kontrast garantili semantik token sınıfları kullanılır:
+  - `.kr-tone-positive` (`--positive` / `--positive-soft`)
+  - `.kr-tone-negative` (`--negative` / `--negative-soft`)
+  - `.kr-tone-accent` (`--accent-primary` / `--kr-accent-soft`)
+  - `.kr-tone-gold` (`--accent-gold` / `--gold-soft`)
+  - `.kr-input-readonly` (`--bg-surface-2` salt okunur / devre dışı girdi yüzeyi)
+
+---
+
+## 7. Yasaklı Tasarım Desenleri (Anayasa Kilidi)
 
 - **KESİNLİKLE YASAK:** Reklam SDK'ları, paywall, abonelik/pro rozeti, üçüncü taraf izleyici/telemetri, Atmospheric Glass (ağır cam/bulanıklık), neon parlama veya kumarhane tarzı yanıp sönen animasyonlar.
 - **Tek Destek Modeli:** Alt bilgide deneyimi bozmayan, sade ve gönüllü **"Projeyi Yaşat / Destekle"** bağlantısı.

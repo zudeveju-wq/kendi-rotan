@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { undoAmount, type UndoEntry } from "@/components/dashboard/recordTypes";
 
@@ -13,20 +14,80 @@ export function RecordEditSheet({
   title: string;
   testId: string;
   onClose: () => void;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-3 sm:items-center" role="presentation">
+  const [mounted, setMounted] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") {
+      return;
+    }
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onCloseRef.current();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) {
+      return;
+    }
+    const focusTimer = window.setTimeout(() => {
+      closeButtonRef.current?.focus({ preventScroll: true });
+    }, 0);
+    return () => window.clearTimeout(focusTimer);
+  }, [mounted]);
+
+  const sheetContent = (
+    <div
+      className="kr-sheet-backdrop"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onCloseRef.current();
+        }
+      }}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         data-testid={testId}
-        className="kr-card max-h-[92dvh] w-full max-w-lg space-y-3 overflow-y-auto p-4"
+        className="kr-sheet-panel space-y-3"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="kr-sheet-handle" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-2 border-b pb-2.5">
           <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-          <button type="button" className="kr-touch-btn rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800" onClick={onClose}>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            data-testid={`${testId}-close`}
+            className="kr-touch-btn rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+            onClick={() => onCloseRef.current()}
+          >
             Vazgeç
           </button>
         </div>
@@ -34,6 +95,11 @@ export function RecordEditSheet({
       </div>
     </div>
   );
+
+  if (mounted && typeof document !== "undefined") {
+    return createPortal(sheetContent, document.body);
+  }
+  return sheetContent;
 }
 
 export function RecordActions({

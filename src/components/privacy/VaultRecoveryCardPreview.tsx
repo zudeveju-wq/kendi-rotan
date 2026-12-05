@@ -22,7 +22,7 @@ export function VaultRecoveryCardPreview({
   return (
     <div
       data-testid="vault-recovery-card-preview"
-      className="rounded-lg border border-emerald-300 bg-emerald-50/70 p-3.5 space-y-3 text-slate-900"
+      className="kr-tone-positive rounded-lg border p-3.5 space-y-3 text-slate-900"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>

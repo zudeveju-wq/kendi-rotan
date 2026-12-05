@@ -15,6 +15,7 @@ import {
   type RecurringCashflowTemplate,
   type RecurringCashflowTemplateInput,
 } from "@/core/finance";
+import { CashflowAddSheet } from "./CashflowAddSheet";
 import { CashflowBarAndCategoryCard } from "./CashflowBarAndCategoryCard";
 import {
   formatYearMonthTr,
@@ -68,6 +69,7 @@ export function FireAndCashflowPanel({
   const currentMonth = todayIso.slice(0, 7);
 
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
+  const [isCashflowSheetOpen, setIsCashflowSheetOpen] = useState(false);
   const [realReturnPctDraft, setRealReturnPctDraft] = useState<string>(() =>
     ratioToPercentInput(expectedRealReturn),
   );
@@ -161,7 +163,7 @@ export function FireAndCashflowPanel({
               Seçili aydaki tekil kayıtlar ve aktif tekrarlayan şablonlar birlikte hesaplanır.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               aria-label="Önceki ay"
@@ -197,6 +199,14 @@ export function FireAndCashflowPanel({
                 Bu Ay
               </button>
             ) : null}
+            <button
+              type="button"
+              data-testid="budget-add-cashflow-btn"
+              onClick={() => setIsCashflowSheetOpen(true)}
+              className="kr-btn-primary"
+            >
+              + Gelir / Gider Ekle
+            </button>
           </div>
         </div>
 
@@ -228,6 +238,15 @@ export function FireAndCashflowPanel({
         </div>
       </section>
 
+      <ManualCashflowSection
+        selectedMonth={selectedMonth}
+        allManualCashflows={cashflows}
+        selectedMonthEntries={selectedMonthEntries}
+        onRemoveCashflow={onRemoveCashflow}
+        onUpdateCashflow={onUpdateCashflow}
+        onOpenAddSheet={() => setIsCashflowSheetOpen(true)}
+      />
+
       <CashflowBarAndCategoryCard
         monthlySummaries={monthlySummaries}
         selectedMonth={selectedMonth}
@@ -249,16 +268,14 @@ export function FireAndCashflowPanel({
         />
       ) : null}
 
-      <ManualCashflowSection
-        todayIso={todayIso}
-        selectedMonth={selectedMonth}
-        allManualCashflows={cashflows}
-        selectedMonthEntries={selectedMonthEntries}
-        onAddCashflow={onAddCashflow}
-        onRemoveCashflow={onRemoveCashflow}
-        onUpdateCashflow={onUpdateCashflow}
-        onSelectMonth={setSelectedMonth}
-      />
+      {isCashflowSheetOpen ? (
+        <CashflowAddSheet
+          defaultDate={todayIso}
+          onClose={() => setIsCashflowSheetOpen(false)}
+          onAddCashflow={onAddCashflow}
+          onAddedMonth={setSelectedMonth}
+        />
+      ) : null}
     </div>
   );
 }

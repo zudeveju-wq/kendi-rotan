@@ -235,7 +235,7 @@ export function TradeEntrySheet({
           <div className="block text-xs text-slate-600">
             <span>Sembol</span>
             {isLockedAsset ? (
-              <input type="text" readOnly value={symbol} className="input-field mt-1 w-full bg-slate-100" />
+              <input type="text" readOnly value={symbol} className="input-field kr-input-readonly mt-1 w-full" />
             ) : (
               <SymbolAutocomplete
                 value={symbol}
@@ -260,7 +260,7 @@ export function TradeEntrySheet({
                 setSubType(undefined);
                 setCurrency(defaultCurrencyForClass(next));
               }}
-              className="input-field mt-1 w-full disabled:bg-slate-100"
+              className={`input-field mt-1 w-full ${isLockedAsset ? "kr-input-readonly" : ""}`}
             >
               {ASSET_CLASSES.map((cls) => (
                 <option key={cls} value={cls}>
@@ -278,7 +278,7 @@ export function TradeEntrySheet({
               value={name}
               readOnly={isLockedAsset}
               onChange={(e) => setName(e.target.value)}
-              className="input-field mt-1 w-full read-only:bg-slate-100"
+              className={`input-field mt-1 w-full ${isLockedAsset ? "kr-input-readonly" : ""}`}
             />
           </label>
 

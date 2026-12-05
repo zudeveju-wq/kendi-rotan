@@ -322,4 +322,111 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     await expect(themeMeta).toHaveCount(1);
     await expect(themeMeta).toHaveAttribute("content", "#F6F5F0");
   });
+
+  test("h) Faz 13A — Responsive navigasyon, Özet'ten tek tıkla Drawer ve Escape kapatma", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+
+    const viewport = page.viewportSize() ?? { width: 1440, height: 900 };
+    const navBox = await page.getByRole("navigation", { name: "Ana menü" }).boundingBox();
+    expect(navBox).not.toBeNull();
+    if (viewport.width >= 768) {
+      expect(navBox!.y).toBeLessThan(260);
+    } else {
+      expect(navBox!.y + navBox!.height).toBeGreaterThanOrEqual(viewport.height - 8);
+    }
+
+    const addAssetBtn = page.getByTestId("overview-add-asset-btn");
+    await addAssetBtn.scrollIntoViewIfNeeded();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await addAssetBtn.click();
+    const tradeSheet = page.getByTestId("trade-entry-sheet");
+    await expect(tradeSheet).toBeVisible();
+    await expect(tradeSheet).toBeInViewport();
+    const scrollAfter = await page.evaluate(() => window.scrollY);
+    expect(scrollAfter).toBe(scrollBefore);
+
+    await page.keyboard.press("Escape");
+    await expect(tradeSheet).toBeHidden();
+
+    await page.getByTestId("overview-add-cashflow-btn").click();
+    const cashflowSheet = page.getByTestId("cashflow-add-sheet");
+    await expect(cashflowSheet).toBeVisible();
+    await page.getByTestId("cashflow-note-input").fill("Faz13A E2E Kahve");
+    await page.getByTestId("cashflow-submit-btn").click();
+    await expect(cashflowSheet).toBeHidden();
+
+    await page.getByRole("button", { name: "FIRE & Bütçe", exact: true }).click();
+    await expect(page.getByTestId("manual-cashflow-list-section")).toContainText("Faz13A E2E Kahve");
+  });
+
+  test("i) Faz 13A — Açık TradeEntrySheet, HoldingDetailSheet ve CashflowAddSheet üzerinde axe-core ve 48x48px kapısı", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+
+    const assertOpenSheetA11y = async (label: string) => {
+      await page.waitForTimeout(220);
+      const smallButtons = await page.evaluate(() => {
+        const buttons = Array.from(document.querySelectorAll("button"));
+        const violations: Array<{ text: string; width: number; height: number }> = [];
+        for (const btn of buttons) {
+          const style = window.getComputedStyle(btn);
+          if (style.display === "none" || style.visibility === "hidden") {
+            continue;
+          }
+          const rect = btn.getBoundingClientRect();
+          if (rect.width === 0 && rect.height === 0) {
+            continue;
+          }
+          if (rect.width < 47.5 || rect.height < 47.5) {
+            violations.push({
+              text: (btn.textContent || btn.getAttribute("aria-label") || "unnamed").trim(),
+              width: Math.round(rect.width),
+              height: Math.round(rect.height),
+            });
+          }
+        }
+        return violations;
+      });
+      expect(smallButtons, `${label} 48x48px ihlali: ${JSON.stringify(smallButtons)}`).toHaveLength(0);
+
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+      const severe = results.violations.filter(
+        (v) => v.impact === "critical" || v.impact === "serious",
+      );
+      expect(
+        severe,
+        `${label} axe-core ihlali: ${JSON.stringify(severe.map((s) => s.id))}`,
+      ).toHaveLength(0);
+    };
+
+    for (const theme of THEME_RADIOS) {
+      await selectTheme(page, theme.name);
+
+      await page.getByTestId("overview-add-asset-btn").click();
+      await expect(page.getByTestId("trade-entry-sheet")).toBeVisible();
+      await assertOpenSheetA11y(`${theme.theme} / TradeEntrySheet`);
+      await page.keyboard.press("Escape");
+
+      await page.getByTestId("overview-add-cashflow-btn").click();
+      await expect(page.getByTestId("cashflow-add-sheet")).toBeVisible();
+      await assertOpenSheetA11y(`${theme.theme} / CashflowAddSheet`);
+      await page.keyboard.press("Escape");
+
+      await page.getByRole("button", { name: "Portföy", exact: true }).click();
+      const firstDetail = page.locator('[data-testid^="holding-detail-trigger-"]').first();
+      if ((await firstDetail.count()) > 0) {
+        await firstDetail.click();
+        await expect(page.getByTestId("holding-detail-sheet")).toBeVisible();
+        await assertOpenSheetA11y(`${theme.theme} / HoldingDetailSheet`);
+        await page.keyboard.press("Escape");
+      }
+      await page.getByRole("button", { name: "Özet", exact: true }).click();
+    }
+  });
 });
