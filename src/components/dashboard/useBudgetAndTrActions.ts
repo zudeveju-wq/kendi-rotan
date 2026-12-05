@@ -9,6 +9,8 @@ import {
   type DividendRecordInput,
   type RecurringCashflowTemplateInput,
 } from "@/core/finance";
+import type { BesMonthlyContributionPlan, BesRebalancePlan, BesSuggestedTrade } from "@/core/finance/besAllocationBasket";
+import { applyBesContributionToState, applyBesRebalanceToState } from "./besPortfolioWrites";
 import { DEFAULT_BES_SETTINGS, type BesSettings, type StoredAppState } from "./portfolioStoreDefaults";
 import { sanitizeBesSettings } from "./recordSanitizers";
 
@@ -108,6 +110,20 @@ export function useBudgetAndTrActions(
     [setState],
   );
 
+  const applyBesContribution = useCallback(
+    (plan: BesMonthlyContributionPlan, trades: BesSuggestedTrade[]) => {
+      setState((prev) => applyBesContributionToState(prev, plan, trades));
+    },
+    [setState],
+  );
+
+  const applyBesRebalance = useCallback(
+    (plan: BesRebalancePlan) => {
+      setState((prev) => applyBesRebalanceToState(prev, plan));
+    },
+    [setState],
+  );
+
   const updateBesSettings = useCallback(
     (patch: Partial<BesSettings>) => {
       setState((prev) => {
@@ -128,6 +144,8 @@ export function useBudgetAndTrActions(
     removeRecurringTemplate,
     addDividend,
     removeDividend,
+    applyBesContribution,
+    applyBesRebalance,
     updateBesSettings,
   };
 }

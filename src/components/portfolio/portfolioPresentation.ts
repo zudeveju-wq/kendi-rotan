@@ -31,6 +31,22 @@ function money(raw: string): Decimal {
   }
 }
 
+/** Sembol ile ad aynıysa veya ad boşsa tek sembol; farklıysa ad ayrıca gösterilir. */
+export function portfolioHoldingTitle(
+  symbol: string,
+  name?: string | null,
+): { symbol: string; secondaryName: string | null } {
+  const cleanSymbol = symbol.trim();
+  const cleanName = (name ?? "").trim();
+  if (
+    cleanName.length === 0 ||
+    cleanName.toLocaleUpperCase("tr-TR") === cleanSymbol.toLocaleUpperCase("tr-TR")
+  ) {
+    return { symbol: cleanSymbol, secondaryName: null };
+  }
+  return { symbol: cleanSymbol, secondaryName: cleanName };
+}
+
 export function unitPriceTry(marketValueTry: string, quantity: string): string {
   const qty = money(quantity);
   const value = money(marketValueTry);

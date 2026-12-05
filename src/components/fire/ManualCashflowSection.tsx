@@ -5,8 +5,17 @@ import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { CashflowEditSheet } from "@/components/records/CashflowEditSheet";
 import { RecordActions } from "@/components/records/recordUi";
-import type { CashflowEntry } from "@/core/finance";
+import { normalizeCashflowType, type CashflowEntry } from "@/core/finance";
 import { CASHFLOW_TYPE_OPTIONS, cashflowCategoryLabel, formatYearMonthTr } from "./cashflowLabels";
+
+function cashflowFlowLabel(flowType: string): string {
+  try {
+    const normalized = normalizeCashflowType(flowType);
+    return CASHFLOW_TYPE_OPTIONS.find((option) => option.value === normalized)?.label ?? "Gider";
+  } catch {
+    return "Gider";
+  }
+}
 
 export interface ManualCashflowSectionProps {
   selectedMonth: string;
@@ -62,36 +71,38 @@ export function ManualCashflowSection({
             return (
               <li
                 key={cf.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
+                className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
               >
-                <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-900">
+                <div data-cashflow-main className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-slate-900">
                     <span>{cashflowCategoryLabel(cf.category)}</span>
-                    <span className="kr-tabular text-xs text-slate-500">({cf.flowDate})</span>
-                    {isFromTemplate ? (
-                      <span className="kr-tone-accent rounded border px-1.5 py-0.5 text-[10px] font-semibold">
-                        Tekrarlayan
-                      </span>
-                    ) : null}
+                    <span className="kr-tabular text-xs text-slate-500"> ({cf.flowDate})</span>
                   </p>
                   <p className="kr-tabular text-xs text-slate-600">
-                    {CASHFLOW_TYPE_OPTIONS.find((option) => option.value === cf.flowType)?.label ?? "Gider"}:{" "}
+                    {cashflowFlowLabel(cf.flowType)}:{" "}
                     <MaskedAmount amount={cf.amount} currency="TRY" className="kr-tabular" />
                   </p>
                   {cf.note ? <p className="mt-0.5 text-xs text-slate-500">{cf.note}</p> : null}
                 </div>
-                {isFromTemplate ? (
-                  <span className="text-[11px] text-slate-400">Şablondan</span>
-                ) : (
-                  <RecordActions
-                    editLabel={`${cashflowCategoryLabel(cf.category)} kaydını düzenle`}
-                    deleteLabel={`${cashflowCategoryLabel(cf.category)} kaydını sil`}
-                    editTestId={`cashflow-edit-${cf.id}`}
-                    deleteTestId={`cashflow-delete-${cf.id}`}
-                    onEdit={() => setEditingId(cf.id)}
-                    onDelete={() => onRemoveCashflow(cf.id)}
-                  />
-                )}
+                <div data-cashflow-side className="flex shrink-0 items-center justify-end gap-2">
+                  {cf.isRecurring || isFromTemplate ? (
+                    <span className="kr-tone-accent rounded border px-1.5 py-0.5 text-[10px] font-semibold">
+                      Tekrarlayan
+                    </span>
+                  ) : null}
+                  {isFromTemplate ? (
+                    <span className="text-[11px] text-slate-400">Şablondan</span>
+                  ) : (
+                    <RecordActions
+                      editLabel={`${cashflowCategoryLabel(cf.category)} kaydını düzenle`}
+                      deleteLabel={`${cashflowCategoryLabel(cf.category)} kaydını sil`}
+                      editTestId={`cashflow-edit-${cf.id}`}
+                      deleteTestId={`cashflow-delete-${cf.id}`}
+                      onEdit={() => setEditingId(cf.id)}
+                      onDelete={() => onRemoveCashflow(cf.id)}
+                    />
+                  )}
+                </div>
               </li>
             );
           })}

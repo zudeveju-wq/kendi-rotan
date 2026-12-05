@@ -11,6 +11,7 @@ import {
   type PortfolioHoldingGroup,
 } from "@/core/finance";
 import {
+  portfolioHoldingTitle,
   unitPriceTry,
   unrealizedPnl,
   type PortfolioViewMode,
@@ -82,7 +83,7 @@ export function PortfolioCategoryGroup({
         aria-expanded={isExpanded}
         data-testid={`category-group-toggle-${group.assetClass}`}
         onClick={onToggle}
-        className="kr-touch-target flex min-h-[48px] w-full flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2.5 text-left hover:bg-slate-100"
+        className="kr-touch-target flex min-h-[48px] w-full flex-wrap items-center justify-between gap-2 border-0 bg-slate-50 px-3 py-2.5 text-left hover:bg-slate-100"
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-slate-500" aria-hidden="true">
@@ -100,11 +101,12 @@ export function PortfolioCategoryGroup({
               </span>
               <span
                 data-testid={`category-group-pnl-${group.assetClass}`}
-                className="kr-tabular text-xs font-medium text-slate-600"
+                className="kr-tabular flex items-center gap-2 text-xs font-medium text-slate-600"
               >
-                Pay %{group.allocationPct}
+                <span>Pay %{group.allocationPct}</span>
+                <span aria-hidden="true">·</span>
                 <span
-                  className="ml-1.5 font-semibold"
+                  className="font-semibold"
                   style={{ color: isGroupPositive ? "var(--positive)" : "var(--negative)" }}
                 >
                   <MaskedMetric value={group.pnlPct} isPercentage maskWhenPrivate={false} />
@@ -132,6 +134,7 @@ export function PortfolioCategoryGroup({
           {group.holdings.map((holding) => {
             const pnl = unrealizedPnl(String(holding.marketValueTry), String(holding.costTry));
             const unit = unitPriceTry(String(holding.marketValueTry), String(holding.quantity));
+            const title = portfolioHoldingTitle(holding.symbol, holding.name);
             return (
               <li
                 key={holding.id}
@@ -145,9 +148,9 @@ export function PortfolioCategoryGroup({
                   className="grid min-h-[48px] w-full grid-cols-2 items-center gap-x-3 gap-y-1 border-0 bg-transparent p-0 text-left focus:outline-none"
                 >
                   <span className="min-w-0 text-sm font-semibold text-slate-900">
-                    {holding.symbol}
-                    {valueMode ? (
-                      <span className="ml-1.5 font-normal text-slate-500">{holding.name}</span>
+                    {title.symbol}
+                    {title.secondaryName ? (
+                      <span className="ml-2 font-normal text-slate-500">{title.secondaryName}</span>
                     ) : null}
                     {isBefasStateContributionFund(holding) ? (
                       <span

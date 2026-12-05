@@ -27,6 +27,7 @@ import { restoreStoredRecords } from "./recordCrud";
 import { syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync";
 import { applyPortfolioTrade, deleteTradeFromHolding } from "./recordTrade";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
+import { listBesExistingPositions } from "./besPortfolioWrites";
 import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
 import { useRecordActions } from "./useRecordActions";
 
@@ -345,6 +346,7 @@ export function usePortfolioStore() {
     deleteCashflow: records.deleteCashflow,
     updateCashflow: records.updateCashflow,
     ...budgetTr,
+    besExistingPositions: listBesExistingPositions(state.holdings),
     addNetWorthSnapshot,
     updateNetWorthSnapshot: records.updateNetWorthSnapshot,
     deleteNetWorthSnapshot: records.deleteNetWorthSnapshot,
