@@ -51,11 +51,11 @@ export function VaultCredentialsForm({
       className="space-y-3"
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <div>
+        <div className="flex flex-col">
           <label htmlFor="vault-recovery-code" className="block text-xs font-semibold text-slate-800">
             Kasa Anahtarı (XXXX-XXXX-XXXX-XXXX)
           </label>
-          <div className="mt-1 flex flex-wrap gap-2">
+          <div className="mt-1 flex flex-wrap items-center gap-2">
             <input
               id="vault-recovery-code"
               name="vault-recovery-code"
@@ -65,7 +65,7 @@ export function VaultCredentialsForm({
               value={recoveryCode}
               onChange={(e) => onRecoveryCodeChange(e.target.value)}
               placeholder="Örn: ABCD-EFGH-JKLM-NPQR"
-              className="input-field min-w-0 flex-1 font-mono"
+              className="input-field min-h-[48px] min-w-0 flex-1 font-mono"
               autoComplete="off"
               autoCapitalize="characters"
               autoCorrect="off"
@@ -92,11 +92,11 @@ export function VaultCredentialsForm({
           </div>
         </div>
 
-        <div>
+        <div className="flex flex-col">
           <label htmlFor="vault-passphrase" className="block text-xs font-semibold text-slate-800">
             Ek Kasa Parolası (Opsiyonel — Yalnızca Yerel E2EE)
           </label>
-          <div className="mt-1 flex gap-2">
+          <div className="mt-1 flex items-center gap-2">
             <input
               id="vault-passphrase"
               name="vault-passphrase"
@@ -106,7 +106,7 @@ export function VaultCredentialsForm({
               value={passphrase}
               onChange={(e) => onPassphraseChange(e.target.value)}
               placeholder="İsteğe bağlı ek kasa parolası"
-              className="input-field min-w-0 flex-1"
+              className="input-field min-h-[48px] min-w-0 flex-1"
               autoComplete="off"
             />
             <button
@@ -122,7 +122,7 @@ export function VaultCredentialsForm({
           {hasPassphrase ? (
             <p
               data-testid="vault-passphrase-active-badge"
-              className="mt-1.5 inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900"
+              className="mt-1.5 inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800"
             >
               Ek parola aktif — diğer cihazda da aynı parolayı girmelisiniz
             </p>
@@ -158,7 +158,12 @@ export function VaultCredentialsForm({
           onClick={onOpenRecoveryCard}
           disabled={busyAction !== null}
           data-testid="vault-recovery-card-btn"
-          className="kr-touch-btn rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"
+          className="kr-touch-btn rounded-md border px-3 py-1.5 text-sm font-semibold"
+          style={{
+            borderColor: "var(--positive)",
+            backgroundColor: "var(--positive-soft)",
+            color: "var(--positive)",
+          }}
         >
           Kasa Kurtarma Kartı
         </button>

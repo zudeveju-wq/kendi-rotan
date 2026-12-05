@@ -19,8 +19,8 @@ Tüm yüzey, metin ve vurgu renkleri semantik CSS değişkenleridir. Bileşenler
 | `--text-secondary` | `#8B98A9` | `#5C6675` | Açıklama, eksen |
 | `--accent-primary` | `#4C8BF5` | `#2563EB` | CTA ve odak halkası |
 | `--accent-gold` | `#D4A853` | `#7A5A1E` | İkincil vurgu (açıkta AA bronz) |
-| `--positive` | `#2FB380` | `#157F5C` | Yumuşak zümrüt, yükselen seri |
-| `--negative` | `#E06C75` | `#C4454D` | Mat mercan, düşen seri |
+| `--positive` | `#2FB380` | `#047857` | Yumuşak zümrüt, yükselen seri |
+| `--negative` | `#E06C75` | `#B91C1C` | Mat mercan, düşen seri |
 | `--on-accent` / `--on-positive` | `#0B0F14` | `#FFFFFF` | Vurgu zemini üstündeki metin |
 
 Varsayılan tercih **Koyu Tema**dır. Üst çubuktaki `Koyu` / `Açık` / `Sistem` kontrolü en az `48x48px` dokunma hedefi, `aria-label` ve `focus-visible` halkası taşır. Seçim `localStorage` anahtarı `kendi_rotan_theme` ile kalır. İlk boyamadan önce çalışan engelleyici betik `data-theme` ve `<meta name="theme-color">` değerini (`#0B0F14` veya `#F6F5F0`) yazar; koyu tercihte beyaz flaş oluşmaz.
@@ -64,8 +64,8 @@ Tema değişince grafik yok edilmez. Arka plan, ızgara, eksen yazısı, crossha
 | Grafik zemini | `#121821` | `#FFFFFF` | `--bg-surface-1` |
 | Izgara ve eksen çizgisi | `#243041` | `#E5E2D9` | `--border-subtle` |
 | Eksen yazısı ve crosshair | `#8B98A9` | `#5C6675` | `--text-secondary` |
-| Pozitif / alan / çizgi / yükselen mum | `#2FB380` | `#157F5C` | `--positive` |
-| Negatif / düşen mum | `#E06C75` | `#C4454D` | `--negative` |
+| Pozitif / alan / çizgi / yükselen mum | `#2FB380` | `#047857` | `--positive` |
+| Negatif / düşen mum | `#E06C75` | `#B91C1C` | `--negative` |
 
 - **Zaman Aralıkları:** `1G` / `1H` / `1A` / `1Y` / `TÜMÜ`
 - **Görünüm Modları:** `Alan` / `Çizgi` / `Mum`

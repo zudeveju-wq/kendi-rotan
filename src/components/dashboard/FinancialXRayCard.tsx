@@ -104,13 +104,19 @@ export function FinancialXRayCard({
           <p className="text-xs font-medium uppercase text-slate-600">
             Kendi Katkın vs. Piyasa Büyümesi
           </p>
-          <div className="mt-1 flex items-baseline justify-between gap-2 text-xs">
-            <span className="kr-tabular font-semibold text-slate-800">
-              Katkı: <MaskedAmount amount={displayOwnContrib} currency={displayCurrency} />
-            </span>
-            <span className="kr-tabular font-semibold text-slate-800">
-              Büyüme: <MaskedAmount amount={displayMarketGrowth} currency={displayCurrency} />
-            </span>
+          <div className="mt-1 space-y-1 text-xs">
+            <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+              <span className="text-slate-600">Katkı</span>
+              <span className="kr-tabular font-semibold text-slate-800">
+                <MaskedAmount amount={displayOwnContrib} currency={displayCurrency} />
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+              <span className="text-slate-600">Büyüme</span>
+              <span className="kr-tabular font-semibold text-slate-800">
+                <MaskedAmount amount={displayMarketGrowth} currency={displayCurrency} />
+              </span>
+            </div>
           </div>
           <div
             aria-label="Katkı ve piyasa büyümesi oranı"

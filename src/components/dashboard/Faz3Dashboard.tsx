@@ -203,7 +203,7 @@ function DashboardContent() {
 
   return (
     <div className="kr-app-shell">
-      <main className="mx-auto max-w-5xl space-y-4 p-4">
+      <main className="mx-auto max-w-5xl space-y-4 p-4 pb-28 sm:pb-32">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div>
             <div className="flex items-center gap-2">

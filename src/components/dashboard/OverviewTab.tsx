@@ -130,20 +130,33 @@ export function OverviewTab({
         savingsRatePct={savingsRatePct}
       />
 
-      {quickEntrySlot}
+      <div className="space-y-3">
+        {quickEntrySlot}
 
-      <section aria-label="Hızlı işlemler" className="flex flex-wrap gap-2">
-        <button type="button" onClick={onOpenPortfolioTab} className="kr-btn-primary">
-          + Varlık Ekle
-        </button>
-        <button
-          type="button"
-          onClick={onOpenFireTab}
-          className="kr-touch-target rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100"
+        <section
+          aria-label="Hızlı işlemler"
+          className="kr-card flex flex-wrap items-center justify-between gap-3 p-4"
         >
-          + Gelir / Gider Ekle
-        </button>
-      </section>
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">Detaylı İşlem</h3>
+            <p className="text-xs text-slate-600">
+              Portföy alım-satım veya aylık nakit akışı ekleyin.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={onOpenPortfolioTab} className="kr-btn-primary">
+              + Varlık Ekle
+            </button>
+            <button
+              type="button"
+              onClick={onOpenFireTab}
+              className="kr-touch-target rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100"
+            >
+              + Gelir / Gider Ekle
+            </button>
+          </div>
+        </section>
+      </div>
 
       <section className={hasCryptoHoldings ? "grid gap-4 lg:grid-cols-2" : "space-y-4"}>
         <LightweightMarketChart
