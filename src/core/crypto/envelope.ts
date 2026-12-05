@@ -77,7 +77,7 @@ export interface DecryptRecordOptions {
   hybridKemProvider?: HybridKemProvider;
 }
 
-const VALID_RECORD_TYPES = new Set<VaultRecordType>([
+export const VALID_RECORD_TYPES = new Set<VaultRecordType>([
   "portfolio",
   "transaction",
   "cashflow",
@@ -85,19 +85,19 @@ const VALID_RECORD_TYPES = new Set<VaultRecordType>([
   "full_vault",
 ]);
 
-const AES_GCM_IV_BYTES = 12;
-const AES_GCM_TAG_BYTES = 16;
-const DEFAULT_SALT_BYTES = 16;
+export const AES_GCM_IV_BYTES = 12;
+export const AES_GCM_TAG_BYTES = 16;
+export const DEFAULT_SALT_BYTES = 16;
 
-const globalNonceRegistry = new NonceRegistry();
+export const globalNonceRegistry = new NonceRegistry();
 
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+export function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.length);
   copy.set(bytes);
   return copy.buffer;
 }
 
-function buildEnvelopeAad(meta: {
+export function buildEnvelopeAad(meta: {
   v: 2;
   alg: "AES-256-GCM";
   kdf: "Argon2id";
@@ -367,3 +367,11 @@ export async function decryptVaultRecord<T>(
     }
   }
 }
+
+export {
+  decryptWithKey,
+  deriveNonExtractableVaultKey,
+  encryptWithKey,
+  type DecryptWithKeyOptions,
+  type EncryptWithKeyOptions,
+} from "./envelopeKeyOps";

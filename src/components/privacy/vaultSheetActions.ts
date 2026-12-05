@@ -10,6 +10,8 @@ import {
   fetchAndDecryptVault,
   generateClientRecoveryCode,
 } from "@/components/privacy/vaultClient";
+import { autoPullVaultWithDeviceKey, autoPushVaultWithDeviceKey } from "@/components/privacy/vaultAutoSync";
+import { getDeviceVaultKey } from "@/components/privacy/vaultDeviceKeyStore";
 import { clearVaultOutbox, flushQueuedVaultSync } from "@/components/privacy/vaultOfflineQueue";
 import { buildRecoveryCardData, type VaultRecoveryCardData } from "@/components/privacy/vaultRecoveryCard";
 import {
@@ -187,6 +189,25 @@ export function createVaultSheetActions(ctx: VaultSheetActionContext) {
     },
     handleRestoreFromVault: () =>
       void runBusy("restore_vault", "Kasadan geri yükleme başarısız.", async () => {
+        const trimmedCode = ctx.recoveryCode.trim();
+        if (!trimmedCode) {
+          const keyRecord = await getDeviceVaultKey(ctx.state.syncedVaultDeviceId);
+          if (keyRecord) {
+            const pulled = await autoPullVaultWithDeviceKey({
+              localVersion: 0,
+              isLocalDirty: false,
+              keyRecord,
+            });
+            if (pulled.status === "pulled") {
+              ctx.onRestoreState(pulled.state);
+              ctx.setConflict(null);
+              ctx.setStatusMsg(
+                `Buluttaki güncel kasa cihaz anahtarıyla çözüldü ve yüklendi (Sürüm v${pulled.serverVersion}).`,
+              );
+              return;
+            }
+          }
+        }
         const decrypted = await fetchAndDecryptVault({
           deviceId: legacyDeviceId,
           recoveryCode: ctx.recoveryCode,
@@ -202,6 +223,30 @@ export function createVaultSheetActions(ctx: VaultSheetActionContext) {
           `Şifreli kasa cihazda çözüldü ve portföyünüz geri yüklendi (Sürüm v${decrypted.vaultVersion}).`,
         );
       }, true, "restore"),
+    handleForcePushLocal: (serverVersion: number) =>
+      void runBusy("sync", "Yerel kasa gönderilemedi.", async () => {
+        if (!ctx.recoveryCode.trim()) {
+          const keyRecord = await getDeviceVaultKey(ctx.state.syncedVaultDeviceId);
+          if (keyRecord) {
+            const pushed = await autoPushVaultWithDeviceKey({
+              state: ctx.state,
+              keyRecord,
+              expectedVersion: serverVersion,
+            });
+            if (pushed.status === "synced") {
+              ctx.onVaultVersionChange?.(pushed.vaultVersion, pushed.vaultDeviceId);
+              ctx.setConflict(null);
+              ctx.setStatusMsg(`Yerel kasanız buluta gönderildi (Sürüm v${pushed.vaultVersion}).`);
+              return;
+            }
+            if (pushed.status === "conflict") {
+              ctx.setConflict(pushed.conflict);
+              return;
+            }
+          }
+        }
+        await runSyncVault(serverVersion);
+      }, true),
     handleConflictMergeAndSync: () =>
       void runBusy("conflict_merge", "Kasa birleştirme ve senkronizasyon başarısız.", async () => {
         const remote = await fetchAndDecryptVault({

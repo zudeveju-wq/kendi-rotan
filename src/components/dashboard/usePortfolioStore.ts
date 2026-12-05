@@ -37,6 +37,7 @@ export function usePortfolioStore() {
   const [state, setState] = useState<StoredAppState>(createDefaultState);
   const [hydrated, setHydrated] = useState(false);
   const [pricesReady, setPricesReady] = useState(false);
+  const [userMutationSeq, setUserMutationSeq] = useState(0);
   const [marketSyncInfo, setMarketSyncInfo] = useState<MarketSyncInfo>({
     lastUpdatedAt: null,
     updatedCount: 0,
@@ -159,6 +160,7 @@ export function usePortfolioStore() {
 
   const setUserState = useCallback((updater: SetStateAction<StoredAppState>) => {
     setState(updater);
+    setUserMutationSeq((seq) => seq + 1);
     markVaultDirty();
   }, []);
 
@@ -256,6 +258,7 @@ export function usePortfolioStore() {
         return prev;
       }
       markVaultDirty();
+      setUserMutationSeq((seq) => seq + 1);
       return {
         ...prev,
         netWorthSnapshots: merged.snapshots,
@@ -326,6 +329,7 @@ export function usePortfolioStore() {
     state,
     hydrated,
     pricesReady,
+    userMutationSeq,
     ...derived,
     marketSyncInfo,
     refreshMarketPrices,

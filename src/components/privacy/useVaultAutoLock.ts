@@ -18,6 +18,11 @@ import {
   type VaultAutoLockMinutes,
   type VaultLockReason,
 } from "@/components/privacy/vaultAutoLock";
+import {
+  VAULT_DEVICE_KEY_CHANGED_EVENT,
+  clearDeviceVaultKey,
+  hasActiveDeviceVaultKey,
+} from "@/components/privacy/vaultDeviceKeyStore";
 import { clearSessionVaultKey } from "@/components/privacy/vaultRecoveryHelpers";
 
 const ACTIVITY_THROTTLE_MS = 1000;
@@ -25,6 +30,7 @@ const ACTIVITY_THROTTLE_MS = 1000;
 export interface UseVaultAutoLockResult {
   autoLockMinutes: VaultAutoLockMinutes;
   setAutoLockMinutes: (next: VaultAutoLockMinutes) => void;
+  isVaultLocked: boolean;
   lockBannerVisible: boolean;
   dismissLockBanner: () => void;
   lockVaultNow: (reason?: VaultLockReason) => void;
@@ -39,6 +45,7 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
   const [autoLockMinutes, setAutoLockMinutesState] = useState<VaultAutoLockMinutes>(
     DEFAULT_VAULT_AUTOLOCK_MINUTES,
   );
+  const [isVaultLocked, setIsVaultLocked] = useState(false);
   const [lockBannerVisible, setLockBannerVisible] = useState(false);
 
   const lastActivityRef = useRef<number>(Date.now());
@@ -62,6 +69,8 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
       clearTimer();
       hiddenAtRef.current = null;
       clearSessionVaultKey();
+      void clearDeviceVaultKey();
+      setIsVaultLocked(true);
       setPrivacyMode(true);
       setLockBannerVisible(true);
       dispatchVaultLockedEvent(reason);
@@ -102,10 +111,19 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
       }
     };
     const handleLockedEvent = () => {
+      setIsVaultLocked(true);
       setLockBannerVisible(true);
+    };
+    const handleDeviceKeyChanged = () => {
+      void hasActiveDeviceVaultKey().then((present) => {
+        if (present) {
+          setIsVaultLocked(false);
+        }
+      });
     };
     window.addEventListener(VAULT_AUTOLOCK_PREF_EVENT, handlePrefEvent);
     window.addEventListener(VAULT_LOCKED_EVENT, handleLockedEvent);
+    window.addEventListener(VAULT_DEVICE_KEY_CHANGED_EVENT, handleDeviceKeyChanged);
     const unsubscribeCrossTab = subscribeCrossTabMessages((message) => {
       if (message.type === "VAULT_LOCKED") {
         applyLocalLock(message.reason === "timeout" ? "timeout" : "manual");
@@ -114,6 +132,7 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
     return () => {
       window.removeEventListener(VAULT_AUTOLOCK_PREF_EVENT, handlePrefEvent);
       window.removeEventListener(VAULT_LOCKED_EVENT, handleLockedEvent);
+      window.removeEventListener(VAULT_DEVICE_KEY_CHANGED_EVENT, handleDeviceKeyChanged);
       unsubscribeCrossTab();
     };
   }, [applyLocalLock]);
@@ -197,6 +216,7 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
   return {
     autoLockMinutes,
     setAutoLockMinutes,
+    isVaultLocked,
     lockBannerVisible,
     dismissLockBanner,
     lockVaultNow,

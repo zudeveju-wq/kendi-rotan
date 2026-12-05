@@ -12,6 +12,7 @@ import {
   writeVaultAutoLockMinutes,
   type VaultAutoLockMinutes,
 } from "@/components/privacy/vaultAutoLock";
+import { clearDeviceVaultKey } from "@/components/privacy/vaultDeviceKeyStore";
 import { clearSessionVaultKey } from "@/components/privacy/vaultRecoveryHelpers";
 
 export interface VaultAutoLockBannerProps {
@@ -99,6 +100,7 @@ export function VaultAutoLockSection({ onManualLock }: VaultAutoLockSectionProps
 
   const handleLockNow = () => {
     clearSessionVaultKey();
+    void clearDeviceVaultKey();
     setPrivacyMode(true);
     onManualLock();
     dispatchVaultLockedEvent("manual");

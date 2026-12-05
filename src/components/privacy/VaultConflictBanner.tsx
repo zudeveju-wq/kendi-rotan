@@ -14,6 +14,7 @@ export interface VaultConflictBannerProps {
   merging: boolean;
   onRefreshFromServer: () => void;
   onMergeAndSync: () => void;
+  onForcePushLocal?: () => void;
   onStartFreshVault?: () => void;
 }
 
@@ -28,6 +29,7 @@ export function VaultConflictBanner({
   merging,
   onRefreshFromServer,
   onMergeAndSync,
+  onForcePushLocal,
   onStartFreshVault,
 }: VaultConflictBannerProps) {
   const isFreshRemoteVault = conflict.currentVersion === 0;
@@ -92,6 +94,17 @@ export function VaultConflictBanner({
             >
               {mergeLabel}
             </button>
+            {onForcePushLocal ? (
+              <button
+                type="button"
+                onClick={onForcePushLocal}
+                disabled={busy}
+                data-testid="vault-conflict-force-push-btn"
+                className="kr-touch-btn rounded-md border px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+              >
+                Bendekini Gönder
+              </button>
+            ) : null}
           </>
         )}
       </div>

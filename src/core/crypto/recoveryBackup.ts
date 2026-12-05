@@ -40,6 +40,7 @@ export interface ExportEncryptedBackupInput<T> {
   exportedAt?: string;
   keyVersion?: number;
   kdfParams?: Argon2idParams;
+  salt?: Uint8Array;
   nonceRegistry?: NonceRegistry;
   hybridKemProvider?: HybridKemProvider;
 }
@@ -91,6 +92,7 @@ export async function exportEncryptedVaultBackup<T>(
     recordType: "full_vault",
     keyVersion: input.keyVersion ?? 1,
     kdfParams: input.kdfParams,
+    salt: input.salt,
     nonceRegistry: input.nonceRegistry,
     hybridKemProvider: input.hybridKemProvider,
   });
