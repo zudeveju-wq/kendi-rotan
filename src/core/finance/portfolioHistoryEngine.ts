@@ -109,9 +109,9 @@ function parsePointTime(time: string | number): { timeMs: number; isoDate: strin
     }
     const isoPrefix = trimmed.slice(0, 10);
     if (isValidIsoDate(isoPrefix)) {
-      const ms = Date.parse(`${isoPrefix}T00:00:00Z`);
+      const ms = trimmed.length === 10 ? Date.parse(`${isoPrefix}T00:00:00Z`) : Date.parse(trimmed);
       if (Number.isFinite(ms)) {
-        return { timeMs: ms, isoDate: isoPrefix };
+        return { timeMs: ms, isoDate: toIsoDateFromMs(ms) };
       }
     }
   }
@@ -217,36 +217,83 @@ function fallbackUnitValueTry(holding: HistoricalPortfolioHoldingInput): Decimal
   return ZERO;
 }
 
+type TimelineSlot = { time: string | number; timeMs: number; isoDate: string };
+
+/** Gün içi veya Unix saniye varsa eksen sayısal; aksi halde yalnızca YYYY-MM-DD. */
+function axisUsesUnixSeconds(seriesList: ReadonlyArray<ReadonlyArray<NormalizedPoint>>): boolean {
+  const secByDay = new Map<string, number>();
+  for (const series of seriesList) {
+    for (const pt of series) {
+      const raw = pt.time;
+      if (typeof raw === "number" || (typeof raw === "string" && /^\d+$/.test(raw.trim()))) return true;
+      const sec = Math.floor(pt.timeMs / 1000);
+      const prev = secByDay.get(pt.isoDate);
+      if (prev !== undefined && prev !== sec) return true;
+      secByDay.set(pt.isoDate, sec);
+    }
+  }
+  return false;
+}
+
+function rememberSlot(map: Map<string | number, TimelineSlot>, slot: TimelineSlot): void {
+  const prev = map.get(slot.time);
+  if (!prev || slot.timeMs >= prev.timeMs) map.set(slot.time, slot);
+}
+
 function buildTimeline(
   holdingSeriesList: ReadonlyArray<NormalizedPoint[]>,
   todayIsoDate: string,
-): Array<{ time: string | number; timeMs: number; isoDate: string }> {
-  const timelineMap = new Map<string | number, { time: string | number; timeMs: number; isoDate: string }>();
+): TimelineSlot[] {
+  const unix = axisUsesUnixSeconds(holdingSeriesList);
+  const timelineMap = new Map<string | number, TimelineSlot>();
   for (const series of holdingSeriesList) {
     for (const pt of series) {
-      if (!timelineMap.has(pt.time)) {
-        timelineMap.set(pt.time, {
-          time: pt.time,
+      if (unix) {
+        rememberSlot(timelineMap, {
+          time: Math.floor(pt.timeMs / 1000),
           timeMs: pt.timeMs,
+          isoDate: pt.isoDate,
+        });
+      } else {
+        const midnight = Date.parse(`${pt.isoDate}T00:00:00Z`);
+        rememberSlot(timelineMap, {
+          time: pt.isoDate,
+          timeMs: Number.isFinite(midnight) ? midnight : pt.timeMs,
           isoDate: pt.isoDate,
         });
       }
     }
   }
 
-  const sorted = Array.from(timelineMap.values()).sort((a, b) => a.timeMs - b.timeMs);
+  const strict: TimelineSlot[] = [];
+  for (const slot of Array.from(timelineMap.values()).sort((a, b) => a.timeMs - b.timeMs)) {
+    const prev = strict[strict.length - 1];
+    if (prev && !(slot.timeMs > prev.timeMs && slot.time !== prev.time)) continue;
+    strict.push(slot);
+  }
+
   const todayMs = Date.parse(`${todayIsoDate}T00:00:00Z`);
   const safeTodayMs = Number.isFinite(todayMs) ? todayMs : Date.now();
-
-  if (sorted.length === 0) {
-    return [{ time: todayIsoDate, timeMs: safeTodayMs, isoDate: todayIsoDate }];
+  if (strict.length === 0) {
+    if (!unix) return [{ time: todayIsoDate, timeMs: safeTodayMs, isoDate: todayIsoDate }];
+    const sec = Math.floor(safeTodayMs / 1000);
+    return [{ time: sec, timeMs: sec * 1000, isoDate: todayIsoDate }];
   }
 
-  const last = sorted[sorted.length - 1]!;
+  const last = strict[strict.length - 1]!;
   if (last.isoDate < todayIsoDate) {
-    sorted.push({ time: todayIsoDate, timeMs: Math.max(safeTodayMs, last.timeMs + 1), isoDate: todayIsoDate });
+    if (unix) {
+      const sec = Math.max(Math.floor(safeTodayMs / 1000), Math.floor(last.timeMs / 1000) + 1);
+      strict.push({ time: sec, timeMs: sec * 1000, isoDate: todayIsoDate });
+    } else {
+      strict.push({
+        time: todayIsoDate,
+        timeMs: Math.max(safeTodayMs, last.timeMs + 1),
+        isoDate: todayIsoDate,
+      });
+    }
   }
-  return sorted;
+  return strict;
 }
 
 /**

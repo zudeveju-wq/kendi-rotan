@@ -9,7 +9,6 @@ import {
   LineSeries,
   createChart,
   type IChartApi,
-  type ISeriesApi,
   type Time,
 } from "lightweight-charts";
 import {
@@ -61,9 +60,40 @@ interface CrosshairReadout {
   price: number;
 }
 
-function toChartTime(t: string | number): Time {
-  if (typeof t === "number") return t as Time;
-  return (/^\d+$/.test(t) ? Number(t) : t) as Time;
+function toSafeChartData(points: ReadonlyArray<OhlcPoint>, viewMode: ChartViewMode) {
+  const candle = viewMode === "candlestick";
+  const draft: Array<{ sec: number; day: string | null; p: OhlcPoint }> = [];
+  for (const p of points) {
+    const vals = candle ? [p.open, p.high, p.low, p.close] : [p.value];
+    if (vals.some((n) => typeof n !== "number" || !Number.isFinite(n))) continue;
+    const raw = typeof p.time === "string" ? p.time.trim() : p.time;
+    let sec = NaN;
+    let day: string | null = null;
+    if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) sec = Math.floor(raw > 1e12 ? raw / 1000 : raw);
+    else if (typeof raw === "string" && /^\d+$/.test(raw)) {
+      const n = Number(raw);
+      if (n > 0) sec = Math.floor(n > 1e12 ? n / 1000 : n);
+    } else if (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}/.test(raw)) {
+      const ms = Date.parse(raw.length === 10 ? `${raw}T00:00:00Z` : raw);
+      if (Number.isFinite(ms)) {
+        sec = Math.floor(ms / 1000);
+        day = raw.length === 10 ? raw : null;
+      }
+    }
+    if (sec > 0) draft.push({ sec, day, p });
+  }
+  const unix = draft.some((row) => row.day === null);
+  const map = new Map<number | string, (typeof draft)[number]>();
+  for (const row of draft) map.set(unix || row.day === null ? row.sec : row.day, row);
+  const out: object[] = [];
+  let prev = -Infinity;
+  for (const row of [...map.values()].sort((a, b) => a.sec - b.sec)) {
+    if (!(row.sec > prev)) continue;
+    prev = row.sec;
+    const time = (unix || row.day === null ? row.sec : row.day) as Time;
+    out.push(candle ? { time, open: row.p.open, high: row.p.high, low: row.p.low, close: row.p.close } : { time, value: row.p.value });
+  }
+  return out;
 }
 
 export function LightweightMarketChart({
@@ -141,45 +171,15 @@ export function LightweightMarketChart({
     chartRef.current = chart;
     container.setAttribute("data-chart-background", palette.background);
 
-    let activeSeries: ISeriesApi<"Area" | "Line" | "Candlestick">;
-
-    if (viewMode === "candlestick") {
-      activeSeries = chart.addSeries(CandlestickSeries, {
-        ...seriesPaintOptions(palette, "candlestick"),
-        priceFormat,
-      } as never);
-      activeSeries.setData(
-        points.map((p) => ({
-          time: toChartTime(p.time),
-          open: p.open,
-          high: p.high,
-          low: p.low,
-          close: p.close,
-        })),
-      );
-    } else if (viewMode === "line") {
-      activeSeries = chart.addSeries(LineSeries, {
-        ...seriesPaintOptions(palette, "line", isNegativePeriod),
-        priceFormat,
-      } as never);
-      activeSeries.setData(
-        points.map((p) => ({
-          time: toChartTime(p.time),
-          value: p.value,
-        })),
-      );
-    } else {
-      activeSeries = chart.addSeries(AreaSeries, {
-        ...seriesPaintOptions(palette, "area", isNegativePeriod),
-        priceFormat,
-      } as never);
-      activeSeries.setData(
-        points.map((p) => ({
-          time: toChartTime(p.time),
-          value: p.value,
-        })),
-      );
-    }
+    const seriesDef =
+      viewMode === "candlestick" ? CandlestickSeries : viewMode === "line" ? LineSeries : AreaSeries;
+    const activeSeries = chart.addSeries(seriesDef, {
+      ...seriesPaintOptions(palette, viewMode, isNegativePeriod),
+      priceFormat,
+    } as never);
+    try {
+      activeSeries.setData(toSafeChartData(points, viewMode) as never);
+    } catch { /* lightweight-charts setData hatası uygulamayı düşürmesin */ }
 
     seriesRef.current = activeSeries;
     chart.timeScale().fitContent();
