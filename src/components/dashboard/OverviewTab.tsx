@@ -46,9 +46,9 @@ export interface OverviewTabProps {
 }
 
 /**
- * Calm Fintech Ana Ekran ("Özet") sekmesi:
- * Finansal Röntgen, Hızlı Giriş, Portföy Değer Eğrisi,
- * Portföy Varlıklarından Otomatik Beslenen Piyasa Grafiği, FIRE projeksiyonu ve Dağılım Çubuğu.
+ * Özet sekmesi ("ilk 3 saniye"):
+ * Finansal Röntgen, dağılım + değer eğrisi, kompakt aksiyon şeridi,
+ * ardından piyasa grafiği ve FIRE projeksiyonu.
  */
 export function OverviewTab({
   financialXRay,
@@ -71,6 +71,7 @@ export function OverviewTab({
   onOpenCashflowSheet,
 }: OverviewTabProps) {
   const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
+  const [quickEntryOpen, setQuickEntryOpen] = useState(false);
 
   const hasWatchableHoldings = useMemo(
     () =>
@@ -95,8 +96,26 @@ export function OverviewTab({
     />
   );
 
+  const marketBlock = showWatchlistDirectly ? (
+    watchlistNode
+  ) : (
+    <div className="kr-card min-w-0 space-y-3 p-3" data-testid="crypto-watch-card">
+      <button
+        type="button"
+        data-testid="crypto-watch-toggle"
+        aria-expanded={isWatchlistOpen}
+        onClick={() => setIsWatchlistOpen((prev) => !prev)}
+        className="kr-touch-target flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm font-semibold text-slate-900 hover:bg-slate-100"
+      >
+        <span>Canlı Piyasa İzle — Kripto (BTC / ETH / SOL)</span>
+        <span className="text-xs font-medium text-slate-600">{isWatchlistOpen ? "Gizle" : "Göster"}</span>
+      </button>
+      {isWatchlistOpen ? watchlistNode : null}
+    </div>
+  );
+
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <FinancialXRayCard
         xray={financialXRay}
         besBreakdown={besBreakdown}
@@ -106,79 +125,73 @@ export function OverviewTab({
         savingsRatePct={savingsRatePct}
       />
 
-      <div className="space-y-3">
-        {quickEntrySlot}
-
-        <section
-          aria-label="Hızlı işlemler"
-          className="kr-card flex flex-wrap items-center justify-between gap-3 p-4"
-        >
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900">Detaylı İşlem</h3>
-            <p className="text-xs text-slate-600">
-              Portföy alım-satım veya aylık nakit akışı ekleyin.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="overview-add-asset-btn"
-              onClick={onOpenTradeSheet ?? onOpenPortfolioTab}
-              className="kr-btn-primary"
-            >
-              + Varlık Ekle
-            </button>
-            <button
-              type="button"
-              data-testid="overview-add-cashflow-btn"
-              onClick={onOpenCashflowSheet ?? onOpenFireTab}
-              className="kr-touch-target rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100"
-            >
-              + Gelir / Gider Ekle
-            </button>
-          </div>
-        </section>
-      </div>
-
-      <section className={showWatchlistDirectly ? "grid gap-4 lg:grid-cols-2" : "space-y-4"}>
-        <LightweightMarketChart
-          title="Portföy Değer Eğrisi"
-          subtitle="Calm Fintech etkileşimli portföy performansı"
-          points={portfolioOhlcPoints}
-          currency={displayCurrency}
-          timeframe={portfolioTimeframe}
-          onTimeframeChange={onPortfolioTimeframeChange}
-          defaultViewMode="area"
-        />
-
-        {showWatchlistDirectly ? (
-          watchlistNode
-        ) : (
-          <div className="kr-card p-3 space-y-3" data-testid="crypto-watch-card">
-            <button
-              type="button"
-              data-testid="crypto-watch-toggle"
-              aria-expanded={isWatchlistOpen}
-              onClick={() => setIsWatchlistOpen((prev) => !prev)}
-              className="kr-touch-target flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm font-semibold text-slate-900 hover:bg-slate-100"
-            >
-              <span>Canlı Piyasa İzle — Kripto (BTC / ETH / SOL)</span>
-              <span className="text-xs font-medium text-slate-600">
-                {isWatchlistOpen ? "Gizle" : "Göster"}
-              </span>
-            </button>
-            {isWatchlistOpen ? watchlistNode : null}
-          </div>
-        )}
+      <section
+        aria-label="Portföy dağılımı ve değer eğrisi"
+        data-testid="overview-primary-visuals"
+        className="grid min-w-0 gap-4 lg:grid-cols-2"
+      >
+        <div className="min-w-0">
+          <StackedAllocationCard summary={allocation} />
+        </div>
+        <div className="min-w-0">
+          <LightweightMarketChart
+            title="Portföy Değer Eğrisi"
+            subtitle="Calm Fintech etkileşimli portföy performansı"
+            points={portfolioOhlcPoints}
+            currency={displayCurrency}
+            timeframe={portfolioTimeframe}
+            onTimeframeChange={onPortfolioTimeframeChange}
+            defaultViewMode="area"
+          />
+        </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <FinancialChartCard
-          title="FIRE Portföy Projeksiyonu"
-          series={fireSeries}
-          currency="TRY"
-        />
-        <StackedAllocationCard summary={allocation} />
+      <section
+        aria-label="Hızlı işlemler"
+        data-testid="overview-action-strip"
+        className="kr-card flex min-w-0 flex-wrap items-center gap-2 p-3"
+      >
+        <button
+          type="button"
+          data-testid="overview-add-asset-btn"
+          onClick={onOpenTradeSheet ?? onOpenPortfolioTab}
+          className="kr-btn-primary kr-tabular"
+        >
+          + Varlık Ekle
+        </button>
+        <button
+          type="button"
+          data-testid="overview-add-cashflow-btn"
+          onClick={onOpenCashflowSheet ?? onOpenFireTab}
+          aria-label="Gelir veya gider ekle"
+          className="kr-touch-target kr-tabular rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+        >
+          + Gelir / Gider
+        </button>
+        <button
+          type="button"
+          data-testid="overview-quick-entry-toggle"
+          aria-expanded={quickEntryOpen}
+          aria-controls="overview-quick-entry-panel"
+          onClick={() => setQuickEntryOpen((prev) => !prev)}
+          className="kr-touch-target kr-tabular rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+        >
+          Hızlı Giriş
+        </button>
+      </section>
+      <div id="overview-quick-entry-panel" hidden={!quickEntryOpen}>
+        {quickEntryOpen ? quickEntrySlot : null}
+      </div>
+
+      <section
+        aria-label="Piyasa grafiği ve FIRE projeksiyonu"
+        data-testid="overview-secondary-block"
+        className="grid min-w-0 gap-4 lg:grid-cols-2"
+      >
+        <div className="min-w-0">{marketBlock}</div>
+        <div className="min-w-0">
+          <FinancialChartCard title="FIRE Portföy Projeksiyonu" series={fireSeries} currency="TRY" />
+        </div>
       </section>
     </div>
   );

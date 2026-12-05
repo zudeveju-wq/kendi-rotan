@@ -31,22 +31,14 @@ export function VaultRestoreSection({
   errorMessage = null,
 }: VaultRestoreSectionProps) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
-      <div>
-        <h3 className="text-sm font-semibold text-slate-900">Yeni Cihazda Kasadan Geri Yükle</h3>
-        <p className="text-xs text-slate-600">
-          Yalnızca Kasa Anahtarınız (ve varsa ek parolanız) ile sunucudaki şifreli kasadan veya
-          indirdiğiniz <code>.json</code> (<code>kendi-rotan/recovery/v1</code>) yedeğinden verilerinizi açabilirsiniz.
-        </p>
-      </div>
-
+    <div className="min-w-0 space-y-3">
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={onRestoreFromVault}
           disabled={busy}
           data-testid="vault-restore-btn"
-          className="kr-touch-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+          className="kr-btn-primary kr-tabular"
         >
           {restoringVault ? "Çözülüyor..." : "Kasamı Aç & Geri Yükle"}
         </button>
@@ -64,9 +56,9 @@ export function VaultRestoreSection({
           onClick={() => fileInputRef.current?.click()}
           disabled={busy}
           data-testid="vault-restore-file-btn"
-          className="kr-touch-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+          className="kr-touch-btn kr-tabular rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100"
         >
-          {restoringFile ? "Çözülüyor..." : "Şifreli Dosyadan Geri Yükle"}
+          {restoringFile ? "Çözülüyor..." : "Şifreli Dosyadan Geri Yükle (.json)"}
         </button>
       </div>
       {errorMessage ? (
@@ -76,8 +68,8 @@ export function VaultRestoreSection({
       ) : null}
 
       <details className="pt-1 text-xs text-slate-600" data-testid="vault-advanced-details">
-        <summary className="cursor-pointer py-1 font-semibold text-slate-700 hover:underline">
-          Gelişmiş: Eski Cihaz Kimliği ile Kurtar
+        <summary className="flex min-h-[48px] cursor-pointer items-center py-1 font-semibold text-slate-700 hover:underline">
+          Eski Cihaz Kimliği ile Kurtar
         </summary>
         <div className="mt-2 space-y-2 rounded-md border border-slate-200 bg-white p-2.5">
           <p className="text-xs text-slate-700">

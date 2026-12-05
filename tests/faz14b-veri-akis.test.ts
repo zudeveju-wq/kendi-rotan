@@ -147,8 +147,9 @@ describe("Faz 14B — iskelet, grafik maskesi, kasa ve bütçe", () => {
     expect(restoreHtml.indexOf('role="alert"')).toBeGreaterThan(restoreHtml.indexOf("vault-restore-btn"));
     expect(restoreHtml.indexOf('role="alert"')).toBeLessThan(restoreHtml.indexOf("vault-advanced-details"));
     expect(restoreHtml).toContain("Örn: 550e8400-e29b-... (opsiyonel)");
-    expect(restoreHtml).toContain("<code>.json</code>");
-    expect(restoreHtml).toContain("<code>kendi-rotan/recovery/v1</code>");
+    expect(restoreHtml).toContain("Şifreli Dosyadan Geri Yükle (.json)");
+    expect(restoreHtml).toContain("Eski Cihaz Kimliği ile Kurtar");
+    expect(restoreHtml).toContain("kr-btn-primary");
     expect(restoreHtml).not.toContain("`");
 
     const formHtml = renderToStaticMarkup(

@@ -19,6 +19,8 @@ export interface VaultCredentialsFormProps {
   onDownloadEncryptedBackup: () => void;
   onOpenRecoveryCard: () => void;
   errorMessage?: string | null;
+  showGenerateButton?: boolean;
+  showSyncActions?: boolean;
 }
 
 /**
@@ -41,12 +43,14 @@ export function VaultCredentialsForm({
   onDownloadEncryptedBackup,
   onOpenRecoveryCard,
   errorMessage = null,
+  showGenerateButton = true,
+  showSyncActions = true,
 }: VaultCredentialsFormProps) {
   const hasPassphrase = passphrase.trim().length > 0;
 
   return (
     <form
-      onSubmit={onSubmitSync}
+      onSubmit={showSyncActions ? onSubmitSync : (event) => event.preventDefault()}
       method="post"
       autoComplete="off"
       data-testid="vault-credentials-form"
@@ -73,14 +77,16 @@ export function VaultCredentialsForm({
               autoCorrect="off"
               spellCheck={false}
             />
-            <button
-              type="button"
-              onClick={onGenerateCode}
-              data-testid="vault-generate-code-btn"
-              className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
-            >
-              Anahtar Üret
-            </button>
+            {showGenerateButton ? (
+              <button
+                type="button"
+                onClick={onGenerateCode}
+                data-testid="vault-generate-code-btn"
+                className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+              >
+                Anahtar Üret
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={onCopyCode}
@@ -138,37 +144,41 @@ export function VaultCredentialsForm({
       </p>
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          disabled={busyAction !== null}
-          data-testid="vault-sync-btn"
-          className="kr-btn-primary"
-        >
-          {busyAction === "sync" ? "Şifreleniyor..." : "Kasayı Şifrele & Senkronize Et"}
-        </button>
-        <button
-          type="button"
-          onClick={onDownloadEncryptedBackup}
-          disabled={busyAction !== null}
-          data-testid="vault-download-backup-btn"
-          className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
-        >
-          {busyAction === "download" ? "Hazırlanıyor..." : "Şifreli Yedek İndir (.json)"}
-        </button>
-        <button
-          type="button"
-          onClick={onOpenRecoveryCard}
-          disabled={busyAction !== null}
-          data-testid="vault-recovery-card-btn"
-          className="kr-touch-btn rounded-md border px-3 py-1.5 text-sm font-semibold"
-          style={{
-            borderColor: "var(--positive)",
-            backgroundColor: "var(--positive-soft)",
-            color: "var(--positive)",
-          }}
-        >
-          Kasa Kurtarma Kartı
-        </button>
+        {showSyncActions ? (
+          <>
+            <button
+              type="submit"
+              disabled={busyAction !== null}
+              data-testid="vault-sync-btn"
+              className="kr-btn-primary kr-tabular"
+            >
+              {busyAction === "sync" ? "Şifreleniyor..." : "Kasayı Şifrele & Senkronize Et"}
+            </button>
+            <button
+              type="button"
+              onClick={onDownloadEncryptedBackup}
+              disabled={busyAction !== null}
+              data-testid="vault-download-backup-btn"
+              className="kr-touch-btn kr-tabular rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+            >
+              {busyAction === "download" ? "Hazırlanıyor..." : "Şifreli Yedek İndir (.json)"}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenRecoveryCard}
+              disabled={busyAction !== null}
+              data-testid="vault-recovery-card-btn"
+              className="kr-touch-btn kr-tabular rounded-md border px-3 text-sm font-semibold"
+              style={{
+                borderColor: "var(--positive)",
+                backgroundColor: "var(--positive-soft)",
+                color: "var(--positive)",
+              }}
+            >
+              Kasa Kurtarma Kartı
+            </button>
+          </>
+        ) : null}
         {onClearSessionKey && (recoveryCode.trim().length > 0 || hasPassphrase) ? (
           <button
             type="button"

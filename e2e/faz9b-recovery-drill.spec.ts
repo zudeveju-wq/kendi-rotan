@@ -8,7 +8,8 @@ test.describe("Faz 9B — Sıfır Cihazdan Kurtarma Tatbikatı (Recovery Drill)"
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
 
-    // 1. 2-dokunuşlu hızlı giriş ile varlık + aylık net varlık snapshot ekle
+    // 1. Kompakt şeritten hızlı giriş çekmecesini aç, varlık + aylık net varlık snapshot ekle
+    await page.getByTestId("overview-quick-entry-toggle").click();
     await page.getByTestId("quick-kind-asset").click();
     await page.getByTestId("quick-preset-2").click();
     await expect(page.getByTestId("quick-entry-status")).toContainText("Varlık eklendi.");
@@ -56,10 +57,12 @@ test.describe("Faz 9B — Sıfır Cihazdan Kurtarma Tatbikatı (Recovery Drill)"
       window.sessionStorage.clear();
     });
     await page.reload();
+    await page.getByTestId("overview-quick-entry-toggle").click();
     await expect(page.getByTestId("net-worth-snapshot")).toHaveCount(0);
 
     // 4. Yanlış parola ile geri yükleme denemesi reddedilmeli ve kasa bozulmamalı
     await page.getByRole("button", { name: "TR & Gizlilik", exact: true }).click();
+    await page.getByRole("tab", { name: "Kasayı Aç & Geri Yükle" }).click();
     await page.getByTestId("vault-recovery-code-input").fill(recoveryCode);
     await page.getByTestId("vault-passphrase-input").fill("YanlisParola!");
     await page.getByTestId("vault-restore-file-input").setInputFiles(backupPath);
@@ -74,6 +77,7 @@ test.describe("Faz 9B — Sıfır Cihazdan Kurtarma Tatbikatı (Recovery Drill)"
 
     // 6. Özet sekmesinde snapshot ve değerlerin birebir geri geldiğini doğrula
     await page.getByRole("button", { name: "Özet", exact: true }).click();
+    await page.getByTestId("overview-quick-entry-toggle").click();
     const restoredSnapshot = page.getByTestId("net-worth-snapshot").first();
     await expect(restoredSnapshot).toContainText("2026-11");
     await expect(restoredSnapshot).toContainText("5.000,00 TL");
