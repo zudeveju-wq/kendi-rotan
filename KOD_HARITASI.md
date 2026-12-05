@@ -72,7 +72,7 @@
 - `src/components/fire/cashflowLabels.ts` (149 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
 - `src/components/portfolio/AllocationDonutChart.tsx` (155 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
 - `src/components/portfolio/AssetAllocationCard.tsx` (183 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
-- `src/components/portfolio/BesBasketCard.tsx` (387 satir): `BesBasketCardProps`, `BesBasketCard`
+- `src/components/portfolio/BesBasketCard.tsx` (388 satir): `BesBasketCardProps`, `BesBasketCard`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
 - `src/components/portfolio/HoldingDetailSheet.tsx` (292 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`

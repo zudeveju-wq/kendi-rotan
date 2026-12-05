@@ -218,9 +218,9 @@ export function BesBasketCard({
       <ul className="mt-3 space-y-2">
         {funds.map((row, index) => (
           <li key={row.key} className="grid gap-2 sm:grid-cols-[1fr_5.5rem_1fr_auto]">
-            <input aria-label={`${index + 1}. fon sembolü`} value={row.symbol} placeholder="Fon kodu" data-testid={`bes-fund-symbol-${index}`} onChange={(event) => patchFund(row.key, "symbol", event.target.value)} className="input-field" />
-            <input aria-label={`${index + 1}. fon yüzdesi`} inputMode="decimal" value={row.weightPercent} placeholder="%" data-testid={`bes-fund-weight-${index}`} onChange={(event) => patchFund(row.key, "weightPercent", event.target.value)} className="input-field kr-tabular" />
-            <input aria-label={`${index + 1}. fon birim fiyatı`} inputMode="decimal" value={row.unitPrice} placeholder="BEFAS fiyat" data-testid={`bes-fund-price-${index}`} onChange={(event) => patchFund(row.key, "unitPrice", event.target.value)} className="input-field kr-tabular" />
+            <input aria-label={`${index + 1}. fon sembolü`} value={row.symbol} placeholder="Fon kodu" data-testid={`bes-fund-symbol-${index}`} onChange={(event) => patchFund(row.key, "symbol", event.target.value)} className="input-field min-h-[48px]" />
+            <input aria-label={`${index + 1}. fon yüzdesi`} inputMode="decimal" value={row.weightPercent} placeholder="%" data-testid={`bes-fund-weight-${index}`} onChange={(event) => patchFund(row.key, "weightPercent", event.target.value)} className="input-field kr-tabular min-h-[48px]" />
+            <input aria-label={`${index + 1}. fon birim fiyatı`} inputMode="decimal" value={row.unitPrice} placeholder="BEFAS fiyat" data-testid={`bes-fund-price-${index}`} onChange={(event) => patchFund(row.key, "unitPrice", event.target.value)} className="input-field kr-tabular min-h-[48px]" />
             <button type="button" aria-label={`${index + 1}. fonu çıkar`} data-testid={`bes-fund-remove-${index}`} className="kr-touch-btn rounded-md border border-slate-300 px-3 text-xs font-medium text-slate-700" onClick={() => { setStatus(null); setFunds((prev) => { const next = prev.filter((item) => item.key !== row.key); return next.length > 0 ? next : [{ key: "bes-fund-1", symbol: "", weightPercent: "", unitPrice: "" }]; }); }}>Çıkar</button>
           </li>
         ))}
@@ -244,7 +244,7 @@ export function BesBasketCard({
                 setKatkiTL(event.target.value);
               }}
               data-testid="bes-contribution-amount"
-              className="input-field kr-tabular mt-1"
+              className="input-field kr-tabular mt-1 min-h-[48px]"
             />
           </label>
           <label className="text-xs text-slate-600">
@@ -254,15 +254,16 @@ export function BesBasketCard({
               value={tradeDate}
               onChange={(event) => setTradeDate(event.target.value)}
               data-testid="bes-contribution-date"
-              className="input-field kr-tabular mt-1"
+              className="input-field kr-tabular mt-1 min-h-[48px]"
             />
           </label>
-          <label className="flex items-center gap-2 text-xs text-slate-700 sm:col-span-2">
+          <label className="flex min-h-[48px] cursor-pointer items-center gap-2 text-xs text-slate-700 sm:col-span-2">
             <input
               type="checkbox"
               checked={includeState}
               onChange={(event) => setIncludeState(event.target.checked)}
               data-testid="bes-include-state"
+              className="h-5 w-5 shrink-0"
             />
             %30 Devlet Katkısı kaydı üret
           </label>
@@ -274,7 +275,7 @@ export function BesBasketCard({
                   value={stateSymbol}
                   onChange={(event) => setStateSymbol(event.target.value)}
                   data-testid="bes-state-symbol"
-                  className="input-field mt-1"
+                  className="input-field mt-1 min-h-[48px]"
                 />
               </label>
               <label className="text-xs text-slate-600">
@@ -284,7 +285,7 @@ export function BesBasketCard({
                   value={statePrice}
                   onChange={(event) => setStatePrice(event.target.value)}
                   data-testid="bes-state-price"
-                  className="input-field kr-tabular mt-1"
+                  className="input-field kr-tabular mt-1 min-h-[48px]"
                 />
               </label>
             </>
@@ -303,7 +304,7 @@ export function BesBasketCard({
               }}
               data-testid="bes-rebalance-balance"
               placeholder="AgeSA toplam bakiye"
-              className="input-field kr-tabular mt-1"
+              className="input-field kr-tabular mt-1 min-h-[48px]"
             />
           </label>
           <label className="text-xs text-slate-600">
@@ -313,7 +314,7 @@ export function BesBasketCard({
               value={tradeDate}
               onChange={(event) => setTradeDate(event.target.value)}
               data-testid="bes-rebalance-date"
-              className="input-field kr-tabular mt-1"
+              className="input-field kr-tabular mt-1 min-h-[48px]"
             />
           </label>
           <p className="text-xs text-slate-500 sm:col-span-2">

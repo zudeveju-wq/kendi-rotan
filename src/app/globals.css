@@ -42,7 +42,7 @@ html[data-theme="light"] {
   --kr-text-muted: var(--text-secondary);
   --kr-accent: var(--accent-primary);
   --kr-accent-hover: var(--accent-primary);
-  --kr-accent-soft: color-mix(in srgb, var(--accent-primary) 10%, var(--bg-surface-1));
+  --kr-accent-soft: color-mix(in srgb, var(--accent-primary) 7%, var(--bg-surface-1));
   --positive-soft: color-mix(in srgb, var(--positive) 10%, var(--bg-surface-1));
   --negative-soft: color-mix(in srgb, var(--negative) 10%, var(--bg-surface-1));
   --gold-soft: color-mix(in srgb, var(--accent-gold) 12%, var(--bg-surface-1));

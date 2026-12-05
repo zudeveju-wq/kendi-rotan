@@ -145,7 +145,7 @@ export function PortfolioCategoryGroup({
                   type="button"
                   data-testid={`holding-detail-trigger-${holding.id}`}
                   onClick={() => onSelectDetail(holding.id)}
-                  className="grid min-h-[48px] w-full grid-cols-2 items-center gap-x-3 gap-y-1 border-0 bg-transparent p-0 text-left focus:outline-none"
+                  className="grid min-h-[48px] w-full grid-cols-2 items-center gap-x-3 gap-y-1 border-0 bg-transparent p-0 text-left"
                 >
                   <span className="min-w-0 text-sm font-semibold text-slate-900">
                     {title.symbol}
