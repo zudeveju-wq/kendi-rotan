@@ -138,6 +138,9 @@ async function fetchLiveQuoteByMarket(
 }
 
 function isFreshCacheRow(row: AssetLookupRow, nowMs: number): boolean {
+  if (row.market === "CRYPTO" && row.price_source === "yahoo") {
+    return false;
+  }
   if (row.stale_since || !row.price_as_of) {
     return false;
   }

@@ -118,6 +118,7 @@ export async function buildMarketPricesPayload(
         `SELECT symbol, market, currency, name, last_price, price_source, is_delayed, delay_minutes, price_as_of, stale_since
          FROM assets
          WHERE last_price IS NOT NULL
+           AND NOT (market = 'CRYPTO' AND price_source = 'yahoo')
          ORDER BY market ASC, symbol ASC`,
       ),
       executor<FxCacheRow>(
@@ -132,6 +133,9 @@ export async function buildMarketPricesPayload(
 
     const assets: PublicAssetQuote[] = [];
     for (const row of assetRes.rows) {
+      if (row.market === "CRYPTO" && row.price_source === "yahoo") {
+        continue;
+      }
       const lastPrice = parsePositiveNumeric(row.last_price, 8);
       if (!lastPrice || !row.symbol || !row.market || !row.currency) {
         continue;

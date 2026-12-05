@@ -321,6 +321,7 @@ export function usePortfolioStore() {
 
   return {
     state,
+    hydrated,
     ...derived,
     marketSyncInfo,
     refreshMarketPrices,

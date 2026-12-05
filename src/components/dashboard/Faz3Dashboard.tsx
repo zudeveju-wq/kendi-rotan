@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { QuickEntryPanel } from "@/components/entry/QuickEntryPanel";
 import { useCryptoLiveFeed } from "@/components/charts/useCryptoLiveFeed";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
+import { DashboardHydratingSkeleton } from "@/components/dashboard/DashboardHydratingSkeleton";
 import { SupportFooter } from "@/components/dashboard/SupportFooter";
 import {
   convertTryToDisplay,
@@ -63,6 +64,7 @@ function DashboardContent() {
   const store = usePortfolioStore();
   const {
     state,
+    hydrated,
     holdingModels,
     cashflowModels,
     recurringTemplates,
@@ -252,101 +254,107 @@ function DashboardContent() {
           ))}
         </nav>
 
-        {activeTab === "ozet" ? (
-          <OverviewTab
-            financialXRay={financialXRay}
-            besBreakdown={besNetWorth}
-            displayCurrency={displayCurrency}
-            usdTryRate={state.usdTryRate}
-            displayNetCashflow={displayNetCashflow}
-            savingsRatePct={cashflow.savingsRatePct}
-            quickEntrySlot={
-              <QuickEntryPanel
-                snapshots={state.netWorthSnapshots}
-                quickEntries={state.quickEntries}
-                onAddSnapshot={store.addNetWorthSnapshot}
-                onUpdateSnapshot={store.updateNetWorthSnapshot}
-                onDeleteSnapshot={store.deleteNetWorthSnapshot}
-                onAddQuickEntry={store.addQuickEntry}
-                onUpdateQuickEntry={store.updateQuickEntry}
-                onDeleteQuickEntry={store.deleteQuickEntry}
+        {!hydrated ? (
+          <DashboardHydratingSkeleton />
+        ) : (
+          <>
+            {activeTab === "ozet" ? (
+              <OverviewTab
+                financialXRay={financialXRay}
+                besBreakdown={besNetWorth}
+                displayCurrency={displayCurrency}
+                usdTryRate={state.usdTryRate}
+                displayNetCashflow={displayNetCashflow}
+                savingsRatePct={cashflow.savingsRatePct}
+                quickEntrySlot={
+                  <QuickEntryPanel
+                    snapshots={state.netWorthSnapshots}
+                    quickEntries={state.quickEntries}
+                    onAddSnapshot={store.addNetWorthSnapshot}
+                    onUpdateSnapshot={store.updateNetWorthSnapshot}
+                    onDeleteSnapshot={store.deleteNetWorthSnapshot}
+                    onAddQuickEntry={store.addQuickEntry}
+                    onUpdateQuickEntry={store.updateQuickEntry}
+                    onDeleteQuickEntry={store.deleteQuickEntry}
+                  />
+                }
+                portfolioOhlcPoints={portfolioOhlcPoints}
+                portfolioTimeframe={portfolioTimeframe}
+                onPortfolioTimeframeChange={setPortfolioTimeframe}
+                hasCryptoHoldings={hasCryptoHoldings}
+                cryptoFeed={cryptoFeed}
+                cryptoOhlcPoints={cryptoOhlcPoints}
+                cryptoTimeframe={cryptoTimeframe}
+                onCryptoTimeframeChange={setCryptoTimeframe}
+                fireSeries={fireSeries}
+                allocation={allocation}
+                onOpenPortfolioTab={() => setActiveTab("portfoy")}
+                onOpenFireTab={() => setActiveTab("fire")}
+                onOpenTradeSheet={() => setOverviewSheet("trade")}
+                onOpenCashflowSheet={() => setOverviewSheet("cashflow")}
               />
-            }
-            portfolioOhlcPoints={portfolioOhlcPoints}
-            portfolioTimeframe={portfolioTimeframe}
-            onPortfolioTimeframeChange={setPortfolioTimeframe}
-            hasCryptoHoldings={hasCryptoHoldings}
-            cryptoFeed={cryptoFeed}
-            cryptoOhlcPoints={cryptoOhlcPoints}
-            cryptoTimeframe={cryptoTimeframe}
-            onCryptoTimeframeChange={setCryptoTimeframe}
-            fireSeries={fireSeries}
-            allocation={allocation}
-            onOpenPortfolioTab={() => setActiveTab("portfoy")}
-            onOpenFireTab={() => setActiveTab("fire")}
-            onOpenTradeSheet={() => setOverviewSheet("trade")}
-            onOpenCashflowSheet={() => setOverviewSheet("cashflow")}
-          />
-        ) : null}
+            ) : null}
 
-        {activeTab === "portfoy" ? (
-          <div className="space-y-4">
-            <PortfolioManagerCard
-              holdings={state.holdings}
-              usdTryRate={state.usdTryRate}
-              marketSyncInfo={marketSyncInfo}
-              onRefreshMarketPrices={() => void store.refreshMarketPrices()}
-              onAddHolding={store.addHolding}
-              onRecordTrade={store.recordTrade}
-              onDeleteTrade={store.deleteTrade}
-              onRemoveHolding={store.removeHolding}
-              onUpdateHolding={store.updateHolding}
-            />
-            <AssetAllocationCard summary={allocation} />
-          </div>
-        ) : null}
+            {activeTab === "portfoy" ? (
+              <div className="space-y-4">
+                <PortfolioManagerCard
+                  holdings={state.holdings}
+                  usdTryRate={state.usdTryRate}
+                  marketSyncInfo={marketSyncInfo}
+                  onRefreshMarketPrices={() => void store.refreshMarketPrices()}
+                  onAddHolding={store.addHolding}
+                  onRecordTrade={store.recordTrade}
+                  onDeleteTrade={store.deleteTrade}
+                  onRemoveHolding={store.removeHolding}
+                  onUpdateHolding={store.updateHolding}
+                />
+                <AssetAllocationCard summary={allocation} />
+              </div>
+            ) : null}
 
-        {activeTab === "fire" ? (
-          <div className="space-y-4">
-            <FireAndCashflowPanel
-              annualExpense={state.fireSettings.annualExpense}
-              expectedRealReturn={state.fireSettings.expectedRealReturn}
-              cashflows={cashflowModels}
-              recurringTemplates={recurringTemplates}
-              onUpdateFireSettings={store.updateFireSettings}
-              onAddCashflow={store.addCashflow}
-              onRemoveCashflow={store.removeCashflow}
-              onUpdateCashflow={store.updateCashflow}
-              onAddRecurringTemplate={store.addRecurringTemplate}
-              onReviseRecurringTemplate={store.reviseRecurringTemplate}
-              onToggleRecurringTemplate={store.toggleRecurringTemplate}
-              onRemoveRecurringTemplate={store.removeRecurringTemplate}
-            />
-          </div>
-        ) : null}
+            {activeTab === "fire" ? (
+              <div className="space-y-4">
+                <FireAndCashflowPanel
+                  annualExpense={state.fireSettings.annualExpense}
+                  expectedRealReturn={state.fireSettings.expectedRealReturn}
+                  cashflows={cashflowModels}
+                  recurringTemplates={recurringTemplates}
+                  onUpdateFireSettings={store.updateFireSettings}
+                  onAddCashflow={store.addCashflow}
+                  onRemoveCashflow={store.removeCashflow}
+                  onUpdateCashflow={store.updateCashflow}
+                  onAddRecurringTemplate={store.addRecurringTemplate}
+                  onReviseRecurringTemplate={store.reviseRecurringTemplate}
+                  onToggleRecurringTemplate={store.toggleRecurringTemplate}
+                  onRemoveRecurringTemplate={store.removeRecurringTemplate}
+                />
+              </div>
+            ) : null}
 
-        {activeTab === "araclar" ? (
-          <div className="space-y-4">
-            <TrMarketSummaryCard
-              dividendSummary={insights.dividendSummary}
-              besSummary={insights.besSummary}
-              realReturn={insights.realReturn}
-              ipoScenario={insights.ipoScenario}
-              isLiveData={insights.isLiveData}
-              besBreakdown={insights.besBreakdown}
-              besSettings={besSettings}
-              onUpdateBesSettings={store.updateBesSettings}
-            />
-            <TrCalculatorsPanel deviceId={state.deviceId} />
-            <PrivacyAndBackupSheet
-              state={state}
-              onResetToDemo={store.resetToDemo}
-              onClearAll={store.clearAllData}
-              onRestoreState={store.restoreState}
-              onVaultVersionChange={store.setVaultVersion}
-            />
-          </div>
-        ) : null}
+            {activeTab === "araclar" ? (
+              <div className="space-y-4">
+                <TrMarketSummaryCard
+                  dividendSummary={insights.dividendSummary}
+                  besSummary={insights.besSummary}
+                  realReturn={insights.realReturn}
+                  ipoScenario={insights.ipoScenario}
+                  isLiveData={insights.isLiveData}
+                  besBreakdown={insights.besBreakdown}
+                  besSettings={besSettings}
+                  onUpdateBesSettings={store.updateBesSettings}
+                />
+                <TrCalculatorsPanel deviceId={state.deviceId} />
+                <PrivacyAndBackupSheet
+                  state={state}
+                  onResetToDemo={store.resetToDemo}
+                  onClearAll={store.clearAllData}
+                  onRestoreState={store.restoreState}
+                  onVaultVersionChange={store.setVaultVersion}
+                />
+              </div>
+            ) : null}
+          </>
+        )}
 
         <SupportFooter />
       </main>
