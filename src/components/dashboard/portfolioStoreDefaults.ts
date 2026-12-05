@@ -1,7 +1,14 @@
 import {
+  calculateBesNetWorthBreakdown,
+  createAssetHolding,
+  createCashflowEntry,
+  mergeManualAndRecurringCashflows,
   toDecimal,
+  type AssetHolding,
+  type CashflowEntry,
   type CashflowEntryInput,
   type DividendRecordInput,
+  type FireProjectionInput,
   type NetWorthSnapshot,
   type RecurringCashflowTemplate,
 } from "@/core/finance";
@@ -161,5 +168,69 @@ export function createDefaultState(): StoredAppState {
       withdrawalRate: "0.04",
       expectedRealReturn: "0.05",
     },
+  };
+}
+
+export function derivePortfolioMetrics(state: StoredAppState) {
+  const holdingModels: AssetHolding[] = state.holdings
+    .filter((h) => {
+      try {
+        return toDecimal(h.quantity).gt(0);
+      } catch {
+        return false;
+      }
+    })
+    .map((h) => createAssetHolding(h));
+  const cashflowModels: CashflowEntry[] = state.cashflows.map((c) => createCashflowEntry(c));
+  const recurringTemplates = state.recurringTemplates ?? [];
+  const besSettings = state.besSettings ?? DEFAULT_BES_SETTINGS;
+
+  const besNetWorth = calculateBesNetWorthBreakdown(
+    holdingModels.map((h) => {
+      const raw = state.holdings.find((item) => item.id === h.id);
+      return { ...h, isBesStateContribution: raw?.isBesStateContribution };
+    }),
+    { tenureYears: besSettings.tenureYears, isRetired: besSettings.isRetired },
+  );
+
+  const totalPortfolioTry = besNetWorth.grossPortfolioTry;
+  const netVestedPortfolioTry = besNetWorth.netVestedPortfolioTry;
+
+  const activeMonth =
+    cashflowModels.length > 0
+      ? cashflowModels.map((c) => c.flowDate.slice(0, 7)).sort().slice(-1)[0]!
+      : getTodayIsoDate().slice(0, 7);
+  const latestMonthFlows = mergeManualAndRecurringCashflows(
+    cashflowModels.filter((c) => c.flowDate.startsWith(activeMonth)),
+    recurringTemplates,
+    [activeMonth],
+  );
+
+  const totalIncomeTry = latestMonthFlows
+    .filter((c) => c.flowType === "INCOME")
+    .reduce((acc, item) => acc.plus(toDecimal(item.amount)), toDecimal("0"));
+  const totalExpenseTry = latestMonthFlows
+    .filter((c) => c.flowType !== "INCOME")
+    .reduce((acc, item) => acc.plus(toDecimal(item.amount)), toDecimal("0"));
+  const monthlySavingsTry = totalIncomeTry.minus(totalExpenseTry);
+
+  const fireInput: FireProjectionInput = {
+    annualExpense: state.fireSettings.annualExpense,
+    currentPortfolio: netVestedPortfolioTry,
+    monthlyContribution: monthlySavingsTry.gt(0) ? monthlySavingsTry.toFixed(2) : "0",
+    monthlyIncome: totalIncomeTry.toFixed(2),
+    withdrawalRate: state.fireSettings.withdrawalRate,
+    expectedRealReturn: state.fireSettings.expectedRealReturn,
+  };
+
+  return {
+    holdingModels,
+    cashflowModels,
+    recurringTemplates,
+    besSettings,
+    besNetWorth,
+    totalPortfolioTry,
+    netVestedPortfolioTry,
+    fireInput,
   };
 }

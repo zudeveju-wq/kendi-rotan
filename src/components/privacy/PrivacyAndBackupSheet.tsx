@@ -9,6 +9,11 @@ import {
   type VaultConflictInfo,
 } from "@/components/privacy/VaultConflictBanner";
 import { VaultCredentialsForm } from "@/components/privacy/VaultCredentialsForm";
+import { VaultDeviceResetBar } from "@/components/privacy/VaultDeviceResetBar";
+import {
+  VaultOfflineQueueBanner,
+  useVaultSheetSyncMeta,
+} from "@/components/privacy/VaultOfflineQueueBanner";
 import { VaultRecoveryCardPreview } from "@/components/privacy/VaultRecoveryCardPreview";
 import { VaultRestoreSection } from "@/components/privacy/VaultRestoreSection";
 import {
@@ -19,6 +24,11 @@ import {
   fetchAndDecryptVault,
   generateClientRecoveryCode,
 } from "@/components/privacy/vaultClient";
+import {
+  clearVaultOutbox,
+  flushQueuedVaultSync,
+  recordVaultConflict,
+} from "@/components/privacy/vaultOfflineQueue";
 import {
   buildRecoveryCardData,
   downloadRecoveryCardHtml,
@@ -44,7 +54,14 @@ export interface PrivacyAndBackupSheetProps {
   onVaultVersionChange?: (nextVersion: number, vaultDeviceId?: string) => void;
 }
 
-type BusyAction = "sync" | "download" | "restore_vault" | "restore_file" | "conflict_merge" | null;
+type BusyAction =
+  | "sync"
+  | "download"
+  | "restore_vault"
+  | "restore_file"
+  | "conflict_merge"
+  | "flush_queue"
+  | null;
 
 /**
  * Zero-Knowledge E2EE Kasa Senkronizasyonu, Sifreli Yedekleme, Kurtarma Karti ve Cihaz Kontrolu paneli.
@@ -56,7 +73,6 @@ export function PrivacyAndBackupSheet({
   onRestoreState,
   onVaultVersionChange,
 }: PrivacyAndBackupSheetProps) {
-  const [confirmClear, setConfirmClear] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState("");
   const [passphrase, setPassphrase] = useState("");
   const [showPassphrase, setShowPassphrase] = useState(false);
@@ -66,6 +82,7 @@ export function PrivacyAndBackupSheet({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [conflict, setConflict] = useState<VaultConflictInfo | null>(null);
+  const { queuedItem, setQueuedItem, isOnline } = useVaultSheetSyncMeta(setConflict);
   const [recoveryCard, setRecoveryCard] = useState<VaultRecoveryCardData | null>(null);
   const [copied, setCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -140,38 +157,39 @@ export function PrivacyAndBackupSheet({
     }
   };
 
-  const runSyncVault = async (expectedVersionOverride?: number) => {
+  const runBusy = async (
+    action: Exclude<BusyAction, null>,
+    fallbackError: string,
+    work: () => Promise<void>,
+    clearConflict = false,
+  ) => {
     setErrorMsg(null);
     setStatusMsg(null);
-    setConflict(null);
-    setBusyAction("sync");
+    if (clearConflict) setConflict(null);
+    setBusyAction(action);
     try {
-      const result = await encryptAndSyncVault({
-        state,
-        recoveryCode,
-        passphrase,
-        expectedVersion: expectedVersionOverride,
-      });
+      await work();
+    } catch (err) {
+      if (err instanceof VaultSyncConflictError) {
+        setConflict({ currentVersion: err.currentVersion, expectedVersion: err.expectedVersion, message: err.message });
+      } else {
+        setErrorMsg(formatCalmVaultError(err, fallbackError));
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const runSyncVault = (expectedVersionOverride?: number) =>
+    runBusy("sync", "Kasa senkronizasyonu başarısız.", async () => {
+      const result = await encryptAndSyncVault({ state, recoveryCode, passphrase, expectedVersion: expectedVersionOverride });
       if (result.synced) {
         onVaultVersionChange?.(result.vaultVersion, result.vaultDeviceId);
         setIsFreshGeneratedKey(false);
         void saveVaultCredentialsToPasswordManager({ recoveryCode, passphrase });
       }
       setStatusMsg(result.message);
-    } catch (err) {
-      if (err instanceof VaultSyncConflictError) {
-        setConflict({
-          currentVersion: err.currentVersion,
-          expectedVersion: err.expectedVersion,
-          message: err.message,
-        });
-      } else {
-        setErrorMsg(formatCalmVaultError(err, "Kasa senkronizasyonu başarısız."));
-      }
-    } finally {
-      setBusyAction(null);
-    }
-  };
+    }, true);
 
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -179,60 +197,36 @@ export function PrivacyAndBackupSheet({
     void runSyncVault();
   };
 
-  const handleDownloadEncryptedBackup = async () => {
+  const handleDownloadEncryptedBackup = () => {
     if (typeof window === "undefined") return;
-    setErrorMsg(null);
-    setStatusMsg(null);
-    setBusyAction("download");
-    try {
+    void runBusy("download", "Şifreli yedek oluşturulamadı.", async () => {
       const json = await createEncryptedBackupDownload({ state, recoveryCode, passphrase });
       triggerJsonDownload(json, "kendi-rotan-e2ee-yedek.json");
       setStatusMsg("Argon2id + AES-256-GCM şifreli yedek cihazınıza indirildi.");
-    } catch (err) {
-      setErrorMsg(formatCalmVaultError(err, "Şifreli yedek oluşturulamadı."));
-    } finally {
-      setBusyAction(null);
-    }
+    });
   };
 
   const handleOpenRecoveryCard = () => {
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      const card = buildRecoveryCardData({
-        recoveryCode,
-        vaultVersion: state.vaultVersion,
-        hasPassphrase: passphrase.trim().length > 0,
-      });
-      setRecoveryCard(card);
+      setRecoveryCard(buildRecoveryCardData({ recoveryCode, vaultVersion: state.vaultVersion, hasPassphrase: passphrase.trim().length > 0 }));
     } catch (err) {
       setErrorMsg(formatCalmVaultError(err, "Kasa Kurtarma Kartı oluşturulamadı."));
     }
   };
 
-  const handleRestoreFromVault = async () => {
-    setErrorMsg(null);
-    setStatusMsg(null);
-    setConflict(null);
-    setBusyAction("restore_vault");
-    try {
+  const handleRestoreFromVault = () =>
+    void runBusy("restore_vault", "Kasadan geri yükleme başarısız.", async () => {
       const decrypted = await fetchAndDecryptVault({ deviceId: legacyDeviceId, recoveryCode, passphrase });
       onRestoreState(decrypted);
       setIsFreshGeneratedKey(false);
       void saveVaultCredentialsToPasswordManager({ recoveryCode, passphrase });
       setStatusMsg(`Şifreli kasa cihazda çözüldü ve portföyünüz geri yüklendi (Sürüm v${decrypted.vaultVersion}).`);
-    } catch (err) {
-      setErrorMsg(formatCalmVaultError(err, "Kasadan geri yükleme başarısız."));
-    } finally {
-      setBusyAction(null);
-    }
-  };
+    }, true);
 
-  const handleConflictMergeAndSync = async () => {
-    setErrorMsg(null);
-    setStatusMsg(null);
-    setBusyAction("conflict_merge");
-    try {
+  const handleConflictMergeAndSync = () =>
+    void runBusy("conflict_merge", "Kasa birleştirme ve senkronizasyon başarısız.", async () => {
       const remote = await fetchAndDecryptVault({ deviceId: legacyDeviceId, recoveryCode, passphrase });
       const merged = mergeVaultStates(state, remote);
       const result = await encryptAndSyncVault({
@@ -244,33 +238,40 @@ export function PrivacyAndBackupSheet({
       });
       onRestoreState({ ...merged, vaultVersion: result.vaultVersion, syncedVaultDeviceId: result.vaultDeviceId });
       setConflict(null);
-      setStatusMsg(
-        `Sunucudaki v${remote.vaultVersion} sürümüyle yerel veriler birleştirildi ve v${result.vaultVersion} olarak senkronize edildi.`,
-      );
-    } catch (err) {
-      setErrorMsg(formatCalmVaultError(err, "Kasa birleştirme ve senkronizasyon başarısız."));
-    } finally {
-      setBusyAction(null);
-    }
+      setStatusMsg(`Sunucudaki v${remote.vaultVersion} sürümüyle yerel veriler birleştirildi ve v${result.vaultVersion} olarak senkronize edildi.`);
+    });
+
+  const handleFlushQueueNow = () =>
+    void runBusy("flush_queue", "Kuyruktaki kasa gönderilemedi.", async () => {
+      const result = await flushQueuedVaultSync();
+      if (result.status === "synced") {
+        onVaultVersionChange?.(result.vaultVersion, result.vaultDeviceId);
+        setConflict(null);
+        setStatusMsg(result.message);
+      } else if (result.status === "conflict") {
+        setConflict(result.conflict);
+      } else if (result.status === "offline") {
+        setStatusMsg("Bağlantı yok. İnternet geldiğinde kuyruktaki kasa otomatik gönderilecek.");
+      } else if (result.status === "deferred") {
+        setStatusMsg(result.message);
+      }
+    });
+
+  const handleClearQueue = () => {
+    clearVaultOutbox();
+    setQueuedItem(null);
+    setStatusMsg("Çevrimdışı senkron kuyruğu iptal edildi.");
   };
 
-  const handleRestoreFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleRestoreFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    setErrorMsg(null);
-    setStatusMsg(null);
-    setConflict(null);
-    setBusyAction("restore_file");
-    try {
+    void runBusy("restore_file", "Şifreli yedek dosyası çözülemedi.", async () => {
       const decrypted = await decryptUploadedBackup({ jsonText: await file.text(), recoveryCode, passphrase });
       onRestoreState(decrypted);
       setStatusMsg("Şifreli yedek dosyası doğrulandı, çözüldü ve geri yüklendi.");
-    } catch (err) {
-      setErrorMsg(formatCalmVaultError(err, "Şifreli yedek dosyası çözülemedi."));
-    } finally {
-      setBusyAction(null);
-    }
+    }, true);
   };
 
   return (
@@ -317,23 +318,26 @@ export function PrivacyAndBackupSheet({
         />
       ) : null}
 
-      {conflict && conflict.currentVersion > conflict.expectedVersion ? (
-        <div role="status" data-testid="vault-conflict-banner" className="rounded-lg border border-amber-300 bg-amber-50 p-3 space-y-2 text-slate-900">
-          <p className="text-sm font-semibold">
-            Sunucuda daha güncel kasa bulundu (Yerel v{conflict.expectedVersion} · Sunucu v{conflict.currentVersion})
-          </p>
-          <p className="text-xs text-slate-700">{conflict.message}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={handleRestoreFromVault} disabled={busyAction !== null} data-testid="vault-conflict-refresh-btn" className="kr-touch-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100">
-              Sunucudakini Al (v{conflict.currentVersion})
-            </button>
-            <button type="button" onClick={handleConflictMergeAndSync} disabled={busyAction !== null} data-testid="vault-conflict-merge-btn" className="kr-btn-primary text-xs">
-              {busyAction === "conflict_merge" ? "Birleştiriliyor..." : "Birleştir & Gönder"}
-            </button>
-          </div>
-        </div>
-      ) : conflict ? (
-        <VaultConflictBanner conflict={conflict} busy={busyAction !== null} merging={busyAction === "conflict_merge"} onRefreshFromServer={handleRestoreFromVault} onMergeAndSync={handleConflictMergeAndSync} onStartFreshVault={() => void runSyncVault(0)} />
+      {queuedItem ? (
+        <VaultOfflineQueueBanner
+          item={queuedItem}
+          isOnline={isOnline}
+          busy={busyAction !== null}
+          flushing={busyAction === "flush_queue"}
+          onFlushNow={() => void handleFlushQueueNow()}
+          onClearQueue={handleClearQueue}
+        />
+      ) : null}
+
+      {conflict ? (
+        <VaultConflictBanner
+          conflict={conflict}
+          busy={busyAction !== null}
+          merging={busyAction === "conflict_merge"}
+          onRefreshFromServer={handleRestoreFromVault}
+          onMergeAndSync={handleConflictMergeAndSync}
+          onStartFreshVault={() => void runSyncVault(0)}
+        />
       ) : null}
 
       <VaultRestoreSection
@@ -348,45 +352,26 @@ export function PrivacyAndBackupSheet({
         onRestoreFileChange={handleRestoreFileChange}
       />
 
-      <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3">
-        <button
-          type="button"
-          onClick={() => {
-            onResetToDemo();
-            setConfirmClear(false);
-            setErrorMsg(null);
-            setConflict(null);
-            setStatusMsg("Örnek başlangıç portföyü geri yüklendi.");
-          }}
-          data-testid="reset-demo-btn"
-          className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100"
-        >
-          Örnek Veriye Dön
-        </button>
-        {!confirmClear ? (
-          <button type="button" onClick={() => setConfirmClear(true)} data-testid="clear-all-btn" className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-rose-800 hover:bg-rose-100">
-            Tüm Veriyi Sil
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              onClearAll();
-              clearSessionVaultKey();
-              setRecoveryCode("");
-              setPassphrase("");
-              setConfirmClear(false);
-              setErrorMsg(null);
-              setConflict(null);
-              setStatusMsg("Tüm portföy, snapshot ve nakit akışı kayıtları cihazdan silindi.");
-            }}
-            data-testid="confirm-clear-btn"
-            className="kr-touch-btn rounded-md border border-slate-300 bg-rose-100 px-3 py-1.5 text-sm font-semibold text-rose-800"
-          >
-            Silmeyi Onayla
-          </button>
-        )}
-      </div>
+      <VaultDeviceResetBar
+        onResetToDemo={() => {
+          onResetToDemo();
+          setErrorMsg(null);
+          setConflict(null);
+          recordVaultConflict(null);
+          setStatusMsg("Örnek başlangıç portföyü geri yüklendi.");
+        }}
+        onClearAll={() => {
+          onClearAll();
+          clearSessionVaultKey();
+          clearVaultOutbox();
+          recordVaultConflict(null);
+          setRecoveryCode("");
+          setPassphrase("");
+          setErrorMsg(null);
+          setConflict(null);
+          setStatusMsg("Tüm portföy, snapshot ve nakit akışı kayıtları cihazdan silindi.");
+        }}
+      />
 
       {errorMsg ? <p role="alert" data-testid="vault-error-msg" className="kr-alert-error">{errorMsg}</p> : null}
       {statusMsg ? <p role="status" data-testid="vault-status-msg" className="kr-alert-info font-medium">{statusMsg}</p> : null}

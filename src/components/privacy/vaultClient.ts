@@ -20,8 +20,19 @@ import {
   normalizeRecoveryCode,
 } from "@/core/finance/anonymousSession";
 
+import {
+  clearVaultOutbox,
+  enqueueVaultSyncItem,
+  markVaultClean,
+  recordVaultConflict,
+} from "./vaultOfflineQueue";
+
+const OFFLINE_QUEUED_MESSAGE =
+  "Bağlantı yok. Kasanız cihazınızda şifrelenip çevrimdışı kuyruğa alındı; internet gelince otomatik gönderilecek.";
+
 export interface VaultSyncResult {
   synced: boolean;
+  queued?: boolean;
   dbConfigured: boolean;
   vaultVersion: number;
   vaultDeviceId: string;
@@ -92,51 +103,39 @@ function validateVaultCredentials(deviceId: string, recoveryCode: string): void 
   }
 }
 
+interface VaultPostResponseData {
+  stored?: boolean;
+  zeroKnowledgeVerified?: boolean;
+  vaultVersion?: number;
+  currentVersion?: number;
+  expectedVersion?: number;
+  error?: string;
+  message?: string;
+}
+
 async function postVaultEnvelope(params: {
   deviceId: string;
   envelope: EncryptedEnvelopeV2;
   expectedVersion: number;
-}): Promise<{
-  response: Response;
-  data: {
-    stored?: boolean;
-    zeroKnowledgeVerified?: boolean;
-    vaultVersion?: number;
-    currentVersion?: number;
-    expectedVersion?: number;
-    error?: string;
-    message?: string;
-  };
-}> {
+}): Promise<{ response: Response; data: VaultPostResponseData }> {
   const requestBody = {
     deviceId: params.deviceId,
     envelope: params.envelope,
     expectedVersion: params.expectedVersion,
   };
-
   const leakage = inspectPlaintextLeakage(requestBody);
   if (!leakage.clean) {
     throw new Error(
       `Zero-Knowledge ihlali engellendi: ${[...leakage.financialFields, ...leakage.secretFields].join(", ")}`,
     );
   }
-
   const response = await fetch("/api/vault", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     body: JSON.stringify(requestBody),
   });
-
-  const data = (await response.json().catch(() => ({}))) as {
-    stored?: boolean;
-    zeroKnowledgeVerified?: boolean;
-    vaultVersion?: number;
-    currentVersion?: number;
-    expectedVersion?: number;
-    error?: string;
-    message?: string;
-  };
-
+  const data = (await response.json().catch(() => ({}))) as VaultPostResponseData;
   return { response, data };
 }
 
@@ -178,52 +177,64 @@ export async function encryptAndSyncVault(params: {
     payload: state,
   });
 
+  const queueOffline = (expectedVersion: number): VaultSyncResult => {
+    enqueueVaultSyncItem({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion });
+    return {
+      synced: false,
+      queued: true,
+      dbConfigured: true,
+      vaultVersion: expectedVersion,
+      vaultDeviceId: targetDeviceId,
+      envelope: backup.envelope,
+      message: OFFLINE_QUEUED_MESSAGE,
+    };
+  };
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return queueOffline(initialExpectedVersion);
+  }
   let usedExpectedVersion = initialExpectedVersion;
   let migratedFromVersion = isKnownKeyMigration ? localVersion : undefined;
-  let { response, data } = await postVaultEnvelope({
-    deviceId: targetDeviceId,
-    envelope: backup.envelope,
-    expectedVersion: usedExpectedVersion,
-  });
-
-  // Faz 12B: Eski cihaz/localStorage (syncedVaultDeviceId yok) uzerinde yeni anahtara geciste
-  // sunucuda hedef kasa henuz yoksa (currentVersion === 0) yalnizca 1 kez v0 ile guvenle baslat.
-  if (
-    (response.status === 409 || data.error === "VAULT_VERSION_CONFLICT") &&
-    params.expectedVersion === undefined &&
-    data.currentVersion === 0 &&
-    usedExpectedVersion > 0
-  ) {
-    migratedFromVersion = usedExpectedVersion;
-    usedExpectedVersion = 0;
-    const retry = await postVaultEnvelope({
-      deviceId: targetDeviceId,
-      envelope: backup.envelope,
-      expectedVersion: 0,
-    });
-    response = retry.response;
-    data = retry.data;
+  let response: Response;
+  let data: VaultPostResponseData;
+  try {
+    ({ response, data } = await postVaultEnvelope({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion: usedExpectedVersion }));
+    if (
+      (response.status === 409 || data.error === "VAULT_VERSION_CONFLICT") &&
+      params.expectedVersion === undefined &&
+      data.currentVersion === 0 &&
+      usedExpectedVersion > 0
+    ) {
+      migratedFromVersion = usedExpectedVersion;
+      usedExpectedVersion = 0;
+      ({ response, data } = await postVaultEnvelope({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion: 0 }));
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith("Zero-Knowledge ihlali")) throw err;
+    return queueOffline(usedExpectedVersion);
   }
-
   if (response.status === 409 || data.error === "VAULT_VERSION_CONFLICT") {
-    throw new VaultSyncConflictError({
-      currentVersion:
-        typeof data.currentVersion === "number" ? data.currentVersion : usedExpectedVersion + 1,
-      expectedVersion:
-        typeof data.expectedVersion === "number" ? data.expectedVersion : usedExpectedVersion,
+    const conflictErr = new VaultSyncConflictError({
+      currentVersion: typeof data.currentVersion === "number" ? data.currentVersion : usedExpectedVersion + 1,
+      expectedVersion: typeof data.expectedVersion === "number" ? data.expectedVersion : usedExpectedVersion,
       message: data.message,
     });
+    clearVaultOutbox(targetDeviceId);
+    recordVaultConflict({ currentVersion: conflictErr.currentVersion, expectedVersion: conflictErr.expectedVersion, message: conflictErr.message });
+    throw conflictErr;
   }
 
   if (response.ok) {
     const nextVersion =
       typeof data.vaultVersion === "number" ? data.vaultVersion : usedExpectedVersion + 1;
+    clearVaultOutbox(targetDeviceId);
+    markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
     const message =
       migratedFromVersion !== undefined
         ? `Yeni kasa anahtarına geçiş tamamlandı (v${migratedFromVersion} → v${nextVersion}). Şifreli kasa Zero-Knowledge olarak sunucuya senkronize edildi.`
         : `Şifreli kasa zarfı Zero-Knowledge olarak sunucuya senkronize edildi (Sürüm v${nextVersion}).`;
     return {
       synced: true,
+      queued: false,
       dbConfigured: true,
       vaultVersion: nextVersion,
       vaultDeviceId: targetDeviceId,

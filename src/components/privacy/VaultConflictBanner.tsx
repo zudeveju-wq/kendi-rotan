@@ -17,6 +17,11 @@ export interface VaultConflictBannerProps {
   onStartFreshVault?: () => void;
 }
 
+/**
+ * Tekil HTTP 409 kasa surum cakismasi bildirimi.
+ * Yeni kasa (v0), sunucu daha guncel (remote > local) ve genel cakisma
+ * durumlarini tek kaynaktan semantik tema tokenlariyla gosterir.
+ */
 export function VaultConflictBanner({
   conflict,
   busy,
@@ -26,23 +31,36 @@ export function VaultConflictBanner({
   onStartFreshVault,
 }: VaultConflictBannerProps) {
   const isFreshRemoteVault = conflict.currentVersion === 0;
+  const isRemoteNewer = conflict.currentVersion > conflict.expectedVersion;
+
+  const title = isFreshRemoteVault
+    ? `Yeni Kasa Anahtarı Geçişi Tespit Edildi (Yerel v${conflict.expectedVersion} · Sunucu v0)`
+    : isRemoteNewer
+      ? `Sunucuda daha güncel kasa bulundu (Yerel v${conflict.expectedVersion} · Sunucu v${conflict.currentVersion})`
+      : `Sürüm Çakışması Tespit Edildi (Yerel v${conflict.expectedVersion} · Sunucu v${conflict.currentVersion})`;
+
+  const body = isFreshRemoteVault
+    ? "Bu kasa anahtarı için sunucuda henüz bir kayıt yok. Mevcut yerel portföyünüzü yeni kasada v1 olarak güvenle başlatabilirsiniz."
+    : conflict.message;
+
+  const refreshLabel = isRemoteNewer
+    ? `Sunucudakini Al (v${conflict.currentVersion})`
+    : "Sunucudan Yenile";
+
+  const mergeLabel = merging
+    ? "Birleştiriliyor..."
+    : isRemoteNewer
+      ? "Birleştir & Gönder"
+      : "Birleştir & Senkronize Et";
 
   return (
     <div
       role="alert"
       data-testid="vault-conflict-banner"
-      className="rounded-lg border border-amber-300 bg-amber-50 p-3 space-y-2 text-slate-900"
+      className="rounded-lg border kr-tone-gold p-3 space-y-2"
     >
-      <p className="text-sm font-semibold">
-        {isFreshRemoteVault
-          ? `Yeni Kasa Anahtarı Geçişi Tespit Edildi (Yerel v${conflict.expectedVersion} · Sunucu v0)`
-          : `Sürüm Çakışması Tespit Edildi (Yerel v${conflict.expectedVersion} · Sunucu v${conflict.currentVersion})`}
-      </p>
-      <p className="text-xs text-slate-700">
-        {isFreshRemoteVault
-          ? "Bu kasa anahtarı için sunucuda henüz bir kayıt yok. Mevcut yerel portföyünüzü yeni kasada v1 olarak güvenle başlatabilirsiniz."
-          : conflict.message}
-      </p>
+      <p className="text-sm font-semibold">{title}</p>
+      <p className="text-xs text-slate-800">{body}</p>
       <div className="flex flex-wrap gap-2">
         {isFreshRemoteVault && onStartFreshVault ? (
           <button
@@ -61,9 +79,9 @@ export function VaultConflictBanner({
               onClick={onRefreshFromServer}
               disabled={busy}
               data-testid="vault-conflict-refresh-btn"
-              className="kr-touch-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100"
+              className="kr-touch-btn rounded-md border px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
             >
-              Sunucudan Yenile
+              {refreshLabel}
             </button>
             <button
               type="button"
@@ -72,7 +90,7 @@ export function VaultConflictBanner({
               data-testid="vault-conflict-merge-btn"
               className="kr-btn-primary text-xs"
             >
-              {merging ? "Birleştiriliyor..." : "Birleştir & Senkronize Et"}
+              {mergeLabel}
             </button>
           </>
         )}

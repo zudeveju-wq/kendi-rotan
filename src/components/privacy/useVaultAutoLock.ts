@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { publishCrossTabMessage, subscribeCrossTabMessages } from "@/components/dashboard/crossTabSync";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import {
   DEFAULT_VAULT_AUTOLOCK_MINUTES,
@@ -56,8 +57,8 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
     }
   }, []);
 
-  const lockVaultNow = useCallback(
-    (reason: VaultLockReason = "manual") => {
+  const applyLocalLock = useCallback(
+    (reason: VaultLockReason) => {
       clearTimer();
       hiddenAtRef.current = null;
       clearSessionVaultKey();
@@ -66,6 +67,14 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
       dispatchVaultLockedEvent(reason);
     },
     [clearTimer, setPrivacyMode],
+  );
+
+  const lockVaultNow = useCallback(
+    (reason: VaultLockReason = "manual") => {
+      applyLocalLock(reason);
+      publishCrossTabMessage("VAULT_LOCKED", reason);
+    },
+    [applyLocalLock],
   );
 
   const dismissLockBanner = useCallback(() => {
@@ -97,11 +106,17 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
     };
     window.addEventListener(VAULT_AUTOLOCK_PREF_EVENT, handlePrefEvent);
     window.addEventListener(VAULT_LOCKED_EVENT, handleLockedEvent);
+    const unsubscribeCrossTab = subscribeCrossTabMessages((message) => {
+      if (message.type === "VAULT_LOCKED") {
+        applyLocalLock(message.reason === "timeout" ? "timeout" : "manual");
+      }
+    });
     return () => {
       window.removeEventListener(VAULT_AUTOLOCK_PREF_EVENT, handlePrefEvent);
       window.removeEventListener(VAULT_LOCKED_EVENT, handleLockedEvent);
+      unsubscribeCrossTab();
     };
-  }, []);
+  }, [applyLocalLock]);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof document === "undefined") {
