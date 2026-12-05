@@ -18,7 +18,9 @@ import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
 import { PrivacyProvider, PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
 import { useVaultAutoLock } from "@/components/privacy/useVaultAutoLock";
+import { useVaultSyncStatus } from "@/components/privacy/useVaultSyncStatus";
 import { VaultAutoLockBanner } from "@/components/privacy/VaultAutoLockControls";
+import { VaultSyncStatusBadge } from "@/components/privacy/VaultSyncStatusBadge";
 import { ThemeProvider, ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupSheet";
 import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
@@ -58,6 +60,7 @@ function DashboardContent() {
   const [overviewSheet, setOverviewSheet] = useState<"trade" | "cashflow" | null>(null);
   const [portfolioTimeframe, setPortfolioTimeframe] = useState<ChartTimeframe>("1A");
   const [cryptoTimeframe, setCryptoTimeframe] = useState<ChartTimeframe>("1G");
+  const store = usePortfolioStore();
   const {
     state,
     holdingModels,
@@ -68,39 +71,21 @@ function DashboardContent() {
     netVestedPortfolioTry,
     fireInput,
     marketSyncInfo,
-    refreshMarketPrices,
-    toggleCurrency,
-    addHolding,
-    recordTrade,
-    deleteTrade,
-    removeHolding,
-    updateHolding,
-    addCashflow,
-    removeCashflow,
-    updateCashflow,
-    addRecurringTemplate,
-    reviseRecurringTemplate,
-    toggleRecurringTemplate,
-    removeRecurringTemplate,
-    updateBesSettings,
-    addNetWorthSnapshot,
-    updateNetWorthSnapshot,
-    deleteNetWorthSnapshot,
-    addQuickEntry,
-    updateQuickEntry,
-    deleteQuickEntry,
-    undoLastDelete,
-    dismissUndo,
-    lastUndo,
-    setVaultVersion,
-    updateFireSettings,
-    resetToDemo,
-    clearAllData,
-    restoreState,
-  } = usePortfolioStore();
+  } = store;
 
   const cryptoFeed = useCryptoLiveFeed(state.usdTryRate, "BTCUSDT");
   const { lockBannerVisible, dismissLockBanner } = useVaultAutoLock();
+  const vaultSync = useVaultSyncStatus({ onSyncedVersion: store.setVaultVersion });
+
+  const openVaultPanel = () => {
+    setActiveTab("araclar");
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        const el = document.querySelector<HTMLElement>('[data-testid="privacy-backup-sheet"]');
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
+  };
 
   useEffect(() => {
     setActiveTab(parseInitialTab());
@@ -220,10 +205,19 @@ function DashboardContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <VaultSyncStatusBadge
+              vaultVersion={state.vaultVersion}
+              isDirty={vaultSync.meta.dirty}
+              queuedCount={vaultSync.outbox.length}
+              hasConflict={vaultSync.meta.lastConflict !== null}
+              isSyncing={vaultSync.isSyncing}
+              isOnline={vaultSync.isOnline}
+              onClick={openVaultPanel}
+            />
             <ThemeSwitcher />
             <button
               type="button"
-              onClick={toggleCurrency}
+              onClick={store.toggleCurrency}
               data-testid="currency-toggle-button"
               className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
             >
@@ -270,12 +264,12 @@ function DashboardContent() {
               <QuickEntryPanel
                 snapshots={state.netWorthSnapshots}
                 quickEntries={state.quickEntries}
-                onAddSnapshot={addNetWorthSnapshot}
-                onUpdateSnapshot={updateNetWorthSnapshot}
-                onDeleteSnapshot={deleteNetWorthSnapshot}
-                onAddQuickEntry={addQuickEntry}
-                onUpdateQuickEntry={updateQuickEntry}
-                onDeleteQuickEntry={deleteQuickEntry}
+                onAddSnapshot={store.addNetWorthSnapshot}
+                onUpdateSnapshot={store.updateNetWorthSnapshot}
+                onDeleteSnapshot={store.deleteNetWorthSnapshot}
+                onAddQuickEntry={store.addQuickEntry}
+                onUpdateQuickEntry={store.updateQuickEntry}
+                onDeleteQuickEntry={store.deleteQuickEntry}
               />
             }
             portfolioOhlcPoints={portfolioOhlcPoints}
@@ -301,12 +295,12 @@ function DashboardContent() {
               holdings={state.holdings}
               usdTryRate={state.usdTryRate}
               marketSyncInfo={marketSyncInfo}
-              onRefreshMarketPrices={() => void refreshMarketPrices()}
-              onAddHolding={addHolding}
-              onRecordTrade={recordTrade}
-              onDeleteTrade={deleteTrade}
-              onRemoveHolding={removeHolding}
-              onUpdateHolding={updateHolding}
+              onRefreshMarketPrices={() => void store.refreshMarketPrices()}
+              onAddHolding={store.addHolding}
+              onRecordTrade={store.recordTrade}
+              onDeleteTrade={store.deleteTrade}
+              onRemoveHolding={store.removeHolding}
+              onUpdateHolding={store.updateHolding}
             />
             <AssetAllocationCard summary={allocation} />
           </div>
@@ -319,14 +313,14 @@ function DashboardContent() {
               expectedRealReturn={state.fireSettings.expectedRealReturn}
               cashflows={cashflowModels}
               recurringTemplates={recurringTemplates}
-              onUpdateFireSettings={updateFireSettings}
-              onAddCashflow={addCashflow}
-              onRemoveCashflow={removeCashflow}
-              onUpdateCashflow={updateCashflow}
-              onAddRecurringTemplate={addRecurringTemplate}
-              onReviseRecurringTemplate={reviseRecurringTemplate}
-              onToggleRecurringTemplate={toggleRecurringTemplate}
-              onRemoveRecurringTemplate={removeRecurringTemplate}
+              onUpdateFireSettings={store.updateFireSettings}
+              onAddCashflow={store.addCashflow}
+              onRemoveCashflow={store.removeCashflow}
+              onUpdateCashflow={store.updateCashflow}
+              onAddRecurringTemplate={store.addRecurringTemplate}
+              onReviseRecurringTemplate={store.reviseRecurringTemplate}
+              onToggleRecurringTemplate={store.toggleRecurringTemplate}
+              onRemoveRecurringTemplate={store.removeRecurringTemplate}
             />
           </div>
         ) : null}
@@ -341,15 +335,15 @@ function DashboardContent() {
               isLiveData={insights.isLiveData}
               besBreakdown={insights.besBreakdown}
               besSettings={besSettings}
-              onUpdateBesSettings={updateBesSettings}
+              onUpdateBesSettings={store.updateBesSettings}
             />
             <TrCalculatorsPanel deviceId={state.deviceId} />
             <PrivacyAndBackupSheet
               state={state}
-              onResetToDemo={resetToDemo}
-              onClearAll={clearAllData}
-              onRestoreState={restoreState}
-              onVaultVersionChange={setVaultVersion}
+              onResetToDemo={store.resetToDemo}
+              onClearAll={store.clearAllData}
+              onRestoreState={store.restoreState}
+              onVaultVersionChange={store.setVaultVersion}
             />
           </div>
         ) : null}
@@ -357,14 +351,14 @@ function DashboardContent() {
         <SupportFooter />
       </main>
 
-      <UndoDeleteBanner undo={lastUndo} onUndo={undoLastDelete} onDismiss={dismissUndo} />
+      <UndoDeleteBanner undo={store.lastUndo} onUndo={store.undoLastDelete} onDismiss={store.dismissUndo} />
 
       {overviewSheet === "trade" ? (
         <TradeEntrySheet
           holdings={state.holdings}
           usdTryRate={state.usdTryRate}
           onClose={() => setOverviewSheet(null)}
-          onSubmitTrade={recordTrade}
+          onSubmitTrade={store.recordTrade}
         />
       ) : null}
 
@@ -372,7 +366,7 @@ function DashboardContent() {
         <CashflowAddSheet
           defaultDate={getTodayIsoDate()}
           onClose={() => setOverviewSheet(null)}
-          onAddCashflow={addCashflow}
+          onAddCashflow={store.addCashflow}
         />
       ) : null}
     </div>

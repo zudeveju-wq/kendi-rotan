@@ -32,14 +32,16 @@
 - `src/components/charts/FinancialChartCard.tsx` (119 satir): `FinancialChartCardProps`, `FinancialChartCard`
 - `src/components/charts/LightweightMarketChart.tsx` (374 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
 - `src/components/charts/useCryptoLiveFeed.ts` (214 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `UseCryptoLiveFeedResult`, `useCryptoLiveFeed`
-- `src/components/dashboard/Faz3Dashboard.tsx` (390 satir): `AppTab`, `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (384 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (176 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/OverviewTab.tsx` (213 satir): `OverviewTabProps`, `OverviewTab`
 - `src/components/dashboard/SupportFooter.tsx` (79 satir): `SupportFooterProps`, `SupportFooter`
+- `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
 - `src/components/dashboard/dashboardInsights.ts` (224 satir): `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `buildDashboardInsights`, `buildLiveDashboardInsights`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/marketPriceSync.ts` (146 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
-- `src/components/dashboard/portfolioStoreDefaults.ts` (165 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`
+- `src/components/dashboard/portfolioStoreDefaults.ts` (236 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`, `derivePortfolioMetrics`
+- `src/components/dashboard/portfolioStoreStorage.ts` (73 satir): `generateDeviceId`, `parseStoredAppState`
 - `src/components/dashboard/recordCost.ts` (133 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
 - `src/components/dashboard/recordCrud.ts` (258 satir): `sumMarketValueTry`, `sumSnapshotNetWorth`, `applyHoldingUpdate`, `applyCashflowUpdate`, `applySnapshotUpdate`, `applyQuickEntryUpdate`, `appendQuickEntry`
 - `src/components/dashboard/recordLifecycle.ts` (330 satir): `normalizeVaultVersion`, `sanitizeSnapshots`, `sanitizeQuickEntries`, `deleteHoldingRecord`, `deleteCashflowRecord`, `deleteSnapshotRecord`, `deleteQuickEntryRecord`, `restoreUndo`, `restoreStoredRecords`
@@ -48,7 +50,7 @@
 - `src/components/dashboard/recordTrade.ts` (272 satir): `applyPortfolioTrade`, `deleteTradeFromHolding`
 - `src/components/dashboard/recordTypes.ts` (138 satir): `HoldingRecord`, `PortfolioTradeSubmitInput`, `QuickEntryRecord`, `HoldingEditPatch`, `CashflowEditPatch`, `SnapshotEditPatch`, `QuickEntryEditPatch`, `UndoEntry`, `undoAmount`
 - `src/components/dashboard/useBudgetAndTrActions.ts` (133 satir): `useBudgetAndTrActions`
-- `src/components/dashboard/usePortfolioStore.ts` (399 satir): `usePortfolioStore`
+- `src/components/dashboard/usePortfolioStore.ts` (354 satir): `usePortfolioStore`
 - `src/components/dashboard/useRecordActions.ts` (137 satir): `useRecordActions`
 - `src/components/entry/ImportIssuePanel.tsx` (36 satir): `ImportIssuePanel`
 - `src/components/entry/QuickEntryPanel.tsx` (188 satir): `QuickEntryPanelProps`, `QuickEntryPanel`
@@ -70,16 +72,21 @@
 - `src/components/portfolio/TradeEntrySheet.tsx` (380 satir): `TradeEntrySheetProps`, `TradeEntrySheet`
 - `src/components/portfolio/TradeImpactPreview.tsx` (131 satir): `useHistoricalFxLookup`, `TradeImpactPreview`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
-- `src/components/privacy/PrivacyAndBackupSheet.tsx` (395 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
+- `src/components/privacy/PrivacyAndBackupSheet.tsx` (380 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
 - `src/components/privacy/PrivacyProvider.tsx` (135 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
 - `src/components/privacy/VaultAutoLockControls.tsx` (158 satir): `VaultAutoLockBannerProps`, `VaultAutoLockBanner`, `VaultAutoLockSectionProps`, `VaultAutoLockSection`
-- `src/components/privacy/VaultConflictBanner.tsx` (82 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
+- `src/components/privacy/VaultConflictBanner.tsx` (100 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
 - `src/components/privacy/VaultCredentialsForm.tsx` (184 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
+- `src/components/privacy/VaultDeviceResetBar.tsx` (53 satir): `VaultDeviceResetBarProps`, `VaultDeviceResetBar`
+- `src/components/privacy/VaultOfflineQueueBanner.tsx` (103 satir): `useVaultSheetSyncMeta`, `VaultOfflineQueueBannerProps`, `VaultOfflineQueueBanner`
 - `src/components/privacy/VaultRecoveryCardPreview.tsx` (93 satir): `VaultRecoveryCardPreviewProps`, `VaultRecoveryCardPreview`
 - `src/components/privacy/VaultRestoreSection.tsx` (104 satir): `VaultRestoreSectionProps`, `VaultRestoreSection`
-- `src/components/privacy/useVaultAutoLock.ts` (189 satir): `UseVaultAutoLockResult`, `useVaultAutoLock`
+- `src/components/privacy/VaultSyncStatusBadge.tsx` (132 satir): `VaultSyncBadgeStatus`, `VaultSyncBadgeStateInput`, `ResolvedVaultSyncBadge`, `resolveVaultSyncBadgeState`, `VaultSyncStatusBadgeProps`, `VaultSyncStatusBadge`
+- `src/components/privacy/useVaultAutoLock.ts` (204 satir): `UseVaultAutoLockResult`, `useVaultAutoLock`
+- `src/components/privacy/useVaultSyncStatus.ts` (130 satir): `UseVaultSyncStatusOptions`, `UseVaultSyncStatusResult`, `useVaultSyncStatus`
 - `src/components/privacy/vaultAutoLock.ts` (137 satir): `VAULT_AUTOLOCK_STORAGE_KEY`, `VAULT_LOCKED_EVENT`, `VAULT_AUTOLOCK_PREF_EVENT`, `VAULT_AUTOLOCK_OPTIONS`, `VaultAutoLockMinutes`, `DEFAULT_VAULT_AUTOLOCK_MINUTES`, `VaultLockReason`, `VaultLockedEventDetail`, `isVaultAutoLockMinutes`, `parseVaultAutoLockMinutes`, `readVaultAutoLockMinutes`, `writeVaultAutoLockMinutes`, `getVaultAutoLockDurationMs`, `isAutoLockExpired`, `shouldLockOnVisibilityReturn`, `getRemainingAutoLockMs`, `dispatchVaultLockedEvent`, `dispatchVaultAutoLockPrefEvent`
-- `src/components/privacy/vaultClient.ts` (379 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
+- `src/components/privacy/vaultClient.ts` (390 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
+- `src/components/privacy/vaultOfflineQueue.ts` (385 satir): `VAULT_OUTBOX_STORAGE_KEY`, `VAULT_SYNC_META_STORAGE_KEY`, `VAULT_SYNC_META_EVENT`, `StorageLike`, `QueuedVaultSyncItem`, `VaultSyncMeta`, `FlushQueuedVaultSyncResult`, `dispatchVaultSyncMetaEvent`, `readVaultOutbox`, `enqueueVaultSyncItem`, `clearVaultOutbox`, `readVaultSyncMeta`, `writeVaultSyncMeta`, `markVaultDirty`, `markVaultClean`, `recordVaultConflict`, `flushQueuedVaultSync`
 - `src/components/privacy/vaultRecoveryCard.ts` (260 satir): `VaultRecoveryCardData`, `buildRecoveryCardData`, `renderRecoveryCardHtml`, `downloadRecoveryCardHtml`, `printRecoveryCard`
 - `src/components/privacy/vaultRecoveryHelpers.ts` (206 satir): `SESSION_VAULT_KEY_STORAGE`, `resolveVaultFingerprint`, `readSessionVaultKey`, `writeSessionVaultKey`, `clearSessionVaultKey`, `triggerJsonDownload`, `formatCalmVaultError`, `mergeVaultStates`, `saveVaultCredentialsToPasswordManager`
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
@@ -145,6 +152,7 @@
 - `tests/faz12d-butce-nakit-akisi-bes.test.ts` (374 satir): _sembol yok_
 - `tests/faz13a-tasarim-navigasyon-ve-sheet.test.ts` (230 satir): _sembol yok_
 - `tests/faz13b-guvenlik-ve-otomatik-kilit.test.ts` (144 satir): _sembol yok_
+- `tests/faz13c-bulut-senkron-kuyruk-ve-coklu-sekme.test.ts` (379 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (204 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_
