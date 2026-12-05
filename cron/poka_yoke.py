@@ -71,6 +71,14 @@ class FxRateState:
     last_error: str | None = None
 
 
+def _is_extreme_deviation(existing: AssetQuoteState | None, parsed: Decimal) -> bool:
+    """Onceki fiyata gore 5 kattan buyuk veya %80'den derin sapmayi reddeder."""
+    if existing is None or existing.last_price is None or existing.last_price <= 0:
+        return False
+    ratio = parsed / existing.last_price
+    return ratio < Decimal("0.2") or ratio > Decimal("5")
+
+
 def apply_asset_poka_yoke(
     existing: AssetQuoteState | None,
     *,
@@ -85,6 +93,9 @@ def apply_asset_poka_yoke(
     """Gecerli fiyat gelirse gunceller; 0/NaN/hata durumunda mevcut fiyati korur ve stale_since yazar."""
     is_delayed, delay_minutes = resolve_delay_metadata(market)
     parsed = parse_positive_decimal(raw_price, scale=8) if error_reason is None else None
+    if parsed is not None and _is_extreme_deviation(existing, parsed):
+        error_reason = "extreme_deviation"
+        parsed = None
     if parsed is not None:
         return AssetQuoteState(
             symbol=symbol,

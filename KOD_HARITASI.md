@@ -25,7 +25,7 @@
 - `src/app/api/market-prices/fx-rate/route.ts` (66 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/history/route.ts` (56 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/lookup/route.ts` (47 satir): `dynamic`, `GET`
-- `src/app/api/market-prices/route.ts` (17 satir): `dynamic`, `GET`
+- `src/app/api/market-prices/route.ts` (40 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/search/route.ts` (29 satir): `dynamic`, `GET`
 - `src/app/api/vault/route.ts` (159 satir): `dynamic`, `GET`, `POST`
 - `src/app/layout.tsx` (46 satir): `metadata`, `viewport`
@@ -40,16 +40,16 @@
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (41 satir): `DashboardHydratingSkeleton`
 - `src/components/dashboard/Faz3Dashboard.tsx` (397 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (176 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
-- `src/components/dashboard/MarketRefreshBadge.tsx` (40 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
+- `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewTab.tsx` (315 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/SupportFooter.tsx` (79 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
 - `src/components/dashboard/besPortfolioWrites.ts` (238 satir): `listBesExistingPositions`, `applyBesContributionToState`, `applyBesRebalanceToState`
-- `src/components/dashboard/clientLiveMarketSync.ts` (217 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `MarketBadgeKind`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `formatMarketBadge`, `beginRefreshClick`, `endRefreshClick`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
+- `src/components/dashboard/clientLiveMarketSync.ts` (188 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `beginRefreshClick`, `endRefreshClick`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
 - `src/components/dashboard/dashboardInsights.ts` (225 satir): `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `buildDashboardInsights`, `buildLiveDashboardInsights`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
-- `src/components/dashboard/marketPriceSync.ts` (175 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
+- `src/components/dashboard/marketPriceSync.ts` (224 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
 - `src/components/dashboard/portfolioStoreDefaults.ts` (255 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `BesBasketFundTemplate`, `BesBasketTemplate`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`, `derivePortfolioMetrics`
 - `src/components/dashboard/portfolioStoreStorage.ts` (77 satir): `generateDeviceId`, `parseStoredAppState`
 - `src/components/dashboard/recordCost.ts` (140 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
@@ -168,10 +168,14 @@
 - `src/core/finance/usdCostEngine.ts` (387 satir): `QUANTITY_SCALE`, `MONEY_SCALE`, `FX_SCALE`, `PERCENT_SCALE`, `sealBuyCost`, `createPositionBook`, `recordBuy`, `recordSell`, `summarizePosition`, `markToMarket`, `postTrade`
 - `src/core/market/historicalFxService.ts` (231 satir): `HistoricalFxSource`, `HistoricalFxLookupResult`, `HistoricalFxDeps`, `USD_TRY_FALLBACK_RATE`, `parseTcmbUsdTryXml`, `lookupHistoricalUsdTryRate`
 - `src/core/market/historicalKlinesService.ts` (377 satir): `HistoricalKlinesResult`, `normalizeHistoryParams`, `fetchHistoricalKlines`
-- `src/core/market/liveQuoteFetcher.ts` (247 satir): `LOOKUP_MARKETS`, `LiveQuoteAsset`, `LookupQuoteResult`, `isValidLookupMarket`, `normalizeLookupInput`, `normalizeSymbolForMarket`, `lookupAndCacheAssetQuote`
+- `src/core/market/liveQuoteFetcher.ts` (294 satir): `LOOKUP_MARKETS`, `LiveQuoteAsset`, `LookupQuoteResult`, `isValidLookupMarket`, `normalizeLookupInput`, `normalizeSymbolForMarket`, `lookupAndCacheAssetQuote`
 - `src/core/market/marketCacheService.ts` (199 satir): `PublicAssetQuote`, `PublicFxRates`, `MarketPricesPayload`, `buildMarketPricesPayload`
-- `src/core/market/providerQuotes.ts` (310 satir): `TROY_OUNCE_GRAMS`, `QUARTER_GOLD_PURE_GRAMS`, `LookupMarket`, `FetchLike`, `defaultCurrencyForMarket`, `VERIFIED_YAHOO_CRYPTO_MAP`, `resolveVerifiedYahooCryptoSymbol`, `fetchYahooQuote`, `fetchTefasQuote`, `fetchDerivedCommodityQuote`, `fetchCryptoQuote`, `fetchTcmbFxQuote`
-- `src/core/market/symbolDirectory.ts` (347 satir): `SymbolSearchItem`, `clearFonfiyatDirectoryCacheForTests`, `CORE_SYMBOL_DIRECTORY`, `normalizeSearchQuery`, `isValidAssetClassFilter`, `searchSymbolDirectory`
+- `src/core/market/marketStatusBadge.ts` (53 satir): `MarketBadgeKind`, `SessionHoldingRef`, `formatMarketBadge`, `isHoldingSessionOpen`, `resolvePortfolioBadge`
+- `src/core/market/providerQuotes.ts` (331 satir): `TROY_OUNCE_GRAMS`, `QUARTER_GOLD_PURE_GRAMS`, `LookupMarket`, `FetchLike`, `defaultCurrencyForMarket`, `VERIFIED_YAHOO_CRYPTO_MAP`, `resolveVerifiedYahooCryptoSymbol`, `fetchYahooQuote`, `fetchTefasQuote`, `fetchDerivedCommodityQuote`, `fetchCryptoQuote`, `fetchTcmbFxQuote`
+- `src/core/market/quoteGuard.ts` (25 satir): `isExtremePriceDeviation`
+- `src/core/market/sessionCalendar.ts` (139 satir): `formatIstanbulHhmm`, `isBistSessionOpen`, `isUsCashSessionOpen`, `isCryptoAlwaysOpen`, `isListedSessionOpen`
+- `src/core/market/symbolDirectory.ts` (370 satir): `SymbolSearchItem`, `clearFonfiyatDirectoryCacheForTests`, `CORE_SYMBOL_DIRECTORY`, `normalizeSearchQuery`, `isValidAssetClassFilter`, `searchSymbolDirectory`
+- `src/core/market/worldSymbols.ts` (92 satir): `WorldListing`, `resolveWorldListing`
 - `src/core/security/csp.ts` (67 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `isHttpsOrigin`, `buildContentSecurityPolicy`
 - `src/middleware.ts` (56 satir): `middleware`, `config`
 - `tests/android-pwa-uyumluluk.test.ts` (68 satir): _sembol yok_
@@ -206,7 +210,8 @@
 - `tests/faz16d-bes-rebalance-ve-tutar-girisi.test.ts` (210 satir): _sembol yok_
 - `tests/faz16e-bes-kayit-ve-gorsel-cila.test.ts` (358 satir): _sembol yok_
 - `tests/faz16f-bes-otomatik-fiyat-ve-hafiza.test.ts` (223 satir): _sembol yok_
-- `tests/faz16g-canli-kripto-ve-seans-ici-bist.test.ts` (208 satir): _sembol yok_
+- `tests/faz16g-canli-kripto-ve-seans-ici-bist.test.ts` (218 satir): _sembol yok_
+- `tests/faz16h-dunya-piyasasi.test.ts` (248 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (204 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_

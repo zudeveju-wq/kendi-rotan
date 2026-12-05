@@ -8,6 +8,7 @@ import {
 } from "@/core/db";
 import { ASSET_CLASSES, type AssetClass, type AssetSubType } from "@/core/finance";
 import type { FetchLike, LookupMarket } from "./providerQuotes";
+import { resolveWorldListing } from "./worldSymbols";
 
 export interface SymbolSearchItem {
   symbol: string;
@@ -59,6 +60,11 @@ export const CORE_SYMBOL_DIRECTORY: readonly SymbolSearchItem[] = [
   { symbol: "AAPL", name: "Apple Inc.", assetClass: "US_EQUITY", market: "US", currency: "USD" },
   { symbol: "MSFT", name: "Microsoft Corp.", assetClass: "US_EQUITY", market: "US", currency: "USD" },
   { symbol: "NVDA", name: "NVIDIA Corp.", assetClass: "US_EQUITY", market: "US", currency: "USD" },
+  { symbol: "VWCE.DE", name: "Vanguard FTSE All-World UCITS ETF", assetClass: "US_EQUITY", market: "US", currency: "EUR" },
+  { symbol: "^GSPC", name: "S&P 500", assetClass: "US_EQUITY", market: "US", currency: "USD" },
+  { symbol: "^IXIC", name: "Nasdaq Composite", assetClass: "US_EQUITY", market: "US", currency: "USD" },
+  { symbol: "CSPX.L", name: "iShares Core S&P 500 UCITS ETF", assetClass: "US_EQUITY", market: "US", currency: "GBP" },
+  { symbol: "7203.T", name: "Toyota Motor Corp.", assetClass: "US_EQUITY", market: "US", currency: "JPY" },
   // Kripto
   { symbol: "BTCUSDT", name: "Bitcoin (BTC)", assetClass: "CRYPTO", market: "CRYPTO", currency: "USD" },
   { symbol: "ETHUSDT", name: "Ethereum (ETH)", assetClass: "CRYPTO", market: "CRYPTO", currency: "USD" },
@@ -330,6 +336,23 @@ export async function searchSymbolDirectory(
   for (const item of CORE_SYMBOL_DIRECTORY) upsert(item);
   for (const item of fundItems) upsert(item);
   for (const item of neonItems) upsert(item);
+  const world = resolveWorldListing(query);
+  if (world) {
+    const bareBlocked =
+      !world.symbol.includes(".") &&
+      !world.symbol.startsWith("^") &&
+      !world.symbol.includes("=") &&
+      CORE_SYMBOL_DIRECTORY.some((item) => item.symbol === world.symbol || item.symbol === `${world.symbol}.IS`);
+    if (!bareBlocked) {
+      upsert({
+        symbol: world.symbol,
+        name: world.name,
+        assetClass: world.assetClass,
+        market: world.market,
+        currency: world.currency,
+      });
+    }
+  }
 
   const scored: Array<{ item: SymbolSearchItem; score: number }> = [];
   for (const item of merged.values()) {

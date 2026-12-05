@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS assets (
     market TEXT NOT NULL CHECK (
         market IN ('BIST', 'US', 'TEFAS', 'BEFAS', 'CRYPTO', 'CASH', 'COMMODITY', 'FX', 'EUROBOND', 'BYF')
     ),
-    currency TEXT NOT NULL CHECK (currency IN ('TRY', 'USD', 'EUR')),
+    currency TEXT NOT NULL CHECK (currency IN ('TRY', 'USD', 'EUR', 'GBP', 'JPY', 'CHF')),
     name TEXT NOT NULL DEFAULT '',
     last_price NUMERIC(20, 8) CHECK (last_price IS NULL OR last_price > 0),
     price_source TEXT NOT NULL DEFAULT 'manual'
@@ -34,6 +34,11 @@ CREATE TABLE IF NOT EXISTS assets (
 );
 
 CREATE INDEX IF NOT EXISTS idx_assets_market_stale ON assets (market, stale_since);
+
+-- Mevcut kurulumlarda dar currency CHECK'ini genisletir (GBP/JPY/CHF yerli fiyat).
+ALTER TABLE assets DROP CONSTRAINT IF EXISTS assets_currency_check;
+ALTER TABLE assets ADD CONSTRAINT assets_currency_check
+    CHECK (currency IN ('TRY', 'USD', 'EUR', 'GBP', 'JPY', 'CHF'));
 
 -- 3. Doviz kurlari (TCMB guncel ve tarihsel kur kayitlari)
 CREATE TABLE IF NOT EXISTS fx_rates (

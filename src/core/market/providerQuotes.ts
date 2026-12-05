@@ -123,12 +123,33 @@ export async function fetchYahooQuote(
   if (!validPrice) {
     return null;
   }
-  const rawCurr = typeof meta.currency === "string" ? meta.currency.trim().toUpperCase() : "";
-  const currency: CurrencyCode =
-    rawCurr === "TRY" || rawCurr === "USD" || rawCurr === "EUR"
-      ? rawCurr
-      : defaultCurrencyForMarket(market);
-  return { price: validPrice, currency, priceSource: "yahoo" };
+  const rawCurr = typeof meta.currency === "string" ? meta.currency.trim() : "";
+  const normalized = normalizeYahooMoney(rawCurr, validPrice, market);
+  if (!normalized) {
+    return null;
+  }
+  return { price: normalized.price, currency: normalized.currency, priceSource: "yahoo" };
+}
+
+function normalizeYahooMoney(
+  rawCurr: string,
+  price: string,
+  market: LookupMarket,
+): { price: string; currency: CurrencyCode } | null {
+  if (rawCurr === "GBp" || rawCurr.toUpperCase() === "GBX") {
+    const pounds = new Decimal(price).div(100);
+    const formatted = parsePositiveNumeric(pounds.toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toFixed(8), 8);
+    if (!formatted) return null;
+    return { price: formatted, currency: "GBP" };
+  }
+  const curr = rawCurr.toUpperCase();
+  if (curr === "TRY" || curr === "USD" || curr === "EUR" || curr === "GBP" || curr === "JPY" || curr === "CHF") {
+    return { price, currency: curr };
+  }
+  if (!curr) {
+    return { price, currency: defaultCurrencyForMarket(market) };
+  }
+  return null;
 }
 
 function extractFonfiyatPrice(row: Record<string, unknown>): string | null {
