@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { changePctFromCandles } from "@/components/charts/usePortfolioChartFeed";
+import { changePctFromCandles, changePctFromDailyCloses } from "@/components/charts/usePortfolioChartFeed";
 import { THEME_BOOT_SCRIPT } from "@/components/theme/themeTokens";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -76,13 +76,23 @@ describe("Faz 14A — kripto fallback 24s değişim", () => {
     expect(changePctFromCandles([{ time: latest, close: 10 }])).toBeNull();
   });
 
-  it("fallback modunda mum yüzdesini subtitle'a bağlar", () => {
+  it("24s değişim seçili aralığın mumlarından değil, ticker veya günlük kapanıştan gelir", () => {
     const feed = read("src/components/charts/usePortfolioChartFeed.ts");
+    const live = read("src/components/charts/useCryptoLiveFeed.ts");
     const watch = read("src/components/charts/PortfolioWatchlistChart.tsx");
-    expect(feed).toContain('cryptoFeed.status === "fallback"');
-    expect(feed).toContain("changePctFromCandles(points)");
+    expect(feed).not.toContain("changePctFromCandles(points)");
+    expect(feed).toContain("changePctFromDailyCloses");
+    expect(feed).toContain("timeframe=1Y");
     expect(feed).toContain("24s Değişim: %");
+    expect(live).toContain("@ticker");
+    expect(live).toContain("tickerChangePct");
     expect(watch).toContain("data-change-24h");
+    expect(
+      changePctFromDailyCloses([
+        { close: 100 },
+        { close: 110 },
+      ]),
+    ).toBe("10.00");
   });
 });
 

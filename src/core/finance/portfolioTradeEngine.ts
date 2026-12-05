@@ -269,11 +269,17 @@ export function buildOpeningSeedTrade(
   const tradeDate =
     holding.tradeDate && isValidIsoDate(holding.tradeDate) ? holding.tradeDate : "2026-01-15";
 
-  let unitPriceDec: Decimal;
+  const fromCost =
+    currency === "USD" ? costTryDec.div(fxDec).div(qtyDec) : costTryDec.div(qtyDec);
+  let unitPriceDec = fromCost;
   if (holding.unitPrice) {
-    unitPriceDec = parseStrictDecimal(String(holding.unitPrice), "Birim fiyat", false);
-  } else {
-    unitPriceDec = currency === "USD" ? costTryDec.div(fxDec).div(qtyDec) : costTryDec.div(qtyDec);
+    const given = parseStrictDecimal(String(holding.unitPrice), "Birim fiyat", false);
+    const impliedTry = currency === "USD" ? qtyDec.mul(given).mul(fxDec) : qtyDec.mul(given);
+    // Son işlem fiyatı veya TL'ye çevrilmiş tutar, mühürlü toplamla uyuşmuyorsa
+    // adet × birim × kur ikinci kez uygulanmaz; açık maliyet costTry olarak kalır.
+    if (impliedTry.minus(costTryDec).abs().lte("0.05")) {
+      unitPriceDec = given;
+    }
   }
 
   return {
@@ -287,6 +293,88 @@ export function buildOpeningSeedTrade(
     fxAtTradeDate: formatFixed(fxDec, FX_SCALE),
     note: "Açılış pozisyonu",
   };
+}
+
+function nearly(left: Decimal, right: Decimal): boolean {
+  const tol = Decimal.max(new Decimal("0.05"), right.abs().mul("0.002"));
+  return left.minus(right).abs().lte(tol);
+}
+
+/** costTry ≈ adet × birim × kur × kur ise bir kur çarpanını geri alır. Defter varsa WAC esas. */
+function undoDoubleFxCost(holding: LegacyHoldingSeedInput, fallbackUsdTryRate: string): string | null {
+  if (holding.currency !== "USD" || !holding.unitPrice) {
+    return null;
+  }
+  let qty: Decimal;
+  let unit: Decimal;
+  let fx: Decimal;
+  let cost: Decimal;
+  try {
+    qty = new Decimal(holding.quantity);
+    unit = new Decimal(holding.unitPrice);
+    fx = new Decimal(holding.fxAtTradeDate ?? fallbackUsdTryRate);
+    cost = new Decimal(holding.costTry);
+  } catch {
+    return null;
+  }
+  if (!qty.isFinite() || !unit.isFinite() || !fx.isFinite() || !cost.isFinite()) {
+    return null;
+  }
+  if (!qty.gt(0) || !unit.gt(0) || !fx.gt(0) || !cost.gt(0)) {
+    return null;
+  }
+  const once = qty.mul(unit).mul(fx);
+  const twice = once.mul(fx);
+  if (nearly(cost, twice) && once.gt(0) && !nearly(cost, once)) {
+    return once.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+  }
+  return null;
+}
+
+/**
+ * Açık pozisyonun net TL maliyetini işlem defterindeki WAC ile hizalar.
+ * Defter yoksa kayıtlı costTry toplam kabul edilir; adet × son fiyat × kur ile ezilmez.
+ * Çift kur uygulanmış USD maliyet bir kez geri alınır.
+ */
+export function reconcileOpenCost<
+  T extends LegacyHoldingSeedInput & {
+    trades?: ReadonlyArray<PortfolioTradeInput>;
+    costUsdHistorical?: string;
+    averageCostTry?: string;
+    averageCostUsdHistorical?: string;
+  },
+>(holding: T, fallbackUsdTryRate: string): T {
+  let qty: Decimal;
+  try {
+    qty = new Decimal(holding.quantity);
+  } catch {
+    return holding;
+  }
+  if (!qty.isFinite() || qty.lte(0)) {
+    return holding;
+  }
+
+  if (holding.trades && holding.trades.length > 0) {
+    try {
+      const replay = replayHoldingTrades(holding.id, holding.trades);
+      return {
+        ...holding,
+        quantity: replay.openQuantity,
+        costTry: replay.openCostTry,
+        costUsdHistorical: replay.openCostUsdHistorical,
+        averageCostTry: replay.averageCostTry,
+        averageCostUsdHistorical: replay.averageCostUsdHistorical,
+      };
+    } catch {
+      // Bozuk defterde mühürlü toplam korunur
+    }
+  }
+
+  const undone = undoDoubleFxCost(holding, fallbackUsdTryRate);
+  if (!undone || undone === holding.costTry) {
+    return holding;
+  }
+  return { ...holding, costTry: undone };
 }
 
 /**

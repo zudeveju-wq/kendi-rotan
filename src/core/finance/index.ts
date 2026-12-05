@@ -299,11 +299,13 @@ export type {
 } from "./marketChartData";
 
 export {
+  CHART_INTERVAL_LABELS,
   CHART_TIMEFRAMES,
   CHART_VIEW_MODES,
   buildCryptoHistory,
   buildPortfolioValueHistory,
   chartSeriesPriceFormat,
+  quotePeriodChangePct,
   updateLatestCandle,
 } from "./marketChartData";
 
@@ -350,6 +352,7 @@ export type {
 export {
   buildOpeningSeedTrade,
   previewTradeImpact,
+  reconcileOpenCost,
   replayHoldingTrades,
 } from "./portfolioTradeEngine";
 
