@@ -345,7 +345,7 @@ function DashboardContent() {
                   besSettings={besSettings}
                   onUpdateBesSettings={store.updateBesSettings}
                 />
-                <TrCalculatorsPanel deviceId={state.deviceId} />
+                <TrCalculatorsPanel deviceId={state.deviceId} existingBesPositions={store.besExistingPositions} onApplyBesContribution={store.applyBesContribution} onApplyBesRebalance={store.applyBesRebalance} />
                 <PrivacyAndBackupSheet
                   state={state}
                   onResetToDemo={store.resetToDemo}

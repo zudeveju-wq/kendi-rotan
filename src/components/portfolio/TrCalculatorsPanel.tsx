@@ -26,11 +26,13 @@ const SAMPLE_CSV = [
 export function TrCalculatorsPanel({
   initialTab = "IPO",
   deviceId = "local-device",
+  existingBesPositions = [],
   onApplyBesContribution,
   onApplyBesRebalance,
 }: {
   initialTab?: CalcTab;
   deviceId?: string;
+  existingBesPositions?: BesBasketCardProps["existingPositions"];
   onApplyBesContribution?: BesBasketCardProps["onApplyContribution"];
   onApplyBesRebalance?: BesBasketCardProps["onApplyRebalance"];
 }) {
@@ -245,6 +247,7 @@ export function TrCalculatorsPanel({
       {tab === "BES" && (
         <div className="mt-4 space-y-4">
           <BesBasketCard
+            existingPositions={existingBesPositions}
             onApplyContribution={onApplyBesContribution}
             onApplyRebalance={onApplyBesRebalance}
           />
