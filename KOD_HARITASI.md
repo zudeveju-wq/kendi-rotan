@@ -32,15 +32,15 @@
 - `src/app/manifest.ts` (56 satir): _sembol yok_
 - `src/app/page.tsx` (5 satir): _sembol yok_
 - `src/components/charts/FinancialChartCard.tsx` (151 satir): `FinancialChartCardProps`, `FinancialChartCard`
-- `src/components/charts/LightweightMarketChart.tsx` (393 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
+- `src/components/charts/LightweightMarketChart.tsx` (396 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
 - `src/components/charts/PortfolioWatchlistChart.tsx` (221 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
-- `src/components/charts/useCryptoLiveFeed.ts` (278 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `normalizeCryptoStreamPair`, `UseCryptoLiveFeedResult`, `tickerChangePct`, `useCryptoLiveFeed`
-- `src/components/charts/usePortfolioChartFeed.ts` (380 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromDailyCloses`, `changePctFromCandles`, `usePortfolioChartFeed`
-- `src/components/charts/useRealPortfolioHistory.ts` (202 satir): `clearPortfolioHistoryCache`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
+- `src/components/charts/useCryptoLiveFeed.ts` (280 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `cryptoFeedStatusLabel`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `normalizeCryptoStreamPair`, `UseCryptoLiveFeedResult`, `tickerChangePct`, `useCryptoLiveFeed`
+- `src/components/charts/usePortfolioChartFeed.ts` (386 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromDailyCloses`, `changePctFromCandles`, `portfolioChartStatusBadge`, `usePortfolioChartFeed`
+- `src/components/charts/useRealPortfolioHistory.ts` (215 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (41 satir): `DashboardHydratingSkeleton`
-- `src/components/dashboard/Faz3Dashboard.tsx` (395 satir): `AppTab`, `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (384 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (176 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
-- `src/components/dashboard/OverviewTab.tsx` (201 satir): `OverviewTabProps`, `OverviewTab`
+- `src/components/dashboard/OverviewTab.tsx` (300 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/SupportFooter.tsx` (79 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
 - `src/components/dashboard/dashboardInsights.ts` (225 satir): `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `buildDashboardInsights`, `buildLiveDashboardInsights`
@@ -69,10 +69,10 @@
 - `src/components/fire/RecurringTemplatesSection.tsx` (345 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
 - `src/components/fire/cashflowLabels.ts` (149 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
 - `src/components/portfolio/AllocationDonutChart.tsx` (133 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutChartProps`, `AllocationDonutChart`
-- `src/components/portfolio/AssetAllocationCard.tsx` (113 satir): `AssetAllocationCardProps`, `AssetAllocationCard`
+- `src/components/portfolio/AssetAllocationCard.tsx` (146 satir): `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/HoldingDetailSheet.tsx` (277 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
-- `src/components/portfolio/PortfolioCategoryGroup.tsx` (203 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
+- `src/components/portfolio/PortfolioCategoryGroup.tsx` (204 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
 - `src/components/portfolio/PortfolioManagerCard.tsx` (375 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (215 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
@@ -138,7 +138,7 @@
 - `src/core/finance/ipoCeilingEngine.ts` (140 satir): `IpoCeilingInput`, `IpoCeilingScenarioRow`, `IpoCeilingResult`, `calculateIpoCeilingScenarios`
 - `src/core/finance/marketChartData.ts` (277 satir): `ChartTimeframe`, `ChartViewMode`, `CHART_TIMEFRAMES`, `CHART_INTERVAL_LABELS`, `quotePeriodChangePct`, `CHART_VIEW_MODES`, `OhlcPoint`, `PortfolioSnapshotSeriesInput`, `buildPortfolioValueHistory`, `buildCryptoHistory`, `chartSeriesPriceFormat`, `updateLatestCandle`
 - `src/core/finance/marketValuation.ts` (304 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `lockedQuoteCurrency`, `stripCryptoUsdtSuffix`, `displayAssetCode`, `applyMarketPricesToHoldings`
-- `src/core/finance/portfolioGrouping.ts` (181 satir): `PortfolioSortKey`, `GroupableHoldingLike`, `PortfolioHoldingGroup`, `groupPortfolioHoldings`
+- `src/core/finance/portfolioGrouping.ts` (217 satir): `PortfolioSortKey`, `GroupableHoldingLike`, `PortfolioHoldingGroup`, `groupPortfolioHoldings`, `CategoryValuationSummary`, `listOpenCategoryValuations`
 - `src/core/finance/portfolioHistoryEngine.ts` (393 satir): `HistoricalPortfolioTradeInput`, `HistoricalPortfolioHoldingInput`, `BuildRealPortfolioHistoryInput`, `portfolioHistoryAssetKey`, `resolveHoldingHistoryTarget`, `computeHoldingQuantityAtDate`, `buildRealPortfolioHistory`
 - `src/core/finance/portfolioTradeEngine.ts` (396 satir): `PortfolioTradeInput`, `PortfolioTradeRecord`, `PortfolioTradeReplayResult`, `LegacyHoldingSeedInput`, `replayHoldingTrades`, `buildOpeningSeedTrade`, `reconcileOpenCost`, `previewTradeImpact`
 - `src/core/finance/privacyMask.ts` (164 satir): `PRIVACY_MASK`, `formatMoney`, `quoteFractionDigits`, `formatQuotePrice`, `formatAxisQuote`, `formatApproxTry`, `maskSensitiveValue`, `formatPercentageMetric`
@@ -180,6 +180,7 @@
 - `tests/faz15c-sayi-ayirici.test.ts` (103 satir): _sembol yok_
 - `tests/faz15d-gercek-portfoy-egrisi.test.ts` (395 satir): _sembol yok_
 - `tests/faz15g-sheet-ve-sabit-gelir.test.ts` (207 satir): _sembol yok_
+- `tests/faz15h-kategori-degerleme-ve-rozet.test.ts` (244 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (204 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_

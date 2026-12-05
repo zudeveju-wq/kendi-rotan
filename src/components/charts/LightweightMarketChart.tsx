@@ -53,6 +53,7 @@ export interface LightweightMarketChartProps {
   height?: number;
   forcePrivate?: boolean;
   headerRightSlot?: React.ReactNode;
+  leadingSlot?: React.ReactNode;
 }
 
 interface CrosshairReadout {
@@ -133,6 +134,7 @@ export function LightweightMarketChart({
   height = 280,
   forcePrivate,
   headerRightSlot,
+  leadingSlot,
 }: LightweightMarketChartProps) {
   const { isPrivacyMode } = usePrivacy();
   const { resolvedTheme } = useTheme();
@@ -294,12 +296,13 @@ export function LightweightMarketChart({
       data-privacy-masked={masked ? "true" : "false"}
       className="kr-card min-w-0 w-full overflow-hidden p-4"
     >
+      {leadingSlot}
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-nowrap items-center gap-2">
-            <h3 className="min-w-0 truncate text-base font-semibold text-slate-900">{title}</h3>
+            <h3 className="min-w-0 text-base font-semibold text-slate-900">{title}</h3>
             {statusBadge ? (
-              <span data-testid="chart-feed-status" data-feed-status={statusBadge.tone} className={badgeToneClass}>
+              <span data-testid="chart-feed-status" data-feed-status={statusBadge.tone} className={`${badgeToneClass} whitespace-nowrap shrink-0`}>
                 {statusBadge.label}
               </span>
             ) : null}

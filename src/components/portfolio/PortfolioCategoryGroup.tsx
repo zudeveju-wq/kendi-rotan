@@ -77,13 +77,14 @@ export function PortfolioCategoryGroup({
             <MaskedAmount amount={group.totalValueTry} currency="TRY" />
           </span>
           <span
+            data-testid={`category-group-pnl-${group.assetClass}`}
             className="kr-tabular rounded px-1.5 py-0.5 text-xs font-semibold"
             style={{
               color: isGroupPositive ? "var(--positive)" : "var(--negative)",
               backgroundColor: isGroupPositive ? "var(--positive-soft)" : "var(--negative-soft)",
             }}
           >
-            <MaskedAmount amount={group.pnlTry} currency="TRY" /> (
+            Net K/Z <MaskedAmount amount={group.pnlTry} currency="TRY" /> (
             <MaskedMetric value={group.pnlPct} isPercentage maskWhenPrivate={false} />)
           </span>
         </div>

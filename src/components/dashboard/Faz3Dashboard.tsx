@@ -37,7 +37,6 @@ import {
   type ChartTimeframe,
 } from "@/core/finance";
 import { buildLiveDashboardInsights } from "./dashboardInsights";
-import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
 
 export type AppTab = "ozet" | "portfoy" | "fire" | "araclar";
@@ -179,15 +178,6 @@ function DashboardContent() {
     [netVestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, fire],
   );
 
-  const { points: portfolioOhlcPoints, loading: portfolioHistoryLoading } =
-    useRealPortfolioHistory({
-      holdings: reconciledHoldings,
-      timeframe: portfolioTimeframe,
-      currentPortfolioTry: netVestedPortfolioTry,
-      usdTryRate: state.usdTryRate,
-      displayCurrency,
-    });
-
   const displayNetCashflow = convertTryToDisplay(
     cashflow.netCashflow,
     displayCurrency,
@@ -278,8 +268,7 @@ function DashboardContent() {
                     onDeleteQuickEntry={store.deleteQuickEntry}
                   />
                 }
-                portfolioOhlcPoints={portfolioOhlcPoints}
-                portfolioHistoryLoading={portfolioHistoryLoading}
+                currentPortfolioTry={netVestedPortfolioTry}
                 portfolioTimeframe={portfolioTimeframe}
                 onPortfolioTimeframeChange={setPortfolioTimeframe}
                 holdings={reconciledHoldings}

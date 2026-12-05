@@ -3,7 +3,39 @@
 import React from "react";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
-import type { PortfolioAllocationSummary } from "@/core/finance";
+import { toDecimal, type PortfolioAllocationSummary } from "@/core/finance";
+
+function allocationPnl(valueTry: string, costTry: string) {
+  const valueDec = toDecimal(valueTry);
+  const costDec = toDecimal(costTry);
+  const pnlDec = valueDec.minus(costDec);
+  const pnlPctDec = costDec.gt(0) ? pnlDec.div(costDec).mul(100) : toDecimal("0");
+  return { pnlTry: pnlDec.toFixed(2), pnlPct: pnlPctDec.toFixed(2), positive: pnlDec.gte(0) };
+}
+
+function AllocationPnlLine({
+  assetClass,
+  valueTry,
+  costTry,
+  masked,
+}: {
+  assetClass: string;
+  valueTry: string;
+  costTry: string;
+  masked: boolean;
+}) {
+  const pnl = allocationPnl(valueTry, costTry);
+  return (
+    <span
+      data-testid={`allocation-pnl-${assetClass}`}
+      className="kr-tabular mt-1 block text-xs font-semibold"
+      style={{ color: pnl.positive ? "var(--positive)" : "var(--negative)" }}
+    >
+      Net K/Z <MaskedAmount amount={pnl.pnlTry} currency="TRY" forcePrivate={masked} /> (
+      <MaskedMetric value={pnl.pnlPct} isPercentage maskWhenPrivate={false} forcePrivate={masked} />)
+    </span>
+  );
+}
 
 export interface AssetAllocationCardProps {
   summary: PortfolioAllocationSummary;
@@ -81,10 +113,11 @@ export function AssetAllocationCard({ summary, forcePrivate }: AssetAllocationCa
                 ) : null}
               </div>
               <div className="text-right text-sm">
-                <span className="font-semibold text-slate-900">
+                <span className="kr-tabular font-semibold text-slate-900">
                   <MaskedAmount amount={item.valueTry} currency="TRY" forcePrivate={masked} />
                 </span>
                 <span className="ml-2 text-xs text-slate-500">%{item.allocationPct}</span>
+                <AllocationPnlLine assetClass={item.assetClass} valueTry={item.valueTry} costTry={item.costTry} masked={masked} />
               </div>
             </div>
 

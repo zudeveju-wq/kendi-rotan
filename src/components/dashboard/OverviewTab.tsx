@@ -1,16 +1,19 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
 import { LightweightMarketChart } from "@/components/charts/LightweightMarketChart";
 import { PortfolioWatchlistChart } from "@/components/charts/PortfolioWatchlistChart";
 import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveFeed";
+import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
 import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { StackedAllocationCard } from "@/components/portfolio/StackedAllocationCard";
+import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import {
   toDecimal,
+  type AssetClass,
   type BesNetWorthBreakdown,
   type ChartTimeframe,
   type FinancialXRayResult,
@@ -18,6 +21,10 @@ import {
   type PortfolioAllocationSummary,
   type PreparedChartSeries,
 } from "@/core/finance";
+import {
+  listOpenCategoryValuations,
+  type CategoryValuationSummary,
+} from "@/core/finance/portfolioGrouping";
 
 export interface OverviewTabProps {
   financialXRay: FinancialXRayResult;
@@ -27,8 +34,9 @@ export interface OverviewTabProps {
   displayNetCashflow: string;
   savingsRatePct: string;
   quickEntrySlot?: React.ReactNode;
-  portfolioOhlcPoints: ReadonlyArray<OhlcPoint>;
+  portfolioOhlcPoints?: ReadonlyArray<OhlcPoint>;
   portfolioHistoryLoading?: boolean;
+  currentPortfolioTry?: string;
   portfolioTimeframe: ChartTimeframe;
   onPortfolioTimeframeChange: (tf: ChartTimeframe) => void;
   holdings?: ReadonlyArray<HoldingRecord>;
@@ -46,6 +54,39 @@ export interface OverviewTabProps {
   onOpenCashflowSheet?: () => void;
 }
 
+const curveChipClass = (active: boolean) =>
+  `kr-touch-target shrink-0 whitespace-nowrap rounded-md border px-3 text-xs font-semibold ${
+    active ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+  }`;
+
+export function CategoryValuationSummaryStrip({
+  valueTry,
+  costTry,
+  pnlTry,
+  pnlPct,
+}: Pick<CategoryValuationSummary, "valueTry" | "costTry" | "pnlTry" | "pnlPct">) {
+  const positive = toDecimal(pnlTry).gte(0);
+  return (
+    <p
+      data-testid="category-valuation-summary"
+      className="kr-tabular mb-3 flex flex-wrap items-center gap-x-2 text-xs text-slate-600"
+    >
+      <span>Değer <MaskedAmount amount={valueTry} currency="TRY" /></span>
+      <span aria-hidden="true">•</span>
+      <span>Maliyet <MaskedAmount amount={costTry} currency="TRY" /></span>
+      <span aria-hidden="true">•</span>
+      <span
+        data-testid="category-valuation-pnl"
+        className="font-semibold"
+        style={{ color: positive ? "var(--positive)" : "var(--negative)" }}
+      >
+        K/Z <MaskedAmount amount={pnlTry} currency="TRY" /> (
+        <MaskedMetric value={pnlPct} isPercentage maskWhenPrivate={false} />)
+      </span>
+    </p>
+  );
+}
+
 /**
  * Özet sekmesi ("ilk 3 saniye"):
  * Finansal Röntgen, dağılım + değer eğrisi, kompakt aksiyon şeridi,
@@ -59,8 +100,9 @@ export function OverviewTab({
   displayNetCashflow,
   savingsRatePct,
   quickEntrySlot,
-  portfolioOhlcPoints,
+  portfolioOhlcPoints = [],
   portfolioHistoryLoading = false,
+  currentPortfolioTry,
   portfolioTimeframe,
   onPortfolioTimeframeChange,
   holdings = [],
@@ -74,6 +116,26 @@ export function OverviewTab({
 }: OverviewTabProps) {
   const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
   const [quickEntryOpen, setQuickEntryOpen] = useState(false);
+  const [curveCategory, setCurveCategory] = useState<AssetClass | "ALL">("ALL");
+  const categories = useMemo(() => listOpenCategoryValuations(holdings), [holdings]);
+  const selectedCategory =
+    curveCategory === "ALL" ? null : (categories.find((item) => item.assetClass === curveCategory) ?? null);
+
+  useEffect(() => {
+    if (curveCategory !== "ALL" && !selectedCategory) setCurveCategory("ALL");
+  }, [curveCategory, selectedCategory]);
+
+  const liveHistory = currentPortfolioTry !== undefined;
+  const categoryHistory = useRealPortfolioHistory({
+    holdings,
+    timeframe: portfolioTimeframe,
+    currentPortfolioTry: selectedCategory?.valueTry ?? currentPortfolioTry ?? "0",
+    usdTryRate,
+    displayCurrency,
+    assetClassFilter: selectedCategory?.assetClass ?? "ALL",
+  });
+  const curvePoints = liveHistory ? categoryHistory.points : portfolioOhlcPoints;
+  const curveLoading = liveHistory ? categoryHistory.loading : portfolioHistoryLoading;
 
   const hasWatchableHoldings = useMemo(
     () =>
@@ -138,13 +200,50 @@ export function OverviewTab({
         <div className="min-w-0">
           <LightweightMarketChart
             title="Portföy Değer Eğrisi"
-            subtitle="Calm Fintech etkileşimli portföy performansı"
-            points={portfolioOhlcPoints}
-            loading={portfolioHistoryLoading}
+            subtitle={
+              selectedCategory
+                ? `${selectedCategory.label} değer eğrisi`
+                : "Calm Fintech etkileşimli portföy performansı"
+            }
+            points={curvePoints}
+            loading={curveLoading}
             currency={displayCurrency}
             timeframe={portfolioTimeframe}
             onTimeframeChange={onPortfolioTimeframeChange}
             defaultViewMode="area"
+            leadingSlot={
+              <>
+                <div
+                  role="group"
+                  aria-label="Değer eğrisi kategori filtresi"
+                  data-testid="portfolio-curve-category-filter"
+                  className="mb-3 flex gap-1.5 overflow-x-auto"
+                >
+                  <button
+                    type="button"
+                    data-testid="portfolio-curve-filter-ALL"
+                    aria-pressed={curveCategory === "ALL"}
+                    onClick={() => setCurveCategory("ALL")}
+                    className={curveChipClass(curveCategory === "ALL")}
+                  >
+                    Tümü
+                  </button>
+                  {categories.map((item) => (
+                    <button
+                      key={item.assetClass}
+                      type="button"
+                      data-testid={`portfolio-curve-filter-${item.assetClass}`}
+                      aria-pressed={curveCategory === item.assetClass}
+                      onClick={() => setCurveCategory(item.assetClass)}
+                      className={curveChipClass(curveCategory === item.assetClass)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                {selectedCategory ? <CategoryValuationSummaryStrip {...selectedCategory} /> : null}
+              </>
+            }
           />
         </div>
       </section>
