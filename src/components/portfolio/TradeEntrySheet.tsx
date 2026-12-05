@@ -15,6 +15,8 @@ import {
   type CurrencyCode,
   type TradeSide,
 } from "@/core/finance";
+import { MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { calculateShareQuantityFromTryAmount } from "@/core/finance/besAllocationBasket";
 import { SymbolAutocomplete, type SymbolSuggestionItem } from "./SymbolAutocomplete";
 import { TradeImpactPreview, useHistoricalFxLookup } from "./TradeImpactPreview";
 
@@ -37,6 +39,18 @@ function defaultCurrencyForClass(assetClass: AssetClass): CurrencyCode {
     : "TRY";
 }
 
+function resolveTradeQuantity(mode: "quantity" | "amount", quantityRaw: string, amountRaw: string, priceRaw: string): string {
+  if (mode === "quantity") return quantityRaw;
+  try {
+    const amountValue = canonicalLocaleDecimal(amountRaw);
+    const priceValue = canonicalLocaleDecimal(priceRaw);
+    if (!amountValue.trim() || !priceValue.trim()) return "";
+    return calculateShareQuantityFromTryAmount(amountValue, priceValue);
+  } catch {
+    return "";
+  }
+}
+
 export function TradeEntrySheet({
   holdings,
   usdTryRate,
@@ -55,7 +69,9 @@ export function TradeEntrySheet({
     presetHolding?.currency ?? defaultCurrencyForClass(presetHolding?.assetClass ?? "BIST"),
   );
   const [tradeDate, setTradeDate] = useState<string>(getTodayIso);
+  const [entryMode, setEntryMode] = useState<"quantity" | "amount">("quantity");
   const [quantity, setQuantity] = useState("");
+  const [amountTry, setAmountTry] = useState("");
   const [unitPrice, setUnitPrice] = useState("");
   const [feeAmount, setFeeAmount] = useState("0");
   const [liveUnitPrice, setLiveUnitPrice] = useState<string | undefined>(undefined);
@@ -126,8 +142,11 @@ export function TradeEntrySheet({
     }
   };
 
+  const resolvedQuantity = resolveTradeQuantity(entryMode, quantity, amountTry, unitPrice);
+  const submittedQuantity = entryMode === "amount" ? resolvedQuantity : canonicalLocaleDecimal(resolvedQuantity);
+
   const preview = useMemo(() => {
-    const quantityValue = canonicalLocaleDecimal(quantity);
+    const quantityValue = submittedQuantity;
     const unitPriceValue = canonicalLocaleDecimal(unitPrice);
     const feeValue = canonicalLocaleDecimal(feeAmount.trim() || "0");
     const fxValue = canonicalLocaleDecimal(fxAtTradeDate);
@@ -155,7 +174,7 @@ export function TradeEntrySheet({
     } catch {
       return null;
     }
-  }, [activeHolding, currency, feeAmount, fxAtTradeDate, quantity, side, tradeDate, unitPrice, usdTryRate]);
+  }, [activeHolding, currency, feeAmount, fxAtTradeDate, side, submittedQuantity, tradeDate, unitPrice, usdTryRate]);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -170,7 +189,7 @@ export function TradeEntrySheet({
         currency,
         side,
         tradeDate,
-        quantity: canonicalLocaleDecimal(quantity),
+        quantity: submittedQuantity,
         unitPrice: canonicalLocaleDecimal(unitPrice),
         feeAmount: canonicalLocaleDecimal(feeAmount.trim() || "0"),
         fxAtTradeDate: canonicalLocaleDecimal(fxAtTradeDate),
@@ -196,21 +215,10 @@ export function TradeEntrySheet({
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="İşlem yönü">
           {(["buy", "sell"] as const).map((option) => {
             const active = side === option;
-            const toneVar = option === "buy" ? "var(--positive)" : "var(--negative)";
-            const softVar = option === "buy" ? "var(--positive-soft)" : "var(--negative-soft)";
+            const tone = option === "buy" ? "var(--positive)" : "var(--negative)";
+            const soft = option === "buy" ? "var(--positive-soft)" : "var(--negative-soft)";
             return (
-              <button
-                key={option}
-                type="button"
-                data-testid={`trade-side-${option}`}
-                onClick={() => setSide(option)}
-                className="kr-touch-btn rounded-md border px-3 py-2 text-sm font-semibold"
-                style={{
-                  borderColor: active ? toneVar : "var(--border-subtle)",
-                  backgroundColor: active ? softVar : "var(--bg-surface-1)",
-                  color: active ? toneVar : "var(--text-secondary)",
-                }}
-              >
+              <button key={option} type="button" data-testid={`trade-side-${option}`} onClick={() => setSide(option)} className="kr-touch-btn rounded-md border px-3 py-2 text-sm font-semibold" style={{ borderColor: active ? tone : "var(--border-subtle)", backgroundColor: active ? soft : "var(--bg-surface-1)", color: active ? tone : "var(--text-secondary)" }}>
                 {option === "buy" ? "Alım" : "Satım"}
               </button>
             );
@@ -298,18 +306,22 @@ export function TradeEntrySheet({
             />
           </label>
 
-          <label className="block text-xs text-slate-600">
-            Adet / Miktar
-            <input
-              type="text"
-              inputMode="decimal"
-              placeholder="Örn: 100"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              data-testid="trade-entry-qty"
-              className="input-field kr-tabular mt-1 w-full"
-            />
-          </label>
+          <div className="block text-xs text-slate-600">
+            <span className="mb-1 grid grid-cols-2 gap-2" role="group" aria-label="Miktar girişi">
+              <button type="button" data-testid="trade-entry-mode-qty" onClick={() => setEntryMode("quantity")} className="kr-touch-btn rounded-md border px-2 text-xs font-semibold" style={{ borderColor: entryMode === "quantity" ? "var(--accent-primary)" : "var(--border-subtle)", color: entryMode === "quantity" ? "var(--accent-primary)" : "var(--text-secondary)" }}>Adet ile</button>
+              <button type="button" data-testid="trade-entry-mode-amount" onClick={() => setEntryMode("amount")} className="kr-touch-btn rounded-md border px-2 text-xs font-semibold" style={{ borderColor: entryMode === "amount" ? "var(--accent-primary)" : "var(--border-subtle)", color: entryMode === "amount" ? "var(--accent-primary)" : "var(--text-secondary)" }}>Tutar (TL) ile</button>
+            </span>
+            {entryMode === "quantity" ? (
+              <input type="text" inputMode="decimal" placeholder="Örn: 100" value={quantity} onChange={(e) => setQuantity(e.target.value)} data-testid="trade-entry-qty" className="input-field kr-tabular mt-1 w-full" />
+            ) : (
+              <input type="text" inputMode="decimal" placeholder="Örn: 1500,00" value={amountTry} onChange={(e) => setAmountTry(e.target.value)} data-testid="trade-entry-amount" className="input-field kr-tabular mt-1 w-full" />
+            )}
+            {entryMode === "amount" ? (
+              <p className="kr-tabular mt-1 text-[11px] text-slate-500" data-testid="trade-entry-derived-qty">
+                Adet {resolvedQuantity ? <MaskedMetric value={resolvedQuantity} className="kr-tabular" /> : "—"}
+              </p>
+            ) : null}
+          </div>
 
           <label className="block text-xs text-slate-600">
             Birim Fiyat ({currency})
