@@ -141,7 +141,7 @@ export function PortfolioWatchlistChart({
                 aria-label="Önceki semboller"
                 data-testid="watchlist-scroll-left"
                 onClick={() => scrollStripBy(-SCROLL_STEP_PX)}
-                className="flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-100"
+                className="kr-touch-target flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-sm font-bold text-slate-700 hover:bg-slate-100"
               >
                 ‹
               </button>
@@ -191,13 +191,15 @@ export function PortfolioWatchlistChart({
               {canScrollLeft ? (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-white/90 to-transparent"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-4"
+                  style={{ background: "linear-gradient(to right, var(--bg-surface-1), transparent)" }}
                 />
               ) : null}
               {canScrollRight ? (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-white/90 to-transparent"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-4"
+                  style={{ background: "linear-gradient(to left, var(--bg-surface-1), transparent)" }}
                 />
               ) : null}
             </div>
@@ -208,7 +210,7 @@ export function PortfolioWatchlistChart({
                 aria-label="Sonraki semboller"
                 data-testid="watchlist-scroll-right"
                 onClick={() => scrollStripBy(SCROLL_STEP_PX)}
-                className="flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-100"
+                className="kr-touch-target flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-sm font-bold text-slate-700 hover:bg-slate-100"
               >
                 ›
               </button>

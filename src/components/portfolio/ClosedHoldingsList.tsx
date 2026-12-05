@@ -42,7 +42,7 @@ export function ClosedHoldingsList({
                   Gerçekleşen K/Z:{" "}
                   <strong
                     style={{
-                      color: realizedDec.gte(0) ? "var(--positive)" : "var(--negative)",
+                      color: realizedDec.gte(0) ? "var(--positive-text)" : "var(--negative-text)",
                     }}
                   >
                     <MaskedAmount amount={realizedDec.toFixed(2)} currency="TRY" />

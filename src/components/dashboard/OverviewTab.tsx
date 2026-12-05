@@ -82,7 +82,7 @@ export function CategoryValuationSummaryStrip({
       <span
         data-testid="category-valuation-pnl"
         className="font-semibold"
-        style={{ color: positive ? "var(--positive)" : "var(--negative)" }}
+        style={{ color: positive ? "var(--positive-text)" : "var(--negative-text)" }}
       >
         K/Z <MaskedAmount amount={pnlTry} currency="TRY" /> (
         <MaskedMetric value={pnlPct} isPercentage maskWhenPrivate={false} />)

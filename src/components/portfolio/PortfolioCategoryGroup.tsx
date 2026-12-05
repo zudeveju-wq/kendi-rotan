@@ -51,7 +51,7 @@ function PnlBadge({
       data-testid={testId}
       className="kr-tabular inline-block rounded px-1.5 py-0.5 text-xs font-semibold"
       style={{
-        color: positive ? "var(--positive)" : "var(--negative)",
+        color: positive ? "var(--positive-text)" : "var(--negative-text)",
         backgroundColor: positive ? "var(--positive-soft)" : "var(--negative-soft)",
       }}
     >
@@ -107,7 +107,7 @@ export function PortfolioCategoryGroup({
                 <span aria-hidden="true">·</span>
                 <span
                   className="font-semibold"
-                  style={{ color: isGroupPositive ? "var(--positive)" : "var(--negative)" }}
+                  style={{ color: isGroupPositive ? "var(--positive-text)" : "var(--negative-text)" }}
                 >
                   <MaskedMetric value={group.pnlPct} isPercentage maskWhenPrivate={false} />
                 </span>
@@ -118,7 +118,7 @@ export function PortfolioCategoryGroup({
               data-testid={`category-group-pnl-${group.assetClass}`}
               className="kr-tabular rounded px-1.5 py-0.5 text-xs font-semibold"
               style={{
-                color: isGroupPositive ? "var(--positive)" : "var(--negative)",
+                color: isGroupPositive ? "var(--positive-text)" : "var(--negative-text)",
                 backgroundColor: isGroupPositive ? "var(--positive-soft)" : "var(--negative-soft)",
               }}
             >
@@ -169,7 +169,7 @@ export function PortfolioCategoryGroup({
                   ) : (
                     <span
                       className="kr-tabular text-right text-sm font-bold"
-                      style={{ color: pnl.positive ? "var(--positive)" : "var(--negative)" }}
+                      style={{ color: pnl.positive ? "var(--positive-text)" : "var(--negative-text)" }}
                     >
                       <MaskedAmount amount={pnl.pnlTry} currency="TRY" className="kr-tabular" />
                     </span>

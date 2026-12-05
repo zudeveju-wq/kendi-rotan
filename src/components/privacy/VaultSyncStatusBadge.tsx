@@ -120,7 +120,7 @@ export function VaultSyncStatusBadge({
       data-testid="header-vault-sync-badge"
       data-sync-status={resolved.status}
       aria-label={resolved.ariaLabel}
-      className={`kr-touch-target min-h-[48px] rounded-md border px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${buttonToneClass}`}
+      className={`kr-touch-target kr-tabular min-h-[48px] rounded-md border px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${buttonToneClass}`}
     >
       {resolved.status === "local_only" ? (
         <span className="kr-badge-neutral">{resolved.label}</span>

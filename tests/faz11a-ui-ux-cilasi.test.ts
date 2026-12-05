@@ -171,7 +171,7 @@ describe("Faz 11A — Profesyonel UI/UX Cilası", () => {
 
     expect(html).toContain('data-trend="negative"');
     expect(html).toContain("gap-1.5");
-    expect(html).toContain("var(--negative)");
+    expect(html).toContain("var(--negative-text)");
   });
 
   it("OverviewTab kripto yoksa canlı kripto grafiğini kapalı tutar, tekrarlayan KPI kartlarını içermez", () => {

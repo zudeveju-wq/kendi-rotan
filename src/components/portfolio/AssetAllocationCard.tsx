@@ -37,7 +37,7 @@ function AllocationPnlLine({
     <span
       data-testid={`allocation-pnl-${assetClass}`}
       className="kr-tabular mt-1 block text-xs font-semibold"
-      style={{ color: pnl.positive ? "var(--positive)" : "var(--negative)" }}
+      style={{ color: pnl.positive ? "var(--positive-text)" : "var(--negative-text)" }}
     >
       Net K/Z <MaskedAmount amount={pnl.pnlTry} currency="TRY" forcePrivate={masked} /> (
       <MaskedMetric value={pnl.pnlPct} isPercentage maskWhenPrivate={false} forcePrivate={masked} />)

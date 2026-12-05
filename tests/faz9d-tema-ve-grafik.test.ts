@@ -27,7 +27,7 @@ function memoryStorage() {
 }
 
 describe("Faz 9D — Calm Fintech tema token kilidi", () => {
-  it("DESIGN.md ve globals.css Deep Obsidian ile Warm Paper tokenlarini tasir", () => {
+  it("DESIGN.md ve globals.css Koyu OLED ile Acik tema tokenlarini tasir", () => {
     const design = fs.readFileSync(path.join(ROOT, "DESIGN.md"), "utf8").toLowerCase();
     const css = fs.readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8").toLowerCase();
     const names = [
@@ -121,7 +121,7 @@ describe("Faz 9D — lightweight-charts tema eslemesi", () => {
     applyChartTheme(chart, series, chartPaletteFor("light"), "area");
     expect(calls).toEqual(["chart:chrome", "series"]);
     expect(chartPaletteFor("light").background).toBe("#FFFFFF");
-    expect(chartPaletteFor("dark").positive).toBe("#2FB380");
-    expect(chartPaletteFor("dark").negative).toBe("#E06C75");
+    expect(chartPaletteFor("dark").positive).toBe("#10B981");
+    expect(chartPaletteFor("dark").negative).toBe("#F43F5E");
   });
 });

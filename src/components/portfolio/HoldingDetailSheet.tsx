@@ -137,7 +137,7 @@ export function HoldingDetailSheet({
             <p className="text-[11px] uppercase text-slate-500">Gerçekleşmemiş Kâr / Zarar</p>
             <p
               className="kr-tabular text-base font-bold"
-              style={{ color: isPositiveUnrealized ? "var(--positive)" : "var(--negative)" }}
+              style={{ color: isPositiveUnrealized ? "var(--positive-text)" : "var(--negative-text)" }}
             >
               <MaskedAmount amount={unrealizedTry.toFixed(2)} currency="TRY" />
             </p>
@@ -160,8 +160,8 @@ export function HoldingDetailSheet({
                 color: !hasRealized
                   ? "var(--foreground)"
                   : isPositiveRealized
-                    ? "var(--positive)"
-                    : "var(--negative)",
+                    ? "var(--positive-text)"
+                    : "var(--negative-text)",
               }}
             >
               <MaskedAmount amount={realizedTryDec.toFixed(2)} currency="TRY" />
@@ -225,8 +225,8 @@ export function HoldingDetailSheet({
                               style={{
                                 color:
                                   realized && realized.gte(0)
-                                    ? "var(--positive)"
-                                    : "var(--negative)",
+                                    ? "var(--positive-text)"
+                                    : "var(--negative-text)",
                               }}
                               className="font-semibold"
                             >

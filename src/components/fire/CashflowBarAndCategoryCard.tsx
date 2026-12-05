@@ -255,7 +255,7 @@ export function CashflowBarAndCategoryCard({
                         backgroundColor:
                           breakdownMode === "EXPENSE"
                             ? expenseCategoryColor(item.category)
-                            : "var(--positive)",
+                            : "var(--positive-text)",
                       }}
                     />
                   </div>

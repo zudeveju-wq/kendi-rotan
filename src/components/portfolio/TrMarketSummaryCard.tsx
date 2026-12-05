@@ -144,7 +144,7 @@ export function TrMarketSummaryCard({
             </div>
             <div className="rounded border border-slate-200 bg-white p-2">
               <span className="text-slate-500">Net Varlığa Dahil (Hak Edilen)</span>
-              <p className="kr-tabular mt-0.5 font-semibold" style={{ color: "var(--positive)" }}>
+              <p className="kr-tabular mt-0.5 font-semibold" style={{ color: "var(--positive-text)" }}>
                 <MaskedAmount amount={besBreakdown.vestedStateContributionTry} currency="TRY" />
               </p>
             </div>

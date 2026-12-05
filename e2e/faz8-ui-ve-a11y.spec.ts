@@ -3,8 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const TAB_LABELS = ["Özet", "Portföy", "FIRE & Bütçe", "TR & Gizlilik"] as const;
 const THEME_RADIOS = [
-  { name: "Koyu tema", theme: "dark", canvas: "#121821", meta: "#0B0F14" },
-  { name: "Sıcak açık tema", theme: "light", canvas: "#FFFFFF", meta: "#F6F5F0" },
+  { name: "Koyu tema", theme: "dark", canvas: "#0A0D10", meta: "#000000" },
+  { name: "Sıcak açık tema", theme: "light", canvas: "#FFFFFF", meta: "#F7F9FB" },
 ] as const;
 
 async function selectTheme(page: Page, name: (typeof THEME_RADIOS)[number]["name"]) {
@@ -304,7 +304,7 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
   test("g) Koyu, sıcak açık ve sistem teması grafiği yenilemeden boyar ve kalır", async ({ page }) => {
     await page.goto("/");
     const canvas = page.getByTestId("lightweight-chart-canvas").first();
-    await expect(canvas).toHaveAttribute("data-chart-background", "#121821");
+    await expect(canvas).toHaveAttribute("data-chart-background", "#0A0D10");
 
     await page.emulateMedia({ colorScheme: "light" });
     await page.getByRole("radio", { name: "Sistem teması" }).click();
@@ -313,17 +313,17 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
 
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(canvas).toHaveAttribute("data-chart-background", "#121821");
+    await expect(canvas).toHaveAttribute("data-chart-background", "#0A0D10");
 
     await selectTheme(page, "Sıcak açık tema");
     const themeMeta = page.locator('meta[name="theme-color"]');
     await expect(themeMeta).toHaveCount(1);
-    await expect(themeMeta).toHaveAttribute("content", "#F6F5F0");
+    await expect(themeMeta).toHaveAttribute("content", "#F7F9FB");
     await expect(canvas).toHaveAttribute("data-chart-background", "#FFFFFF");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await expect(themeMeta).toHaveCount(1);
-    await expect(themeMeta).toHaveAttribute("content", "#F6F5F0");
+    await expect(themeMeta).toHaveAttribute("content", "#F7F9FB");
   });
 
   test("h) Faz 13A — Responsive navigasyon, Özet'ten tek tıkla Drawer ve Escape kapatma", async ({

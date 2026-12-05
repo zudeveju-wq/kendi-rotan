@@ -175,7 +175,7 @@ export function SymbolAutocomplete({
           id={listboxId}
           role="listbox"
           data-testid="symbol-autocomplete-listbox"
-          className="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-slate-200 bg-white shadow-lg"
+          className="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-slate-300 bg-white"
         >
           {suggestions.map((item, idx) => {
             const isActive = idx === activeIndex;
