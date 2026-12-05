@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import {
   createDividendRecord,
   createRecurringTemplate,
@@ -6,6 +7,109 @@ import {
   type RecurringCashflowTemplate,
 } from "@/core/finance";
 import { DEFAULT_BES_SETTINGS, type BesSettings } from "./portfolioStoreDefaults";
+
+function splitLast(text: string, sep: string): [string, string] {
+  const index = text.lastIndexOf(sep);
+  return [text.slice(0, index), text.slice(index + 1)];
+}
+
+function isDigits(value: string): boolean {
+  return /^\d+$/.test(value);
+}
+
+/** İlk grup 1–3, sonrakiler tam 3 hane ise binlik ayraç dizisidir. */
+function isThousandsGrouped(intPart: string, sep: "." | ","): boolean {
+  const parts = intPart.split(sep);
+  if (parts.length < 2 || !/^\d{1,3}$/.test(parts[0])) {
+    return false;
+  }
+  return parts.slice(1).every((part) => /^\d{3}$/.test(part));
+}
+
+/**
+ * TR/US binlik ve ondalık ayraçlarını decimal.js girdisine çevirir.
+ * `107.260,00` -> `107260.00`. Nokta ve virgül birlikte körlemesine silinmez.
+ */
+export function normalizeLocaleNumber(raw: string): string | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  let text = raw.trim().replace(/[\s\u00A0\u202F]/g, "");
+  if (!text || /nan|infinity/i.test(text)) {
+    return null;
+  }
+  let sign = "";
+  if (text[0] === "+" || text[0] === "-") {
+    sign = text[0] === "-" ? "-" : "";
+    text = text.slice(1);
+  }
+  if (!text || !/^[\d.,]+$/.test(text)) {
+    return null;
+  }
+
+  const commas = text.split(",").length - 1;
+  const dots = text.split(".").length - 1;
+  let body: string | null = null;
+
+  if (commas > 0 && dots > 0) {
+    const commaIsDecimal = text.lastIndexOf(",") > text.lastIndexOf(".");
+    const [intPart, frac] = splitLast(text, commaIsDecimal ? "," : ".");
+    const thousands = commaIsDecimal ? "." : ",";
+    if (!isThousandsGrouped(intPart, thousands) || !isDigits(frac)) {
+      return null;
+    }
+    body = `${intPart.split(thousands).join("")}.${frac}`;
+  } else if (commas > 1) {
+    if (!isThousandsGrouped(text, ",")) {
+      return null;
+    }
+    body = text.split(",").join("");
+  } else if (commas === 1) {
+    const [intPart, frac] = text.split(",");
+    if (!isDigits(intPart) || !isDigits(frac)) {
+      return null;
+    }
+    body = `${intPart}.${frac}`;
+  } else if (dots > 1) {
+    if (!isThousandsGrouped(text, ".")) {
+      return null;
+    }
+    body = text.split(".").join("");
+  } else if (dots === 1) {
+    const [intPart, frac] = text.split(".");
+    if (!isDigits(intPart) || !isDigits(frac)) {
+      return null;
+    }
+    body = `${intPart}.${frac}`;
+  } else if (isDigits(text)) {
+    body = text;
+  }
+
+  if (!body || !/^\d+(\.\d+)?$/.test(body)) {
+    return null;
+  }
+  return `${sign}${body}`;
+}
+
+/** Form metnini Decimal'e çevirir; ayraç belirsiz veya bozuksa null döner. */
+export function parseLocaleDecimal(raw: string): Decimal | null {
+  const normalized = normalizeLocaleNumber(raw);
+  if (!normalized) {
+    return null;
+  }
+  try {
+    const parsed = new Decimal(normalized);
+    return parsed.isFinite() ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Kayıt motoruna gidecek kanonik ondalık metin. Ayrıştırılamazsa ham metin korunur. */
+export function canonicalLocaleDecimal(raw: string): string {
+  const parsed = parseLocaleDecimal(raw);
+  return parsed ? parsed.toFixed() : raw;
+}
 
 export function sanitizeRecurringTemplates(raw: unknown): RecurringCashflowTemplate[] {
   if (!Array.isArray(raw)) {
