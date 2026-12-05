@@ -230,8 +230,10 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     await page.goto("/");
     await page.getByRole("button", { name: "TR & Gizlilik", exact: true }).click();
     await expect(page.getByTestId("privacy-backup-sheet")).toBeVisible();
+    await page.getByRole("tab", { name: "Kasayı Aç & Geri Yükle" }).click();
     await expect(page.getByTestId("vault-advanced-details")).not.toHaveAttribute("open", "");
     await expect(page.getByTestId("vault-device-id")).toBeHidden();
+    await page.getByRole("tab", { name: "Yedekle & Senkronize Et" }).click();
 
     await page.getByTestId("vault-generate-code-btn").click();
     const generatedCode = await page.getByTestId("vault-recovery-code-input").inputValue();
@@ -260,6 +262,7 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     });
     await page.reload();
     await page.getByRole("button", { name: "TR & Gizlilik", exact: true }).click();
+    await page.getByRole("tab", { name: "Kasayı Aç & Geri Yükle" }).click();
 
     await page.getByTestId("vault-recovery-code-input").fill(generatedCode.toLowerCase());
     await page.getByTestId("vault-passphrase-input").fill("KendiRotanTest2026!");
