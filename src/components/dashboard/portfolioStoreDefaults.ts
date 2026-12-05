@@ -30,6 +30,18 @@ export const DEFAULT_BES_SETTINGS: BesSettings = {
   annualGrossMinimumWage: "240030",
 };
 
+/** Son geçerli BES fon dağılımı. Birim fiyat saklanmaz; açılışta güncel BEFAS fiyatı çekilir. */
+export interface BesBasketFundTemplate {
+  symbol: string;
+  weightPercent: string;
+}
+
+export interface BesBasketTemplate {
+  funds: BesBasketFundTemplate[];
+  includeStateContribution: boolean;
+  stateSymbol: string;
+}
+
 export interface StoredAppState {
   version: 1;
   deviceId: string;
@@ -42,6 +54,8 @@ export interface StoredAppState {
   recurringTemplates?: RecurringCashflowTemplate[];
   dividends?: DividendRecordInput[];
   besSettings?: BesSettings;
+  /** Eski kasalarda alan yoktur; yoksa null kabul edilir. */
+  besBasketTemplate?: BesBasketTemplate | null;
   netWorthSnapshots: NetWorthSnapshot[];
   quickEntries?: QuickEntryRecord[];
   fireSettings: {
@@ -163,6 +177,7 @@ export function createDefaultState(): StoredAppState {
     recurringTemplates: [],
     dividends: [],
     besSettings: { ...DEFAULT_BES_SETTINGS },
+    besBasketTemplate: null,
     netWorthSnapshots: [],
     quickEntries: [],
     fireSettings: {

@@ -6,7 +6,11 @@ import {
   type DividendRecordInput,
   type RecurringCashflowTemplate,
 } from "@/core/finance";
-import { DEFAULT_BES_SETTINGS, type BesSettings } from "./portfolioStoreDefaults";
+import {
+  DEFAULT_BES_SETTINGS,
+  type BesBasketTemplate,
+  type BesSettings,
+} from "./portfolioStoreDefaults";
 
 function splitLast(text: string, sep: string): [string, string] {
   const index = text.lastIndexOf(sep);
@@ -219,4 +223,65 @@ export function sanitizeBesSettings(raw: unknown, fallback: BesSettings = DEFAUL
     isRetired: Boolean(obj.isRetired),
     annualGrossMinimumWage,
   };
+}
+
+const BES_TEMPLATE_SYMBOL = /^[A-Z0-9][A-Z0-9.-]{1,14}$/;
+const BES_TEMPLATE_FUND_LIMIT = 12;
+
+export function sanitizeBesBasketTemplate(raw: unknown): BesBasketTemplate | null {
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+  const obj = raw as {
+    funds?: unknown;
+    includeStateContribution?: unknown;
+    stateSymbol?: unknown;
+  };
+  if (!Array.isArray(obj.funds)) {
+    return null;
+  }
+  const funds: BesBasketTemplate["funds"] = [];
+  for (const item of obj.funds) {
+    if (!item || typeof item !== "object" || funds.length >= BES_TEMPLATE_FUND_LIMIT) {
+      continue;
+    }
+    const row = item as { symbol?: unknown; weightPercent?: unknown };
+    const symbol = typeof row.symbol === "string" ? row.symbol.trim().toUpperCase() : "";
+    if (!BES_TEMPLATE_SYMBOL.test(symbol)) {
+      continue;
+    }
+    if (typeof row.weightPercent !== "string" && typeof row.weightPercent !== "number") {
+      continue;
+    }
+    try {
+      const weight = parseFiniteDecimal(canonicalLocaleDecimal(String(row.weightPercent)), "BES yuzde");
+      if (weight.lte(0) || weight.gt(100)) {
+        continue;
+      }
+      funds.push({ symbol, weightPercent: weight.toFixed() });
+    } catch {
+      // Bozuk yuzde satiri atlanir
+    }
+  }
+  if (funds.length === 0) {
+    return null;
+  }
+  const stateRaw = typeof obj.stateSymbol === "string" ? obj.stateSymbol.trim().toUpperCase() : "";
+  return {
+    funds,
+    includeStateContribution: obj.includeStateContribution !== false,
+    stateSymbol: BES_TEMPLATE_SYMBOL.test(stateRaw) ? stateRaw : "AGK",
+  };
+}
+
+export function sameBesBasketTemplate(
+  left?: BesBasketTemplate | null,
+  right?: BesBasketTemplate | null,
+): boolean {
+  const a = left ? sanitizeBesBasketTemplate(left) : null;
+  const b = right ? sanitizeBesBasketTemplate(right) : null;
+  if (!a || !b) {
+    return false;
+  }
+  return JSON.stringify(a) === JSON.stringify(b);
 }

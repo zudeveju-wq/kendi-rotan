@@ -12,6 +12,7 @@ import type { StoredAppState } from "./portfolioStoreDefaults";
 import { assertPositive, assertTradeDate, resolveHoldingCost } from "./recordCost";
 import { cloneRecord, insertAt } from "./recordList";
 import {
+  sanitizeBesBasketTemplate,
   sanitizeBesSettings,
   sanitizeDividends,
   sanitizeRecurringTemplates,
@@ -318,6 +319,9 @@ export function restoreStoredRecords(
     recurringTemplates: sanitizeRecurringTemplates(incoming.recurringTemplates),
     dividends: sanitizeDividends(incoming.dividends),
     besSettings: sanitizeBesSettings(incoming.besSettings, prev.besSettings),
+    besBasketTemplate: Object.prototype.hasOwnProperty.call(incoming, "besBasketTemplate")
+      ? sanitizeBesBasketTemplate(incoming.besBasketTemplate)
+      : null,
     netWorthSnapshots: sanitizeSnapshots(incoming.netWorthSnapshots),
     quickEntries: sanitizeQuickEntries(incoming.quickEntries),
     fireSettings: {
