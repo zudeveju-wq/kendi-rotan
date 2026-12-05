@@ -3,17 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toDecimal } from "@/core/finance";
 
-export type CryptoStreamSymbol = "BTCUSDT" | "ETHUSDT" | "SOLUSDT";
+export type CryptoStreamSymbol = string;
 export type CryptoFeedStatus = "connecting" | "live" | "fallback";
 
 export interface CryptoAssetFallback {
-  symbol: CryptoStreamSymbol;
+  symbol: string;
   label: string;
   cachedPriceUsd: string;
   cachedChange24hPct: string;
 }
 
-export const NEON_CRYPTO_FALLBACK_CACHE: Record<CryptoStreamSymbol, CryptoAssetFallback> = {
+export const NEON_CRYPTO_FALLBACK_CACHE: Record<string, CryptoAssetFallback> = {
   BTCUSDT: {
     symbol: "BTCUSDT",
     label: "Bitcoin (BTC/USDT)",
@@ -34,6 +34,30 @@ export const NEON_CRYPTO_FALLBACK_CACHE: Record<CryptoStreamSymbol, CryptoAssetF
   },
 };
 
+export function normalizeCryptoStreamPair(raw: string): string {
+  const compact = raw.trim().toUpperCase().replace(/[-/\s]/g, "");
+  if (!compact) return "BTCUSDT";
+  if (compact.endsWith("USDT") || compact.endsWith("TRY") || compact.endsWith("EUR")) {
+    return compact;
+  }
+  if (compact.endsWith("USD") && compact.length > 3) {
+    return `${compact.slice(0, -3)}USDT`;
+  }
+  return `${compact}USDT`;
+}
+
+function resolveFallback(sym: string): CryptoAssetFallback {
+  const pair = normalizeCryptoStreamPair(sym);
+  return (
+    NEON_CRYPTO_FALLBACK_CACHE[pair] ?? {
+      symbol: pair,
+      label: pair,
+      cachedPriceUsd: "0.00",
+      cachedChange24hPct: "0.00",
+    }
+  );
+}
+
 export interface UseCryptoLiveFeedResult {
   symbol: CryptoStreamSymbol;
   setSymbol: (next: CryptoStreamSymbol) => void;
@@ -48,42 +72,58 @@ export interface UseCryptoLiveFeedResult {
 }
 
 interface BinanceMiniTickerPayload {
-  c?: string; // Last price
-  o?: string; // Open price (24h)
+  c?: string;
+  o?: string;
 }
 
 const CONNECT_TIMEOUT_MS = 4500;
 
 /**
  * Kripto varliklar icin tarayicidan genel Binance WebSocket stream baglantisi kurar.
- * Baglanti kopar, zaman asimina ugrar veya hata verirse otomatik olarak Neon onbellek
- * fiyatina (graceful fallback) duser.
+ * Herhangi bir ...USDT ciftini destekler; hata/zaman asiminda fallback'e duser.
  */
 export function useCryptoLiveFeed(
   usdTryRate: string,
   initialSymbol: CryptoStreamSymbol = "BTCUSDT",
+  enabled = true,
 ): UseCryptoLiveFeedResult {
-  const [symbol, setSymbol] = useState<CryptoStreamSymbol>(initialSymbol);
+  const [symbol, setSymbolState] = useState<CryptoStreamSymbol>(() =>
+    normalizeCryptoStreamPair(initialSymbol),
+  );
   const [retryToken, setRetryToken] = useState(0);
-  const fallback = NEON_CRYPTO_FALLBACK_CACHE[symbol];
 
+  useEffect(() => {
+    setSymbolState(normalizeCryptoStreamPair(initialSymbol));
+  }, [initialSymbol]);
+
+  const fallback = resolveFallback(symbol);
   const [priceUsd, setPriceUsd] = useState<string>(fallback.cachedPriceUsd);
   const [change24hPct, setChange24hPct] = useState<string>(fallback.cachedChange24hPct);
-  const [status, setStatus] = useState<CryptoFeedStatus>("connecting");
+  const [status, setStatus] = useState<CryptoFeedStatus>(enabled ? "connecting" : "fallback");
   const [lastUpdatedIso, setLastUpdatedIso] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
 
-  const applyFallback = useCallback((sym: CryptoStreamSymbol) => {
-    const cached = NEON_CRYPTO_FALLBACK_CACHE[sym];
+  const setSymbol = useCallback((next: CryptoStreamSymbol) => {
+    setSymbolState(normalizeCryptoStreamPair(next));
+  }, []);
+
+  const applyFallback = useCallback((sym: string) => {
+    const cached = resolveFallback(sym);
     setPriceUsd(cached.cachedPriceUsd);
     setChange24hPct(cached.cachedChange24hPct);
     setStatus("fallback");
   }, []);
 
   useEffect(() => {
-    const cached = NEON_CRYPTO_FALLBACK_CACHE[symbol];
+    const cached = resolveFallback(symbol);
     setPriceUsd(cached.cachedPriceUsd);
     setChange24hPct(cached.cachedChange24hPct);
+
+    if (!enabled) {
+      setStatus("fallback");
+      return;
+    }
+
     setStatus("connecting");
 
     if (typeof window === "undefined" || typeof WebSocket === "undefined") {
@@ -116,18 +156,12 @@ export function useCryptoLiveFeed(
     }, CONNECT_TIMEOUT_MS);
 
     ws.onmessage = (event) => {
-      if (closedByCleanup) {
-        return;
-      }
+      if (closedByCleanup) return;
       try {
         const data = JSON.parse(String(event.data)) as BinanceMiniTickerPayload;
-        if (!data.c) {
-          return;
-        }
+        if (!data.c) return;
         const closeDec = toDecimal(data.c);
-        if (!closeDec.isFinite() || closeDec.lte(0)) {
-          return;
-        }
+        if (!closeDec.isFinite() || closeDec.lte(0)) return;
 
         settled = true;
         window.clearTimeout(timer);
@@ -173,7 +207,7 @@ export function useCryptoLiveFeed(
         wsRef.current = null;
       }
     };
-  }, [symbol, retryToken, applyFallback]);
+  }, [symbol, retryToken, enabled, applyFallback]);
 
   const retryLive = useCallback(() => {
     setRetryToken((prev) => prev + 1);
@@ -197,7 +231,7 @@ export function useCryptoLiveFeed(
       ? "Canlı Akış (Binance WS)"
       : status === "connecting"
         ? "Bağlanıyor..."
-        : "Neon Önbellek (Fallback)";
+        : "Önbellek (Fallback)";
 
   return {
     symbol,

@@ -1,22 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
 import { LightweightMarketChart } from "@/components/charts/LightweightMarketChart";
-import type {
-  CryptoStreamSymbol,
-  UseCryptoLiveFeedResult,
-} from "@/components/charts/useCryptoLiveFeed";
+import { PortfolioWatchlistChart } from "@/components/charts/PortfolioWatchlistChart";
+import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveFeed";
 import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
+import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { StackedAllocationCard } from "@/components/portfolio/StackedAllocationCard";
-import type {
-  BesNetWorthBreakdown,
-  ChartTimeframe,
-  FinancialXRayResult,
-  OhlcPoint,
-  PortfolioAllocationSummary,
-  PreparedChartSeries,
+import {
+  toDecimal,
+  type BesNetWorthBreakdown,
+  type ChartTimeframe,
+  type FinancialXRayResult,
+  type OhlcPoint,
+  type PortfolioAllocationSummary,
+  type PreparedChartSeries,
 } from "@/core/finance";
 
 export interface OverviewTabProps {
@@ -30,11 +30,13 @@ export interface OverviewTabProps {
   portfolioOhlcPoints: ReadonlyArray<OhlcPoint>;
   portfolioTimeframe: ChartTimeframe;
   onPortfolioTimeframeChange: (tf: ChartTimeframe) => void;
-  hasCryptoHoldings: boolean;
-  cryptoFeed: UseCryptoLiveFeedResult;
-  cryptoOhlcPoints: ReadonlyArray<OhlcPoint>;
-  cryptoTimeframe: ChartTimeframe;
-  onCryptoTimeframeChange: (tf: ChartTimeframe) => void;
+  holdings?: ReadonlyArray<HoldingRecord>;
+  focusedChartSymbol?: string | null;
+  hasCryptoHoldings?: boolean;
+  cryptoFeed?: UseCryptoLiveFeedResult;
+  cryptoOhlcPoints?: ReadonlyArray<OhlcPoint>;
+  cryptoTimeframe?: ChartTimeframe;
+  onCryptoTimeframeChange?: (tf: ChartTimeframe) => void;
   fireSeries: PreparedChartSeries;
   allocation: PortfolioAllocationSummary;
   onOpenPortfolioTab: () => void;
@@ -45,8 +47,8 @@ export interface OverviewTabProps {
 
 /**
  * Calm Fintech Ana Ekran ("Özet") sekmesi:
- * Finansal Röntgen, 2 Dokunuşlu Giriş, Portföy Değer Eğrisi,
- * Kripto odağına göre Canlı Kripto Grafiği, FIRE projeksiyonu ve Yatay Dağılım Çubuğu.
+ * Finansal Röntgen, Hızlı Giriş, Portföy Değer Eğrisi,
+ * Portföy Varlıklarından Otomatik Beslenen Piyasa Grafiği, FIRE projeksiyonu ve Dağılım Çubuğu.
  */
 export function OverviewTab({
   financialXRay,
@@ -59,11 +61,8 @@ export function OverviewTab({
   portfolioOhlcPoints,
   portfolioTimeframe,
   onPortfolioTimeframeChange,
-  hasCryptoHoldings,
-  cryptoFeed,
-  cryptoOhlcPoints,
-  cryptoTimeframe,
-  onCryptoTimeframeChange,
+  holdings = [],
+  focusedChartSymbol = null,
   fireSeries,
   allocation,
   onOpenPortfolioTab,
@@ -71,55 +70,28 @@ export function OverviewTab({
   onOpenTradeSheet,
   onOpenCashflowSheet,
 }: OverviewTabProps) {
-  const [isCryptoOpen, setIsCryptoOpen] = useState(false);
-  const showCryptoChart = hasCryptoHoldings || isCryptoOpen;
+  const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
 
-  const cryptoChartNode = (
-    <LightweightMarketChart
-      title={`Canlı Kripto — ${cryptoFeed.label}`}
-      subtitle={`24s Değişim: %${cryptoFeed.change24hPct}`}
-      points={cryptoOhlcPoints}
-      currency="USD"
-      timeframe={cryptoTimeframe}
-      onTimeframeChange={onCryptoTimeframeChange}
-      defaultViewMode="candlestick"
-      statusBadge={{
-        label: cryptoFeed.sourceLabel,
-        tone: cryptoFeed.status,
-      }}
-      headerRightSlot={
-        <div
-          role="group"
-          aria-label="Kripto enstrüman seçimi"
-          className="flex flex-wrap gap-1.5"
-        >
-          {(["BTCUSDT", "ETHUSDT", "SOLUSDT"] as CryptoStreamSymbol[]).map((sym) => (
-            <button
-              key={sym}
-              type="button"
-              onClick={() => cryptoFeed.setSymbol(sym)}
-              aria-pressed={cryptoFeed.symbol === sym}
-              data-testid={`crypto-symbol-${sym}`}
-              className={`kr-touch-target rounded-md border px-3 text-xs font-semibold ${
-                cryptoFeed.symbol === sym
-                  ? "kr-chip-active"
-                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              {sym.replace("USDT", "")}
-            </button>
-          ))}
-          {cryptoFeed.status === "fallback" ? (
-            <button
-              type="button"
-              onClick={cryptoFeed.retryLive}
-              className="kr-touch-target rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-            >
-              Yeniden Bağlan
-            </button>
-          ) : null}
-        </div>
-      }
+  const hasWatchableHoldings = useMemo(
+    () =>
+      holdings.some((h) => {
+        if (h.assetClass === "TL_CASH") return false;
+        try {
+          return toDecimal(h.quantity).gt(0);
+        } catch {
+          return false;
+        }
+      }),
+    [holdings],
+  );
+
+  const showWatchlistDirectly = hasWatchableHoldings || Boolean(focusedChartSymbol);
+
+  const watchlistNode = (
+    <PortfolioWatchlistChart
+      holdings={holdings}
+      usdTryRate={usdTryRate}
+      focusedSymbol={focusedChartSymbol}
     />
   );
 
@@ -168,7 +140,7 @@ export function OverviewTab({
         </section>
       </div>
 
-      <section className={hasCryptoHoldings ? "grid gap-4 lg:grid-cols-2" : "space-y-4"}>
+      <section className={showWatchlistDirectly ? "grid gap-4 lg:grid-cols-2" : "space-y-4"}>
         <LightweightMarketChart
           title="Portföy Değer Eğrisi"
           subtitle="Calm Fintech etkileşimli portföy performansı"
@@ -179,23 +151,23 @@ export function OverviewTab({
           defaultViewMode="area"
         />
 
-        {hasCryptoHoldings ? (
-          cryptoChartNode
+        {showWatchlistDirectly ? (
+          watchlistNode
         ) : (
           <div className="kr-card p-3 space-y-3" data-testid="crypto-watch-card">
             <button
               type="button"
               data-testid="crypto-watch-toggle"
-              aria-expanded={isCryptoOpen}
-              onClick={() => setIsCryptoOpen((prev) => !prev)}
+              aria-expanded={isWatchlistOpen}
+              onClick={() => setIsWatchlistOpen((prev) => !prev)}
               className="kr-touch-target flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm font-semibold text-slate-900 hover:bg-slate-100"
             >
               <span>Canlı Piyasa İzle — Kripto (BTC / ETH / SOL)</span>
               <span className="text-xs font-medium text-slate-600">
-                {isCryptoOpen ? "Gizle" : "Göster"}
+                {isWatchlistOpen ? "Gizle" : "Göster"}
               </span>
             </button>
-            {showCryptoChart ? cryptoChartNode : null}
+            {isWatchlistOpen ? watchlistNode : null}
           </div>
         )}
       </section>

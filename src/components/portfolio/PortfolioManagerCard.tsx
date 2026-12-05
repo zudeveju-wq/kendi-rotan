@@ -7,18 +7,21 @@ import type {
   HoldingRecord,
   PortfolioTradeSubmitInput,
 } from "@/components/dashboard/recordTypes";
-import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
-import { RecordActions } from "@/components/records/recordUi";
 import {
   ASSET_CLASS_LABELS,
-  isBefasStateContributionFund,
+  groupPortfolioHoldings,
   toDecimal,
+  type AssetClass,
   type AssetHoldingInput,
+  type PortfolioSortKey,
   type TradeSide,
 } from "@/core/finance";
 import { HoldingDetailSheet } from "./HoldingDetailSheet";
+import { PortfolioCategoryGroup } from "./PortfolioCategoryGroup";
 import { TradeEntrySheet } from "./TradeEntrySheet";
+import { useHoldingsSparklines } from "./useHoldingsSparklines";
 
 export interface PortfolioManagerCardProps {
   holdings: HoldingRecord[];
@@ -30,19 +33,20 @@ export interface PortfolioManagerCardProps {
   onDeleteTrade?: (holdingId: string, tradeId: string) => void;
   onRemoveHolding: (id: string) => void;
   onUpdateHolding: (id: string, patch: HoldingEditPatch) => void;
+  onOpenChart?: (symbol: string) => void;
 }
 
-function formatQty(raw: string): string {
-  try {
-    return toDecimal(raw).toDecimalPlaces(4).toString();
-  } catch {
-    return raw;
-  }
-}
+const SORT_OPTIONS: ReadonlyArray<{ value: PortfolioSortKey; label: string }> = [
+  { value: "value_desc", label: "Güncel Değer (Azalan)" },
+  { value: "pnl_pct_desc", label: "Getiri % (Azalan)" },
+  { value: "cost_desc", label: "Maliyet (Azalan)" },
+  { value: "symbol_asc", label: "Sembol (A-Z)" },
+];
 
 /**
- * Temiz portfoy ekrani: en ustte varliklar ve ozet, sag ustte "+ Islem Ekle" paneli,
- * varlik satirina tiklaninca detay gorunumu (WAC + Gerceklesen K/Z + islem gecmisi).
+ * Kategoriye gore gruplu portfoy ekrani:
+ * yatay kategori filtre cipleri, siralama secici, satir ici SVG mini sparkline
+ * ve varlik satirina tiklaninca WAC + Gerceklesen K/Z detay gorunumu.
  */
 export function PortfolioManagerCard({
   holdings,
@@ -54,6 +58,7 @@ export function PortfolioManagerCard({
   onDeleteTrade,
   onRemoveHolding,
   onUpdateHolding,
+  onOpenChart,
 }: PortfolioManagerCardProps) {
   const [tradeSheetState, setTradeSheetState] = useState<{
     open: boolean;
@@ -63,18 +68,31 @@ export function PortfolioManagerCard({
   const [detailId, setDetailId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<AssetClass | "ALL">("ALL");
+  const [sortBy, setSortBy] = useState<PortfolioSortKey>("value_desc");
+  const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
 
-  const openHoldings = useMemo(
-    () =>
-      holdings.filter((item) => {
-        try {
-          return toDecimal(item.quantity).gt(0);
-        } catch {
-          return false;
-        }
-      }),
-    [holdings],
+  const allGroups = useMemo(
+    () => groupPortfolioHoldings(holdings, { sortBy, categoryFilter: "ALL" }),
+    [holdings, sortBy],
   );
+
+  const visibleGroups = useMemo(() => {
+    if (categoryFilter === "ALL") return allGroups;
+    const filtered = allGroups.filter((g) => g.assetClass === categoryFilter);
+    return filtered.length > 0 ? filtered : allGroups;
+  }, [allGroups, categoryFilter]);
+
+  const openCount = useMemo(
+    () => allGroups.reduce((acc, g) => acc + g.holdingCount, 0),
+    [allGroups],
+  );
+
+  const visibleHoldings = useMemo(
+    () => visibleGroups.flatMap((g) => g.holdings),
+    [visibleGroups],
+  );
+  const sparklines = useHoldingsSparklines(visibleHoldings);
 
   const closedHoldings = useMemo(
     () =>
@@ -104,7 +122,9 @@ export function PortfolioManagerCard({
       const qtyDec = toDecimal(input.quantity);
       const priceDec = toDecimal(input.unitPrice);
       const fxDec = toDecimal(input.fxAtTradeDate);
-      const costTry = (input.currency === "USD" ? qtyDec.mul(priceDec).mul(fxDec) : qtyDec.mul(priceDec)).toFixed(2);
+      const costTry = (
+        input.currency === "USD" ? qtyDec.mul(priceDec).mul(fxDec) : qtyDec.mul(priceDec)
+      ).toFixed(2);
       onAddHolding({
         symbol: input.symbol,
         name: input.name || input.symbol,
@@ -132,7 +152,7 @@ export function PortfolioManagerCard({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            Portföy Varlıkları ({openHoldings.length})
+            Portföy Varlıkları ({openCount})
           </h2>
           <p className="text-xs text-slate-500">
             Detay ve işlem geçmişi için bir varlık satırına tıklayın. Maliyetler WAC ile hesaplanır.
@@ -173,6 +193,63 @@ export function PortfolioManagerCard({
         </div>
       </div>
 
+      {openCount > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label="Kategori filtresi"
+            className="flex items-center gap-1.5 overflow-x-auto pb-1"
+          >
+            <button
+              type="button"
+              data-testid="category-filter-ALL"
+              aria-pressed={categoryFilter === "ALL"}
+              onClick={() => setCategoryFilter("ALL")}
+              className={`kr-touch-target shrink-0 min-h-[48px] rounded-md border px-3 text-xs font-semibold ${
+                categoryFilter === "ALL"
+                  ? "kr-chip-active"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              Tümü ({openCount})
+            </button>
+            {allGroups.map((g) => (
+              <button
+                key={g.assetClass}
+                type="button"
+                data-testid={`category-filter-${g.assetClass}`}
+                aria-pressed={categoryFilter === g.assetClass}
+                onClick={() => setCategoryFilter(g.assetClass)}
+                className={`kr-touch-target shrink-0 min-h-[48px] rounded-md border px-3 text-xs font-semibold ${
+                  categoryFilter === g.assetClass
+                    ? "kr-chip-active"
+                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                {g.label} ({g.holdingCount})
+              </button>
+            ))}
+          </div>
+
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
+            <span className="sr-only">Sıralama</span>
+            <select
+              data-testid="portfolio-sort-select"
+              aria-label="Sıralama ölçütü"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as PortfolioSortKey)}
+              className="min-h-[48px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      ) : null}
+
       {actionError ? <p className="kr-alert-error">{actionError}</p> : null}
 
       {tradeSheetState.open ? (
@@ -186,7 +263,7 @@ export function PortfolioManagerCard({
         />
       ) : null}
 
-      {openHoldings.length === 0 ? (
+      {openCount === 0 ? (
         <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-6 text-center space-y-2">
           <p className="text-sm font-medium text-slate-700">Portföyünüzde henüz açık pozisyon yok.</p>
           <p className="text-xs text-slate-500">
@@ -194,95 +271,26 @@ export function PortfolioManagerCard({
           </p>
         </div>
       ) : (
-        <ul className="space-y-2">
-          {openHoldings.map((h) => {
-            const marketDec = toDecimal(h.marketValueTry);
-            const costDec = toDecimal(h.costTry);
-            const pnlDec = marketDec.minus(costDec);
-            const pnlPctDec = costDec.gt(0) ? pnlDec.div(costDec).times(100) : toDecimal("0");
-            const isPositivePnl = pnlDec.gte(0);
-            const realizedDec = toDecimal(h.realizedPnlTry ?? "0");
-            const hasRealized = !realizedDec.isZero();
-            const tradeCount = h.trades?.length ?? 0;
-
-            return (
-              <li
-                key={h.id}
-                data-testid={`holding-row-${h.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 transition-colors hover:border-slate-300 hover:bg-white"
-              >
-                <button
-                  type="button"
-                  data-testid={`holding-detail-trigger-${h.id}`}
-                  onClick={() => setDetailId(h.id)}
-                  className="min-w-0 min-h-[48px] flex-1 w-full text-left border-0 bg-transparent p-0 focus:outline-none"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-sm font-semibold text-slate-900">{h.symbol}</span>
-                        <span className="text-xs font-normal text-slate-500">
-                          ({ASSET_CLASS_LABELS[h.assetClass]})
-                        </span>
-                        <span className="kr-tabular rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
-                          {formatQty(h.quantity)} adet
-                        </span>
-                        {tradeCount > 0 ? (
-                          <span className="kr-badge-neutral text-[11px]">
-                            {tradeCount} işlem
-                          </span>
-                        ) : null}
-                        {isBefasStateContributionFund(h) ? (
-                          <span
-                            data-testid={`holding-bes-state-badge-${h.id}`}
-                            className="kr-badge-amber text-[11px]"
-                          >
-                            Devlet Katkısı (BEFAS)
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="kr-tabular text-xs text-slate-600">
-                        Maliyet: <MaskedAmount amount={h.costTry} currency="TRY" className="kr-tabular" />
-                        {hasRealized ? (
-                          <span className="ml-2 inline-block text-[11px] text-slate-500">
-                            · Gerç. K/Z:{" "}
-                            <MaskedAmount amount={realizedDec.toFixed(2)} currency="TRY" className="kr-tabular" />
-                          </span>
-                        ) : null}
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-                      <span className="kr-tabular text-sm font-bold text-slate-900">
-                        <MaskedAmount amount={h.marketValueTry} currency="TRY" className="kr-tabular" />
-                      </span>
-                      <span
-                        data-testid={`holding-pnl-${h.id}`}
-                        className="kr-tabular inline-block rounded px-1.5 py-0.5 text-xs font-semibold"
-                        style={{
-                          color: isPositivePnl ? "var(--positive)" : "var(--negative)",
-                          backgroundColor: isPositivePnl ? "var(--positive-soft)" : "var(--negative-soft)",
-                        }}
-                      >
-                        <MaskedAmount amount={pnlDec.toFixed(2)} currency="TRY" /> (
-                        <MaskedMetric value={pnlPctDec.toFixed(2)} isPercentage maskWhenPrivate={false} />)
-                      </span>
-                    </div>
-                  </div>
-                </button>
-
-                <RecordActions
-                  editLabel={`${h.symbol} kaydını düzenle`}
-                  deleteLabel={`${h.symbol} kaydını sil`}
-                  editTestId={`holding-edit-${h.id}`}
-                  deleteTestId={`holding-delete-${h.id}`}
-                  onEdit={() => setEditingId(h.id)}
-                  onDelete={() => onRemoveHolding(h.id)}
-                />
-              </li>
-            );
-          })}
-        </ul>
+        <div className="space-y-3">
+          {visibleGroups.map((group) => (
+            <PortfolioCategoryGroup
+              key={group.assetClass}
+              group={group}
+              isExpanded={!collapsedMap[group.assetClass]}
+              onToggle={() =>
+                setCollapsedMap((prev) => ({
+                  ...prev,
+                  [group.assetClass]: !prev[group.assetClass],
+                }))
+              }
+              sparklines={sparklines}
+              onSelectDetail={setDetailId}
+              onEdit={setEditingId}
+              onDelete={onRemoveHolding}
+              onOpenChart={onOpenChart}
+            />
+          ))}
+        </div>
       )}
 
       {closedHoldings.length > 0 ? (

@@ -378,3 +378,11 @@ export {
   isBefasStateContributionFund,
   isBesHolding,
 } from "./besStateContribution";
+
+export type {
+  GroupableHoldingLike,
+  PortfolioHoldingGroup,
+  PortfolioSortKey,
+} from "./portfolioGrouping";
+
+export { groupPortfolioHoldings } from "./portfolioGrouping";

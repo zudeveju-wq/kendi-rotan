@@ -13,7 +13,7 @@ export const CHART_VIEW_MODES: ReadonlyArray<{ id: ChartViewMode; label: string 
 ];
 
 export interface OhlcPoint {
-  time: string;
+  time: string | number;
   open: number;
   high: number;
   low: number;

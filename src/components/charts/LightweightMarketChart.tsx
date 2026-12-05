@@ -53,6 +53,16 @@ interface CrosshairReadout {
   price: number;
 }
 
+function toChartTime(t: string | number): Time {
+  if (typeof t === "number") {
+    return t as Time;
+  }
+  if (/^\d+$/.test(t)) {
+    return Number(t) as Time;
+  }
+  return t as Time;
+}
+
 function formatAxisPrice(value: number, currency: CurrencyCode): string {
   if (!Number.isFinite(value)) {
     return "";
@@ -84,6 +94,10 @@ export function LightweightMarketChart({
 
   const [viewMode, setViewMode] = useState<ChartViewMode>(defaultViewMode);
   const [hovered, setHovered] = useState<CrosshairReadout | null>(null);
+
+  useEffect(() => {
+    setViewMode(defaultViewMode);
+  }, [defaultViewMode]);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<{ applyOptions: (options: object) => void } | null>(null);
@@ -143,7 +157,7 @@ export function LightweightMarketChart({
       );
       activeSeries.setData(
         points.map((p) => ({
-          time: p.time as Time,
+          time: toChartTime(p.time),
           open: p.open,
           high: p.high,
           low: p.low,
@@ -157,7 +171,7 @@ export function LightweightMarketChart({
       );
       activeSeries.setData(
         points.map((p) => ({
-          time: p.time as Time,
+          time: toChartTime(p.time),
           value: p.value,
         })),
       );
@@ -168,7 +182,7 @@ export function LightweightMarketChart({
       );
       activeSeries.setData(
         points.map((p) => ({
-          time: p.time as Time,
+          time: toChartTime(p.time),
           value: p.value,
         })),
       );

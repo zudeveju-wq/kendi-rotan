@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { QuickEntryPanel } from "@/components/entry/QuickEntryPanel";
-import { useCryptoLiveFeed } from "@/components/charts/useCryptoLiveFeed";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
 import { DashboardHydratingSkeleton } from "@/components/dashboard/DashboardHydratingSkeleton";
 import { SupportFooter } from "@/components/dashboard/SupportFooter";
@@ -27,7 +26,6 @@ import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupShee
 import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
 import {
-  buildCryptoHistory,
   buildFireProgressSeries,
   buildPortfolioValueHistory,
   calculateFinancialXRay,
@@ -37,7 +35,6 @@ import {
   summarizeAssetAllocation,
   summarizeCashflows,
   toDecimal,
-  updateLatestCandle,
   type ChartTimeframe,
 } from "@/core/finance";
 import { buildLiveDashboardInsights } from "./dashboardInsights";
@@ -60,7 +57,7 @@ function DashboardContent() {
   const [activeTab, setActiveTab] = useState<AppTab>("ozet");
   const [overviewSheet, setOverviewSheet] = useState<"trade" | "cashflow" | null>(null);
   const [portfolioTimeframe, setPortfolioTimeframe] = useState<ChartTimeframe>("1A");
-  const [cryptoTimeframe, setCryptoTimeframe] = useState<ChartTimeframe>("1G");
+  const [focusedChartSymbol, setFocusedChartSymbol] = useState<string | null>(null);
   const store = usePortfolioStore();
   const {
     state,
@@ -75,7 +72,6 @@ function DashboardContent() {
     marketSyncInfo,
   } = store;
 
-  const cryptoFeed = useCryptoLiveFeed(state.usdTryRate, "BTCUSDT");
   const { lockBannerVisible, dismissLockBanner } = useVaultAutoLock();
   const vaultSync = useVaultSyncStatus({ onSyncedVersion: store.setVaultVersion });
 
@@ -123,10 +119,6 @@ function DashboardContent() {
     [activeCashflows],
   );
   const allocation = useMemo(() => summarizeAssetAllocation(holdingModels), [holdingModels]);
-  const hasCryptoHoldings = useMemo(
-    () => holdingModels.some((item) => item.assetClass === "CRYPTO"),
-    [holdingModels],
-  );
   const fireSeries = useMemo(() => {
     try {
       return buildFireProgressSeries(fireInput, 12);
@@ -182,11 +174,6 @@ function DashboardContent() {
     const displayCost = convertTryToDisplay(totalCostTry, displayCurrency, state.usdTryRate);
     return buildPortfolioValueHistory(displayVal, displayCost, portfolioTimeframe);
   }, [netVestedPortfolioTry, totalCostTry, displayCurrency, state.usdTryRate, portfolioTimeframe]);
-
-  const cryptoOhlcPoints = useMemo(() => {
-    const base = buildCryptoHistory(cryptoFeed.priceUsd, cryptoTimeframe);
-    return updateLatestCandle(base, cryptoFeed.priceUsd);
-  }, [cryptoFeed.priceUsd, cryptoTimeframe]);
 
   const displayNetCashflow = convertTryToDisplay(
     cashflow.netCashflow,
@@ -281,11 +268,8 @@ function DashboardContent() {
                 portfolioOhlcPoints={portfolioOhlcPoints}
                 portfolioTimeframe={portfolioTimeframe}
                 onPortfolioTimeframeChange={setPortfolioTimeframe}
-                hasCryptoHoldings={hasCryptoHoldings}
-                cryptoFeed={cryptoFeed}
-                cryptoOhlcPoints={cryptoOhlcPoints}
-                cryptoTimeframe={cryptoTimeframe}
-                onCryptoTimeframeChange={setCryptoTimeframe}
+                holdings={state.holdings}
+                focusedChartSymbol={focusedChartSymbol}
                 fireSeries={fireSeries}
                 allocation={allocation}
                 onOpenPortfolioTab={() => setActiveTab("portfoy")}
@@ -307,6 +291,10 @@ function DashboardContent() {
                   onDeleteTrade={store.deleteTrade}
                   onRemoveHolding={store.removeHolding}
                   onUpdateHolding={store.updateHolding}
+                  onOpenChart={(symbol) => {
+                    setFocusedChartSymbol(symbol);
+                    setActiveTab("ozet");
+                  }}
                 />
                 <AssetAllocationCard summary={allocation} />
               </div>
