@@ -26,13 +26,13 @@
 - `src/app/api/market-prices/route.ts` (17 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/search/route.ts` (29 satir): `dynamic`, `GET`
 - `src/app/api/vault/route.ts` (159 satir): `dynamic`, `GET`, `POST`
-- `src/app/layout.tsx` (41 satir): `metadata`, `viewport`
+- `src/app/layout.tsx` (45 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (56 satir): _sembol yok_
 - `src/app/page.tsx` (5 satir): _sembol yok_
 - `src/components/charts/FinancialChartCard.tsx` (119 satir): `FinancialChartCardProps`, `FinancialChartCard`
 - `src/components/charts/LightweightMarketChart.tsx` (374 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
 - `src/components/charts/useCryptoLiveFeed.ts` (214 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `UseCryptoLiveFeedResult`, `useCryptoLiveFeed`
-- `src/components/dashboard/Faz3Dashboard.tsx` (385 satir): `AppTab`, `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (390 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (176 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/OverviewTab.tsx` (213 satir): `OverviewTabProps`, `OverviewTab`
 - `src/components/dashboard/SupportFooter.tsx` (79 satir): `SupportFooterProps`, `SupportFooter`
@@ -70,12 +70,15 @@
 - `src/components/portfolio/TradeEntrySheet.tsx` (380 satir): `TradeEntrySheetProps`, `TradeEntrySheet`
 - `src/components/portfolio/TradeImpactPreview.tsx` (131 satir): `useHistoricalFxLookup`, `TradeImpactPreview`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
-- `src/components/privacy/PrivacyAndBackupSheet.tsx` (380 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
+- `src/components/privacy/PrivacyAndBackupSheet.tsx` (395 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
 - `src/components/privacy/PrivacyProvider.tsx` (135 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
+- `src/components/privacy/VaultAutoLockControls.tsx` (158 satir): `VaultAutoLockBannerProps`, `VaultAutoLockBanner`, `VaultAutoLockSectionProps`, `VaultAutoLockSection`
 - `src/components/privacy/VaultConflictBanner.tsx` (82 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
 - `src/components/privacy/VaultCredentialsForm.tsx` (184 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
 - `src/components/privacy/VaultRecoveryCardPreview.tsx` (93 satir): `VaultRecoveryCardPreviewProps`, `VaultRecoveryCardPreview`
 - `src/components/privacy/VaultRestoreSection.tsx` (104 satir): `VaultRestoreSectionProps`, `VaultRestoreSection`
+- `src/components/privacy/useVaultAutoLock.ts` (189 satir): `UseVaultAutoLockResult`, `useVaultAutoLock`
+- `src/components/privacy/vaultAutoLock.ts` (137 satir): `VAULT_AUTOLOCK_STORAGE_KEY`, `VAULT_LOCKED_EVENT`, `VAULT_AUTOLOCK_PREF_EVENT`, `VAULT_AUTOLOCK_OPTIONS`, `VaultAutoLockMinutes`, `DEFAULT_VAULT_AUTOLOCK_MINUTES`, `VaultLockReason`, `VaultLockedEventDetail`, `isVaultAutoLockMinutes`, `parseVaultAutoLockMinutes`, `readVaultAutoLockMinutes`, `writeVaultAutoLockMinutes`, `getVaultAutoLockDurationMs`, `isAutoLockExpired`, `shouldLockOnVisibilityReturn`, `getRemainingAutoLockMs`, `dispatchVaultLockedEvent`, `dispatchVaultAutoLockPrefEvent`
 - `src/components/privacy/vaultClient.ts` (379 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
 - `src/components/privacy/vaultRecoveryCard.ts` (260 satir): `VaultRecoveryCardData`, `buildRecoveryCardData`, `renderRecoveryCardHtml`, `downloadRecoveryCardHtml`, `printRecoveryCard`
 - `src/components/privacy/vaultRecoveryHelpers.ts` (206 satir): `SESSION_VAULT_KEY_STORAGE`, `resolveVaultFingerprint`, `readSessionVaultKey`, `writeSessionVaultKey`, `clearSessionVaultKey`, `triggerJsonDownload`, `formatCalmVaultError`, `mergeVaultStates`, `saveVaultCredentialsToPasswordManager`
@@ -126,6 +129,8 @@
 - `src/core/market/marketCacheService.ts` (195 satir): `PublicAssetQuote`, `PublicFxRates`, `MarketPricesPayload`, `buildMarketPricesPayload`
 - `src/core/market/providerQuotes.ts` (252 satir): `TROY_OUNCE_GRAMS`, `QUARTER_GOLD_PURE_GRAMS`, `LookupMarket`, `FetchLike`, `defaultCurrencyForMarket`, `fetchYahooQuote`, `fetchTefasQuote`, `fetchDerivedCommodityQuote`, `fetchCryptoQuote`, `fetchTcmbFxQuote`
 - `src/core/market/symbolDirectory.ts` (347 satir): `SymbolSearchItem`, `clearFonfiyatDirectoryCacheForTests`, `CORE_SYMBOL_DIRECTORY`, `normalizeSearchQuery`, `isValidAssetClassFilter`, `searchSymbolDirectory`
+- `src/core/security/csp.ts` (67 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `isHttpsOrigin`, `buildContentSecurityPolicy`
+- `src/middleware.ts` (56 satir): `middleware`, `config`
 - `tests/android-pwa-uyumluluk.test.ts` (60 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
@@ -139,6 +144,7 @@
 - `tests/faz12c-portfoy-islem-kurgusu.test.ts` (356 satir): _sembol yok_
 - `tests/faz12d-butce-nakit-akisi-bes.test.ts` (374 satir): _sembol yok_
 - `tests/faz13a-tasarim-navigasyon-ve-sheet.test.ts` (230 satir): _sembol yok_
+- `tests/faz13b-guvenlik-ve-otomatik-kilit.test.ts` (144 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (204 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
+import { VaultAutoLockSection } from "@/components/privacy/VaultAutoLockControls";
+import { VAULT_LOCKED_EVENT } from "@/components/privacy/vaultAutoLock";
 import {
   VaultConflictBanner,
   type VaultConflictInfo,
@@ -69,12 +71,29 @@ export function PrivacyAndBackupSheet({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const clearInMemorySecrets = (message: string) => {
+    clearSessionVaultKey();
+    setRecoveryCode("");
+    setPassphrase("");
+    setIsFreshGeneratedKey(false);
+    setRecoveryCard(null);
+    setCopied(false);
+    setConflict(null);
+    setErrorMsg(null);
+    setStatusMsg(message);
+  };
+
   useEffect(() => {
     const savedKey = readSessionVaultKey();
     if (savedKey) {
       setRecoveryCode(savedKey);
     }
+    const handleVaultLocked = () => {
+      clearInMemorySecrets("Güvenlik için kasa oturumu kilitlendi ve tutarlar gizlendi.");
+    };
+    window.addEventListener(VAULT_LOCKED_EVENT, handleVaultLocked);
     return () => {
+      window.removeEventListener(VAULT_LOCKED_EVENT, handleVaultLocked);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
@@ -85,15 +104,7 @@ export function PrivacyAndBackupSheet({
   };
 
   const handleClearSessionKey = () => {
-    clearSessionVaultKey();
-    setRecoveryCode("");
-    setPassphrase("");
-    setIsFreshGeneratedKey(false);
-    setRecoveryCard(null);
-    setCopied(false);
-    setConflict(null);
-    setErrorMsg(null);
-    setStatusMsg("Kasa anahtarı bu sekme oturumundan temizlendi.");
+    clearInMemorySecrets("Kasa anahtarı bu sekme oturumundan temizlendi.");
   };
 
   const legacyDeviceId = restoreDeviceId.trim() || undefined;
@@ -291,6 +302,10 @@ export function PrivacyAndBackupSheet({
         onPassphraseChange={setPassphrase} onToggleShowPassphrase={() => setShowPassphrase((prev) => !prev)}
         onGenerateCode={handleGenerateCode} onCopyCode={handleCopyCode} onClearSessionKey={handleClearSessionKey}
         onSubmitSync={handleFormSubmit} onDownloadEncryptedBackup={handleDownloadEncryptedBackup} onOpenRecoveryCard={handleOpenRecoveryCard}
+      />
+
+      <VaultAutoLockSection
+        onManualLock={() => clearInMemorySecrets("Güvenlik için kasa oturumu kilitlendi ve tutarlar gizlendi.")}
       />
 
       {recoveryCard ? (
