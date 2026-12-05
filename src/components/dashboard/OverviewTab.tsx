@@ -28,6 +28,7 @@ export interface OverviewTabProps {
   savingsRatePct: string;
   quickEntrySlot?: React.ReactNode;
   portfolioOhlcPoints: ReadonlyArray<OhlcPoint>;
+  portfolioHistoryLoading?: boolean;
   portfolioTimeframe: ChartTimeframe;
   onPortfolioTimeframeChange: (tf: ChartTimeframe) => void;
   holdings?: ReadonlyArray<HoldingRecord>;
@@ -59,6 +60,7 @@ export function OverviewTab({
   savingsRatePct,
   quickEntrySlot,
   portfolioOhlcPoints,
+  portfolioHistoryLoading = false,
   portfolioTimeframe,
   onPortfolioTimeframeChange,
   holdings = [],
@@ -138,6 +140,7 @@ export function OverviewTab({
             title="Portföy Değer Eğrisi"
             subtitle="Calm Fintech etkileşimli portföy performansı"
             points={portfolioOhlcPoints}
+            loading={portfolioHistoryLoading}
             currency={displayCurrency}
             timeframe={portfolioTimeframe}
             onTimeframeChange={onPortfolioTimeframeChange}

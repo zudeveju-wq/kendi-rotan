@@ -27,7 +27,6 @@ import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
 import {
   buildFireProgressSeries,
-  buildPortfolioValueHistory,
   calculateFinancialXRay,
   calculateFireProjection,
   mergeManualAndRecurringCashflows,
@@ -38,6 +37,7 @@ import {
   type ChartTimeframe,
 } from "@/core/finance";
 import { buildLiveDashboardInsights } from "./dashboardInsights";
+import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
 
 export type AppTab = "ozet" | "portfoy" | "fire" | "araclar";
@@ -179,15 +179,14 @@ function DashboardContent() {
     [netVestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, fire],
   );
 
-  const portfolioOhlcPoints = useMemo(() => {
-    const displayVal = convertTryToDisplay(netVestedPortfolioTry, displayCurrency, state.usdTryRate);
-    const displayCost = convertTryToDisplay(totalCostTry, displayCurrency, state.usdTryRate);
-    const displaySnapshots = state.netWorthSnapshots.map((s) => ({
-      month: s.month,
-      netWorth: convertTryToDisplay(s.netWorth, displayCurrency, state.usdTryRate),
-    }));
-    return buildPortfolioValueHistory(displayVal, displayCost, portfolioTimeframe, getTodayIsoDate(), displaySnapshots);
-  }, [netVestedPortfolioTry, totalCostTry, displayCurrency, state.usdTryRate, state.netWorthSnapshots, portfolioTimeframe]);
+  const { points: portfolioOhlcPoints, loading: portfolioHistoryLoading } =
+    useRealPortfolioHistory({
+      holdings: reconciledHoldings,
+      timeframe: portfolioTimeframe,
+      currentPortfolioTry: netVestedPortfolioTry,
+      usdTryRate: state.usdTryRate,
+      displayCurrency,
+    });
 
   const displayNetCashflow = convertTryToDisplay(
     cashflow.netCashflow,
@@ -280,6 +279,7 @@ function DashboardContent() {
                   />
                 }
                 portfolioOhlcPoints={portfolioOhlcPoints}
+                portfolioHistoryLoading={portfolioHistoryLoading}
                 portfolioTimeframe={portfolioTimeframe}
                 onPortfolioTimeframeChange={setPortfolioTimeframe}
                 holdings={reconciledHoldings}

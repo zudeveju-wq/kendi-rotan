@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { CHART_INTERVAL_LABELS } from "@/core/finance";
 import { LightweightMarketChart } from "./LightweightMarketChart";
@@ -12,6 +12,8 @@ export interface PortfolioWatchlistChartProps {
   focusedSymbol?: string | null;
 }
 
+const SCROLL_STEP_PX = 160;
+
 /**
  * Portfoy varliklarindan (TL_CASH haric) otomatik beslenen gercek piyasa/fon grafigi.
  * Portfoy bos ise varsayilan BTCUSDT / ETHUSDT / SOLUSDT listesini gosterir.
@@ -22,8 +24,48 @@ export function PortfolioWatchlistChart({
   focusedSymbol,
 }: PortfolioWatchlistChartProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
   const activeChipRef = useRef<HTMLButtonElement | null>(null);
+  const hasMountedRef = useRef(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
   const feed = usePortfolioChartFeed(holdings, usdTryRate, focusedSymbol);
+
+  const updateScrollOverflow = useCallback(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    setCanScrollLeft(el.scrollLeft > 1);
+    setCanScrollRight(maxScroll > 1 && el.scrollLeft < maxScroll - 1);
+  }, []);
+
+  useEffect(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    el.scrollLeft = 0;
+    updateScrollOverflow();
+    hasMountedRef.current = true;
+  }, [updateScrollOverflow]);
+
+  useEffect(() => {
+    updateScrollOverflow();
+    const el = stripRef.current;
+    if (!el) return;
+
+    const onResize = () => updateScrollOverflow();
+    window.addEventListener("resize", onResize);
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => updateScrollOverflow())
+        : null;
+    observer?.observe(el);
+
+    return () => {
+      window.removeEventListener("resize", onResize);
+      observer?.disconnect();
+    };
+  }, [feed.watchlist.length, updateScrollOverflow]);
 
   useEffect(() => {
     if (focusedSymbol && wrapperRef.current && typeof wrapperRef.current.scrollIntoView === "function") {
@@ -32,8 +74,34 @@ export function PortfolioWatchlistChart({
   }, [focusedSymbol]);
 
   useEffect(() => {
-    activeChipRef.current?.scrollIntoView({ inline: "nearest", block: "nearest" });
-  }, [feed.activeItem.symbol]);
+    if (!hasMountedRef.current && !focusedSymbol) {
+      return;
+    }
+    const chip = activeChipRef.current;
+    if (chip && typeof chip.scrollIntoView === "function") {
+      chip.scrollIntoView({ inline: "nearest", block: "nearest" });
+      updateScrollOverflow();
+    }
+  }, [feed.activeItem.symbol, focusedSymbol, updateScrollOverflow]);
+
+  const scrollStripBy = (delta: number) => {
+    const el = stripRef.current;
+    if (!el) return;
+    el.scrollLeft = Math.max(0, el.scrollLeft + delta);
+    updateScrollOverflow();
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = stripRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+      el.scrollLeft += e.deltaY;
+      updateScrollOverflow();
+    }
+  };
 
   const { activeItem, watchlist } = feed;
 
@@ -58,39 +126,83 @@ export function PortfolioWatchlistChart({
         loading={feed.historyLoading}
         intervalLabel={CHART_INTERVAL_LABELS[feed.timeframe]}
         headerRightSlot={
-          <div
-            role="group"
-            aria-label="Portföy varlık grafik seçimi"
-            data-testid="watchlist-symbol-group"
-            className="flex flex-nowrap gap-1.5 overflow-x-auto scrollbar-none"
-          >
-            {watchlist.map((item) => {
-              const isActive = item.symbol === activeItem.symbol;
-              return (
-                <button
-                  key={`${item.market}-${item.symbol}`}
-                  type="button"
-                  ref={isActive ? activeChipRef : undefined}
-                  onClick={() => feed.setSelectedSymbol(item.symbol)}
-                  aria-pressed={isActive}
-                  data-testid={`watchlist-symbol-${item.symbol}`}
-                  className={`kr-touch-target shrink-0 whitespace-nowrap rounded-md border px-3 text-xs font-semibold ${
-                    isActive
-                      ? "kr-chip-active"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                  }`}
-                >
-                  {item.displaySymbol}
-                </button>
-              );
-            })}
-            {feed.isCrypto && feed.cryptoFeed.status === "fallback" ? (
+          <div className="flex min-w-0 items-center gap-1">
+            {canScrollLeft ? (
               <button
                 type="button"
-                onClick={feed.cryptoFeed.retryLive}
-                className="kr-touch-target rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                aria-label="Önceki semboller"
+                data-testid="watchlist-scroll-left"
+                onClick={() => scrollStripBy(-SCROLL_STEP_PX)}
+                className="flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-100"
               >
-                Yeniden Bağlan
+                ‹
+              </button>
+            ) : null}
+
+            <div className="relative min-w-0 flex-1 overflow-hidden">
+              <div
+                ref={stripRef}
+                role="group"
+                aria-label="Portföy varlık grafik seçimi"
+                data-testid="watchlist-symbol-group"
+                onScroll={updateScrollOverflow}
+                onWheel={handleWheel}
+                className="flex flex-nowrap gap-1.5 overflow-x-auto scroll-smooth scrollbar-none"
+              >
+                {watchlist.map((item) => {
+                  const isActive = item.symbol === activeItem.symbol;
+                  return (
+                    <button
+                      key={`${item.market}-${item.symbol}`}
+                      type="button"
+                      ref={isActive ? activeChipRef : undefined}
+                      onClick={() => feed.setSelectedSymbol(item.symbol)}
+                      aria-pressed={isActive}
+                      data-testid={`watchlist-symbol-${item.symbol}`}
+                      className={`kr-touch-target shrink-0 whitespace-nowrap rounded-md border px-3 text-xs font-semibold ${
+                        isActive
+                          ? "kr-chip-active"
+                          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      {item.displaySymbol}
+                    </button>
+                  );
+                })}
+                {feed.isCrypto && feed.cryptoFeed.status === "fallback" ? (
+                  <button
+                    type="button"
+                    onClick={feed.cryptoFeed.retryLive}
+                    className="kr-touch-target shrink-0 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    Yeniden Bağlan
+                  </button>
+                ) : null}
+              </div>
+
+              {canScrollLeft ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-white/90 to-transparent"
+                />
+              ) : null}
+              {canScrollRight ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-white/90 to-transparent"
+                />
+              ) : null}
+            </div>
+
+            {canScrollRight ? (
+              <button
+                type="button"
+                aria-label="Sonraki semboller"
+                data-testid="watchlist-scroll-right"
+                onClick={() => scrollStripBy(SCROLL_STEP_PX)}
+                className="flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-100"
+              >
+                ›
               </button>
             ) : null}
           </div>
