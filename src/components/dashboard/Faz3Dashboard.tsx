@@ -316,6 +316,9 @@ function DashboardContent() {
                 <FireAndCashflowPanel
                   annualExpense={state.fireSettings.annualExpense}
                   expectedRealReturn={state.fireSettings.expectedRealReturn}
+                  currentPortfolio={String(fireInput.currentPortfolio)}
+                  monthlyContribution={String(fireInput.monthlyContribution)}
+                  withdrawalRate={fireInput.withdrawalRate !== undefined ? String(fireInput.withdrawalRate) : "0.04"}
                   cashflows={cashflowModels}
                   recurringTemplates={recurringTemplates}
                   onUpdateFireSettings={store.updateFireSettings}

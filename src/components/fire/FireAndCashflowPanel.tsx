@@ -19,6 +19,7 @@ import {
 } from "@/core/finance";
 import { CashflowAddSheet } from "./CashflowAddSheet";
 import { CashflowBarAndCategoryCard } from "./CashflowBarAndCategoryCard";
+import { FireMilestonesCard } from "./FireMilestonesCard";
 import {
   formatYearMonthTr,
   percentInputToRatio,
@@ -31,6 +32,10 @@ import { RecurringTemplatesSection } from "./RecurringTemplatesSection";
 export interface FireAndCashflowPanelProps {
   annualExpense: string;
   expectedRealReturn: string;
+  currentPortfolio?: string;
+  monthlyContribution?: string;
+  withdrawalRate?: string;
+  monthlyIncome?: string;
   cashflows: CashflowEntry[];
   recurringTemplates?: RecurringCashflowTemplate[];
   onUpdateFireSettings: (patch: {
@@ -57,6 +62,10 @@ export interface FireAndCashflowPanelProps {
 export function FireAndCashflowPanel({
   annualExpense,
   expectedRealReturn,
+  currentPortfolio = "0",
+  monthlyContribution = "0",
+  withdrawalRate = "0.04",
+  monthlyIncome,
   cashflows,
   recurringTemplates = [],
   onUpdateFireSettings,
@@ -160,6 +169,16 @@ export function FireAndCashflowPanel({
           </label>
         </div>
       </section>
+
+      <FireMilestonesCard
+        annualExpense={annualExpense}
+        currentPortfolio={currentPortfolio}
+        monthlyContribution={monthlyContribution}
+        expectedRealReturn={expectedRealReturn}
+        withdrawalRate={withdrawalRate}
+        monthlyIncome={monthlyIncome}
+        asOfIsoDate={todayIso}
+      />
 
       <section
         aria-label="Aylık Bütçe Özeti"
