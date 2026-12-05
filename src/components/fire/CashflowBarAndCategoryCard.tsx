@@ -89,15 +89,15 @@ export function CashflowBarAndCategoryCard({
           </div>
           <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600">
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: "var(--positive)" }} />
+              <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "var(--positive)" }} />
               Gelir
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: "var(--negative)" }} />
+              <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "var(--negative)" }} />
               Gider
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm bg-sky-600" />
+              <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "var(--accent-primary)" }} />
               Net
             </span>
           </div>
@@ -114,7 +114,7 @@ export function CashflowBarAndCategoryCard({
             aria-label={masked ? "Gelir Gider Net sütun grafiği (gizli)" : "Gelir Gider Net sütun grafiği"}
             className="h-48 w-full"
           >
-            <line x1={12} y1={chartBottom} x2={svgWidth - 12} y2={chartBottom} stroke="#cbd5e1" strokeWidth="1" />
+            <line x1={12} y1={chartBottom} x2={svgWidth - 12} y2={chartBottom} stroke="var(--border-subtle)" strokeWidth="1" />
             {visibleMonths.map((item, idx) => {
               const slotWidth = (svgWidth - 24) / visibleMonths.length;
               const groupCenter = 12 + slotWidth * idx + slotWidth / 2;
@@ -143,7 +143,7 @@ export function CashflowBarAndCategoryCard({
                       width={totalGroupW + 10}
                       height={usableHeight + 8}
                       rx={4}
-                      fill="rgba(15, 23, 42, 0.05)"
+                      fill="var(--bg-surface-2)"
                     />
                   ) : null}
                   <rect
@@ -168,7 +168,7 @@ export function CashflowBarAndCategoryCard({
                     width={barW}
                     height={netH}
                     rx={2}
-                    fill={isNetNeg ? "#d97706" : "#0284c7"}
+                    fill={isNetNeg ? "var(--accent-gold)" : "var(--accent-primary)"}
                   />
                   <text
                     x={groupCenter}
@@ -176,7 +176,8 @@ export function CashflowBarAndCategoryCard({
                     textAnchor="middle"
                     fontSize="11"
                     fontWeight={isSelected ? "700" : "500"}
-                    fill={isSelected ? "#0f172a" : "#64748b"}
+                    fill="currentColor"
+                    className={isSelected ? "text-slate-900" : "text-slate-600"}
                   >
                     {formatShortMonthTr(item.period)}
                   </text>
@@ -201,9 +202,9 @@ export function CashflowBarAndCategoryCard({
             <button
               type="button"
               onClick={() => setBreakdownMode("EXPENSE")}
-              className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
+              className={`kr-touch-btn min-h-[48px] px-4 rounded-md border text-xs font-medium ${
                 breakdownMode === "EXPENSE"
-                  ? "border-slate-900 bg-slate-900 text-white"
+                  ? "kr-chip-active"
                   : "border-slate-300 text-slate-700 hover:bg-slate-100"
               }`}
             >
@@ -212,9 +213,9 @@ export function CashflowBarAndCategoryCard({
             <button
               type="button"
               onClick={() => setBreakdownMode("INCOME")}
-              className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
+              className={`kr-touch-btn min-h-[48px] px-4 rounded-md border text-xs font-medium ${
                 breakdownMode === "INCOME"
-                  ? "border-slate-900 bg-slate-900 text-white"
+                  ? "kr-chip-active"
                   : "border-slate-300 text-slate-700 hover:bg-slate-100"
               }`}
             >
@@ -246,6 +247,7 @@ export function CashflowBarAndCategoryCard({
                     <div
                       className="h-full rounded-full"
                       style={{
+                        height: "100%",
                         width: `${pctNum}%`,
                         backgroundColor:
                           breakdownMode === "EXPENSE" ? "var(--negative)" : "var(--positive)",

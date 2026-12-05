@@ -134,20 +134,15 @@ export function FireAndCashflowPanel({
           </label>
           <label className="block text-xs text-slate-600">
             Beklenen Yıllık Reel Getiri (%)
-            <div className="relative mt-1">
-              <input
-                type="text"
-                inputMode="decimal"
-                data-testid="real-return-pct-input"
-                placeholder="5"
-                value={realReturnPctDraft}
-                onChange={(e) => handleRealReturnPctChange(e.target.value)}
-                className="input-field pr-8"
-              />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500">
-                %
-              </span>
-            </div>
+            <input
+              type="text"
+              inputMode="decimal"
+              data-testid="real-return-pct-input"
+              placeholder="5"
+              value={realReturnPctDraft}
+              onChange={(e) => handleRealReturnPctChange(e.target.value)}
+              className="input-field kr-tabular mt-1"
+            />
           </label>
         </div>
       </section>
@@ -166,13 +161,13 @@ export function FireAndCashflowPanel({
               Seçili aydaki tekil kayıtlar ve aktif tekrarlayan şablonlar birlikte hesaplanır.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               aria-label="Önceki ay"
               data-testid="month-prev-btn"
               onClick={() => setSelectedMonth((m) => shiftYearMonth(m, -1))}
-              className="kr-touch-btn rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
             >
               ←
             </button>
@@ -182,14 +177,14 @@ export function FireAndCashflowPanel({
               data-testid="budget-month-picker"
               value={selectedMonth}
               onChange={(e) => e.target.value && setSelectedMonth(e.target.value)}
-              className="input-field w-auto py-1 text-xs"
+              className="input-field kr-tabular w-auto min-w-0 py-1.5 text-xs"
             />
             <button
               type="button"
               aria-label="Sonraki ay"
               data-testid="month-next-btn"
               onClick={() => setSelectedMonth((m) => shiftYearMonth(m, 1))}
-              className="kr-touch-btn rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
             >
               →
             </button>
@@ -197,7 +192,7 @@ export function FireAndCashflowPanel({
               <button
                 type="button"
                 onClick={() => setSelectedMonth(currentMonth)}
-                className="kr-touch-btn rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
               >
                 Bu Ay
               </button>
@@ -205,7 +200,7 @@ export function FireAndCashflowPanel({
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
             <p className="text-[11px] uppercase text-slate-500">Gelir</p>
             <p className="kr-tabular mt-1 text-base font-semibold" style={{ color: "var(--positive)" }}>

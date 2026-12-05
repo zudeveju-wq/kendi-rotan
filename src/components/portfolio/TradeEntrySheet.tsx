@@ -189,30 +189,27 @@ export function TradeEntrySheet({
     >
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="İşlem yönü">
-          <button
-            type="button"
-            data-testid="trade-side-buy"
-            onClick={() => setSide("buy")}
-            className={`kr-touch-btn rounded-md border px-3 py-2 text-sm font-semibold ${
-              side === "buy"
-                ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                : "border-slate-300 bg-white text-slate-700"
-            }`}
-          >
-            Alım
-          </button>
-          <button
-            type="button"
-            data-testid="trade-side-sell"
-            onClick={() => setSide("sell")}
-            className={`kr-touch-btn rounded-md border px-3 py-2 text-sm font-semibold ${
-              side === "sell"
-                ? "border-rose-600 bg-rose-50 text-rose-800"
-                : "border-slate-300 bg-white text-slate-700"
-            }`}
-          >
-            Satım
-          </button>
+          {(["buy", "sell"] as const).map((option) => {
+            const active = side === option;
+            const toneVar = option === "buy" ? "var(--positive)" : "var(--negative)";
+            const softVar = option === "buy" ? "var(--positive-soft)" : "var(--negative-soft)";
+            return (
+              <button
+                key={option}
+                type="button"
+                data-testid={`trade-side-${option}`}
+                onClick={() => setSide(option)}
+                className="kr-touch-btn rounded-md border px-3 py-2 text-sm font-semibold"
+                style={{
+                  borderColor: active ? toneVar : "var(--border-subtle)",
+                  backgroundColor: active ? softVar : "var(--bg-surface-1)",
+                  color: active ? toneVar : "var(--text-secondary)",
+                }}
+              >
+                {option === "buy" ? "Alım" : "Satım"}
+              </button>
+            );
+          })}
         </div>
 
         {!isLockedAsset && side === "sell" && openHoldings.length > 0 ? (

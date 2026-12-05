@@ -33,8 +33,8 @@
 - `src/components/charts/LightweightMarketChart.tsx` (374 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
 - `src/components/charts/useCryptoLiveFeed.ts` (214 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `UseCryptoLiveFeedResult`, `useCryptoLiveFeed`
 - `src/components/dashboard/Faz3Dashboard.tsx` (376 satir): `AppTab`, `Faz3Dashboard`
-- `src/components/dashboard/FinancialXRayCard.tsx` (170 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
-- `src/components/dashboard/OverviewTab.tsx` (190 satir): `OverviewTabProps`, `OverviewTab`
+- `src/components/dashboard/FinancialXRayCard.tsx` (176 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
+- `src/components/dashboard/OverviewTab.tsx` (203 satir): `OverviewTabProps`, `OverviewTab`
 - `src/components/dashboard/SupportFooter.tsx` (79 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/dashboardInsights.ts` (224 satir): `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `buildDashboardInsights`, `buildLiveDashboardInsights`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
@@ -54,25 +54,25 @@
 - `src/components/entry/QuickEntryPanel.tsx` (188 satir): `QuickEntryPanelProps`, `QuickEntryPanel`
 - `src/components/entry/QuickRecordEditor.tsx` (91 satir): `SnapshotEditSheet`, `QuickEntryEditSheet`
 - `src/components/entry/localImportVault.ts` (54 satir): `sealVaultImportPlan`
-- `src/components/fire/CashflowBarAndCategoryCard.tsx` (263 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
-- `src/components/fire/FireAndCashflowPanel.tsx` (269 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
+- `src/components/fire/CashflowBarAndCategoryCard.tsx` (265 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
+- `src/components/fire/FireAndCashflowPanel.tsx` (264 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/ManualCashflowSection.tsx` (221 satir): `ManualCashflowSectionProps`, `ManualCashflowSection`
 - `src/components/fire/RecurringTemplatesSection.tsx` (342 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
 - `src/components/fire/cashflowLabels.ts` (99 satir): `CATEGORY_LABELS`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
 - `src/components/portfolio/AssetAllocationCard.tsx` (113 satir): `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/HoldingDetailSheet.tsx` (275 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
-- `src/components/portfolio/PortfolioManagerCard.tsx` (355 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
+- `src/components/portfolio/PortfolioManagerCard.tsx` (367 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/StackedAllocationCard.tsx` (124 satir): `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (199 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
 - `src/components/portfolio/TrCalculatorsPanel.tsx` (379 satir): `TrCalculatorsPanel`
 - `src/components/portfolio/TrMarketSummaryCard.tsx` (184 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
-- `src/components/portfolio/TradeEntrySheet.tsx` (383 satir): `TradeEntrySheetProps`, `TradeEntrySheet`
+- `src/components/portfolio/TradeEntrySheet.tsx` (380 satir): `TradeEntrySheetProps`, `TradeEntrySheet`
 - `src/components/portfolio/TradeImpactPreview.tsx` (131 satir): `useHistoricalFxLookup`, `TradeImpactPreview`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
 - `src/components/privacy/PrivacyAndBackupSheet.tsx` (380 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
 - `src/components/privacy/PrivacyProvider.tsx` (135 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
 - `src/components/privacy/VaultConflictBanner.tsx` (82 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
-- `src/components/privacy/VaultCredentialsForm.tsx` (179 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
+- `src/components/privacy/VaultCredentialsForm.tsx` (184 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
 - `src/components/privacy/VaultRecoveryCardPreview.tsx` (93 satir): `VaultRecoveryCardPreviewProps`, `VaultRecoveryCardPreview`
 - `src/components/privacy/VaultRestoreSection.tsx` (104 satir): `VaultRestoreSectionProps`, `VaultRestoreSection`
 - `src/components/privacy/vaultClient.ts` (379 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
@@ -80,7 +80,7 @@
 - `src/components/privacy/vaultRecoveryHelpers.ts` (206 satir): `SESSION_VAULT_KEY_STORAGE`, `resolveVaultFingerprint`, `readSessionVaultKey`, `writeSessionVaultKey`, `clearSessionVaultKey`, `triggerJsonDownload`, `formatCalmVaultError`, `mergeVaultStates`, `saveVaultCredentialsToPasswordManager`
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
 - `src/components/records/CashflowEditSheet.tsx` (103 satir): `CashflowEditSheet`
-- `src/components/records/HoldingEditSheet.tsx` (92 satir): `HoldingEditSheet`
+- `src/components/records/HoldingEditSheet.tsx` (114 satir): `HoldingEditSheet`
 - `src/components/records/recordUi.tsx` (133 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
 - `src/components/theme/ThemeProvider.tsx` (159 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
 - `src/components/theme/themeTokens.ts` (188 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`

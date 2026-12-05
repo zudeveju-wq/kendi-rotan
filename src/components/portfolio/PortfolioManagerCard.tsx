@@ -175,6 +175,17 @@ export function PortfolioManagerCard({
 
       {actionError ? <p className="kr-alert-error">{actionError}</p> : null}
 
+      {tradeSheetState.open ? (
+        <TradeEntrySheet
+          holdings={holdings}
+          usdTryRate={usdTryRate}
+          presetHolding={presetTradeHolding}
+          initialSide={tradeSheetState.side}
+          onClose={() => setTradeSheetState({ open: false, side: "buy" })}
+          onSubmitTrade={handleTradeSubmit}
+        />
+      ) : null}
+
       {openHoldings.length === 0 ? (
         <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-6 text-center space-y-2">
           <p className="text-sm font-medium text-slate-700">Portföyünüzde henüz açık pozisyon yok.</p>
@@ -204,48 +215,60 @@ export function PortfolioManagerCard({
                   type="button"
                   data-testid={`holding-detail-trigger-${h.id}`}
                   onClick={() => setDetailId(h.id)}
-                  className="min-w-0 flex-1 text-left focus:outline-none"
+                  className="min-w-0 min-h-[48px] flex-1 w-full text-left border-0 bg-transparent p-0 focus:outline-none"
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-900">{h.symbol}</span>
-                    <span className="text-xs font-normal text-slate-500">
-                      ({ASSET_CLASS_LABELS[h.assetClass]})
-                    </span>
-                    <span className="kr-tabular rounded bg-slate-200/70 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
-                      {formatQty(h.quantity)} adet
-                    </span>
-                    {tradeCount > 0 ? (
-                      <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700">
-                        {tradeCount} işlem
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-semibold text-slate-900">{h.symbol}</span>
+                        <span className="text-xs font-normal text-slate-500">
+                          ({ASSET_CLASS_LABELS[h.assetClass]})
+                        </span>
+                        <span className="kr-tabular rounded bg-slate-200/70 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                          {formatQty(h.quantity)} adet
+                        </span>
+                        {tradeCount > 0 ? (
+                          <span className="kr-badge-neutral text-[11px]">
+                            {tradeCount} işlem
+                          </span>
+                        ) : null}
+                        {isBefasStateContributionFund(h) ? (
+                          <span
+                            data-testid={`holding-bes-state-badge-${h.id}`}
+                            className="kr-badge-amber text-[11px]"
+                          >
+                            Devlet Katkısı (BEFAS)
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="kr-tabular text-xs text-slate-600">
+                        Maliyet: <MaskedAmount amount={h.costTry} currency="TRY" className="kr-tabular" />
+                        {hasRealized ? (
+                          <span className="ml-2 inline-block text-[11px] text-slate-500">
+                            · Gerç. K/Z:{" "}
+                            <MaskedAmount amount={realizedDec.toFixed(2)} currency="TRY" className="kr-tabular" />
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+                      <span className="kr-tabular text-sm font-bold text-slate-900">
+                        <MaskedAmount amount={h.marketValueTry} currency="TRY" className="kr-tabular" />
                       </span>
-                    ) : null}
-                    {isBefasStateContributionFund(h) ? (
                       <span
-                        data-testid={`holding-bes-state-badge-${h.id}`}
-                        className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800"
+                        data-testid={`holding-pnl-${h.id}`}
+                        className="kr-tabular inline-block rounded px-1.5 py-0.5 text-xs font-semibold"
+                        style={{
+                          color: isPositivePnl ? "var(--positive)" : "var(--negative)",
+                          backgroundColor: isPositivePnl ? "var(--positive-soft)" : "var(--negative-soft)",
+                        }}
                       >
-                        Devlet Katkısı (BEFAS)
+                        <MaskedAmount amount={pnlDec.toFixed(2)} currency="TRY" /> (
+                        <MaskedMetric value={pnlPctDec.toFixed(2)} isPercentage maskWhenPrivate={false} />)
                       </span>
-                    ) : null}
+                    </div>
                   </div>
-                  <p className="kr-tabular mt-1 text-xs text-slate-600">
-                    Değer: <MaskedAmount amount={h.marketValueTry} currency="TRY" className="kr-tabular" /> •
-                    Maliyet: <MaskedAmount amount={h.costTry} currency="TRY" className="kr-tabular" /> • Kâr/Zarar:{" "}
-                    <span
-                      data-testid={`holding-pnl-${h.id}`}
-                      className="kr-tabular inline-block rounded border border-slate-200 bg-white px-1.5 py-0.5 font-semibold"
-                      style={{ color: isPositivePnl ? "var(--positive)" : "var(--negative)" }}
-                    >
-                      <MaskedAmount amount={pnlDec.toFixed(2)} currency="TRY" /> (
-                      <MaskedMetric value={pnlPctDec.toFixed(2)} isPercentage maskWhenPrivate={false} />)
-                    </span>
-                    {hasRealized ? (
-                      <span className="ml-2 inline-block text-[11px] text-slate-500">
-                        Gerç. K/Z:{" "}
-                        <MaskedAmount amount={realizedDec.toFixed(2)} currency="TRY" className="kr-tabular" />
-                      </span>
-                    ) : null}
-                  </p>
                 </button>
 
                 <RecordActions
@@ -280,7 +303,7 @@ export function PortfolioManagerCard({
                     type="button"
                     data-testid={`holding-detail-trigger-${h.id}`}
                     onClick={() => setDetailId(h.id)}
-                    className="min-w-0 flex-1 text-left"
+                    className="min-w-0 min-h-[48px] flex-1 w-full text-left border-0 bg-transparent p-0 focus:outline-none"
                   >
                     <span className="font-semibold text-slate-700">{h.symbol}</span>{" "}
                     <span className="text-slate-500">({ASSET_CLASS_LABELS[h.assetClass]})</span> •{" "}
@@ -307,17 +330,6 @@ export function PortfolioManagerCard({
             })}
           </ul>
         </div>
-      ) : null}
-
-      {tradeSheetState.open ? (
-        <TradeEntrySheet
-          holdings={holdings}
-          usdTryRate={usdTryRate}
-          presetHolding={presetTradeHolding}
-          initialSide={tradeSheetState.side}
-          onClose={() => setTradeSheetState({ open: false, side: "buy" })}
-          onSubmitTrade={handleTradeSubmit}
-        />
       ) : null}
 
       {detailHolding ? (
