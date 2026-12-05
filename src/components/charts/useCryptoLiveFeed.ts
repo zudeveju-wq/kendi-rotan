@@ -6,6 +6,13 @@ import { quoteFractionDigits, toDecimal } from "@/core/finance";
 export type CryptoStreamSymbol = string;
 export type CryptoFeedStatus = "connecting" | "live" | "fallback";
 
+/** Kullanıcı rozeti: borsa, sağlayıcı ve protokol adı içermez. */
+export function cryptoFeedStatusLabel(status: CryptoFeedStatus): string {
+  if (status === "live") return "Canlı";
+  if (status === "connecting") return "Bağlanıyor";
+  return "Önbellek";
+}
+
 export interface CryptoAssetFallback {
   symbol: string;
   label: string;
@@ -256,12 +263,7 @@ export function useCryptoLiveFeed(
     return priceUsd;
   })();
 
-  const sourceLabel =
-    status === "live"
-      ? "Canlı Akış (Binance WS)"
-      : status === "connecting"
-        ? "Bağlanıyor..."
-        : "Önbellek (Fallback)";
+  const sourceLabel = cryptoFeedStatusLabel(status);
 
   return {
     symbol,

@@ -179,3 +179,39 @@ export function groupPortfolioHoldings<T extends GroupableHoldingLike>(
 
   return groups.sort((a, b) => compareGroups(a, b, sortBy));
 }
+
+export interface CategoryValuationSummary {
+  assetClass: AssetClass;
+  label: string;
+  valueTry: string;
+  costTry: string;
+  pnlTry: string;
+  pnlPct: string;
+  count: number;
+}
+
+const CHART_CATEGORY_LABEL: Record<AssetClass, string> = {
+  TL_CASH: "Nakit",
+  BIST: "BIST",
+  COMMODITY: "Emtia",
+  FX: "Döviz",
+  FUND: "Fon / BES",
+  EUROBOND: "Eurobond",
+  CRYPTO: "Kripto",
+  US_EQUITY: "ABD Hisse",
+};
+
+/** Açık pozisyonu olan sınıfların Decimal değer, maliyet ve net K/Z özeti. */
+export function listOpenCategoryValuations<T extends GroupableHoldingLike>(
+  holdings: ReadonlyArray<T>,
+): CategoryValuationSummary[] {
+  return groupPortfolioHoldings(holdings).map((group) => ({
+    assetClass: group.assetClass,
+    label: CHART_CATEGORY_LABEL[group.assetClass],
+    valueTry: group.totalValueTry,
+    costTry: group.totalCostTry,
+    pnlTry: group.pnlTry,
+    pnlPct: group.pnlPct,
+    count: group.holdingCount,
+  }));
+}

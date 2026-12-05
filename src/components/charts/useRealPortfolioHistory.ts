@@ -7,6 +7,7 @@ import {
   buildRealPortfolioHistory,
   resolveHoldingHistoryTarget,
   toDecimal,
+  type AssetClass,
   type ChartTimeframe,
   type CurrencyCode,
   type LookupMarketName,
@@ -66,12 +67,31 @@ async function fetchSymbolHistoryCached(
   }
 }
 
+export function filterPortfolioHistoryHoldings<
+  T extends { assetClass: AssetClass; quantity: string; trades?: ReadonlyArray<unknown> },
+>(
+  holdings: ReadonlyArray<T>,
+  assetClassFilter: AssetClass | "ALL" = "ALL",
+): T[] {
+  const active = holdings.filter((h) => {
+    try {
+      if (toDecimal(h.quantity).gt(0)) return true;
+    } catch {
+      // ignore
+    }
+    return Boolean(h.trades && h.trades.length > 0);
+  });
+  if (assetClassFilter === "ALL") return active;
+  return active.filter((h) => h.assetClass === assetClassFilter);
+}
+
 export interface UseRealPortfolioHistoryInput {
   holdings: ReadonlyArray<HoldingRecord>;
   timeframe: ChartTimeframe;
   currentPortfolioTry: string;
   usdTryRate: string;
   displayCurrency: CurrencyCode;
+  assetClassFilter?: AssetClass | "ALL";
 }
 
 export interface UseRealPortfolioHistoryResult {
@@ -90,22 +110,15 @@ export function useRealPortfolioHistory({
   currentPortfolioTry,
   usdTryRate,
   displayCurrency,
+  assetClassFilter = "ALL",
 }: UseRealPortfolioHistoryInput): UseRealPortfolioHistoryResult {
   const [priceHistories, setPriceHistories] = useState<Record<string, OhlcPoint[]>>({});
   const [usdTryHistory, setUsdTryHistory] = useState<OhlcPoint[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
 
   const activeHoldings = useMemo(
-    () =>
-      holdings.filter((h) => {
-        try {
-          if (toDecimal(h.quantity).gt(0)) return true;
-        } catch {
-          // ignore
-        }
-        return Boolean(h.trades && h.trades.length > 0);
-      }),
-    [holdings],
+    () => filterPortfolioHistoryHoldings(holdings, assetClassFilter),
+    [holdings, assetClassFilter],
   );
 
   const targets = useMemo(() => {

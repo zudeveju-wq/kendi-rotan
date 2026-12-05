@@ -16,7 +16,7 @@ import {
   type LookupMarketName,
   type OhlcPoint,
 } from "@/core/finance";
-import { useCryptoLiveFeed } from "./useCryptoLiveFeed";
+import { cryptoFeedStatusLabel, useCryptoLiveFeed, type CryptoFeedStatus } from "./useCryptoLiveFeed";
 
 export interface PortfolioWatchlistItem {
   id: string;
@@ -211,6 +211,21 @@ export function changePctFromCandles(
   return latestDec.minus(baseDec).div(baseDec).mul(100).toDecimalPlaces(2).toFixed(2);
 }
 
+export function portfolioChartStatusBadge(input: {
+  isCrypto: boolean;
+  cryptoStatus: CryptoFeedStatus;
+  hasPoints: boolean;
+  isLoading: boolean;
+}): { label: string; tone: "live" | "connecting" | "fallback" } {
+  if (input.isCrypto) {
+    return { label: cryptoFeedStatusLabel(input.cryptoStatus), tone: input.cryptoStatus };
+  }
+  if (input.hasPoints) {
+    return { label: "Güncel", tone: "live" };
+  }
+  return { label: "Bekleniyor", tone: input.isLoading ? "connecting" : "fallback" };
+}
+
 interface HistoryApiResponse {
   found: boolean;
   defaultChartMode?: ChartViewMode;
@@ -234,7 +249,6 @@ export function usePortfolioChartFeed(
   const [timeframe, setTimeframe] = useState<ChartTimeframe>("1A");
   const [historyPoints, setHistoryPoints] = useState<OhlcPoint[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
-  const [historySource, setHistorySource] = useState<string | null>(null);
   const [dailyChange24h, setDailyChange24h] = useState<string | null>(null);
   const seriesKeyRef = useRef<string>("");
 
@@ -282,16 +296,13 @@ export function usePortfolioChartFeed(
         if (controller.signal.aborted) return;
         if (data?.found && Array.isArray(data.points) && data.points.length > 0) {
           setHistoryPoints(data.points);
-          setHistorySource(data.source ?? activeItem.market);
         } else if (symbolChanged) {
           setHistoryPoints([]);
-          setHistorySource(null);
         }
       })
       .catch(() => {
         if (!controller.signal.aborted && symbolChanged) {
           setHistoryPoints([]);
-          setHistorySource(null);
         }
       })
       .finally(() => {
@@ -339,21 +350,16 @@ export function usePortfolioChartFeed(
     return historyPoints;
   }, [isCrypto, historyPoints, cryptoFeed.priceUsd]);
 
-  const statusBadge: { label: string; tone: "live" | "connecting" | "fallback" } = useMemo(() => {
-    if (isCrypto) {
-      return { label: cryptoFeed.sourceLabel, tone: cryptoFeed.status };
-    }
-    if (points.length > 0) {
-      return {
-        label: `Piyasa Verisi (${(historySource ?? activeItem.market).toUpperCase()})`,
-        tone: "live",
-      };
-    }
-    if (historyLoading) {
-      return { label: "Yükleniyor...", tone: "connecting" };
-    }
-    return { label: "Veri Bekleniyor", tone: "fallback" };
-  }, [isCrypto, cryptoFeed.sourceLabel, cryptoFeed.status, historyLoading, points.length, historySource, activeItem.market]);
+  const statusBadge = useMemo(
+    () =>
+      portfolioChartStatusBadge({
+        isCrypto,
+        cryptoStatus: cryptoFeed.status,
+        hasPoints: points.length > 0,
+        isLoading: historyLoading,
+      }),
+    [isCrypto, cryptoFeed.status, historyLoading, points.length],
+  );
 
   const change24hPct = isCrypto ? cryptoFeed.change24hPct : (dailyChange24h ?? "0.00");
 
