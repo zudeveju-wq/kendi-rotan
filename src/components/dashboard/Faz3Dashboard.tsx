@@ -287,6 +287,8 @@ function DashboardContent() {
                 onOpenFireTab={() => setActiveTab("fire")}
                 onOpenTradeSheet={() => setOverviewSheet("trade")}
                 onOpenCashflowSheet={() => setOverviewSheet("cashflow")}
+                marketSyncInfo={marketSyncInfo}
+                onRefreshMarketPrices={() => store.refreshMarketPrices()}
               />
             ) : null}
 
@@ -296,7 +298,7 @@ function DashboardContent() {
                   holdings={reconciledHoldings}
                   usdTryRate={state.usdTryRate}
                   marketSyncInfo={marketSyncInfo}
-                  onRefreshMarketPrices={() => void store.refreshMarketPrices()}
+                  onRefreshMarketPrices={() => store.refreshMarketPrices()}
                   onAddHolding={store.addHolding}
                   onRecordTrade={store.recordTrade}
                   onDeleteTrade={store.deleteTrade}

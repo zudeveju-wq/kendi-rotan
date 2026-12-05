@@ -38,16 +38,18 @@
 - `src/components/charts/usePortfolioChartFeed.ts` (386 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromDailyCloses`, `changePctFromCandles`, `portfolioChartStatusBadge`, `usePortfolioChartFeed`
 - `src/components/charts/useRealPortfolioHistory.ts` (215 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (41 satir): `DashboardHydratingSkeleton`
-- `src/components/dashboard/Faz3Dashboard.tsx` (395 satir): `AppTab`, `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (397 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (176 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
-- `src/components/dashboard/OverviewTab.tsx` (300 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
+- `src/components/dashboard/MarketRefreshBadge.tsx` (40 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
+- `src/components/dashboard/OverviewTab.tsx` (315 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/SupportFooter.tsx` (79 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
 - `src/components/dashboard/besPortfolioWrites.ts` (238 satir): `listBesExistingPositions`, `applyBesContributionToState`, `applyBesRebalanceToState`
+- `src/components/dashboard/clientLiveMarketSync.ts` (217 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `MarketBadgeKind`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `formatMarketBadge`, `beginRefreshClick`, `endRefreshClick`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
 - `src/components/dashboard/dashboardInsights.ts` (225 satir): `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `buildDashboardInsights`, `buildLiveDashboardInsights`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
-- `src/components/dashboard/marketPriceSync.ts` (146 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
+- `src/components/dashboard/marketPriceSync.ts` (175 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
 - `src/components/dashboard/portfolioStoreDefaults.ts` (255 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `BesBasketFundTemplate`, `BesBasketTemplate`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`, `derivePortfolioMetrics`
 - `src/components/dashboard/portfolioStoreStorage.ts` (77 satir): `generateDeviceId`, `parseStoredAppState`
 - `src/components/dashboard/recordCost.ts` (140 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
@@ -58,7 +60,7 @@
 - `src/components/dashboard/recordTrade.ts` (272 satir): `applyPortfolioTrade`, `deleteTradeFromHolding`
 - `src/components/dashboard/recordTypes.ts` (138 satir): `HoldingRecord`, `PortfolioTradeSubmitInput`, `QuickEntryRecord`, `HoldingEditPatch`, `CashflowEditPatch`, `SnapshotEditPatch`, `QuickEntryEditPatch`, `UndoEntry`, `undoAmount`
 - `src/components/dashboard/useBudgetAndTrActions.ts` (151 satir): `useBudgetAndTrActions`
-- `src/components/dashboard/usePortfolioStore.ts` (387 satir): `usePortfolioStore`
+- `src/components/dashboard/usePortfolioStore.ts` (391 satir): `usePortfolioStore`
 - `src/components/dashboard/useRecordActions.ts` (137 satir): `useRecordActions`
 - `src/components/entry/ImportIssuePanel.tsx` (36 satir): `ImportIssuePanel`
 - `src/components/entry/QuickEntryPanel.tsx` (188 satir): `QuickEntryPanelProps`, `QuickEntryPanel`
@@ -78,7 +80,7 @@
 - `src/components/portfolio/HoldingDetailSheet.tsx` (292 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
 - `src/components/portfolio/PortfolioCategoryGroup.tsx` (208 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
-- `src/components/portfolio/PortfolioManagerCard.tsx` (366 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
+- `src/components/portfolio/PortfolioManagerCard.tsx` (353 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/PortfolioViewSwitch.tsx` (44 satir): `PortfolioViewSwitch`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (228 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
@@ -204,6 +206,7 @@
 - `tests/faz16d-bes-rebalance-ve-tutar-girisi.test.ts` (210 satir): _sembol yok_
 - `tests/faz16e-bes-kayit-ve-gorsel-cila.test.ts` (358 satir): _sembol yok_
 - `tests/faz16f-bes-otomatik-fiyat-ve-hafiza.test.ts` (223 satir): _sembol yok_
+- `tests/faz16g-canli-kripto-ve-seans-ici-bist.test.ts` (208 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (204 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_

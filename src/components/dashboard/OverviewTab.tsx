@@ -7,6 +7,8 @@ import { PortfolioWatchlistChart } from "@/components/charts/PortfolioWatchlistC
 import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveFeed";
 import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
 import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
+import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
+import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { StackedAllocationCard } from "@/components/portfolio/StackedAllocationCard";
@@ -52,6 +54,8 @@ export interface OverviewTabProps {
   onOpenFireTab: () => void;
   onOpenTradeSheet?: () => void;
   onOpenCashflowSheet?: () => void;
+  marketSyncInfo?: MarketSyncInfo;
+  onRefreshMarketPrices?: () => void | Promise<void>;
 }
 
 const curveChipClass = (active: boolean) =>
@@ -113,6 +117,8 @@ export function OverviewTab({
   onOpenFireTab,
   onOpenTradeSheet,
   onOpenCashflowSheet,
+  marketSyncInfo,
+  onRefreshMarketPrices,
 }: OverviewTabProps) {
   const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
   const [quickEntryOpen, setQuickEntryOpen] = useState(false);
@@ -180,6 +186,15 @@ export function OverviewTab({
 
   return (
     <div className="min-w-0 space-y-4">
+      {onRefreshMarketPrices ? (
+        <div className="flex justify-end">
+          <MarketRefreshBadge
+            statusMessage={marketSyncInfo?.statusMessage ?? null}
+            loading={Boolean(marketSyncInfo?.loading)}
+            onRefresh={onRefreshMarketPrices}
+          />
+        </div>
+      ) : null}
       <FinancialXRayCard
         xray={financialXRay}
         besBreakdown={besBreakdown}

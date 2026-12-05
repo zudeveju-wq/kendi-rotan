@@ -5,6 +5,7 @@ import {
   toDecimal,
   type MarketPriceQuote,
 } from "@/core/finance";
+import { isBistMarketHours, overlayLiveCryptoPrices } from "./clientLiveMarketSync";
 import type { HoldingRecord } from "./recordTypes";
 
 export interface MarketSyncInfo {
@@ -49,17 +50,13 @@ function isPositiveRate(raw: string | null | undefined): raw is string {
  * Dahili /api/market-prices ve /api/market-prices/lookup uclarindan anonim fiyatlari ceker.
  * Hicbir kullanici verisi, deviceId, miktar veya maliyet sunucuya gonderilmez.
  */
-export async function syncMarketPricesFromApi(
+async function loadInternalMarketSnapshot(
   targetHoldings: ReadonlyArray<HoldingRecord>,
   fallbackUsdTryRate: string,
 ): Promise<{
   updatedHoldingsById: Map<string, HoldingRecord>;
   usdTryRate: string | null;
-  updatedCount: number;
-  statusMessage: string;
-  updatedAt: string;
 }> {
-  const updatedAt = new Date().toISOString();
   const cacheRes = await fetch("/api/market-prices", { cache: "no-store" });
   if (!cacheRes.ok) {
     throw new Error(`HTTP ${cacheRes.status}`);
@@ -82,8 +79,6 @@ export async function syncMarketPricesFromApi(
   );
 
   let allQuotes = [...catalogQuotes];
-  let hasLiveLookup = false;
-  let hasDelayedQuote = catalogQuotes.some((q) => q.isDelayed);
 
   if (firstPass.unmatchedLookups.length > 0) {
     const batch = firstPass.unmatchedLookups.slice(0, MAX_LOOKUPS_PER_SYNC);
@@ -104,12 +99,6 @@ export async function syncMarketPricesFromApi(
     for (const settled of lookupResults) {
       if (settled.status === "fulfilled" && settled.value?.found && settled.value.asset) {
         extraQuotes.push(settled.value.asset);
-        if (settled.value.source === "live") {
-          hasLiveLookup = true;
-        }
-        if (settled.value.asset.isDelayed) {
-          hasDelayedQuote = true;
-        }
       }
     }
     if (extraQuotes.length > 0) {
@@ -129,18 +118,58 @@ export async function syncMarketPricesFromApi(
     updatedHoldingsById.set(item.id, item);
   }
 
-  const statusMessage =
-    hasDelayedQuote && !hasLiveLookup
-      ? "15 dk gecikmeli önbellek"
-      : finalPass.updatedCount > 0 || nextUsdTry
-        ? "Güncellendi"
-        : "15 dk gecikmeli önbellek";
+  return {
+    updatedHoldingsById,
+    usdTryRate: nextUsdTry,
+  };
+}
+
+export async function syncMarketPricesFromApi(
+  targetHoldings: ReadonlyArray<HoldingRecord>,
+  fallbackUsdTryRate: string,
+  sessionNow: Date = new Date(),
+): Promise<{
+  updatedHoldingsById: Map<string, HoldingRecord>;
+  usdTryRate: string | null;
+  updatedCount: number;
+  statusMessage: string;
+  updatedAt: string;
+}> {
+  const updatedAt = sessionNow.toISOString();
+  const apiTargets = targetHoldings.filter(
+    (holding) => holding.assetClass !== "BIST" || isBistMarketHours(sessionNow),
+  );
+
+  let working: ReadonlyArray<HoldingRecord> = targetHoldings;
+  let nextUsdTry: string | null = null;
+  let apiOk = false;
+  try {
+    const internal = await loadInternalMarketSnapshot(apiTargets, fallbackUsdTryRate);
+    nextUsdTry = internal.usdTryRate;
+    working = targetHoldings.map((holding) => internal.updatedHoldingsById.get(holding.id) ?? holding);
+    apiOk = true;
+  } catch {
+    apiOk = false;
+  }
+
+  const live = await overlayLiveCryptoPrices(working, nextUsdTry ?? fallbackUsdTryRate, fetch, sessionNow);
+  if (!apiOk && live.badgeKind !== "live") {
+    throw new Error("market-sync-offline");
+  }
+
+  const updatedHoldingsById = new Map<string, HoldingRecord>();
+  let updatedCount = 0;
+  for (const item of live.holdings) {
+    updatedHoldingsById.set(item.id, item);
+    const previous = targetHoldings.find((holding) => holding.id === item.id);
+    if (previous && previous.marketValueTry !== item.marketValueTry) updatedCount += 1;
+  }
 
   return {
     updatedHoldingsById,
     usdTryRate: nextUsdTry,
-    updatedCount: finalPass.updatedCount,
-    statusMessage,
+    updatedCount,
+    statusMessage: live.statusMessage,
     updatedAt,
   };
 }
