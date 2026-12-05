@@ -212,7 +212,7 @@ describe("Faz 10 — Tek Kasa Anahtari (deriveVaultDeviceId ve Istemci Akisi)", 
         deviceId: `  ${legacySession.deviceId.toUpperCase()}  `,
         recoveryCode: legacySession.recoveryCode,
       }),
-    ).rejects.toThrow("bulunamadı");
+    ).rejects.toThrow("henüz kayıt yok");
     expect(requestedDeviceId).toBe(legacySession.deviceId);
     expect(state.deviceId).toBe(legacySession.deviceId);
   });

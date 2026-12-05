@@ -2,6 +2,7 @@
 
 import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import {
+  VaultCryptoError,
   decryptVaultRecord,
   exportEncryptedVaultBackup,
   importEncryptedVaultBackup,
@@ -286,9 +287,11 @@ export async function fetchAndDecryptVault(params: {
   const targetDeviceId = normalizedDeviceId || deriveVaultDeviceId(params.recoveryCode);
   validateVaultCredentials(targetDeviceId, params.recoveryCode);
 
-  const response = await fetch(`/api/vault?deviceId=${encodeURIComponent(targetDeviceId)}`, {
-    cache: "no-store",
-  });
+  const vaultTag = `#${targetDeviceId.slice(0, 4).toUpperCase()}`;
+  const response = await fetch(
+    `/api/vault?deviceId=${encodeURIComponent(targetDeviceId)}&t=${Date.now()}`,
+    { cache: "no-store" },
+  );
   const data = (await response.json().catch(() => ({}))) as {
     records?: VaultRecordRowResponse[];
     message?: string;
@@ -300,7 +303,9 @@ export async function fetchAndDecryptVault(params: {
 
   const latest = data.records?.[0];
   if (!latest) {
-    throw new Error("Bu cihaz kimliği için sunucuda şifreli kasa kaydı bulunamadı.");
+    throw new Error(
+      `Kasa ${vaultTag} için sunucuda henüz kayıt yok. Önce diğer cihazda bu anahtarla 'Kasayı Şifrele & Senkronize Et' düğmesine basın.`,
+    );
   }
 
   const envelope: EncryptedEnvelopeV2 = {
@@ -318,8 +323,23 @@ export async function fetchAndDecryptVault(params: {
     authTag: latest.auth_tag,
   };
 
+  const remoteVersion =
+    typeof latest.vault_version === "number" && Number.isInteger(latest.vault_version)
+      ? latest.vault_version
+      : 1;
   const kdfSecret = buildVaultKdfSecret(params.recoveryCode, params.passphrase?.trim() || undefined);
-  const decrypted = await decryptVaultRecord<StoredAppState>(envelope, kdfSecret);
+  let decrypted: StoredAppState;
+  try {
+    decrypted = await decryptVaultRecord<StoredAppState>(envelope, kdfSecret);
+  } catch (error) {
+    if (error instanceof VaultCryptoError && error.code === "DECRYPTION_FAILED") {
+      throw new Error(
+        `Kasa ${vaultTag} bulundu (v${remoteVersion}) ancak açılamadı. Ek Kasa Parolası diğer cihazdakiyle birebir aynı olmalıdır (diğer cihazda ek parola koymadıysanız bu alanı tamamen boş bırakın).`,
+      );
+    }
+    throw error;
+  }
+
   const serverVersion =
     typeof latest.vault_version === "number" && Number.isInteger(latest.vault_version)
       ? latest.vault_version

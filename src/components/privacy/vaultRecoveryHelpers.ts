@@ -3,8 +3,73 @@
 import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import { VaultCryptoError } from "@/core/crypto";
 import { mergeNetWorthSnapshot } from "@/core/finance";
-import { isValidRecoveryCode, normalizeRecoveryCode } from "@/core/finance/anonymousSession";
+import {
+  deriveVaultDeviceId,
+  isValidRecoveryCode,
+  normalizeRecoveryCode,
+} from "@/core/finance/anonymousSession";
 import { VaultSyncConflictError } from "./vaultClient";
+
+export const SESSION_VAULT_KEY_STORAGE = "kendi_rotan_session_vault_key";
+
+/**
+ * Gecerli kasa anahtari veya bagli cihaz kimliginden 4 karakterlik kisa Kasa Izi uretir (orn. "#A7F2").
+ */
+export function resolveVaultFingerprint(params: {
+  recoveryCode?: string;
+  syncedVaultDeviceId?: string;
+}): string | null {
+  const code = params.recoveryCode?.trim() ?? "";
+  if (code && isValidRecoveryCode(code)) {
+    return `#${deriveVaultDeviceId(code).slice(0, 4).toUpperCase()}`;
+  }
+  const syncedId = params.syncedVaultDeviceId?.trim() ?? "";
+  if (syncedId.length >= 4) {
+    return `#${syncedId.slice(0, 4).toUpperCase()}`;
+  }
+  return null;
+}
+
+export function readSessionVaultKey(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.sessionStorage.getItem(SESSION_VAULT_KEY_STORAGE) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function writeSessionVaultKey(value: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (value.trim().length > 0) {
+      window.sessionStorage.setItem(SESSION_VAULT_KEY_STORAGE, value);
+    } else {
+      window.sessionStorage.removeItem(SESSION_VAULT_KEY_STORAGE);
+    }
+  } catch {
+    // Ozel gezinme modunda sessionStorage yazimi engellenebilir; sessizce yoksay.
+  }
+}
+
+export function clearSessionVaultKey(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(SESSION_VAULT_KEY_STORAGE);
+  } catch {
+    // Sessizce yoksay.
+  }
+}
+
+export function triggerJsonDownload(json: string, filename: string): void {
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 /**
  * Kasa senkronizasyon ve kurtarma hatalarini Calm Fintech dilinde
@@ -103,9 +168,9 @@ interface PasswordCredentialConstructorLike {
 }
 
 /**
- * Destekleyen tarayici ve mobil sistemlerde (Chrome/Android/PWA) kasa bilgilerini
- * yalnizca yerel Sifre Yoneticisi'ne (Credential Management API) kaydetmeyi onerir.
- * Sunucuya hicbir veri gondermez; desteklenmeyen ortamlarda sessizce false doner.
+ * Destekleyen tarayici ve mobil sistemlerde (Chrome/Android/PWA) yalnizca ek kasa parolasi
+ * kullanildiginda yerel Sifre Yoneticisi'ne (Credential Management API) kaydetmeyi onerir.
+ * Ek parola bosken ASLA kasa anahtarini password alanina yazmaz (parola zehirlenmesini onler).
  */
 export async function saveVaultCredentialsToPasswordManager(params: {
   recoveryCode: string;
@@ -117,6 +182,10 @@ export async function saveVaultCredentialsToPasswordManager(params: {
   if (!isValidRecoveryCode(params.recoveryCode)) {
     return false;
   }
+  const trimmedPass = params.passphrase?.trim() ?? "";
+  if (!trimmedPass) {
+    return false;
+  }
   const win = window as Window & { PasswordCredential?: PasswordCredentialConstructorLike };
   const credApi = navigator.credentials;
   if (!win.PasswordCredential || !credApi || typeof credApi.store !== "function") {
@@ -124,10 +193,9 @@ export async function saveVaultCredentialsToPasswordManager(params: {
   }
   try {
     const formattedCode = normalizeRecoveryCode(params.recoveryCode).replace(/(.{4})(?=.)/g, "$1-");
-    const trimmedPass = params.passphrase?.trim() ?? "";
     const credential = new win.PasswordCredential({
-      id: trimmedPass ? formattedCode : "Kendi Rotan Kasa",
-      password: trimmedPass || formattedCode,
+      id: formattedCode,
+      password: trimmedPass,
       name: "Kendi Rotan Zero-Knowledge Kasa",
     });
     await credApi.store(credential);

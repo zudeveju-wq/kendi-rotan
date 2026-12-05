@@ -239,9 +239,9 @@ describe("Faz 12B — Tek Tikla Kasa Kurtarma Karti", () => {
   });
 });
 
-describe("Faz 12B — Tarayici / Telefon Sifre Yoneticisi Uyumu", () => {
-  it("VaultCredentialsForm semantik form, username ve current/new-password autoComplete alanlarini sunar", () => {
-    const htmlExisting = renderToStaticMarkup(
+describe("Faz 12B — Parola Zehirlenmesine Karsi Korumali Form ve Sifre Yoneticisi", () => {
+  it("VaultCredentialsForm gizli otomatik doldurmayi engeller ve ek parola aktifken uyari rozeti gosterir", () => {
+    const htmlEmptyPass = renderToStaticMarkup(
       React.createElement(VaultCredentialsForm, {
         recoveryCode: "",
         passphrase: "",
@@ -260,19 +260,20 @@ describe("Faz 12B — Tarayici / Telefon Sifre Yoneticisi Uyumu", () => {
       }),
     );
 
-    expect(htmlExisting).toContain("<form");
-    expect(htmlExisting).toContain('autoComplete="on"');
-    expect(htmlExisting).toContain('name="username"');
-    expect(htmlExisting).toContain('autoComplete="username"');
-    expect(htmlExisting).toContain('name="password"');
-    expect(htmlExisting).toContain('autoComplete="current-password"');
-    expect(htmlExisting).toContain('type="submit"');
-    expect(htmlExisting).toContain("Kasa Kurtarma Kartı");
+    expect(htmlEmptyPass).toContain("<form");
+    expect(htmlEmptyPass).toContain('autoComplete="off"');
+    expect(htmlEmptyPass).toContain('data-lpignore="true"');
+    expect(htmlEmptyPass).not.toContain('name="username"');
+    expect(htmlEmptyPass).not.toContain('name="password"');
+    expect(htmlEmptyPass).not.toContain('autoComplete="current-password"');
+    expect(htmlEmptyPass).not.toContain("Ek parola aktif");
+    expect(htmlEmptyPass).toContain('type="submit"');
+    expect(htmlEmptyPass).toContain("Kasa Kurtarma Kartı");
 
-    const htmlFresh = renderToStaticMarkup(
+    const htmlWithPass = renderToStaticMarkup(
       React.createElement(VaultCredentialsForm, {
         recoveryCode: "ABCD-EFGH-JKMN-PQR2",
-        passphrase: "",
+        passphrase: "EkParola!2026",
         showPassphrase: false,
         isFreshGeneratedKey: true,
         copied: false,
@@ -287,10 +288,10 @@ describe("Faz 12B — Tarayici / Telefon Sifre Yoneticisi Uyumu", () => {
         onOpenRecoveryCard: () => {},
       }),
     );
-    expect(htmlFresh).toContain('autoComplete="new-password"');
+    expect(htmlWithPass).toContain("Ek parola aktif — diğer cihazda da aynı parolayı girmelisiniz");
   });
 
-  it("saveVaultCredentialsToPasswordManager destekleyen ortamda yerel PasswordCredential kaydeder", async () => {
+  it("saveVaultCredentialsToPasswordManager yalnizca ek parola doluyken kaydeder; bosken parola zehirlemesi yapmaz", async () => {
     const stored: Array<{ id: string; password: string }> = [];
     class MockPasswordCredential {
       public readonly id: string;
@@ -323,9 +324,9 @@ describe("Faz 12B — Tarayici / Telefon Sifre Yoneticisi Uyumu", () => {
     });
 
     expect(okWithPass).toBe(true);
-    expect(okKeyOnly).toBe(true);
+    expect(okKeyOnly).toBe(false);
     expect(badCode).toBe(false);
+    expect(stored).toHaveLength(1);
     expect(stored[0]).toEqual({ id: session.recoveryCode, password: "EkParola!2026" });
-    expect(stored[1]).toEqual({ id: "Kendi Rotan Kasa", password: session.recoveryCode });
   });
 });
