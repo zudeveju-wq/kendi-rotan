@@ -201,6 +201,10 @@ button {
 @media (min-width: 1024px) {
   .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lg\:flex-row { flex-direction: row; }
+  .lg\:flex-nowrap { flex-wrap: nowrap; }
+  .lg\:items-center { align-items: center; }
+  .lg\:justify-between { justify-content: space-between; }
 }
 
 /* Borders & Surfaces */
@@ -275,6 +279,11 @@ button {
 .border-slate-900 { border-color: var(--accent-primary); }
 .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 .overflow-x-auto { overflow-x: auto; }
+
+.input-field.w-auto {
+  width: auto;
+  max-width: 11rem;
+}
 
 .input-field {
   display: block;
@@ -696,6 +705,15 @@ html[data-privacy="1"] .kr-sensitive-prehydrate {
   background-color: var(--bg-surface-2);
   color: var(--text-secondary);
   cursor: not-allowed;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 .sr-only {

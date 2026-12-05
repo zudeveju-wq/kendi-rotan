@@ -49,6 +49,7 @@ export function PortfolioWatchlistChart({
         onTimeframeChange={feed.setTimeframe}
         defaultViewMode={activeItem.defaultViewMode}
         statusBadge={feed.statusBadge}
+        loading={feed.historyLoading}
         headerRightSlot={
           <div
             role="group"

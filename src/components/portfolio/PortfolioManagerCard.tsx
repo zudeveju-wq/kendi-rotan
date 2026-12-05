@@ -198,7 +198,7 @@ export function PortfolioManagerCard({
           <div
             role="group"
             aria-label="Kategori filtresi"
-            className="flex items-center gap-1.5 overflow-x-auto pb-1"
+            className="scrollbar-none flex items-center gap-1.5 overflow-x-auto pb-1"
           >
             <button
               type="button"

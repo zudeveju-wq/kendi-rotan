@@ -47,6 +47,31 @@ const TR_MONTHS_SHORT = [
   "Ara",
 ] as const;
 
+/**
+ * Güncel ay doluysa onu, değilse kayıt bulunan en son ayı açılış ayı seçer.
+ */
+export function resolveOpeningBudgetMonth(
+  cashflows: ReadonlyArray<{ flowDate: string }>,
+  templates: ReadonlyArray<{ startMonth: string; endMonth?: string | null; active?: boolean }>,
+  todayMonth: string,
+): string {
+  const covers = (month: string) => {
+    if (cashflows.some((cf) => cf.flowDate.startsWith(month))) return true;
+    return templates.some((tpl) => {
+      if (tpl.active === false) return false;
+      if (!/^\d{4}-\d{2}$/.test(tpl.startMonth) || tpl.startMonth > month) return false;
+      if (tpl.endMonth && tpl.endMonth < month) return false;
+      return true;
+    });
+  };
+  if (covers(todayMonth)) return todayMonth;
+  const manual = cashflows
+    .map((cf) => cf.flowDate.slice(0, 7))
+    .filter((month) => /^\d{4}-\d{2}$/.test(month))
+    .sort();
+  return manual.at(-1) ?? todayMonth;
+}
+
 export function formatYearMonthTr(ym: string): string {
   if (!/^\d{4}-\d{2}$/.test(ym)) {
     return ym;

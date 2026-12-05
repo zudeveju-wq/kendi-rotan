@@ -31,6 +31,9 @@ const MAX_BACKTRACK_DAYS = 7;
 const DB_MATCH_TOLERANCE_DAYS = 5;
 const FETCH_TIMEOUT_MS = 4500;
 
+/** Veritabanı ve TCMB boşsa kullanılan güncel USD/TRY yedeği. */
+export const USD_TRY_FALLBACK_RATE = "36.000000";
+
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }

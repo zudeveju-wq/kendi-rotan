@@ -48,6 +48,7 @@ export interface LightweightMarketChartProps {
     label: string;
     tone: "live" | "connecting" | "fallback";
   };
+  loading?: boolean;
   height?: number;
   forcePrivate?: boolean;
   headerRightSlot?: React.ReactNode;
@@ -68,10 +69,7 @@ function toChartTime(t: string | number): Time {
   return t as Time;
 }
 
-/**
- * TradingView lightweight-charts tabanli, ResizeObserver destekli,
- * Calm Fintech ve Gizlilik Modu (****) uyumlu etkilesimli piyasa/portfoy grafigi.
- */
+/** TradingView lightweight-charts tabanli, gizlilik maskesine duyarli piyasa grafigi. */
 export function LightweightMarketChart({
   title,
   subtitle,
@@ -83,6 +81,7 @@ export function LightweightMarketChart({
   onTimeframeChange,
   defaultViewMode = "area",
   statusBadge,
+  loading = false,
   height = 280,
   forcePrivate,
   headerRightSlot,
@@ -258,10 +257,9 @@ export function LightweightMarketChart({
   }, [resolvedTheme, viewMode, masked, currency, isNegativePeriod]);
 
   const activeDisplayPrice = hovered?.price ?? latestPoint?.close ?? null;
-  const formattedDisplayPrice =
-    activeDisplayPrice !== null
-      ? formatQuotePrice(activeDisplayPrice, currency, masked)
-      : PRIVACY_MASK;
+  const formattedDisplayPrice = activeDisplayPrice !== null
+    ? formatQuotePrice(activeDisplayPrice, currency, masked)
+    : masked ? PRIVACY_MASK : "—";
   const approxTryLabel =
     showTryEquivalent && !masked && activeDisplayPrice !== null && usdTryRate
       ? formatApproxTry(activeDisplayPrice, usdTryRate)
@@ -380,10 +378,10 @@ export function LightweightMarketChart({
 
       {points.length === 0 ? (
         <div
-          data-chart-state="empty"
-          className="mt-3 flex h-[220px] items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-sm text-slate-600"
+          data-chart-state={loading && !masked ? "loading" : "empty"}
+          className={`mt-3 flex h-[220px] items-center justify-center rounded-md border border-slate-200 text-sm text-slate-600 ${loading && !masked ? "animate-pulse bg-slate-200" : "bg-slate-50"}`}
         >
-          Henüz grafik verisi bulunmuyor.
+          {loading && !masked ? <span className="sr-only">Grafik yükleniyor</span> : "Henüz grafik verisi bulunmuyor."}
         </div>
       ) : (
         <div

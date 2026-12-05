@@ -81,6 +81,7 @@ export function PrivacyAndBackupSheet({
   const [busyAction, setBusyAction] = useState<BusyAction>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorAnchor, setErrorAnchor] = useState<"credentials" | "restore">("credentials");
   const [conflict, setConflict] = useState<VaultConflictInfo | null>(null);
   const { queuedItem, setQueuedItem, isOnline } = useVaultSheetSyncMeta(setConflict);
   const [recoveryCard, setRecoveryCard] = useState<VaultRecoveryCardData | null>(null);
@@ -153,6 +154,7 @@ export function PrivacyAndBackupSheet({
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => setCopied(false), 2500);
     } catch {
+      setErrorAnchor("credentials");
       setErrorMsg("Kasa anahtarı panoya kopyalanamadı. Lütfen manuel olarak kopyalayın.");
     }
   };
@@ -162,7 +164,9 @@ export function PrivacyAndBackupSheet({
     fallbackError: string,
     work: () => Promise<void>,
     clearConflict = false,
+    anchor: "credentials" | "restore" = "credentials",
   ) => {
+    setErrorAnchor(anchor);
     setErrorMsg(null);
     setStatusMsg(null);
     if (clearConflict) setConflict(null);
@@ -212,6 +216,7 @@ export function PrivacyAndBackupSheet({
     try {
       setRecoveryCard(buildRecoveryCardData({ recoveryCode, vaultVersion: state.vaultVersion, hasPassphrase: passphrase.trim().length > 0 }));
     } catch (err) {
+      setErrorAnchor("credentials");
       setErrorMsg(formatCalmVaultError(err, "Kasa Kurtarma Kartı oluşturulamadı."));
     }
   };
@@ -223,7 +228,7 @@ export function PrivacyAndBackupSheet({
       setIsFreshGeneratedKey(false);
       void saveVaultCredentialsToPasswordManager({ recoveryCode, passphrase });
       setStatusMsg(`Şifreli kasa cihazda çözüldü ve portföyünüz geri yüklendi (Sürüm v${decrypted.vaultVersion}).`);
-    }, true);
+    }, true, "restore");
 
   const handleConflictMergeAndSync = () =>
     void runBusy("conflict_merge", "Kasa birleştirme ve senkronizasyon başarısız.", async () => {
@@ -271,7 +276,7 @@ export function PrivacyAndBackupSheet({
       const decrypted = await decryptUploadedBackup({ jsonText: await file.text(), recoveryCode, passphrase });
       onRestoreState(decrypted);
       setStatusMsg("Şifreli yedek dosyası doğrulandı, çözüldü ve geri yüklendi.");
-    }, true);
+    }, true, "restore");
   };
 
   return (
@@ -303,6 +308,7 @@ export function PrivacyAndBackupSheet({
         onPassphraseChange={setPassphrase} onToggleShowPassphrase={() => setShowPassphrase((prev) => !prev)}
         onGenerateCode={handleGenerateCode} onCopyCode={handleCopyCode} onClearSessionKey={handleClearSessionKey}
         onSubmitSync={handleFormSubmit} onDownloadEncryptedBackup={handleDownloadEncryptedBackup} onOpenRecoveryCard={handleOpenRecoveryCard}
+        errorMessage={errorAnchor === "credentials" ? errorMsg : null}
       />
 
       <VaultAutoLockSection
@@ -350,6 +356,7 @@ export function PrivacyAndBackupSheet({
         fileInputRef={fileInputRef}
         onRestoreFromVault={handleRestoreFromVault}
         onRestoreFileChange={handleRestoreFileChange}
+        errorMessage={errorAnchor === "restore" ? errorMsg : null}
       />
 
       <VaultDeviceResetBar
@@ -373,7 +380,6 @@ export function PrivacyAndBackupSheet({
         }}
       />
 
-      {errorMsg ? <p role="alert" data-testid="vault-error-msg" className="kr-alert-error">{errorMsg}</p> : null}
       {statusMsg ? <p role="status" data-testid="vault-status-msg" className="kr-alert-info font-medium">{statusMsg}</p> : null}
     </section>
   );

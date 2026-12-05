@@ -12,6 +12,7 @@ export interface VaultRestoreSectionProps {
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   onRestoreFromVault: () => void;
   onRestoreFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  errorMessage?: string | null;
 }
 
 /**
@@ -27,6 +28,7 @@ export function VaultRestoreSection({
   fileInputRef,
   onRestoreFromVault,
   onRestoreFileChange,
+  errorMessage = null,
 }: VaultRestoreSectionProps) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
@@ -34,7 +36,7 @@ export function VaultRestoreSection({
         <h3 className="text-sm font-semibold text-slate-900">Yeni Cihazda Kasadan Geri Yükle</h3>
         <p className="text-xs text-slate-600">
           Yalnızca Kasa Anahtarınız (ve varsa ek parolanız) ile sunucudaki şifreli kasadan veya
-          indirdiğiniz `.json` (`kendi-rotan/recovery/v1`) yedeğinden verilerinizi açabilirsiniz.
+          indirdiğiniz <code>.json</code> (<code>kendi-rotan/recovery/v1</code>) yedeğinden verilerinizi açabilirsiniz.
         </p>
       </div>
 
@@ -67,6 +69,11 @@ export function VaultRestoreSection({
           {restoringFile ? "Çözülüyor..." : "Şifreli Dosyadan Geri Yükle"}
         </button>
       </div>
+      {errorMessage ? (
+        <p role="alert" data-testid="vault-error-msg" className="kr-alert-error">
+          {errorMessage}
+        </p>
+      ) : null}
 
       <details className="pt-1 text-xs text-slate-600" data-testid="vault-advanced-details">
         <summary className="cursor-pointer py-1 font-semibold text-slate-700 hover:underline">
@@ -92,7 +99,7 @@ export function VaultRestoreSection({
               type="text"
               value={restoreDeviceId}
               onChange={(e) => onRestoreDeviceIdChange(e.target.value)}
-              placeholder="Eski 36 karakterlik UUID (opsiyonel)"
+              placeholder="Örn: 550e8400-e29b-... (opsiyonel)"
               className="input-field mt-1 font-mono"
               autoComplete="off"
             />

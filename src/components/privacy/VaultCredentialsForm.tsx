@@ -18,6 +18,7 @@ export interface VaultCredentialsFormProps {
   onSubmitSync: (event: React.FormEvent<HTMLFormElement>) => void;
   onDownloadEncryptedBackup: () => void;
   onOpenRecoveryCard: () => void;
+  errorMessage?: string | null;
 }
 
 /**
@@ -39,6 +40,7 @@ export function VaultCredentialsForm({
   onSubmitSync,
   onDownloadEncryptedBackup,
   onOpenRecoveryCard,
+  errorMessage = null,
 }: VaultCredentialsFormProps) {
   const hasPassphrase = passphrase.trim().length > 0;
 
@@ -179,6 +181,11 @@ export function VaultCredentialsForm({
           </button>
         ) : null}
       </div>
+      {errorMessage ? (
+        <p role="alert" data-testid="vault-error-msg" className="kr-alert-error">
+          {errorMessage}
+        </p>
+      ) : null}
     </form>
   );
 }

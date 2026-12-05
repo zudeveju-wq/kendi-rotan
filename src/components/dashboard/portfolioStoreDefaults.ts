@@ -137,7 +137,7 @@ export function createDefaultState(): StoredAppState {
         category: "SALARY",
         amount: "85000",
         currency: "TRY",
-        flowDate: "2026-01-15",
+        flowDate: `${getTodayIsoDate().slice(0, 7)}-15`,
         isRecurring: true,
       },
       {
@@ -146,7 +146,7 @@ export function createDefaultState(): StoredAppState {
         category: "HOUSING",
         amount: "22000",
         currency: "TRY",
-        flowDate: "2026-01-05",
+        flowDate: `${getTodayIsoDate().slice(0, 7)}-05`,
         isRecurring: true,
       },
       {
@@ -155,7 +155,7 @@ export function createDefaultState(): StoredAppState {
         category: "FOOD",
         amount: "13000",
         currency: "TRY",
-        flowDate: "2026-01-20",
+        flowDate: `${getTodayIsoDate().slice(0, 7)}-20`,
       },
     ],
     recurringTemplates: [],

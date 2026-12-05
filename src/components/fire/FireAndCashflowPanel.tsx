@@ -22,6 +22,7 @@ import { CashflowBarAndCategoryCard } from "./CashflowBarAndCategoryCard";
 import {
   formatYearMonthTr,
   percentInputToRatio,
+  resolveOpeningBudgetMonth,
   ratioToPercentInput,
 } from "./cashflowLabels";
 import { ManualCashflowSection } from "./ManualCashflowSection";
@@ -71,7 +72,9 @@ export function FireAndCashflowPanel({
   const todayIso = useMemo(() => getTodayIsoDate(), []);
   const currentMonth = todayIso.slice(0, 7);
 
-  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
+  const [selectedMonth, setSelectedMonth] = useState<string>(() =>
+    resolveOpeningBudgetMonth(cashflows, recurringTemplates, currentMonth),
+  );
   const [isCashflowSheetOpen, setIsCashflowSheetOpen] = useState(false);
   const [annualExpenseDraft, setAnnualExpenseDraft] = useState<string>("");
   const [realReturnPctDraft, setRealReturnPctDraft] = useState<string>(() =>
@@ -163,8 +166,8 @@ export function FireAndCashflowPanel({
         data-testid="monthly-budget-header"
         className="rounded-lg border border-slate-200 bg-white p-4 space-y-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-between">
+          <div className="min-w-0">
             <h2 className="text-base font-semibold text-slate-900">
               Aylık Bütçe — {formatYearMonthTr(selectedMonth)}
             </h2>
@@ -172,7 +175,7 @@ export function FireAndCashflowPanel({
               Seçili aydaki tekil kayıtlar ve aktif tekrarlayan şablonlar birlikte hesaplanır.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap">
             <button
               type="button"
               aria-label="Önceki ay"
@@ -212,7 +215,7 @@ export function FireAndCashflowPanel({
               type="button"
               data-testid="budget-add-cashflow-btn"
               onClick={() => setIsCashflowSheetOpen(true)}
-              className="kr-btn-primary"
+              className="kr-btn-primary shrink-0 whitespace-nowrap"
             >
               + Gelir / Gider Ekle
             </button>
