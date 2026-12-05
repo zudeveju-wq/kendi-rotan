@@ -133,6 +133,64 @@ export function buildPortfolioWatchlist(
   return { items, isUsingDefaults: false };
 }
 
+const DAY_MS = 86_400_000;
+
+function candleTimeMs(time: string | number): number | null {
+  if (typeof time === "number" && Number.isFinite(time)) {
+    if (time > 1e12) return time;
+    if (time > 1e9) return time * 1000;
+    return null;
+  }
+  if (typeof time !== "string") return null;
+  if (/^\d+$/.test(time)) return candleTimeMs(Number(time));
+  const parsed = Date.parse(time);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** Fallback modunda son 24s (yoksa en yakın iki kapanış) yüzdesini Decimal ile üretir. */
+export function changePctFromCandles(
+  points: ReadonlyArray<Pick<OhlcPoint, "time" | "close">>,
+): string | null {
+  if (points.length < 2) return null;
+  const latest = points[points.length - 1];
+  if (!latest) return null;
+  let latestDec: ReturnType<typeof toDecimal>;
+  try {
+    latestDec = toDecimal(String(latest.close));
+  } catch {
+    return null;
+  }
+  if (!latestDec.isFinite() || latestDec.lte(0)) return null;
+
+  let baseline = points[points.length - 2] ?? null;
+  const latestMs = candleTimeMs(latest.time);
+  if (latestMs !== null) {
+    const target = latestMs - DAY_MS;
+    let best: (typeof points)[number] | null = null;
+    let bestMs = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i < points.length - 1; i += 1) {
+      const point = points[i];
+      if (!point) continue;
+      const ms = candleTimeMs(point.time);
+      if (ms === null || ms > target) continue;
+      if (ms >= bestMs) {
+        bestMs = ms;
+        best = point;
+      }
+    }
+    if (best) baseline = best;
+  }
+  if (!baseline) return null;
+  let baseDec: ReturnType<typeof toDecimal>;
+  try {
+    baseDec = toDecimal(String(baseline.close));
+  } catch {
+    return null;
+  }
+  if (!baseDec.isFinite() || !baseDec.gt(0)) return null;
+  return latestDec.minus(baseDec).div(baseDec).mul(100).toDecimalPlaces(2).toFixed(2);
+}
+
 interface HistoryApiResponse {
   found: boolean;
   defaultChartMode?: ChartViewMode;
@@ -240,8 +298,17 @@ export function usePortfolioChartFeed(
     return { label: "Veri Bekleniyor", tone: "fallback" };
   }, [isCrypto, cryptoFeed.sourceLabel, cryptoFeed.status, historyLoading, points.length, historySource, activeItem.market]);
 
+  const candleChange24h = useMemo(
+    () => (isCrypto ? changePctFromCandles(points) : null),
+    [isCrypto, points],
+  );
+  const change24hPct =
+    isCrypto && cryptoFeed.status === "fallback" && candleChange24h !== null
+      ? candleChange24h
+      : cryptoFeed.change24hPct;
+
   const subtitle = isCrypto
-    ? `24s Değişim: %${cryptoFeed.change24hPct}`
+    ? `24s Değişim: %${change24hPct}`
     : `${activeItem.name} • ${activeItem.market}`;
 
   return {
@@ -255,6 +322,7 @@ export function usePortfolioChartFeed(
     points,
     statusBadge,
     subtitle,
+    change24hPct,
     isCrypto,
     cryptoFeed,
   };

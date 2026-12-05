@@ -49,7 +49,7 @@ export function AllocationDonutChart({
       data-testid="allocation-donut-chart"
       className="flex flex-col items-center justify-center py-1"
     >
-      <div className="relative h-48 w-48">
+      <div className="relative h-48 w-48 overflow-hidden">
         <svg
           viewBox={`0 0 ${size} ${size}`}
           role="img"
@@ -111,17 +111,17 @@ export function AllocationDonutChart({
         >
           {selectedItem ? (
             <>
-              <span className="max-w-full truncate text-[11px] font-medium text-slate-600">
+              <span className="kr-donut-figure max-w-full text-[11px] font-medium text-slate-600">
                 {selectedItem.label}
               </span>
-              <span className="kr-tabular text-base font-bold text-slate-900">
+              <span className="kr-donut-figure kr-donut-value font-bold text-slate-900">
                 %{selectedItem.allocationPct}
               </span>
             </>
           ) : (
             <>
-              <span className="text-[11px] font-medium text-slate-500">Toplam</span>
-              <span className="kr-tabular text-sm font-bold text-slate-900">
+              <span className="kr-donut-figure text-[11px] font-medium text-slate-500">Toplam</span>
+              <span className="kr-donut-figure kr-donut-value font-bold text-slate-900">
                 <MaskedAmount amount={totalValueTry} currency="TRY" forcePrivate={masked} />
               </span>
             </>

@@ -120,7 +120,7 @@ export function LightweightMarketChart({
       return;
     }
 
-    const initialWidth = Math.max(280, container.clientWidth || 480);
+    const initialWidth = Math.max(1, Math.floor(container.clientWidth));
     const palette = chartPaletteFor(themeRef.current);
     const chrome = chartChromeOptions(palette);
     const priceFormat = chartSeriesPriceFormat(points);
@@ -213,9 +213,10 @@ export function LightweightMarketChart({
     const observer =
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver((entries) => {
-            const entry = entries[0];
-            if (entry && entry.contentRect.width > 0) {
-              chart.applyOptions({ width: Math.floor(entry.contentRect.width) });
+            const width = Math.floor(entries[0]?.contentRect.width ?? container.clientWidth);
+            if (width > 0) {
+              chart.applyOptions({ width });
+              chart.resize(width, height);
             }
           })
         : null;
@@ -279,7 +280,7 @@ export function LightweightMarketChart({
       data-testid="lightweight-chart-card"
       data-chart-engine="lightweight-charts"
       data-privacy-masked={masked ? "true" : "false"}
-      className="kr-card p-4"
+      className="kr-card min-w-0 w-full overflow-hidden p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -388,7 +389,7 @@ export function LightweightMarketChart({
         <div
           ref={containerRef}
           data-testid="lightweight-chart-canvas"
-          className="mt-3 w-full overflow-hidden rounded-md border border-slate-200 bg-white"
+          className="kr-chart-host mt-3 min-w-0 w-full overflow-hidden rounded-md border border-slate-200 bg-white"
           style={{ minHeight: `${height}px` }}
         />
       )}

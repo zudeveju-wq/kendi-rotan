@@ -32,10 +32,10 @@
 - `src/app/manifest.ts` (56 satir): _sembol yok_
 - `src/app/page.tsx` (5 satir): _sembol yok_
 - `src/components/charts/FinancialChartCard.tsx` (126 satir): `FinancialChartCardProps`, `FinancialChartCard`
-- `src/components/charts/LightweightMarketChart.tsx` (397 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
-- `src/components/charts/PortfolioWatchlistChart.tsx` (87 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
+- `src/components/charts/LightweightMarketChart.tsx` (398 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
+- `src/components/charts/PortfolioWatchlistChart.tsx` (92 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
 - `src/components/charts/useCryptoLiveFeed.ts` (251 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `normalizeCryptoStreamPair`, `UseCryptoLiveFeedResult`, `useCryptoLiveFeed`
-- `src/components/charts/usePortfolioChartFeed.ts` (261 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `usePortfolioChartFeed`
+- `src/components/charts/usePortfolioChartFeed.ts` (329 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromCandles`, `usePortfolioChartFeed`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (41 satir): `DashboardHydratingSkeleton`
 - `src/components/dashboard/Faz3Dashboard.tsx` (392 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (176 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
@@ -101,8 +101,8 @@
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
 - `src/components/records/CashflowEditSheet.tsx` (103 satir): `CashflowEditSheet`
 - `src/components/records/HoldingEditSheet.tsx` (184 satir): `HoldingEditSheet`
-- `src/components/records/recordUi.tsx` (199 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
-- `src/components/theme/ThemeProvider.tsx` (159 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
+- `src/components/records/recordUi.tsx` (231 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
+- `src/components/theme/ThemeProvider.tsx` (173 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
 - `src/components/theme/themeTokens.ts` (188 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
 - `src/core/crypto/argon2id.ts` (285 satir): `Argon2idParams`, `MIN_ARGON2ID_MEMORY_KIB`, `MAX_ARGON2ID_MEMORY_KIB`, `MIN_ARGON2ID_ITERATIONS`, `MAX_ARGON2ID_ITERATIONS`, `MIN_ARGON2ID_PARALLELISM`, `MAX_ARGON2ID_PARALLELISM`, `MIN_ARGON2ID_SALT_BYTES`, `DEFAULT_ARGON2ID_PARAMS`, `validateArgon2idParams`, `argon2idRaw`, `deriveKeyArgon2id`
@@ -166,6 +166,7 @@
 - `tests/faz13c-bulut-senkron-kuyruk-ve-coklu-sekme.test.ts` (379 satir): _sembol yok_
 - `tests/faz13d-kategorili-portfoy-ve-gercek-grafik.test.ts` (184 satir): _sembol yok_
 - `tests/faz13e-donut-gizlilik-ve-pwa.test.ts` (282 satir): _sembol yok_
+- `tests/faz14a-kritik-yerlesim-ve-grafik.test.ts` (101 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (204 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_

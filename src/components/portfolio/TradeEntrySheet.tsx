@@ -366,7 +366,7 @@ export function TradeEntrySheet({
 
         {error ? <p className="kr-alert-error">{error}</p> : null}
 
-        <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="kr-sheet-sticky-action sticky bottom-0 z-10 flex items-center justify-between gap-2">
           <span className="text-[11px] text-slate-500">
             Güncel değer canlı fiyattan otomatik hesaplanır.
           </span>

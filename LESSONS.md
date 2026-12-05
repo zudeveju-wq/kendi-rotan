@@ -26,3 +26,8 @@ Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve 
 - **Bağlam:** `.\scripts\kalite_kapisi.ps1` içindeki `2/5 TypeScript Kontrolu (tsc)` adımı sırasında.
 - **Kök Neden:** `tsconfig.json` içinde `typeRoots` belirtilmediği için `tsc` çalışma dizininin dışındaki üst klasörlerdeki (`C:/Users/<user>/node_modules/@types`) ilgisiz tip kütüphanelerini de tarayarak `TS6053` hatası veriyordu.
 - **Kalıcı Önlem:** `tsconfig.json` dosyasına `"typeRoots": ["./node_modules/@types"]` eklenerek tip çözümlemesi proje içine izole edildi.
+
+### [2026-12-05] El ile yazılmış yardımcı sınıflar yerleşimi bozuyor
+- **Bağlam:** Donut merkez etiketi halka altına taşıyor, `lightweight-charts` dar ekranda yatay taşıyordu.
+- **Kök Neden:** `globals.css` Tailwind derlemesi değil; `relative` / `absolute` / `sticky` tanımlı değildi. Grafik kabına piksel `width` yazılınca `ResizeObserver` kendi kutusunu izlediği için daralmıyordu.
+- **Kalıcı Önlem:** Eksik konum sınıfları ve `kr-chart-host` (`width: 100% !important`) eklendi; gözlemci `contentRect.width` ile `chart.resize` çağırıyor.
