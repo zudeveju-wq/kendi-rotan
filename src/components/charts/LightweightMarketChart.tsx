@@ -16,7 +16,10 @@ import {
   CHART_TIMEFRAMES,
   CHART_VIEW_MODES,
   PRIVACY_MASK,
-  formatMoney,
+  chartSeriesPriceFormat,
+  formatApproxTry,
+  formatAxisQuote,
+  formatQuotePrice,
   type ChartTimeframe,
   type ChartViewMode,
   type CurrencyCode,
@@ -36,6 +39,8 @@ export interface LightweightMarketChartProps {
   subtitle?: string;
   points: ReadonlyArray<OhlcPoint>;
   currency?: CurrencyCode;
+  showTryEquivalent?: boolean;
+  usdTryRate?: string;
   timeframe: ChartTimeframe;
   onTimeframeChange: (tf: ChartTimeframe) => void;
   defaultViewMode?: ChartViewMode;
@@ -63,14 +68,6 @@ function toChartTime(t: string | number): Time {
   return t as Time;
 }
 
-function formatAxisPrice(value: number, currency: CurrencyCode): string {
-  if (!Number.isFinite(value)) {
-    return "";
-  }
-  const suffix = currency === "USD" ? "$" : currency === "EUR" ? "€" : "₺";
-  return `${value.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${suffix}`;
-}
-
 /**
  * TradingView lightweight-charts tabanli, ResizeObserver destekli,
  * Calm Fintech ve Gizlilik Modu (****) uyumlu etkilesimli piyasa/portfoy grafigi.
@@ -80,6 +77,8 @@ export function LightweightMarketChart({
   subtitle,
   points,
   currency = "TRY",
+  showTryEquivalent = false,
+  usdTryRate,
   timeframe,
   onTimeframeChange,
   defaultViewMode = "area",
@@ -124,6 +123,7 @@ export function LightweightMarketChart({
     const initialWidth = Math.max(280, container.clientWidth || 480);
     const palette = chartPaletteFor(themeRef.current);
     const chrome = chartChromeOptions(palette);
+    const priceFormat = chartSeriesPriceFormat(points);
 
     const chart = createChart(container, {
       width: initialWidth,
@@ -139,7 +139,7 @@ export function LightweightMarketChart({
       },
       localization: {
         priceFormatter: (price: number) =>
-          masked ? PRIVACY_MASK : formatAxisPrice(price, currency),
+          masked ? PRIVACY_MASK : formatAxisQuote(price, currency),
       },
       handleScroll: { mouseWheel: true, pressedMouseMove: true },
       handleScale: { axisPressedMouseMove: true, pinch: true, mouseWheel: false },
@@ -151,10 +151,10 @@ export function LightweightMarketChart({
     let activeSeries: ISeriesApi<"Area" | "Line" | "Candlestick">;
 
     if (viewMode === "candlestick") {
-      activeSeries = chart.addSeries(
-        CandlestickSeries,
-        seriesPaintOptions(palette, "candlestick") as never,
-      );
+      activeSeries = chart.addSeries(CandlestickSeries, {
+        ...seriesPaintOptions(palette, "candlestick"),
+        priceFormat,
+      } as never);
       activeSeries.setData(
         points.map((p) => ({
           time: toChartTime(p.time),
@@ -165,10 +165,10 @@ export function LightweightMarketChart({
         })),
       );
     } else if (viewMode === "line") {
-      activeSeries = chart.addSeries(
-        LineSeries,
-        seriesPaintOptions(palette, "line", isNegativePeriod) as never,
-      );
+      activeSeries = chart.addSeries(LineSeries, {
+        ...seriesPaintOptions(palette, "line", isNegativePeriod),
+        priceFormat,
+      } as never);
       activeSeries.setData(
         points.map((p) => ({
           time: toChartTime(p.time),
@@ -176,10 +176,10 @@ export function LightweightMarketChart({
         })),
       );
     } else {
-      activeSeries = chart.addSeries(
-        AreaSeries,
-        seriesPaintOptions(palette, "area", isNegativePeriod) as never,
-      );
+      activeSeries = chart.addSeries(AreaSeries, {
+        ...seriesPaintOptions(palette, "area", isNegativePeriod),
+        priceFormat,
+      } as never);
       activeSeries.setData(
         points.map((p) => ({
           time: toChartTime(p.time),
@@ -250,7 +250,7 @@ export function LightweightMarketChart({
     chart.applyOptions({
       localization: {
         priceFormatter: (price: number) =>
-          masked ? PRIVACY_MASK : formatAxisPrice(price, currency),
+          masked ? PRIVACY_MASK : formatAxisQuote(price, currency),
       },
     });
     containerRef.current?.setAttribute("data-chart-background", palette.background);
@@ -259,8 +259,12 @@ export function LightweightMarketChart({
   const activeDisplayPrice = hovered?.price ?? latestPoint?.close ?? null;
   const formattedDisplayPrice =
     activeDisplayPrice !== null
-      ? formatMoney(activeDisplayPrice, currency, masked)
+      ? formatQuotePrice(activeDisplayPrice, currency, masked)
       : PRIVACY_MASK;
+  const approxTryLabel =
+    showTryEquivalent && !masked && activeDisplayPrice !== null && usdTryRate
+      ? formatApproxTry(activeDisplayPrice, usdTryRate)
+      : null;
 
   const badgeToneClass =
     statusBadge?.tone === "live"
@@ -301,6 +305,11 @@ export function LightweightMarketChart({
           >
             {formattedDisplayPrice}
           </span>
+          {approxTryLabel ? (
+            <span data-testid="chart-try-equivalent" className="kr-tabular text-xs font-medium text-slate-500">
+              {approxTryLabel}
+            </span>
+          ) : null}
           {hovered ? (
             <span className="kr-tabular text-xs text-slate-600">{`Tarih: ${hovered.time}`}</span>
           ) : periodChangePct !== null ? (

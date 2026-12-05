@@ -34,10 +34,12 @@ export function PortfolioWatchlistChart({
   return (
     <div ref={wrapperRef} data-testid="portfolio-watchlist-chart">
       <LightweightMarketChart
-        title={`Piyasa Grafiği — ${activeItem.symbol}`}
+        title={`Piyasa Grafiği — ${activeItem.displaySymbol}`}
         subtitle={feed.subtitle}
         points={feed.points}
         currency={activeItem.currency}
+        showTryEquivalent={feed.isCrypto}
+        usdTryRate={usdTryRate}
         timeframe={feed.timeframe}
         onTimeframeChange={feed.setTimeframe}
         defaultViewMode={activeItem.defaultViewMode}
@@ -64,7 +66,7 @@ export function PortfolioWatchlistChart({
                       : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                   }`}
                 >
-                  {item.rawSymbol}
+                  {item.displaySymbol}
                 </button>
               );
             })}

@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
-import { ASSET_CLASS_LABELS, type AssetClass, type AssetSubType } from "@/core/finance";
+import {
+  ASSET_CLASS_LABELS,
+  displayAssetCode,
+  formatQuotePrice,
+  lockedQuoteCurrency,
+  type AssetClass,
+  type AssetSubType,
+} from "@/core/finance";
 
 export interface SymbolSuggestionItem {
   symbol: string;
@@ -159,7 +166,16 @@ export function SymbolAutocomplete({
         >
           {suggestions.map((item, idx) => {
             const isActive = idx === activeIndex;
-            const currencyTag = item.currency === "TRY" ? "TL" : item.currency;
+            const symbolMarket =
+              item.assetClass === "CRYPTO"
+                ? "CRYPTO"
+                : item.assetClass === "US_EQUITY"
+                  ? "US"
+                  : item.assetClass === "EUROBOND"
+                    ? "EUROBOND"
+                    : item.market;
+            const visibleSymbol = displayAssetCode(item.symbol, symbolMarket);
+            const quoteCurrency = lockedQuoteCurrency(symbolMarket);
             return (
               <li
                 key={`${item.market}::${item.symbol}`}
@@ -177,7 +193,7 @@ export function SymbolAutocomplete({
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-semibold text-slate-900">{item.symbol}</span>
+                    <span className="text-sm font-semibold text-slate-900">{visibleSymbol}</span>
                     <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                       {ASSET_CLASS_LABELS[item.assetClass]}
                     </span>
@@ -186,7 +202,7 @@ export function SymbolAutocomplete({
                 </div>
                 {item.lastPrice ? (
                   <span className="kr-tabular shrink-0 text-xs font-semibold text-slate-800">
-                    {item.lastPrice} {currencyTag}
+                    {formatQuotePrice(item.lastPrice, quoteCurrency)}
                   </span>
                 ) : null}
               </li>

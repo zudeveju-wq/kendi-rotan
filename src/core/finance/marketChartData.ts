@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import type { DecimalInput } from "./index";
+import { quoteFractionDigits } from "./privacyMask";
 
 export type ChartTimeframe = "1G" | "1H" | "1A" | "1Y" | "TÜMÜ";
 export type ChartViewMode = "area" | "line" | "candlestick";
@@ -202,6 +203,23 @@ export function buildCryptoHistory(
 }
 
 /**
+ * Seride 1 altinda fiyat varsa eksen minMove 0.0001, aksi halde 0.01.
+ */
+export function chartSeriesPriceFormat(points: ReadonlyArray<Pick<OhlcPoint, "open" | "high" | "low" | "close" | "value">>): {
+  type: "price";
+  precision: number;
+  minMove: number;
+} {
+  const needsFine = points.some((point) =>
+    [point.open, point.high, point.low, point.close, point.value].some(
+      (value) => Number.isFinite(value) && Math.abs(value) > 0 && Math.abs(value) < 1,
+    ),
+  );
+  const precision = needsFine ? 4 : 2;
+  return { type: "price", precision, minMove: precision === 4 ? 0.0001 : 0.01 };
+}
+
+/**
  * Canli WebSocket tik verisi geldiginde son veri noktasini immutable sekilde gunceller.
  */
 export function updateLatestCandle(
@@ -221,7 +239,8 @@ export function updateLatestCandle(
     return [...points];
   }
 
-  const nextPrice = Number(liveDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2));
+  const scale = quoteFractionDigits(liveDec);
+  const nextPrice = Number(liveDec.toDecimalPlaces(scale, Decimal.ROUND_HALF_UP).toFixed(scale));
   const updated = [...points];
   const last = updated[updated.length - 1]!;
   updated[updated.length - 1] = {

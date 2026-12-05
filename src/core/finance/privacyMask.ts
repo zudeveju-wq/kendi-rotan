@@ -47,6 +47,90 @@ export function formatMoney(
 }
 
 /**
+ * Fiyat < 1 ise 4, aksi halde 2 ondalik. Grafik ekseni ve kotasyon etiketi bu olcegi kullanir.
+ */
+export function quoteFractionDigits(amount: DecimalInput): number {
+  try {
+    const parsed = new Decimal(amount);
+    if (!parsed.isFinite()) {
+      return 2;
+    }
+    return parsed.abs().lt(1) ? 4 : 2;
+  } catch {
+    return 2;
+  }
+}
+
+function formatGroupedAmount(parsed: Decimal, digits: number): string {
+  const isNegative = parsed.isNegative();
+  const absFixed = parsed.abs().toDecimalPlaces(digits, Decimal.ROUND_HALF_UP).toFixed(digits);
+  const [intPart, decPart] = absFixed.split(".");
+  const grouped = groupThousandsTr(intPart ?? "0");
+  const sign = isNegative ? "-" : "";
+  return `${sign}${grouped},${decPart ?? "0".repeat(digits)}`;
+}
+
+/**
+ * Piyasa kotasyonunu dinamik hassasiyetle formatlar (0,0612 USD / 124,50 TL).
+ */
+export function formatQuotePrice(
+  amount: DecimalInput,
+  currency: CurrencyCode = "TRY",
+  isPrivate = false,
+): string {
+  if (isPrivate) {
+    return PRIVACY_MASK;
+  }
+  let parsed: Decimal;
+  try {
+    parsed = new Decimal(amount);
+  } catch {
+    return PRIVACY_MASK;
+  }
+  if (!parsed.isFinite()) {
+    return PRIVACY_MASK;
+  }
+  return `${formatGroupedAmount(parsed, quoteFractionDigits(parsed))} ${CURRENCY_LABELS[currency]}`;
+}
+
+const AXIS_SUFFIX: Record<CurrencyCode, string> = {
+  TRY: "₺",
+  USD: "$",
+  EUR: "€",
+};
+
+/** Lightweight Charts eksen/crosshair etiketi. */
+export function formatAxisQuote(amount: DecimalInput, currency: CurrencyCode): string {
+  let parsed: Decimal;
+  try {
+    parsed = new Decimal(amount);
+  } catch {
+    return "";
+  }
+  if (!parsed.isFinite()) {
+    return "";
+  }
+  return `${formatGroupedAmount(parsed, quoteFractionDigits(parsed))} ${AXIS_SUFFIX[currency]}`;
+}
+
+/**
+ * Kripto USD fiyatinin guncel kurla TL karsiligi. Ana etiketin altinda ikincil satir.
+ */
+export function formatApproxTry(priceUsd: DecimalInput, usdTryRate: DecimalInput): string | null {
+  try {
+    const usd = new Decimal(priceUsd);
+    const rate = new Decimal(usdTryRate);
+    if (!usd.isFinite() || !rate.isFinite() || rate.lte(0) || usd.lte(0)) {
+      return null;
+    }
+    const tryAmount = usd.mul(rate);
+    return `≈ ₺${formatGroupedAmount(tryAmount, quoteFractionDigits(tryAmount))}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Metinsel veya sayisal bir degeri gizlilik moduna gore maskeler.
  */
 export function maskSensitiveValue(value: string, isPrivate: boolean): string {

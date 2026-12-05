@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import {
+  displayAssetCode,
+  lockedQuoteCurrency,
   mapAssetClassToLookupMarket,
   normalizeMatchSymbol,
   toDecimal,
@@ -20,6 +22,7 @@ export interface PortfolioWatchlistItem {
   id: string;
   symbol: string;
   rawSymbol: string;
+  displaySymbol: string;
   name: string;
   assetClass: AssetClass;
   market: LookupMarketName;
@@ -33,6 +36,7 @@ const DEFAULT_CRYPTO_WATCHLIST: PortfolioWatchlistItem[] = [
     id: "default-btc",
     symbol: "BTCUSDT",
     rawSymbol: "BTC",
+    displaySymbol: "BTC",
     name: "Bitcoin (BTC/USDT)",
     assetClass: "CRYPTO",
     market: "CRYPTO",
@@ -44,6 +48,7 @@ const DEFAULT_CRYPTO_WATCHLIST: PortfolioWatchlistItem[] = [
     id: "default-eth",
     symbol: "ETHUSDT",
     rawSymbol: "ETH",
+    displaySymbol: "ETH",
     name: "Ethereum (ETH/USDT)",
     assetClass: "CRYPTO",
     market: "CRYPTO",
@@ -55,6 +60,7 @@ const DEFAULT_CRYPTO_WATCHLIST: PortfolioWatchlistItem[] = [
     id: "default-sol",
     symbol: "SOLUSDT",
     rawSymbol: "SOL",
+    displaySymbol: "SOL",
     name: "Solana (SOL/USDT)",
     assetClass: "CRYPTO",
     market: "CRYPTO",
@@ -110,10 +116,11 @@ export function buildPortfolioWatchlist(
       id: h.id,
       symbol: normalizedSymbol,
       rawSymbol: h.symbol,
+      displaySymbol: displayAssetCode(normalizedSymbol, market),
       name: h.name || h.symbol,
       assetClass: h.assetClass,
       market,
-      currency: h.currency,
+      currency: lockedQuoteCurrency(market),
       marketValueTry: h.marketValueTry,
       defaultViewMode: isFund ? "area" : "candlestick",
     });
