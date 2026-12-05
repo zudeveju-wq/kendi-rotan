@@ -15,7 +15,7 @@ import {
   type OhlcPoint,
 } from "@/core/finance";
 
-function pt(time: string, close: number): OhlcPoint {
+function pt(time: string | number, close: number): OhlcPoint {
   return { time, open: close, high: close, low: close, close, value: close };
 }
 
@@ -95,6 +95,67 @@ describe("Faz 15D — Gerçek Tarihsel Portföy Değer Eğrisi", () => {
 
     // Sentetik doğrusal/düz çizgi değil: gerçek sıçramaları yansıtır
     expect(series[1]!.close).not.toBe(series[2]!.close);
+  });
+
+  it("BIST tarih stringi ile kripto Unix saniyesi karışınca tek tip, benzersiz ve kesin artan zaman ekseni üretir", () => {
+    const cryptoSec = 1762732800;
+    const sameDaySec = Math.floor(Date.parse("2026-11-10T00:00:00Z") / 1000);
+    const series = buildRealPortfolioHistory({
+      holdings: [
+        {
+          id: "h-thyao",
+          symbol: "THYAO",
+          assetClass: "BIST" as const,
+          currency: "TRY" as const,
+          quantity: "10",
+          marketValueTry: "3200.00",
+          costTry: "3000.00",
+          tradeDate: "2025-01-01",
+        },
+        {
+          id: "h-btc",
+          symbol: "BTC",
+          assetClass: "CRYPTO" as const,
+          currency: "USD" as const,
+          quantity: "0.5",
+          marketValueTry: "1800000.00",
+          costTry: "1500000.00",
+          tradeDate: "2025-01-01",
+        },
+      ],
+      priceHistories: {
+        [portfolioHistoryAssetKey("BIST", "THYAO.IS")]: [
+          pt("2026-11-10", 300),
+          pt("2026-11-12", 310),
+        ],
+        [portfolioHistoryAssetKey("CRYPTO", "BTCUSDT")]: [
+          pt(cryptoSec, 90000),
+          pt(cryptoSec, 91000),
+          pt(sameDaySec, 92000),
+        ],
+      },
+      usdTryHistory: [pt("2026-11-10", 36)],
+      currentUsdTryRate: "36.00",
+      currentPortfolioTry: "1826000.126",
+      displayCurrency: "TRY",
+      todayIsoDate: "2026-11-20",
+    });
+
+    const todaySec = Math.floor(Date.parse("2026-11-20T00:00:00Z") / 1000);
+    const times = series.map((point) => point.time);
+    expect(times).toEqual([
+      cryptoSec,
+      sameDaySec,
+      Math.floor(Date.parse("2026-11-12T00:00:00Z") / 1000),
+      todaySec,
+    ]);
+    expect(new Set(times.map((time) => typeof time)).size).toBe(1);
+    expect(times.every((time) => typeof time === "number")).toBe(true);
+    expect(new Set(times).size).toBe(times.length);
+    for (let i = 1; i < times.length; i += 1) {
+      expect(times[i] as number).toBeGreaterThan(times[i - 1] as number);
+    }
+    expect(series[series.length - 1]).toMatchObject({ time: todaySec, close: 1826000.13 });
   });
 
   it("tarihçesi gelmeyen varlıkta Poka-Yoke fallback portföyü sıfıra düşürmez", () => {
