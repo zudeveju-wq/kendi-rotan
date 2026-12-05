@@ -253,6 +253,7 @@ describe("Faz 15D — Gerçek Tarihsel Portföy Değer Eğrisi", () => {
         json: async () => ({ found: false, points: [] }),
       }),
     );
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
 
     const holdings: HoldingRecord[] = [
       "MOGAN", "THYAO", "ASELS", "TUPRS", "KCHOL", "BIMAS", "SISE", "EREGL",
@@ -288,6 +289,7 @@ describe("Faz 15D — Gerçek Tarihsel Portföy Değer Eğrisi", () => {
       );
     });
 
+    expect(scrollIntoView).not.toHaveBeenCalled();
     const strip = container.querySelector<HTMLDivElement>('[data-testid="watchlist-symbol-group"]');
     expect(strip).not.toBeNull();
 

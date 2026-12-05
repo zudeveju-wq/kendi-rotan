@@ -377,6 +377,7 @@ function DashboardContent() {
           defaultDate={getTodayIsoDate()}
           onClose={() => setOverviewSheet(null)}
           onAddCashflow={store.addCashflow}
+          onAddRecurringTemplate={store.addRecurringTemplate}
         />
       ) : null}
     </div>

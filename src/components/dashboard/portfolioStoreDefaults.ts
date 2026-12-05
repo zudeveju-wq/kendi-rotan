@@ -2,6 +2,7 @@ import {
   calculateBesNetWorthBreakdown,
   createAssetHolding,
   createCashflowEntry,
+  isIncomeFlowType,
   mergeManualAndRecurringCashflows,
   reconcileOpenCost,
   toDecimal,
@@ -209,10 +210,10 @@ export function derivePortfolioMetrics(state: StoredAppState) {
   );
 
   const totalIncomeTry = latestMonthFlows
-    .filter((c) => c.flowType === "INCOME")
+    .filter((c) => isIncomeFlowType(c.flowType))
     .reduce((acc, item) => acc.plus(toDecimal(item.amount)), toDecimal("0"));
   const totalExpenseTry = latestMonthFlows
-    .filter((c) => c.flowType !== "INCOME")
+    .filter((c) => !isIncomeFlowType(c.flowType))
     .reduce((acc, item) => acc.plus(toDecimal(item.amount)), toDecimal("0"));
   const monthlySavingsTry = totalIncomeTry.minus(totalExpenseTry);
 

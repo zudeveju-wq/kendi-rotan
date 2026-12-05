@@ -18,6 +18,7 @@ export function RecordEditSheet({
 }) {
   const [mounted, setMounted] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const backdropPressedRef = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -97,10 +98,14 @@ export function RecordEditSheet({
     <div
       className="kr-sheet-backdrop"
       role="presentation"
+      onPointerDown={(event) => {
+        backdropPressedRef.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (backdropPressedRef.current && event.target === event.currentTarget) {
           onCloseRef.current();
         }
+        backdropPressedRef.current = false;
       }}
     >
       <div

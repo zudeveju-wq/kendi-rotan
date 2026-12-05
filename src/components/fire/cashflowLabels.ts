@@ -1,4 +1,4 @@
-import { toDecimal, type CashflowCategory } from "@/core/finance";
+import { toDecimal, type CashflowCategory, type CashflowType } from "@/core/finance";
 
 export const CATEGORY_LABELS: Record<CashflowCategory, string> = {
   SALARY: "Maaş",
@@ -14,8 +14,33 @@ export const CATEGORY_LABELS: Record<CashflowCategory, string> = {
   EDUCATION: "Eğitim",
   ENTERTAINMENT: "Yaşam / Eğlence",
   INVESTMENT: "Yatırım",
+  LOAN_INSTALLMENT: "Kredi / Taksit",
+  CREDIT_CARD: "Kredi Kartı",
   OTHER_EXPENSE: "Diğer Gider",
 };
+
+export const CASHFLOW_TYPE_OPTIONS: ReadonlyArray<{ value: CashflowType; label: string }> = [
+  { value: "FIXED_INCOME", label: "Sabit Gelir" },
+  { value: "INCOME", label: "Değişken Gelir" },
+  { value: "FIXED_EXPENSE", label: "Sabit Gider" },
+  { value: "VARIABLE_EXPENSE", label: "Değişken Gider" },
+];
+
+const EXPENSE_CATEGORY_COLORS: Partial<Record<CashflowCategory, string>> = {
+  LOAN_INSTALLMENT: "var(--accent-gold)",
+  CREDIT_CARD: "var(--accent-primary)",
+};
+
+export function cashflowCategoryLabel(category: string): string {
+  if (Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, category)) {
+    return CATEGORY_LABELS[category as CashflowCategory];
+  }
+  return category;
+}
+
+export function expenseCategoryColor(category: string): string {
+  return EXPENSE_CATEGORY_COLORS[category as CashflowCategory] ?? "var(--negative)";
+}
 
 const TR_MONTHS = [
   "Ocak",

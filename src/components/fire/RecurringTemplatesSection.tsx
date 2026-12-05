@@ -5,6 +5,7 @@ import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
+  isIncomeFlowType,
   resolveTemplateAmountForMonth,
   type CashflowCategory,
   type CashflowType,
@@ -12,7 +13,7 @@ import {
   type RecurringCashflowTemplate,
   type RecurringCashflowTemplateInput,
 } from "@/core/finance";
-import { CATEGORY_LABELS, formatYearMonthTr } from "./cashflowLabels";
+import { CASHFLOW_TYPE_OPTIONS, cashflowCategoryLabel, formatYearMonthTr } from "./cashflowLabels";
 
 export interface RecurringTemplatesSectionProps {
   templates: RecurringCashflowTemplate[];
@@ -49,14 +50,14 @@ export function RecurringTemplatesSection({
   const [revAmount, setRevAmount] = useState("");
   const [revError, setRevError] = useState<string | null>(null);
 
-  const categories = flowType === "INCOME" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const categories = isIncomeFlowType(flowType) ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     try {
       onAddTemplate({
-        title: title.trim() || CATEGORY_LABELS[category],
+        title: title.trim() || cashflowCategoryLabel(category),
         flowType,
         category,
         amount,
@@ -128,13 +129,15 @@ export function RecurringTemplatesSection({
             onChange={(e) => {
               const next = e.target.value as CashflowType;
               setFlowType(next);
-              setCategory(next === "INCOME" ? "SALARY" : "HOUSING");
+              setCategory(isIncomeFlowType(next) ? "SALARY" : "HOUSING");
             }}
             className="input-field mt-1"
           >
-            <option value="INCOME">Gelir</option>
-            <option value="FIXED_EXPENSE">Sabit Gider</option>
-            <option value="VARIABLE_EXPENSE">Değişken Gider</option>
+            {CASHFLOW_TYPE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </label>
 
@@ -147,7 +150,7 @@ export function RecurringTemplatesSection({
           >
             {categories.map((cat) => (
               <option key={cat} value={cat}>
-                {CATEGORY_LABELS[cat]}
+                {cashflowCategoryLabel(cat)}
               </option>
             ))}
           </select>
@@ -230,7 +233,7 @@ export function RecurringTemplatesSection({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-slate-900">{tpl.title}</span>
                       <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
-                        {CATEGORY_LABELS[tpl.category]}
+                        {cashflowCategoryLabel(tpl.category)}
                       </span>
                       <span className="text-[11px] text-slate-500">
                         Her ayın {tpl.dayOfMonth}. günü · Başlangıç: {formatYearMonthTr(tpl.startMonth)}

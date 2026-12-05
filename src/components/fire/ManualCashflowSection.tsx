@@ -6,7 +6,7 @@ import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { CashflowEditSheet } from "@/components/records/CashflowEditSheet";
 import { RecordActions } from "@/components/records/recordUi";
 import type { CashflowEntry } from "@/core/finance";
-import { CATEGORY_LABELS, formatYearMonthTr } from "./cashflowLabels";
+import { CASHFLOW_TYPE_OPTIONS, cashflowCategoryLabel, formatYearMonthTr } from "./cashflowLabels";
 
 export interface ManualCashflowSectionProps {
   selectedMonth: string;
@@ -66,7 +66,7 @@ export function ManualCashflowSection({
               >
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-900">
-                    <span>{CATEGORY_LABELS[cf.category]}</span>
+                    <span>{cashflowCategoryLabel(cf.category)}</span>
                     <span className="kr-tabular text-xs text-slate-500">({cf.flowDate})</span>
                     {isFromTemplate ? (
                       <span className="kr-tone-accent rounded border px-1.5 py-0.5 text-[10px] font-semibold">
@@ -75,7 +75,7 @@ export function ManualCashflowSection({
                     ) : null}
                   </p>
                   <p className="kr-tabular text-xs text-slate-600">
-                    {cf.flowType === "INCOME" ? "Gelir" : "Gider"}:{" "}
+                    {CASHFLOW_TYPE_OPTIONS.find((option) => option.value === cf.flowType)?.label ?? "Gider"}:{" "}
                     <MaskedAmount amount={cf.amount} currency="TRY" className="kr-tabular" />
                   </p>
                   {cf.note ? <p className="mt-0.5 text-xs text-slate-500">{cf.note}</p> : null}
@@ -84,8 +84,8 @@ export function ManualCashflowSection({
                   <span className="text-[11px] text-slate-400">Şablondan</span>
                 ) : (
                   <RecordActions
-                    editLabel={`${CATEGORY_LABELS[cf.category]} kaydını düzenle`}
-                    deleteLabel={`${CATEGORY_LABELS[cf.category]} kaydını sil`}
+                    editLabel={`${cashflowCategoryLabel(cf.category)} kaydını düzenle`}
+                    deleteLabel={`${cashflowCategoryLabel(cf.category)} kaydını sil`}
                     editTestId={`cashflow-edit-${cf.id}`}
                     deleteTestId={`cashflow-delete-${cf.id}`}
                     onEdit={() => setEditingId(cf.id)}
