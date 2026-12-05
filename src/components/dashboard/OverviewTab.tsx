@@ -39,6 +39,8 @@ export interface OverviewTabProps {
   allocation: PortfolioAllocationSummary;
   onOpenPortfolioTab: () => void;
   onOpenFireTab: () => void;
+  onOpenTradeSheet?: () => void;
+  onOpenCashflowSheet?: () => void;
 }
 
 /**
@@ -66,6 +68,8 @@ export function OverviewTab({
   allocation,
   onOpenPortfolioTab,
   onOpenFireTab,
+  onOpenTradeSheet,
+  onOpenCashflowSheet,
 }: OverviewTabProps) {
   const [isCryptoOpen, setIsCryptoOpen] = useState(false);
   const showCryptoChart = hasCryptoHoldings || isCryptoOpen;
@@ -144,12 +148,18 @@ export function OverviewTab({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={onOpenPortfolioTab} className="kr-btn-primary">
+            <button
+              type="button"
+              data-testid="overview-add-asset-btn"
+              onClick={onOpenTradeSheet ?? onOpenPortfolioTab}
+              className="kr-btn-primary"
+            >
               + Varlık Ekle
             </button>
             <button
               type="button"
-              onClick={onOpenFireTab}
+              data-testid="overview-add-cashflow-btn"
+              onClick={onOpenCashflowSheet ?? onOpenFireTab}
               className="kr-touch-target rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100"
             >
               + Gelir / Gider Ekle

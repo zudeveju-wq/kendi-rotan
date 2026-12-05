@@ -273,10 +273,10 @@ describe("Faz 11A — Profesyonel UI/UX Cilası", () => {
     expect(privateHtml).not.toContain("5.000");
   });
 
-  it("globals.css masaüstünde .kr-bottom-nav için floating dock hizalaması tanımlar", () => {
+  it("globals.css masaüstünde .kr-bottom-nav için üst yatay sekme çubuğu tanımlar", () => {
     const css = fs.readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8");
     expect(css).toContain("@media (min-width: 768px)");
-    expect(css).toContain("max-width: 44rem");
-    expect(css).toContain("translateX(-50%)");
+    expect(css).toContain("position: static");
+    expect(css).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
   });
 });

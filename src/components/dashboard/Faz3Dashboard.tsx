@@ -9,9 +9,11 @@ import {
   convertTryToDisplay,
   usePortfolioStore,
 } from "@/components/dashboard/usePortfolioStore";
+import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
+import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
 import { PrivacyProvider, PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
@@ -51,6 +53,7 @@ function parseInitialTab(): AppTab {
 
 function DashboardContent() {
   const [activeTab, setActiveTab] = useState<AppTab>("ozet");
+  const [overviewSheet, setOverviewSheet] = useState<"trade" | "cashflow" | null>(null);
   const [portfolioTimeframe, setPortfolioTimeframe] = useState<ChartTimeframe>("1A");
   const [cryptoTimeframe, setCryptoTimeframe] = useState<ChartTimeframe>("1G");
   const {
@@ -203,8 +206,8 @@ function DashboardContent() {
 
   return (
     <div className="kr-app-shell">
-      <main className="mx-auto max-w-5xl space-y-4 p-4 pb-28 sm:pb-32">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+      <main className="mx-auto max-w-5xl space-y-4 p-4 pb-28 md:pb-6">
+        <header className="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold text-slate-900">Kendi Rotan</h1>
@@ -227,6 +230,28 @@ function DashboardContent() {
             <PwaInstallBar />
           </div>
         </header>
+
+        <nav aria-label="Ana menü" className="kr-bottom-nav">
+          {(
+            [
+              ["ozet", "Özet"],
+              ["portfoy", "Portföy"],
+              ["fire", "FIRE & Bütçe"],
+              ["araclar", "TR & Gizlilik"],
+            ] as const
+          ).map(([tabId, label]) => (
+            <button
+              key={tabId}
+              type="button"
+              data-active={activeTab === tabId}
+              aria-current={activeTab === tabId ? "page" : undefined}
+              onClick={() => setActiveTab(tabId)}
+              className="kr-nav-item"
+            >
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
 
         {activeTab === "ozet" ? (
           <OverviewTab
@@ -260,6 +285,8 @@ function DashboardContent() {
             allocation={allocation}
             onOpenPortfolioTab={() => setActiveTab("portfoy")}
             onOpenFireTab={() => setActiveTab("fire")}
+            onOpenTradeSheet={() => setOverviewSheet("trade")}
+            onOpenCashflowSheet={() => setOverviewSheet("cashflow")}
           />
         ) : null}
 
@@ -327,40 +354,22 @@ function DashboardContent() {
 
       <UndoDeleteBanner undo={lastUndo} onUndo={undoLastDelete} onDismiss={dismissUndo} />
 
-      <nav aria-label="Ana menü" className="kr-bottom-nav">
-        <button
-          type="button"
-          data-active={activeTab === "ozet"}
-          onClick={() => setActiveTab("ozet")}
-          className="kr-nav-item"
-        >
-          <span>Özet</span>
-        </button>
-        <button
-          type="button"
-          data-active={activeTab === "portfoy"}
-          onClick={() => setActiveTab("portfoy")}
-          className="kr-nav-item"
-        >
-          <span>Portföy</span>
-        </button>
-        <button
-          type="button"
-          data-active={activeTab === "fire"}
-          onClick={() => setActiveTab("fire")}
-          className="kr-nav-item"
-        >
-          <span>FIRE & Bütçe</span>
-        </button>
-        <button
-          type="button"
-          data-active={activeTab === "araclar"}
-          onClick={() => setActiveTab("araclar")}
-          className="kr-nav-item"
-        >
-          <span>TR & Gizlilik</span>
-        </button>
-      </nav>
+      {overviewSheet === "trade" ? (
+        <TradeEntrySheet
+          holdings={state.holdings}
+          usdTryRate={state.usdTryRate}
+          onClose={() => setOverviewSheet(null)}
+          onSubmitTrade={recordTrade}
+        />
+      ) : null}
+
+      {overviewSheet === "cashflow" ? (
+        <CashflowAddSheet
+          defaultDate={getTodayIsoDate()}
+          onClose={() => setOverviewSheet(null)}
+          onAddCashflow={addCashflow}
+        />
+      ) : null}
     </div>
   );
 }

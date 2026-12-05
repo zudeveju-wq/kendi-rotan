@@ -236,7 +236,7 @@ export function RecurringTemplatesSection({
                         Her ayın {tpl.dayOfMonth}. günü · Başlangıç: {formatYearMonthTr(tpl.startMonth)}
                       </span>
                       {!tpl.active ? (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                        <span className="kr-tone-gold rounded border px-1.5 py-0.5 text-[11px] font-medium">
                           Duraklatıldı
                         </span>
                       ) : null}
@@ -279,7 +279,7 @@ export function RecurringTemplatesSection({
                       type="button"
                       data-testid={`recurring-delete-btn-${tpl.id}`}
                       onClick={() => onRemoveTemplate(tpl.id)}
-                      className="kr-touch-btn rounded border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                      className="kr-touch-btn kr-tone-negative rounded border px-2.5 py-1 text-xs font-medium"
                     >
                       Sil
                     </button>
