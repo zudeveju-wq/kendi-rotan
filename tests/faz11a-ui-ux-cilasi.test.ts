@@ -58,7 +58,7 @@ describe("Faz 11A — Profesyonel UI/UX Cilası", () => {
       createElement(
         PrivacyProvider,
         { defaultPrivate: false },
-        createElement(StackedAllocationCard, { summary: singleSummary }),
+        createElement(StackedAllocationCard, { summary: singleSummary, defaultViewMode: "bar" }),
       ),
     );
     expect(openHtml).toContain("stacked-allocation-card");
@@ -70,7 +70,7 @@ describe("Faz 11A — Profesyonel UI/UX Cilası", () => {
       createElement(
         PrivacyProvider,
         { defaultPrivate: true },
-        createElement(StackedAllocationCard, { summary: singleSummary }),
+        createElement(StackedAllocationCard, { summary: singleSummary, defaultViewMode: "bar" }),
       ),
     );
     expect(privateHtml).toContain(PRIVACY_MASK);

@@ -4,6 +4,8 @@ import React, { useMemo, useState } from "react";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { usePrivacy } from "@/components/privacy/PrivacyProvider";
+import { PrivateNumberInput } from "@/components/records/recordUi";
 import {
   groupCashflowsByMonth,
   mergeManualAndRecurringCashflows,
@@ -65,11 +67,13 @@ export function FireAndCashflowPanel({
   onToggleRecurringTemplate,
   onRemoveRecurringTemplate,
 }: FireAndCashflowPanelProps) {
+  const { isPrivacyMode } = usePrivacy();
   const todayIso = useMemo(() => getTodayIsoDate(), []);
   const currentMonth = todayIso.slice(0, 7);
 
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
   const [isCashflowSheetOpen, setIsCashflowSheetOpen] = useState(false);
+  const [annualExpenseDraft, setAnnualExpenseDraft] = useState<string>("");
   const [realReturnPctDraft, setRealReturnPctDraft] = useState<string>(() =>
     ratioToPercentInput(expectedRealReturn),
   );
@@ -105,6 +109,14 @@ export function FireAndCashflowPanel({
     [selectedMonthEntries],
   );
 
+  const handleAnnualExpenseChange = (raw: string) => {
+    setAnnualExpenseDraft(raw);
+    if (isPrivacyMode && raw.trim() === "") {
+      return;
+    }
+    onUpdateFireSettings({ annualExpense: raw });
+  };
+
   const handleRealReturnPctChange = (raw: string) => {
     setRealReturnPctDraft(raw);
     const ratio = percentInputToRatio(raw);
@@ -124,16 +136,13 @@ export function FireAndCashflowPanel({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-xs text-slate-600">
-            Yıllık Harcama Hedefi (TL)
-            <input
-              type="text"
-              inputMode="decimal"
-              value={annualExpense}
-              onChange={(e) => onUpdateFireSettings({ annualExpense: e.target.value })}
-              className="input-field mt-1"
-            />
-          </label>
+          <PrivateNumberInput
+            label="Yıllık Harcama Hedefi (TL)"
+            value={isPrivacyMode ? annualExpenseDraft : annualExpense}
+            masked={isPrivacyMode}
+            testId="fire-annual-expense-input"
+            onChange={handleAnnualExpenseChange}
+          />
           <label className="block text-xs text-slate-600">
             Beklenen Yıllık Reel Getiri (%)
             <input

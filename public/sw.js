@@ -1,4 +1,4 @@
-const CACHE_NAME = "kendi-rotan-v2";
+const CACHE_NAME = "kendi-rotan-v3";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -46,7 +46,26 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
+    if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request)
+            .then((response) => {
+              if (response.ok && response.type === "basic") {
+                const copy = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+              }
+              return response;
+            })
+            .catch(() => new Response("", { status: 503 })),
+      ),
+    );
+    return;
+  }
+
+  event.respondWith(
       fetch(request)
         .then((response) => {
           if (response.ok) {
@@ -63,11 +82,30 @@ self.addEventListener("fetch", (event) => {
               (fallback) =>
                 fallback ||
                 new Response(
-                  "<!doctype html><html lang='tr'><meta charset='utf-8'><title>Kendi Rotan — Çevrimdışı</title><body style='font-family:sans-serif;padding:2rem;color:#0f172a;background:#f8fafc'><h1>Çevrimdışı Mod</h1><p>İnternet bağlantısı sağlandığında Kendi Rotan otomatik olarak güncellenecektir.</p></body></html>",
+                  "<!doctype html><html lang='tr'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Kendi Rotan — Çevrimdışı</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:2rem;margin:0;background:#0b0f14;color:#e6edf3}@media (prefers-color-scheme: light){body{background:#f6f5f0;color:#111827}}</style><body><h1>Çevrimdışı Mod</h1><p>İnternet bağlantısı sağlandığında Kendi Rotan otomatik olarak güncellenecektir.</p></body></html>",
                   { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } },
                 ),
             ),
         ),
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request)
+            .then((response) => {
+              if (response.ok && response.type === "basic") {
+                const copy = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+              }
+              return response;
+            })
+            .catch(() => new Response("", { status: 503 })),
+      ),
     );
     return;
   }

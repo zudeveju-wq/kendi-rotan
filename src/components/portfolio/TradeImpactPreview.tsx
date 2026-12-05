@@ -2,7 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
-import type { PortfolioTradeRecord, PortfolioTradeReplayResult, TradeSide } from "@/core/finance";
+import { usePrivacy } from "@/components/privacy/PrivacyProvider";
+import {
+  PRIVACY_MASK,
+  type PortfolioTradeRecord,
+  type PortfolioTradeReplayResult,
+  type TradeSide,
+} from "@/core/finance";
 
 interface FxLookupResponse {
   found?: boolean;
@@ -90,6 +96,7 @@ export function TradeImpactPreview({
   appliedTrade: PortfolioTradeRecord;
   replay: PortfolioTradeReplayResult;
 }) {
+  const { isPrivacyMode } = usePrivacy();
   return (
     <div
       data-testid="trade-impact-preview"
@@ -122,7 +129,7 @@ export function TradeImpactPreview({
             <MaskedAmount amount={appliedTrade.realizedPnlTry ?? "0"} currency="TRY" />
           </span>
           <span>
-            Kalan Adet: <strong>{replay.openQuantity}</strong>
+            Kalan Adet: <strong>{isPrivacyMode ? PRIVACY_MASK : replay.openQuantity}</strong>
           </span>
         </div>
       )}

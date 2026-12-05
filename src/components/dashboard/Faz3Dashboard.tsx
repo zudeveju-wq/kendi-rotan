@@ -154,11 +154,19 @@ function DashboardContent() {
     [holdingModels],
   );
 
+  const totalCostUsdHistorical = useMemo(() => {
+    const sum = state.holdings
+      .filter((h) => toDecimal(h.quantity).gt(0) && h.costUsdHistorical && toDecimal(h.costUsdHistorical).gt(0))
+      .reduce((acc, h) => acc.plus(toDecimal(h.costUsdHistorical!)), toDecimal("0"));
+    return sum.gt(0) ? sum.toFixed(2) : undefined;
+  }, [state.holdings]);
+
   const financialXRay = useMemo(
     () =>
       calculateFinancialXRay({
         totalPortfolioTry: netVestedPortfolioTry,
         totalCostTry,
+        totalCostUsdHistorical,
         usdTryRate: state.usdTryRate,
         annualInflationPct: "44.00",
         fireTargetTry: fire.fireTarget,
@@ -166,14 +174,18 @@ function DashboardContent() {
         fireYearsPart: fire.yearsPart,
         fireMonthsPart: fire.monthsPart,
       }),
-    [netVestedPortfolioTry, totalCostTry, state.usdTryRate, fire],
+    [netVestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, fire],
   );
 
   const portfolioOhlcPoints = useMemo(() => {
     const displayVal = convertTryToDisplay(netVestedPortfolioTry, displayCurrency, state.usdTryRate);
     const displayCost = convertTryToDisplay(totalCostTry, displayCurrency, state.usdTryRate);
-    return buildPortfolioValueHistory(displayVal, displayCost, portfolioTimeframe);
-  }, [netVestedPortfolioTry, totalCostTry, displayCurrency, state.usdTryRate, portfolioTimeframe]);
+    const displaySnapshots = state.netWorthSnapshots.map((s) => ({
+      month: s.month,
+      netWorth: convertTryToDisplay(s.netWorth, displayCurrency, state.usdTryRate),
+    }));
+    return buildPortfolioValueHistory(displayVal, displayCost, portfolioTimeframe, getTodayIsoDate(), displaySnapshots);
+  }, [netVestedPortfolioTry, totalCostTry, displayCurrency, state.usdTryRate, state.netWorthSnapshots, portfolioTimeframe]);
 
   const displayNetCashflow = convertTryToDisplay(
     cashflow.netCashflow,

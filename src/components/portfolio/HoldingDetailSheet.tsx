@@ -3,8 +3,9 @@
 import React from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { RecordEditSheet } from "@/components/records/recordUi";
-import { ASSET_CLASS_LABELS, toDecimal, type TradeSide } from "@/core/finance";
+import { ASSET_CLASS_LABELS, PRIVACY_MASK, toDecimal, type TradeSide } from "@/core/finance";
 
 export interface HoldingDetailSheetProps {
   holding: HoldingRecord;
@@ -34,6 +35,7 @@ export function HoldingDetailSheet({
   onDeleteHolding,
   onDeleteTrade,
 }: HoldingDetailSheetProps) {
+  const { isPrivacyMode } = usePrivacy();
   const qtyDec = toDecimal(holding.quantity);
   const isClosed = qtyDec.lte(0);
   const marketDec = toDecimal(holding.marketValueTry);
@@ -75,7 +77,9 @@ export function HoldingDetailSheet({
                   : "kr-tone-positive"
               }`}
             >
-              {isClosed ? "Kapanmış Pozisyon" : `Açık: ${formatQty(holding.quantity)} adet`}
+              {isClosed
+                ? "Kapanmış Pozisyon"
+                : `Açık: ${isPrivacyMode ? PRIVACY_MASK : formatQty(holding.quantity)} adet`}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -201,7 +205,7 @@ export function HoldingDetailSheet({
                         </span>
                         <span className="kr-tabular font-medium text-slate-800">{tr.tradeDate}</span>
                         <span className="kr-tabular text-slate-600">
-                          {formatQty(tr.quantity)} adet ×{" "}
+                          {isPrivacyMode ? PRIVACY_MASK : formatQty(tr.quantity)} adet ×{" "}
                           <MaskedAmount amount={tr.unitPrice} currency={tr.currency} />
                         </span>
                       </div>

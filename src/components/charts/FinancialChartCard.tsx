@@ -55,7 +55,14 @@ export function FinancialChartCard({
     );
   }
 
-  const geometry = computeSvgLineGeometry(series, 480, 180, 16);
+  const rawGeometry = computeSvgLineGeometry(series, 480, 180, 16);
+  const geometry = masked
+    ? {
+        ...rawGeometry,
+        coordinates: rawGeometry.coordinates.map((coord) => ({ ...coord, y: 90 })),
+        polylinePoints: rawGeometry.coordinates.map((coord) => `${coord.x},90`).join(" "),
+      }
+    : rawGeometry;
   const latestFormatted =
     series.latestValue !== null ? formatMoney(series.latestValue, currency, masked) : PRIVACY_MASK;
   const minFormatted = formatMoney(series.minValue, currency, masked);

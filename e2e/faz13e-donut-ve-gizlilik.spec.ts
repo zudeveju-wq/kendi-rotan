@@ -1,0 +1,131 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const THEME_RADIOS = [
+  { name: "Koyu tema", theme: "dark" },
+  { name: "Sıcak açık tema", theme: "light" },
+] as const;
+
+const VIEWPORTS = [
+  { name: "mobil", width: 390, height: 844 },
+  { name: "masaustu", width: 1440, height: 900 },
+] as const;
+
+async function selectTheme(page: Page, name: (typeof THEME_RADIOS)[number]["name"]) {
+  const radio = page.getByRole("radio", { name });
+  await radio.click();
+  const match = THEME_RADIOS.find((item) => item.name === name);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", match?.theme ?? "dark");
+  await page.waitForTimeout(250);
+}
+
+test.describe("Faz 13E — Donut Portföy Grafiği, Tam Gizlilik Modu ve A11y", () => {
+  test("1) Özet sekmesinde Donut grafiği varsayılan açılır ve Halka / Çubuk geçişi çalışır", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+
+    const allocationCard = page.getByTestId("stacked-allocation-card");
+    await expect(allocationCard).toBeVisible();
+
+    const donutBtn = page.getByTestId("allocation-view-donut");
+    const barBtn = page.getByTestId("allocation-view-bar");
+    await expect(donutBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(barBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByTestId("allocation-donut-chart")).toBeVisible();
+
+    await barBtn.click();
+    await expect(barBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(donutBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByTestId("allocation-donut-chart")).toHaveCount(0);
+
+    await donutBtn.click();
+    await expect(donutBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("allocation-donut-chart")).toBeVisible();
+  });
+
+  test("2) Gizlilik Modu (****) Özet, Portföy ve FIRE & Bütçe sekmelerinde adet, yıllık harcama ve grafikleri maskeler", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+
+    const toggleBtn = page.getByTestId("privacy-toggle-button");
+    if ((await toggleBtn.getAttribute("aria-pressed")) !== "true") {
+      await toggleBtn.click();
+    }
+    await expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
+
+    // Özet sekmesi: Donut merkezi ve FIRE grafiği maskeli
+    await expect(page.getByTestId("allocation-donut-center")).toContainText("****");
+    await expect(page.getByTestId("stacked-allocation-card")).toHaveAttribute(
+      "data-privacy-masked",
+      "true",
+    );
+
+    // Portföy sekmesi: varlık adetleri **** ile maskeli
+    await page.getByRole("button", { name: "Portföy", exact: true }).click();
+    await expect(page.getByRole("heading", { name: /Portföy Varlıkları/ })).toBeVisible();
+    await expect(page.locator('[data-testid^="holding-row-"]').first()).toContainText("**** adet");
+
+    // FIRE & Bütçe sekmesi: yıllık harcama inputu gizli ve nakit akışı grafiği düzleştirilmiş
+    await page.getByRole("button", { name: "FIRE & Bütçe", exact: true }).click();
+    const expenseInput = page.getByTestId("fire-annual-expense-input");
+    await expect(expenseInput).toHaveValue("");
+    await expect(expenseInput).toHaveAttribute("placeholder", "****");
+    await expect(page.getByTestId("cashflow-bar-chart-card")).toHaveAttribute(
+      "data-privacy-masked",
+      "true",
+    );
+  });
+
+  test("3) Mobil & masaüstü, koyu & sıcak açık temada axe-core (wcag2a/aa) 0 ihlal ve 48x48px dokunma hedefi", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+
+      for (const theme of THEME_RADIOS) {
+        await selectTheme(page, theme.name);
+
+        const axeResults = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa"])
+          .analyze();
+        const seriousOrCritical = axeResults.violations.filter(
+          (v) => v.impact === "critical" || v.impact === "serious",
+        );
+        expect(
+          seriousOrCritical,
+          `${vp.name} / ${theme.theme} axe ihlalleri: ${JSON.stringify(seriousOrCritical)}`,
+        ).toHaveLength(0);
+
+        const smallButtons = await page.evaluate(() => {
+          const violations: Array<{ text: string; width: number; height: number }> = [];
+          for (const btn of Array.from(document.querySelectorAll("button"))) {
+            const style = window.getComputedStyle(btn);
+            if (style.display === "none" || style.visibility === "hidden") continue;
+            const rect = btn.getBoundingClientRect();
+            if (rect.width === 0 && rect.height === 0) continue;
+            if (rect.width < 47.5 || rect.height < 47.5) {
+              violations.push({
+                text: (btn.textContent || btn.getAttribute("aria-label") || "unnamed").trim(),
+                width: Math.round(rect.width),
+                height: Math.round(rect.height),
+              });
+            }
+          }
+          return violations;
+        });
+
+        expect(
+          smallButtons,
+          `${vp.name} / ${theme.theme} 48x48px altı düğmeler: ${JSON.stringify(smallButtons)}`,
+        ).toHaveLength(0);
+      }
+    }
+  });
+});

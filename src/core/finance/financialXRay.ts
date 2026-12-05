@@ -9,6 +9,7 @@ const HUNDRED = new Decimal(100);
 export interface FinancialXRayInput {
   totalPortfolioTry: DecimalInput;
   totalCostTry: DecimalInput;
+  totalCostUsdHistorical?: DecimalInput;
   usdTryRate: DecimalInput;
   annualInflationPct: DecimalInput;
   fireTargetTry: DecimalInput;
@@ -62,11 +63,24 @@ export function calculateFinancialXRay(input: FinancialXRayInput): FinancialXRay
     input.annualInflationPct,
   );
 
-  // USD bazli reel getiri (yaklasik TL/USD kur degisimi arindirmasi yerine baz maliyet karsilastirmasi)
-  const usdCostApprox = usdRateDec.gt(0) ? costDec.div(usdRateDec.mul("0.88")) : ZERO;
+  // Gercek tarihsel USD maliyet verildiyse dogrudan kullan; yoksa yaklasik 0.88 fallback'ini koru
+  let usdCostBase = ZERO;
+  if (
+    input.totalCostUsdHistorical !== undefined &&
+    input.totalCostUsdHistorical !== null &&
+    String(input.totalCostUsdHistorical).trim() !== ""
+  ) {
+    const histDec = new Decimal(input.totalCostUsdHistorical);
+    if (histDec.isFinite() && histDec.gt(0)) {
+      usdCostBase = histDec;
+    }
+  }
+  if (usdCostBase.lte(0) && usdRateDec.gt(0)) {
+    usdCostBase = costDec.div(usdRateDec.mul("0.88"));
+  }
   const usdRealReturnDec =
-    usdCostApprox.gt(0) && netWorthUsdDec.gt(0)
-      ? netWorthUsdDec.minus(usdCostApprox).div(usdCostApprox).mul(HUNDRED)
+    usdCostBase.gt(0) && netWorthUsdDec.gt(0)
+      ? netWorthUsdDec.minus(usdCostBase).div(usdCostBase).mul(HUNDRED)
       : ZERO;
 
   const beatInflation = new Decimal(cpiRealReturnPct).gt(0);
