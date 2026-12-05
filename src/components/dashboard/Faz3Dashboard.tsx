@@ -17,6 +17,8 @@ import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
 import { PrivacyProvider, PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
+import { useVaultAutoLock } from "@/components/privacy/useVaultAutoLock";
+import { VaultAutoLockBanner } from "@/components/privacy/VaultAutoLockControls";
 import { ThemeProvider, ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupSheet";
 import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
@@ -98,6 +100,7 @@ function DashboardContent() {
   } = usePortfolioStore();
 
   const cryptoFeed = useCryptoLiveFeed(state.usdTryRate, "BTCUSDT");
+  const { lockBannerVisible, dismissLockBanner } = useVaultAutoLock();
 
   useEffect(() => {
     setActiveTab(parseInitialTab());
@@ -230,6 +233,8 @@ function DashboardContent() {
             <PwaInstallBar />
           </div>
         </header>
+
+        {lockBannerVisible ? <VaultAutoLockBanner onDismiss={dismissLockBanner} /> : null}
 
         <nav aria-label="Ana menü" className="kr-bottom-nav">
           {(
