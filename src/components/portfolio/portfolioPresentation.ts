@@ -1,0 +1,99 @@
+import Decimal from "decimal.js";
+
+export type PortfolioViewMode = "value" | "pnl";
+
+export const DONUT_VISIBLE_LIMIT = 7;
+export const DONUT_OTHER_KEY = "DIGER";
+export const DONUT_OTHER_LABEL = "Diğer";
+
+export interface DonutSliceSource {
+  key: string;
+  label: string;
+  valueTry: string;
+}
+
+export interface DonutSlice {
+  assetClass: string;
+  label: string;
+  valueTry: string;
+  allocationPct: string;
+}
+
+const ZERO = new Decimal(0);
+const HUNDRED = new Decimal(100);
+
+function money(raw: string): Decimal {
+  try {
+    const dec = new Decimal(raw);
+    return dec.isFinite() ? dec : ZERO;
+  } catch {
+    return ZERO;
+  }
+}
+
+export function unitPriceTry(marketValueTry: string, quantity: string): string {
+  const qty = money(quantity);
+  const value = money(marketValueTry);
+  if (qty.lte(0)) return "0.0000";
+  return value.div(qty).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4);
+}
+
+export function unrealizedPnl(marketValueTry: string, costTry: string): {
+  pnlTry: string;
+  pnlPct: string;
+  positive: boolean;
+} {
+  const value = money(marketValueTry);
+  const cost = money(costTry);
+  const pnl = value.minus(cost);
+  const pct = cost.gt(0) ? pnl.div(cost).mul(HUNDRED) : ZERO;
+  return {
+    pnlTry: pnl.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    pnlPct: pct.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    positive: pnl.gte(0),
+  };
+}
+
+/**
+ * 8+ dilimde etiket çakışmasını keser: değere göre ilk 7 dilim kalır, kuyruk `Diğer` olur.
+ */
+export function buildDonutSlices(
+  sources: ReadonlyArray<DonutSliceSource>,
+  visibleLimit = DONUT_VISIBLE_LIMIT,
+): DonutSlice[] {
+  const ranked = sources
+    .map((source) => ({ ...source, value: money(source.valueTry) }))
+    .filter((source) => source.value.gt(0))
+    .sort((a, b) => {
+      const diff = b.value.minus(a.value);
+      if (!diff.isZero()) return diff.gt(0) ? 1 : -1;
+      return a.label.localeCompare(b.label, "tr");
+    });
+
+  const total = ranked.reduce((acc, source) => acc.plus(source.value), ZERO);
+  const rollup = ranked.length >= visibleLimit + 1;
+  const head = rollup ? ranked.slice(0, visibleLimit) : ranked;
+  const tail = rollup ? ranked.slice(visibleLimit) : [];
+  const rows: Array<{ key: string; label: string; value: Decimal }> = head.map((source) => ({
+    key: source.key,
+    label: source.label,
+    value: source.value,
+  }));
+
+  if (tail.length > 0) {
+    rows.push({
+      key: DONUT_OTHER_KEY,
+      label: DONUT_OTHER_LABEL,
+      value: tail.reduce((acc, source) => acc.plus(source.value), ZERO),
+    });
+  }
+
+  return rows.map((row) => ({
+    assetClass: row.key,
+    label: row.label,
+    valueTry: row.value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    allocationPct: total.gt(0)
+      ? row.value.div(total).mul(HUNDRED).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)
+      : "0.00",
+  }));
+}

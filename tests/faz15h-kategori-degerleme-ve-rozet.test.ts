@@ -236,7 +236,7 @@ describe("Faz 15H — kategori değerleme ve eğri", () => {
         }),
       ),
     );
-    expect(groupHtml).toContain("Net K/Z");
+    expect(groupHtml).toContain("Pay");
     expect(groupHtml).toContain('data-testid="category-group-pnl-CRYPTO"');
     expect(groupHtml).toContain("****");
     expect(groupHtml).not.toContain("30.000");

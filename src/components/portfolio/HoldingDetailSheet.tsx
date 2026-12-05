@@ -15,6 +15,7 @@ export interface HoldingDetailSheetProps {
   onEditHolding: () => void;
   onDeleteHolding: () => void;
   onDeleteTrade?: (tradeId: string) => void;
+  onOpenChart?: (symbol: string) => void;
 }
 
 function formatQty(raw: string): string {
@@ -34,6 +35,7 @@ export function HoldingDetailSheet({
   onEditHolding,
   onDeleteHolding,
   onDeleteTrade,
+  onOpenChart,
 }: HoldingDetailSheetProps) {
   const { isPrivacyMode } = usePrivacy();
   const qtyDec = toDecimal(holding.quantity);
@@ -253,13 +255,26 @@ export function HoldingDetailSheet({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
-          <button
-            type="button"
-            onClick={onEditHolding}
-            className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-          >
-            Varlığı Düzenle
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenChart && holding.assetClass !== "TL_CASH" ? (
+              <button
+                type="button"
+                aria-label={`${holding.symbol} grafiğini aç`}
+                data-testid={`holding-chart-${holding.id}`}
+                onClick={() => onOpenChart(holding.symbol)}
+                className="kr-touch-btn min-h-[48px] rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                Grafik
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onEditHolding}
+              className="kr-touch-btn min-h-[48px] rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Varlığı Düzenle
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => {

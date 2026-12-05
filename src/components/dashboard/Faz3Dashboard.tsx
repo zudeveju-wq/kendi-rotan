@@ -11,7 +11,6 @@ import {
 } from "@/components/dashboard/usePortfolioStore";
 import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
-import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
@@ -307,8 +306,8 @@ function DashboardContent() {
                     setFocusedChartSymbol(symbol);
                     setActiveTab("ozet");
                   }}
+                  allocation={allocation}
                 />
-                <AssetAllocationCard summary={allocation} />
               </div>
             ) : null}
 

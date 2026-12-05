@@ -100,9 +100,14 @@ export function TrMarketSummaryCard({
         </div>
 
         <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-          <p className="text-xs uppercase text-slate-500">
-            Halka Arz ({ipoScenario.scenarios.length} Tavan)
-          </p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs uppercase text-slate-500">
+              Halka Arz ({ipoScenario.scenarios.length} Tavan)
+            </p>
+            <span data-testid="ipo-calculator-badge" className="kr-badge-neutral shrink-0">
+              Hesaplayıcı
+            </span>
+          </div>
           <p className="kr-tabular mt-1 text-lg font-semibold text-slate-900">
             <MaskedAmount amount={ipoScenario.finalNetProfitTry} currency="TRY" />
           </p>

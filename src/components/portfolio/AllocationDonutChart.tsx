@@ -2,7 +2,6 @@
 
 import React from "react";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
-import type { PortfolioAllocationSummary } from "@/core/finance";
 
 export const ALLOCATION_SEGMENT_COLORS = [
   "var(--accent-primary)",
@@ -12,12 +11,24 @@ export const ALLOCATION_SEGMENT_COLORS = [
   "var(--text-secondary)",
 ] as const;
 
+export interface AllocationDonutItem {
+  assetClass: string;
+  label: string;
+  allocationPct: string;
+}
+
+export interface AllocationDonutCenterFocus {
+  label: string;
+  amount: string;
+}
+
 export interface AllocationDonutChartProps {
-  items: PortfolioAllocationSummary["items"];
+  items: ReadonlyArray<AllocationDonutItem>;
   totalValueTry: string;
   masked: boolean;
   selectedAssetClass: string | null;
   onSelectAssetClass: (assetClass: string | null) => void;
+  centerFocus?: AllocationDonutCenterFocus | null;
 }
 
 /**
@@ -30,6 +41,7 @@ export function AllocationDonutChart({
   masked,
   selectedAssetClass,
   onSelectAssetClass,
+  centerFocus = null,
 }: AllocationDonutChartProps) {
   const size = 188;
   const center = size / 2;
@@ -107,6 +119,7 @@ export function AllocationDonutChart({
 
         <div
           data-testid="allocation-donut-center"
+          data-center-mode={selectedItem ? "slice" : centerFocus ? "category" : "total"}
           className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
         >
           {selectedItem ? (
@@ -116,6 +129,15 @@ export function AllocationDonutChart({
               </span>
               <span className="kr-donut-figure kr-donut-value font-bold text-slate-900">
                 %{selectedItem.allocationPct}
+              </span>
+            </>
+          ) : centerFocus ? (
+            <>
+              <span className="kr-donut-figure max-w-full text-[11px] font-medium text-slate-600">
+                {centerFocus.label}
+              </span>
+              <span className="kr-donut-figure kr-donut-value font-bold text-slate-900">
+                <MaskedAmount amount={centerFocus.amount} currency="TRY" forcePrivate={masked} />
               </span>
             </>
           ) : (
