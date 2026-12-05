@@ -21,35 +21,35 @@ export interface ThemeTokenSet {
   onPositive: string;
 }
 
-/** Deep Obsidian ve Warm Paper paleti. Hex değerler globals.css ile kilitlidir. */
+/** Koyu (OLED) ve Açık Calm Fintech paleti. Değerler globals.css ile kilitlidir. */
 export const THEME_TOKENS: Record<ResolvedTheme, ThemeTokenSet> = {
   dark: {
-    bgCanvas: "#0B0F14",
-    bgSurface1: "#121821",
-    bgSurface2: "#1A222E",
-    borderSubtle: "#243041",
-    textPrimary: "#E6EDF3",
-    textSecondary: "#8B98A9",
+    bgCanvas: "#000000",
+    bgSurface1: "#0A0D10",
+    bgSurface2: "#11161D",
+    borderSubtle: "rgba(255, 255, 255, 0.08)",
+    textPrimary: "#F3F5F7",
+    textSecondary: "#94A0B2",
     accentPrimary: "#4C8BF5",
-    accentGold: "#D4A853",
-    positive: "#2FB380",
-    negative: "#E06C75",
-    onAccent: "#0B0F14",
-    onPositive: "#0B0F14",
+    accentGold: "#F59E0B",
+    positive: "#10B981",
+    negative: "#F43F5E",
+    onAccent: "#000000",
+    onPositive: "#000000",
   },
   light: {
-    bgCanvas: "#F6F5F0",
+    bgCanvas: "#F7F9FB",
     bgSurface1: "#FFFFFF",
-    bgSurface2: "#EFECE4",
-    borderSubtle: "#E5E2D9",
-    textPrimary: "#1C2430",
-    textSecondary: "#5C6675",
+    bgSurface2: "#EEF2F6",
+    borderSubtle: "rgba(15, 23, 42, 0.08)",
+    textPrimary: "#0F172A",
+    textSecondary: "#475569",
     accentPrimary: "#2563EB",
-    accentGold: "#7A5A1E",
-    positive: "#047857",
-    negative: "#B91C1C",
+    accentGold: "#F59E0B",
+    positive: "#059669",
+    negative: "#E11D48",
     onAccent: "#FFFFFF",
-    onPositive: "#FFFFFF",
+    onPositive: "#0F172A",
   },
 };
 

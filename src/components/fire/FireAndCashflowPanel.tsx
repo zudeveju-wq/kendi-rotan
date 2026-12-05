@@ -244,13 +244,13 @@ export function FireAndCashflowPanel({
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
             <p className="text-[11px] uppercase text-slate-500">Gelir</p>
-            <p className="kr-tabular mt-1 text-base font-semibold" style={{ color: "var(--positive)" }}>
+            <p className="kr-tabular mt-1 text-base font-semibold" style={{ color: "var(--positive-text)" }}>
               <MaskedAmount amount={selectedMonthSummary.totalIncome} currency="TRY" />
             </p>
           </div>
           <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
             <p className="text-[11px] uppercase text-slate-500">Gider</p>
-            <p className="kr-tabular mt-1 text-base font-semibold" style={{ color: "var(--negative)" }}>
+            <p className="kr-tabular mt-1 text-base font-semibold" style={{ color: "var(--negative-text)" }}>
               <MaskedAmount amount={selectedMonthSummary.totalExpense} currency="TRY" />
             </p>
           </div>

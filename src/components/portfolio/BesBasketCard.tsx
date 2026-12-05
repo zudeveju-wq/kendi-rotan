@@ -171,7 +171,7 @@ export function BesBasketCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-slate-900">BES Fon Dağılımı &amp; Rebalance</h3>
-        <p className="kr-tabular text-sm font-semibold" data-testid="bes-weight-total" data-balanced={weightInfo.isHundred ? "true" : "false"} style={{ color: weightInfo.isHundred ? "var(--positive)" : "var(--negative)" }}>
+        <p className="kr-tabular text-sm font-semibold" data-testid="bes-weight-total" data-balanced={weightInfo.isHundred ? "true" : "false"} style={{ color: weightInfo.isHundred ? "var(--positive-text)" : "var(--negative-text)" }}>
           Toplam %{weightInfo.totalPercent}
         </p>
       </div>
@@ -304,7 +304,7 @@ export function BesBasketCard({
 
       {preview.error ? <p className="mt-2 text-sm text-rose-800">{preview.error}</p> : null}
       {!weightInfo.isHundred && weightInfo.totalPercent !== "0.00" ? (
-        <p className="mt-2 text-xs" style={{ color: "var(--negative)" }}>
+        <p className="mt-2 text-xs" style={{ color: "var(--negative-text)" }}>
           Dağılım toplamı %100 olmalıdır.
         </p>
       ) : null}

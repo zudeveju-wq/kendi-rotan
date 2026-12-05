@@ -215,7 +215,7 @@ export function TradeEntrySheet({
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="İşlem yönü">
           {(["buy", "sell"] as const).map((option) => {
             const active = side === option;
-            const tone = option === "buy" ? "var(--positive)" : "var(--negative)";
+            const tone = option === "buy" ? "var(--positive-text)" : "var(--negative-text)";
             const soft = option === "buy" ? "var(--positive-soft)" : "var(--negative-soft)";
             return (
               <button key={option} type="button" data-testid={`trade-side-${option}`} onClick={() => setSide(option)} className="kr-touch-btn rounded-md border px-3 py-2 text-sm font-semibold" style={{ borderColor: active ? tone : "var(--border-subtle)", backgroundColor: active ? soft : "var(--bg-surface-1)", color: active ? tone : "var(--text-secondary)" }}>

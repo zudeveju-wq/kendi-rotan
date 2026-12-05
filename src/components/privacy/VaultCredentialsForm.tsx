@@ -172,7 +172,7 @@ export function VaultCredentialsForm({
               style={{
                 borderColor: "var(--positive)",
                 backgroundColor: "var(--positive-soft)",
-                color: "var(--positive)",
+                color: "var(--positive-text)",
               }}
             >
               Kasa Kurtarma Kartı

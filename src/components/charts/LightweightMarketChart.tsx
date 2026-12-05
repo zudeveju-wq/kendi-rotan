@@ -341,7 +341,7 @@ export function LightweightMarketChart({
                 masked || periodChangePct === null
                   ? undefined
                   : {
-                      color: isNegativePeriod ? "var(--negative)" : "var(--positive)",
+                      color: isNegativePeriod ? "var(--negative-text)" : "var(--positive-text)",
                       backgroundColor: "var(--bg-surface-1)",
                       borderColor: "var(--border-subtle)",
                     }
