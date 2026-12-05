@@ -30,6 +30,7 @@ import {
 import { generateDeviceId, parseStoredAppState } from "./portfolioStoreStorage";
 import { sameBesBasketTemplate, sanitizeBesBasketTemplate } from "./recordSanitizers";
 import { restoreStoredRecords } from "./recordCrud";
+import { formatMarketBadge, installVisibleMarketRefresh } from "./clientLiveMarketSync";
 import { syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync";
 import { applyPortfolioTrade, deleteTradeFromHolding } from "./recordTrade";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
@@ -49,9 +50,10 @@ export function usePortfolioStore() {
     lastUpdatedAt: null,
     updatedCount: 0,
     loading: false,
-    statusMessage: "15 dk gecikmeli önbellek",
+    statusMessage: null,
   });
   const initialSyncTriggeredRef = useRef(false);
+  const refreshLockRef = useRef(false);
   const skipNextPersistRef = useRef(false);
   const lastPersistedRawRef = useRef<string | null>(null);
   const latestHoldingsRef = useRef<HoldingRecord[]>(state.holdings);
@@ -126,12 +128,10 @@ export function usePortfolioStore() {
   }, [hydrated]);
 
   const refreshMarketPrices = useCallback(async (targetHoldings?: HoldingRecord[]) => {
+    if (refreshLockRef.current) return;
+    refreshLockRef.current = true;
     const sourceHoldings = targetHoldings ?? latestHoldingsRef.current;
-    setMarketSyncInfo((prev) => ({
-      ...prev,
-      loading: true,
-      statusMessage: "Güncelleniyor...",
-    }));
+    setMarketSyncInfo((prev) => ({ ...prev, loading: true }));
 
     try {
       const result = await syncMarketPricesFromApi(sourceHoldings, latestUsdTryRef.current);
@@ -150,19 +150,23 @@ export function usePortfolioStore() {
       setMarketSyncInfo((prev) => ({
         ...prev,
         loading: false,
-        statusMessage: "Önbellek şu an erişilemiyor",
+        statusMessage: formatMarketBadge("offline", new Date()),
       }));
     } finally {
+      refreshLockRef.current = false;
       setPricesReady(true);
     }
   }, []);
 
   useEffect(() => {
-    if (!hydrated || initialSyncTriggeredRef.current) {
-      return;
+    if (!hydrated || typeof window === "undefined") return;
+    if (!initialSyncTriggeredRef.current) {
+      initialSyncTriggeredRef.current = true;
+      void refreshMarketPrices();
     }
-    initialSyncTriggeredRef.current = true;
-    void refreshMarketPrices();
+    return installVisibleMarketRefresh(() => {
+      void refreshMarketPrices();
+    });
   }, [hydrated, refreshMarketPrices]);
 
   const setUserState = useCallback((updater: SetStateAction<StoredAppState>) => {
