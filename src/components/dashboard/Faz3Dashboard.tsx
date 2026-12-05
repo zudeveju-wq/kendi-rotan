@@ -62,6 +62,7 @@ function DashboardContent() {
   const {
     state,
     hydrated,
+    pricesReady,
     holdingModels,
     cashflowModels,
     recurringTemplates,
@@ -253,7 +254,7 @@ function DashboardContent() {
           ))}
         </nav>
 
-        {!hydrated ? (
+        {!hydrated || !pricesReady ? (
           <DashboardHydratingSkeleton />
         ) : (
           <>

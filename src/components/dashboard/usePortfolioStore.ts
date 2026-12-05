@@ -36,6 +36,7 @@ export type { BesSettings, DisplayCurrency, MarketSyncInfo, StoredAppState };
 export function usePortfolioStore() {
   const [state, setState] = useState<StoredAppState>(createDefaultState);
   const [hydrated, setHydrated] = useState(false);
+  const [pricesReady, setPricesReady] = useState(false);
   const [marketSyncInfo, setMarketSyncInfo] = useState<MarketSyncInfo>({
     lastUpdatedAt: null,
     updatedCount: 0,
@@ -143,6 +144,8 @@ export function usePortfolioStore() {
         loading: false,
         statusMessage: "Önbellek şu an erişilemiyor",
       }));
+    } finally {
+      setPricesReady(true);
     }
   }, []);
 
@@ -322,6 +325,7 @@ export function usePortfolioStore() {
   return {
     state,
     hydrated,
+    pricesReady,
     ...derived,
     marketSyncInfo,
     refreshMarketPrices,

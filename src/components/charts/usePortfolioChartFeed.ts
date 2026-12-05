@@ -213,7 +213,7 @@ export function usePortfolioChartFeed(
   );
   const [timeframe, setTimeframe] = useState<ChartTimeframe>("1A");
   const [historyPoints, setHistoryPoints] = useState<OhlcPoint[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const [historySource, setHistorySource] = useState<string | null>(null);
 
   useEffect(() => {
@@ -320,6 +320,7 @@ export function usePortfolioChartFeed(
     timeframe,
     setTimeframe,
     points,
+    historyLoading,
     statusBadge,
     subtitle,
     change24hPct,

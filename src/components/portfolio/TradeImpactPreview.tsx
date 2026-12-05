@@ -13,7 +13,10 @@ import {
 interface FxLookupResponse {
   found?: boolean;
   rateDate?: string | null;
+  effectiveDate?: string | null;
   usdTry?: string | null;
+  rate?: string | null;
+  isFallback?: boolean;
   source?: "db" | "tcmb_historical" | "latest_fallback" | null;
 }
 
@@ -61,9 +64,14 @@ export function useHistoricalFxLookup(
         if (cancelled) {
           return;
         }
-        if (data?.found && data.usdTry) {
-          setFxAtTradeDate(data.usdTry);
-          setFxStatus(fxSourceLabel(data.source, data.rateDate));
+        const usdTry = data?.usdTry ?? data?.rate ?? null;
+        if (usdTry && data?.found !== false) {
+          setFxAtTradeDate(usdTry);
+          setFxStatus(
+            data?.isFallback
+              ? "Güncel kur (fallback)"
+              : fxSourceLabel(data?.source, data?.rateDate ?? data?.effectiveDate),
+          );
         } else {
           setFxStatus("Güncel kur (elle düzenlenebilir)");
         }
