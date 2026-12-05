@@ -179,9 +179,13 @@ export {
 
 export {
   PRIVACY_MASK,
+  formatApproxTry,
+  formatAxisQuote,
   formatMoney,
   formatPercentageMetric,
+  formatQuotePrice,
   maskSensitiveValue,
+  quoteFractionDigits,
 } from "./privacyMask";
 
 export type {
@@ -299,6 +303,7 @@ export {
   CHART_VIEW_MODES,
   buildCryptoHistory,
   buildPortfolioValueHistory,
+  chartSeriesPriceFormat,
   updateLatestCandle,
 } from "./marketChartData";
 
@@ -328,8 +333,11 @@ export type {
 
 export {
   applyMarketPricesToHoldings,
+  displayAssetCode,
+  lockedQuoteCurrency,
   mapAssetClassToLookupMarket,
   normalizeMatchSymbol,
+  stripCryptoUsdtSuffix,
 } from "./marketValuation";
 
 export type {

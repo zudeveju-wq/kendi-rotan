@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toDecimal } from "@/core/finance";
+import { quoteFractionDigits, toDecimal } from "@/core/finance";
 
 export type CryptoStreamSymbol = string;
 export type CryptoFeedStatus = "connecting" | "live" | "fallback";
@@ -165,7 +165,8 @@ export function useCryptoLiveFeed(
 
         settled = true;
         window.clearTimeout(timer);
-        setPriceUsd(closeDec.toDecimalPlaces(2).toFixed(2));
+        const priceScale = quoteFractionDigits(closeDec);
+        setPriceUsd(closeDec.toDecimalPlaces(priceScale).toFixed(priceScale));
 
         if (data.o) {
           const openDec = toDecimal(data.o);
@@ -218,7 +219,9 @@ export function useCryptoLiveFeed(
       const usdDec = toDecimal(priceUsd);
       const rateDec = toDecimal(usdTryRate);
       if (rateDec.gt(0)) {
-        return usdDec.mul(rateDec).toDecimalPlaces(2).toFixed(2);
+        const tryDec = usdDec.mul(rateDec);
+        const tryScale = quoteFractionDigits(tryDec);
+        return tryDec.toDecimalPlaces(tryScale).toFixed(tryScale);
       }
     } catch {
       // Varsayilan

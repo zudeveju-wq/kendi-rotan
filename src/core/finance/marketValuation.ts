@@ -192,6 +192,35 @@ export function normalizeMatchSymbol(
   return clean;
 }
 
+const USD_QUOTE_MARKETS = new Set<LookupMarketName>(["CRYPTO", "US", "EUROBOND"]);
+
+/**
+ * Grafik para birimini piyasaya kilitler.
+ * BIST, TEFAS/BEFAS ve TL varliklar TRY; ABD hissesi, eurobond ve kripto USD.
+ */
+export function lockedQuoteCurrency(market: string): CurrencyCode {
+  const clean = market.trim().toUpperCase();
+  return USD_QUOTE_MARKETS.has(clean as LookupMarketName) ? "USD" : "TRY";
+}
+
+/** Gorunen kripto kodundan sondaki USDT, /USDT ve -USDT ekini siler. */
+export function stripCryptoUsdtSuffix(raw: string): string {
+  const compact = raw.trim().toUpperCase().replace(/[-/\s]/g, "");
+  if (compact.endsWith("USDT") && compact.length > 4) {
+    return compact.slice(0, -4);
+  }
+  return compact;
+}
+
+/** Cip ve grafik basligi: kripto yalin kod, diger piyasalarda eslesen sembol. */
+export function displayAssetCode(symbol: string, market: string): string {
+  const clean = symbol.trim().toUpperCase();
+  if (market.trim().toUpperCase() === "CRYPTO") {
+    return stripCryptoUsdtSuffix(clean);
+  }
+  return clean;
+}
+
 /**
  * Piyasa fiyatlarini portfoy varliklarina yalnizca Decimal hassasiyetiyle uygular.
  * Gecersiz/0 fiyatlarda mevcut marketValueTry korunur (Poka-Yoke).
