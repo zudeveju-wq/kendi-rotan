@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { QuickEntryEditPatch, QuickEntryRecord, SnapshotEditPatch } from "@/components/dashboard/recordTypes";
+import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { PrivateNumberInput, RecordEditSheet, pickDraft } from "@/components/records/recordUi";
 import type { NetWorthSnapshot } from "@/core/finance";
@@ -23,7 +24,7 @@ export function SnapshotEditSheet({
   const save = (event: React.FormEvent) => {
     event.preventDefault();
     try {
-      onSave({ month, netWorth: pickDraft(netWorth, snapshot.netWorth, isPrivacyMode) });
+      onSave({ month, netWorth: canonicalLocaleDecimal(pickDraft(netWorth, snapshot.netWorth, isPrivacyMode)) });
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kayıt güncellenemedi.");
@@ -64,9 +65,9 @@ export function QuickEntryEditSheet({
     event.preventDefault();
     try {
       onSave({
-        amount: pickDraft(amount, entry.amount, isPrivacyMode),
+        amount: canonicalLocaleDecimal(pickDraft(amount, entry.amount, isPrivacyMode)),
         tradeDate,
-        fxAtTradeDate: pickDraft(fxAtTradeDate, entry.fxAtTradeDate, isPrivacyMode),
+        fxAtTradeDate: canonicalLocaleDecimal(pickDraft(fxAtTradeDate, entry.fxAtTradeDate, isPrivacyMode)),
       });
       onClose();
     } catch (err) {

@@ -1,24 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Decimal from "decimal.js";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { suggestUnitPrice } from "@/components/dashboard/recordCost";
+import { canonicalLocaleDecimal, parseLocaleDecimal } from "@/components/dashboard/recordSanitizers";
 import type { HoldingEditPatch, HoldingRecord } from "@/components/dashboard/recordTypes";
-import { PrivateNumberInput, RecordEditSheet, pickDraft } from "./recordUi";
 import { toDecimal } from "@/core/finance";
+import {
+  FX_KEEP_NOTE,
+  FX_LOADING_LABEL,
+  UNIT_COST_GAP_NOTE,
+  fetchTradeDateFx,
+  isUnitCostFarFromMarket,
+  liveUnitPrice,
+} from "./holdingEditFx";
+import { PrivateNumberInput, RecordEditSheet, pickDraft } from "./recordUi";
 
 function parsePositiveDraft(raw: string): Decimal | null {
-  const trimmed = raw.trim();
-  if (!trimmed || (trimmed.includes(",") && trimmed.includes(".")) || /nan|infinity/i.test(trimmed)) {
-    return null;
-  }
-  try {
-    const parsed = toDecimal(trimmed.replace(",", "."));
-    return parsed.isFinite() && parsed.gt(0) ? parsed : null;
-  } catch {
-    return null;
-  }
+  const parsed = parseLocaleDecimal(raw);
+  return parsed && parsed.isFinite() && parsed.gt(0) ? parsed : null;
 }
 
 function computeLiveCostTry(
@@ -84,7 +85,16 @@ export function HoldingEditSheet({
   const [costTry, setCostTry] = useState(isPrivacyMode ? "" : holding.costTry);
   const [marketValueTry, setMarket] = useState(isPrivacyMode ? "" : holding.marketValueTry);
   const [fxAtTradeDate, setFx] = useState(isPrivacyMode ? "" : trimTrailingZeros(fx));
+  const [fxLoading, setFxLoading] = useState(false);
+  const [fxNote, setFxNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const sealedDate = holding.tradeDate ?? "2026-01-15";
+  const sealedFx = isPrivacyMode ? "" : trimTrailingZeros(fx);
+  const fxRequest = useRef(0);
+  const quantityRef = useRef(quantity);
+  const unitPriceRef = useRef(unitPrice);
+  quantityRef.current = quantity;
+  unitPriceRef.current = unitPrice;
 
   const handleCostChange = (nextCost: string) => {
     setCostTry(nextCost);
@@ -123,6 +133,56 @@ export function HoldingEditSheet({
     }
   };
 
+  const applyFxValue = (nextFx: string) => {
+    setFx(nextFx);
+    if (isPrivacyMode) return;
+    const nextCost = computeLiveCostTry(
+      quantityRef.current,
+      unitPriceRef.current,
+      nextFx,
+      holding.currency,
+    );
+    if (nextCost) {
+      setCostTry(nextCost);
+    }
+  };
+
+  const pullFx = (date: string) => {
+    const requestId = ++fxRequest.current;
+    setFxLoading(true);
+    setFxNote(null);
+    void fetchTradeDateFx(date).then((result) => {
+      if (requestId !== fxRequest.current) {
+        return;
+      }
+      setFxLoading(false);
+      if (result.ok && result.rate) {
+        applyFxValue(trimTrailingZeros(result.rate));
+        return;
+      }
+      setFxNote(FX_KEEP_NOTE);
+    });
+  };
+
+  const handleTradeDateChange = (next: string) => {
+    setTradeDate(next);
+    if (next === sealedDate) {
+      fxRequest.current += 1;
+      setFxLoading(false);
+      setFxNote(null);
+      applyFxValue(sealedFx);
+      return;
+    }
+    pullFx(next);
+  };
+
+  const showUnitGap =
+    !isPrivacyMode &&
+    isUnitCostFarFromMarket(
+      unitPrice,
+      liveUnitPrice(holding.marketValueTry, holding.quantity, holding.currency, usdTryRate),
+    );
+
   const save = (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -131,11 +191,11 @@ export function HoldingEditSheet({
         symbol,
         name,
         tradeDate,
-        quantity: pickDraft(quantity, holding.quantity, isPrivacyMode),
-        unitPrice: pickDraft(unitPrice, unit, isPrivacyMode),
-        costTry: pickDraft(costTry, holding.costTry, isPrivacyMode),
-        marketValueTry: pickDraft(marketValueTry, holding.marketValueTry, isPrivacyMode),
-        fxAtTradeDate: pickDraft(fxAtTradeDate, fx, isPrivacyMode),
+        quantity: canonicalLocaleDecimal(pickDraft(quantity, holding.quantity, isPrivacyMode)),
+        unitPrice: canonicalLocaleDecimal(pickDraft(unitPrice, unit, isPrivacyMode)),
+        costTry: canonicalLocaleDecimal(pickDraft(costTry, holding.costTry, isPrivacyMode)),
+        marketValueTry: canonicalLocaleDecimal(pickDraft(marketValueTry, holding.marketValueTry, isPrivacyMode)),
+        fxAtTradeDate: canonicalLocaleDecimal(pickDraft(fxAtTradeDate, fx, isPrivacyMode)),
       });
       onClose();
     } catch (err) {
@@ -156,7 +216,7 @@ export function HoldingEditSheet({
         </label>
         <label className="block text-xs text-slate-600">
           Alış tarihi
-          <input className="input-field kr-tabular mt-1 w-full" type="date" value={tradeDate} onChange={(event) => setTradeDate(event.target.value)} data-testid="holding-edit-date" />
+          <input className="input-field kr-tabular mt-1 w-full" type="date" value={tradeDate} onChange={(event) => handleTradeDateChange(event.target.value)} data-testid="holding-edit-date" />
         </label>
         <PrivateNumberInput label="Adet" value={quantity} masked={isPrivacyMode} testId="holding-edit-qty" onChange={handleQuantityChange} />
         <PrivateNumberInput label={`Birim fiyat (${holding.currency})`} value={unitPrice} masked={isPrivacyMode} testId="holding-edit-price" onChange={handleUnitPriceChange} />
@@ -171,7 +231,39 @@ export function HoldingEditSheet({
             </p>
           ) : null}
         </div>
-        <PrivateNumberInput label="Alış USD/TRY kuru" value={fxAtTradeDate} masked={isPrivacyMode} testId="holding-edit-fx" onChange={handleFxChange} />
+        <div>
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1">
+              <PrivateNumberInput label="Alış USD/TRY kuru" value={fxAtTradeDate} masked={isPrivacyMode} testId="holding-edit-fx" onChange={handleFxChange} />
+            </div>
+            <button
+              type="button"
+              className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-2 text-[11px] font-semibold text-slate-800"
+              data-testid="holding-edit-fx-refresh"
+              onClick={() => pullFx(tradeDate)}
+            >
+              Tarihten Getir
+            </button>
+          </div>
+          {fxLoading ? (
+            <p className="mt-1 text-[11px] text-slate-500" data-testid="holding-edit-fx-status" role="status">
+              {FX_LOADING_LABEL}
+            </p>
+          ) : fxNote ? (
+            <p className="mt-1 text-[11px] text-slate-500" data-testid="holding-edit-fx-note" role="status">
+              {fxNote}
+            </p>
+          ) : null}
+        </div>
+        {showUnitGap ? (
+          <p
+            role="status"
+            data-testid="holding-edit-unit-gap"
+            className="sm:col-span-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800"
+          >
+            {UNIT_COST_GAP_NOTE}
+          </p>
+        ) : null}
         {error ? <p className="kr-alert-error sm:col-span-2">{error}</p> : null}
         <div className="sm:col-span-2 flex justify-end pt-1">
           <button type="submit" className="kr-btn-primary" data-testid="holding-edit-save">

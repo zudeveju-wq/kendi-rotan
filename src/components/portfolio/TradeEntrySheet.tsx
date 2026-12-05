@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "@/components/dashboard/recordTypes";
+import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import {
   ASSET_CLASSES,
@@ -126,7 +127,11 @@ export function TradeEntrySheet({
   };
 
   const preview = useMemo(() => {
-    if (!quantity.trim() || !unitPrice.trim() || !fxAtTradeDate.trim()) {
+    const quantityValue = canonicalLocaleDecimal(quantity);
+    const unitPriceValue = canonicalLocaleDecimal(unitPrice);
+    const feeValue = canonicalLocaleDecimal(feeAmount.trim() || "0");
+    const fxValue = canonicalLocaleDecimal(fxAtTradeDate);
+    if (!quantityValue.trim() || !unitPriceValue.trim() || !fxValue.trim()) {
       return null;
     }
     try {
@@ -141,11 +146,11 @@ export function TradeEntrySheet({
         id: "preview-trade",
         side,
         tradeDate,
-        quantity,
-        unitPrice,
-        feeAmount: feeAmount.trim() || "0",
+        quantity: quantityValue,
+        unitPrice: unitPriceValue,
+        feeAmount: feeValue,
         currency,
-        fxAtTradeDate,
+        fxAtTradeDate: fxValue,
       });
     } catch {
       return null;
@@ -165,10 +170,10 @@ export function TradeEntrySheet({
         currency,
         side,
         tradeDate,
-        quantity,
-        unitPrice,
-        feeAmount: feeAmount.trim() || "0",
-        fxAtTradeDate,
+        quantity: canonicalLocaleDecimal(quantity),
+        unitPrice: canonicalLocaleDecimal(unitPrice),
+        feeAmount: canonicalLocaleDecimal(feeAmount.trim() || "0"),
+        fxAtTradeDate: canonicalLocaleDecimal(fxAtTradeDate),
         liveUnitPrice,
         livePriceCurrency,
         note: note.trim() || undefined,

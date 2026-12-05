@@ -8,6 +8,7 @@ import {
   type CurrencyCode,
 } from "@/core/finance";
 import type { HoldingEditPatch, HoldingRecord } from "./recordTypes";
+import { normalizeLocaleNumber, parseLocaleDecimal } from "./recordSanitizers";
 
 export interface ResolvedHoldingCost {
   quantity: string;
@@ -23,13 +24,13 @@ export function assertPositive(raw: string, label: string, scale: number): strin
   if (typeof raw !== "string" || raw.trim() === "") {
     throw new Error(`${label} boş olamaz.`);
   }
-  const trimmed = raw.trim();
-  if ((trimmed.includes(",") && trimmed.includes(".")) || /nan|infinity/i.test(trimmed)) {
+  const normalized = normalizeLocaleNumber(raw);
+  if (!normalized) {
     throw new Error(`${label} geçerli bir sayı olmalıdır.`);
   }
   let parsed: Decimal;
   try {
-    parsed = parseFiniteDecimal(trimmed.replace(",", "."), label);
+    parsed = parseFiniteDecimal(normalized, label);
   } catch {
     throw new Error(`${label} geçerli bir sayı olmalıdır.`);
   }
@@ -51,11 +52,9 @@ export function assertTradeDate(value: string): string {
 }
 
 function sameMoney(left: string, right: string): boolean {
-  try {
-    return toDecimal(left.trim().replace(",", ".")).eq(toDecimal(right.trim().replace(",", ".")));
-  } catch {
-    return false;
-  }
+  const leftDec = parseLocaleDecimal(left);
+  const rightDec = parseLocaleDecimal(right);
+  return Boolean(leftDec && rightDec && leftDec.eq(rightDec));
 }
 
 export function suggestUnitPrice(
