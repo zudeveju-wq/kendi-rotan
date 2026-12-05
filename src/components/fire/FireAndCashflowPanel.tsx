@@ -285,6 +285,7 @@ export function FireAndCashflowPanel({
           defaultDate={todayIso}
           onClose={() => setIsCashflowSheetOpen(false)}
           onAddCashflow={onAddCashflow}
+          onAddRecurringTemplate={onAddRecurringTemplate}
           onAddedMonth={setSelectedMonth}
         />
       ) : null}

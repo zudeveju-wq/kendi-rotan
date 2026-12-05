@@ -4,13 +4,14 @@ import React, { useState } from "react";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
+  isIncomeFlowType,
   type CashflowCategory,
   type CashflowEntry,
   type CashflowType,
 } from "@/core/finance";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
-import { CATEGORY_LABELS } from "@/components/fire/cashflowLabels";
+import { CASHFLOW_TYPE_OPTIONS, CATEGORY_LABELS } from "@/components/fire/cashflowLabels";
 import { PrivateNumberInput, RecordEditSheet, pickDraft } from "./recordUi";
 
 export function CashflowEditSheet({
@@ -29,7 +30,7 @@ export function CashflowEditSheet({
   const [amount, setAmount] = useState(isPrivacyMode ? "" : entry.amount);
   const [note, setNote] = useState(entry.note ?? "");
   const [error, setError] = useState<string | null>(null);
-  const categories = flowType === "INCOME" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const categories = isIncomeFlowType(flowType) ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
   const save = (event: React.FormEvent) => {
     event.preventDefault();
@@ -60,12 +61,14 @@ export function CashflowEditSheet({
             onChange={(event) => {
               const next = event.target.value as CashflowType;
               setFlowType(next);
-              setCategory(next === "INCOME" ? "SALARY" : "FOOD");
+              setCategory(isIncomeFlowType(next) ? "SALARY" : "FOOD");
             }}
           >
-            <option value="INCOME">Gelir</option>
-            <option value="FIXED_EXPENSE">Sabit Gider</option>
-            <option value="VARIABLE_EXPENSE">Değişken Gider</option>
+            {CASHFLOW_TYPE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="block text-xs text-slate-600">

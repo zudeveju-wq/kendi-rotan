@@ -6,7 +6,15 @@ import type { CurrencyCode, NumericString } from "./types";
 const ZERO = new Decimal(0);
 const HUNDRED = new Decimal(100);
 
-export type CashflowType = "INCOME" | "FIXED_EXPENSE" | "VARIABLE_EXPENSE";
+export type CashflowType = "FIXED_INCOME" | "INCOME" | "FIXED_EXPENSE" | "VARIABLE_EXPENSE";
+
+/** Eski kasa kayitlarindaki kucuk harfli tur adlari kanonik ture eslenir. */
+export type CashflowTypeInput =
+  | CashflowType
+  | "fixed_income"
+  | "income"
+  | "fixed_expense"
+  | "variable_expense";
 
 export const INCOME_CATEGORIES = [
   "SALARY",
@@ -25,6 +33,8 @@ export const EXPENSE_CATEGORIES = [
   "EDUCATION",
   "ENTERTAINMENT",
   "INVESTMENT",
+  "LOAN_INSTALLMENT",
+  "CREDIT_CARD",
   "OTHER_EXPENSE",
 ] as const;
 
@@ -34,7 +44,7 @@ export type CashflowCategory = IncomeCategory | ExpenseCategory;
 
 export interface CashflowEntryInput {
   id: string;
-  flowType: CashflowType;
+  flowType: CashflowTypeInput;
   category: string;
   amount: DecimalInput;
   currency: CurrencyCode;
@@ -85,6 +95,65 @@ export interface MonthlyCashflowSummary {
 const VALID_CURRENCIES = new Set<CurrencyCode>(["TRY", "USD", "EUR"]);
 const INCOME_CATEGORY_SET = new Set<string>(INCOME_CATEGORIES);
 const EXPENSE_CATEGORY_SET = new Set<string>(EXPENSE_CATEGORIES);
+const FLOW_TYPE_ALIASES: Record<string, CashflowType> = {
+  fixed_income: "FIXED_INCOME",
+  income: "INCOME",
+  fixed_expense: "FIXED_EXPENSE",
+  variable_expense: "VARIABLE_EXPENSE",
+};
+
+export function normalizeCashflowType(raw: unknown): CashflowType {
+  if (typeof raw !== "string") {
+    throw new Error("Gecersiz nakit akisi turu.");
+  }
+  const trimmed = raw.trim();
+  if (
+    trimmed === "FIXED_INCOME" ||
+    trimmed === "INCOME" ||
+    trimmed === "FIXED_EXPENSE" ||
+    trimmed === "VARIABLE_EXPENSE"
+  ) {
+    return trimmed;
+  }
+  const alias = FLOW_TYPE_ALIASES[trimmed.toLowerCase()];
+  if (!alias) {
+    throw new Error("Gecersiz nakit akisi turu.");
+  }
+  return alias;
+}
+
+export function isIncomeFlowType(flowType: unknown): boolean {
+  try {
+    const normalized = normalizeCashflowType(flowType);
+    return normalized === "FIXED_INCOME" || normalized === "INCOME";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Bilinen kategori anahtarlarini kanoniklestirir.
+ * Karsi turdeki anahtarlari reddeder; ozel/bilinmeyen metni oldugu gibi korur.
+ */
+export function resolveCashflowCategory(flowType: CashflowType, category: unknown): string {
+  const trimmed = typeof category === "string" ? category.trim() : "";
+  if (!trimmed) {
+    throw new Error("Kategori bos olamaz.");
+  }
+  const upper = trimmed.toUpperCase();
+  if (isIncomeFlowType(flowType)) {
+    if (INCOME_CATEGORY_SET.has(upper)) return upper;
+    if (EXPENSE_CATEGORY_SET.has(upper)) {
+      throw new Error(`Gecersiz gelir kategorisi: ${String(category)}`);
+    }
+    return trimmed;
+  }
+  if (EXPENSE_CATEGORY_SET.has(upper)) return upper;
+  if (INCOME_CATEGORY_SET.has(upper)) {
+    throw new Error(`Gecersiz gider kategorisi: ${String(category)}`);
+  }
+  return trimmed;
+}
 
 /**
  * YYYY-MM-DD bicimindeki takvim tarihinin gecerliligini katı sekilde dogrular.
@@ -128,26 +197,8 @@ export function createCashflowEntry(input: CashflowEntryInput): CashflowEntry {
     throw new Error("Gecersiz tarih formati. YYYY-MM-DD bekleniyor.");
   }
 
-  const normalizedCategory =
-    typeof input.category === "string" ? input.category.trim().toUpperCase() : "";
-  if (normalizedCategory.length === 0) {
-    throw new Error("Kategori bos olamaz.");
-  }
-
-  if (input.flowType === "INCOME") {
-    if (!INCOME_CATEGORY_SET.has(normalizedCategory)) {
-      throw new Error(`Gecersiz gelir kategorisi: ${input.category}`);
-    }
-  } else if (
-    input.flowType === "FIXED_EXPENSE" ||
-    input.flowType === "VARIABLE_EXPENSE"
-  ) {
-    if (!EXPENSE_CATEGORY_SET.has(normalizedCategory)) {
-      throw new Error(`Gecersiz gider kategorisi: ${input.category}`);
-    }
-  } else {
-    throw new Error("Gecersiz nakit akisi turu.");
-  }
+  const flowType = normalizeCashflowType(input.flowType);
+  const normalizedCategory = resolveCashflowCategory(flowType, input.category);
 
   const amount = parseFiniteDecimal(input.amount, "Tutar");
   if (amount.lte(ZERO)) {
@@ -156,7 +207,7 @@ export function createCashflowEntry(input: CashflowEntryInput): CashflowEntry {
 
   return {
     id,
-    flowType: input.flowType,
+    flowType,
     category: normalizedCategory as CashflowCategory,
     amount: amount.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     currency: input.currency,
@@ -211,7 +262,7 @@ export function summarizeCashflows(
     const amount = new Decimal(entry.amount);
     entryCount += 1;
 
-    if (entry.flowType === "INCOME") {
+    if (isIncomeFlowType(entry.flowType)) {
       totalIncome = totalIncome.plus(amount);
       incomeMap.set(entry.category, (incomeMap.get(entry.category) ?? ZERO).plus(amount));
     } else if (entry.flowType === "FIXED_EXPENSE") {

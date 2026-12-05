@@ -5,16 +5,19 @@ import { RecordEditSheet } from "@/components/records/recordUi";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
+  isIncomeFlowType,
   type CashflowCategory,
   type CashflowEntryInput,
   type CashflowType,
+  type RecurringCashflowTemplateInput,
 } from "@/core/finance";
-import { CATEGORY_LABELS } from "./cashflowLabels";
+import { CASHFLOW_TYPE_OPTIONS, CATEGORY_LABELS, cashflowCategoryLabel } from "./cashflowLabels";
 
 export interface CashflowAddSheetProps {
   defaultDate: string;
   onClose: () => void;
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
+  onAddRecurringTemplate?: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
   onAddedMonth?: (month: string) => void;
 }
 
@@ -25,6 +28,7 @@ export function CashflowAddSheet({
   defaultDate,
   onClose,
   onAddCashflow,
+  onAddRecurringTemplate,
   onAddedMonth,
 }: CashflowAddSheetProps) {
   const [flowType, setFlowType] = useState<CashflowType>("VARIABLE_EXPENSE");
@@ -32,28 +36,47 @@ export function CashflowAddSheet({
   const [amount, setAmount] = useState("2500");
   const [flowDate, setFlowDate] = useState<string>(defaultDate);
   const [note, setNote] = useState("");
+  const [repeatMonthly, setRepeatMonthly] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isFixedType = flowType === "FIXED_INCOME" || flowType === "FIXED_EXPENSE";
+  const showRepeat = isFixedType && Boolean(onAddRecurringTemplate);
 
-  const availableCategories =
-    flowType === "INCOME" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const availableCategories = isIncomeFlowType(flowType) ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
   const handleFlowTypeChange = (next: CashflowType) => {
     setFlowType(next);
-    setCategory(next === "INCOME" ? "SALARY" : "FOOD");
+    setCategory(isIncomeFlowType(next) ? "SALARY" : "FOOD");
+    if (next !== "FIXED_INCOME" && next !== "FIXED_EXPENSE") {
+      setRepeatMonthly(false);
+    }
   };
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     try {
-      onAddCashflow({
-        flowType,
-        category,
-        amount,
-        currency: "TRY",
-        flowDate,
-        note: note.trim(),
-      });
+      if (showRepeat && repeatMonthly && onAddRecurringTemplate) {
+        const day = Number(flowDate.slice(8, 10));
+        onAddRecurringTemplate({
+          title: note.trim() || cashflowCategoryLabel(category),
+          flowType,
+          category,
+          amount,
+          currency: "TRY",
+          dayOfMonth: Number.isInteger(day) && day >= 1 ? day : 1,
+          startMonth: flowDate.slice(0, 7),
+          note: note.trim(),
+        });
+      } else {
+        onAddCashflow({
+          flowType,
+          category,
+          amount,
+          currency: "TRY",
+          flowDate,
+          note: note.trim(),
+        });
+      }
       if (flowDate.length >= 7) {
         onAddedMonth?.(flowDate.slice(0, 7));
       }
@@ -82,9 +105,11 @@ export function CashflowAddSheet({
             data-testid="cashflow-type-select"
             className="input-field mt-1"
           >
-            <option value="INCOME">Gelir</option>
-            <option value="FIXED_EXPENSE">Sabit Gider</option>
-            <option value="VARIABLE_EXPENSE">Değişken Gider</option>
+            {CASHFLOW_TYPE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </label>
 
@@ -139,6 +164,18 @@ export function CashflowAddSheet({
             className="input-field mt-1"
           />
         </label>
+
+        {showRepeat ? (
+          <label className="flex items-center gap-2 text-xs text-slate-700 sm:col-span-2">
+            <input
+              type="checkbox"
+              data-testid="cashflow-repeat-monthly"
+              checked={repeatMonthly}
+              onChange={(e) => setRepeatMonthly(e.target.checked)}
+            />
+            Her ay otomatik tekrarla (düzenli şablon oluştur)
+          </label>
+        ) : null}
 
         {error ? <p className="kr-alert-error sm:col-span-2">{error}</p> : null}
 

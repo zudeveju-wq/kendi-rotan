@@ -1,11 +1,12 @@
 import Decimal from "decimal.js";
 import {
   createCashflowEntry,
-  EXPENSE_CATEGORIES,
-  INCOME_CATEGORIES,
+  normalizeCashflowType,
+  resolveCashflowCategory,
   type CashflowCategory,
   type CashflowEntry,
   type CashflowType,
+  type CashflowTypeInput,
 } from "./cashflowEngine";
 import { parseFiniteDecimal } from "./fireEngine";
 import type { DecimalInput } from "./index";
@@ -13,8 +14,6 @@ import type { CurrencyCode, NumericString } from "./types";
 
 const ZERO = new Decimal(0);
 const VALID_CURRENCIES = new Set<CurrencyCode>(["TRY", "USD", "EUR"]);
-const INCOME_SET = new Set<string>(INCOME_CATEGORIES);
-const EXPENSE_SET = new Set<string>(EXPENSE_CATEGORIES);
 
 export interface RecurringAmountRevisionInput {
   effectiveFromMonth: string;
@@ -29,7 +28,7 @@ export interface RecurringAmountRevision {
 export interface RecurringCashflowTemplateInput {
   id: string;
   title: string;
-  flowType: CashflowType;
+  flowType: CashflowTypeInput;
   category: string;
   amount: DecimalInput;
   currency: CurrencyCode;
@@ -194,29 +193,14 @@ export function createRecurringTemplate(
     throw new Error("Ayin gunu 1-31 araliginda tam sayi olmalidir.");
   }
 
-  const category =
-    typeof input.category === "string" ? input.category.trim().toUpperCase() : "";
-  if (input.flowType === "INCOME") {
-    if (!INCOME_SET.has(category)) {
-      throw new Error(`Gecersiz gelir kategorisi: ${input.category}`);
-    }
-  } else if (
-    input.flowType === "FIXED_EXPENSE" ||
-    input.flowType === "VARIABLE_EXPENSE"
-  ) {
-    if (!EXPENSE_SET.has(category)) {
-      throw new Error(`Gecersiz gider kategorisi: ${input.category}`);
-    }
-  } else {
-    throw new Error("Gecersiz nakit akisi turu.");
-  }
-
+  const flowType = normalizeCashflowType(input.flowType);
+  const category = resolveCashflowCategory(flowType, input.category);
   const revisions = normalizeRevisions(input.startMonth, input.amount, input.revisions);
 
   return {
     id,
     title,
-    flowType: input.flowType,
+    flowType,
     category: category as CashflowCategory,
     currency: input.currency,
     dayOfMonth: input.dayOfMonth,

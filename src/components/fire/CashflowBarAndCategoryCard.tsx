@@ -9,7 +9,7 @@ import {
   type CashflowSummary,
   type MonthlyCashflowSummary,
 } from "@/core/finance";
-import { CATEGORY_LABELS, formatShortMonthTr, formatYearMonthTr } from "./cashflowLabels";
+import { cashflowCategoryLabel, expenseCategoryColor, formatShortMonthTr, formatYearMonthTr } from "./cashflowLabels";
 
 export interface CashflowBarAndCategoryCardProps {
   monthlySummaries: MonthlyCashflowSummary[];
@@ -238,7 +238,7 @@ export function CashflowBarAndCategoryCard({
               return (
                 <li key={item.category} data-category={item.category} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-800">{CATEGORY_LABELS[item.category]}</span>
+                    <span className="font-medium text-slate-800">{cashflowCategoryLabel(item.category)}</span>
                     <span className="kr-tabular text-slate-700">
                       <MaskedAmount amount={item.amount} currency="TRY" forcePrivate={masked} />{" "}
                       <span className="text-slate-500">
@@ -253,7 +253,9 @@ export function CashflowBarAndCategoryCard({
                         height: "100%",
                         width: masked ? "50%" : `${pctNum}%`,
                         backgroundColor:
-                          breakdownMode === "EXPENSE" ? "var(--negative)" : "var(--positive)",
+                          breakdownMode === "EXPENSE"
+                            ? expenseCategoryColor(item.category)
+                            : "var(--positive)",
                       }}
                     />
                   </div>

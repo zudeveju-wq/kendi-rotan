@@ -5,6 +5,7 @@ import {
   createBesContributionRecord,
   createDividendRecord,
   isBesHolding,
+  isIncomeFlowType,
   summarizeBesPortfolio,
   summarizeDividends,
   toDecimal,
@@ -125,7 +126,7 @@ export function buildLiveDashboardInsights(
     }
   }
   for (const cf of input.cashflows) {
-    if (cf.flowType === "INCOME" && cf.category === "DIVIDEND") {
+    if (isIncomeFlowType(cf.flowType) && cf.category === "DIVIDEND") {
       try {
         dividendRecords.push(
           createDividendRecord({

@@ -146,6 +146,7 @@ export type {
   CashflowSummary,
   CashflowSummaryOptions,
   CashflowType,
+  CashflowTypeInput,
   ExpenseCategory,
   IncomeCategory,
   MonthlyCashflowSummary,
@@ -156,7 +157,10 @@ export {
   INCOME_CATEGORIES,
   createCashflowEntry,
   groupCashflowsByMonth,
+  isIncomeFlowType,
   isValidIsoDate,
+  normalizeCashflowType,
+  resolveCashflowCategory,
   summarizeCashflows,
 } from "./cashflowEngine";
 

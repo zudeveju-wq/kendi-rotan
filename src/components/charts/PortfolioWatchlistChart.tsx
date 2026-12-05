@@ -26,7 +26,7 @@ export function PortfolioWatchlistChart({
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const activeChipRef = useRef<HTMLButtonElement | null>(null);
-  const hasMountedRef = useRef(false);
+  const skipInitialChipScrollRef = useRef(true);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
@@ -45,7 +45,6 @@ export function PortfolioWatchlistChart({
     if (!el) return;
     el.scrollLeft = 0;
     updateScrollOverflow();
-    hasMountedRef.current = true;
   }, [updateScrollOverflow]);
 
   useEffect(() => {
@@ -74,15 +73,24 @@ export function PortfolioWatchlistChart({
   }, [focusedSymbol]);
 
   useEffect(() => {
-    if (!hasMountedRef.current && !focusedSymbol) {
+    if (skipInitialChipScrollRef.current) {
+      skipInitialChipScrollRef.current = false;
       return;
     }
+    const strip = stripRef.current;
     const chip = activeChipRef.current;
-    if (chip && typeof chip.scrollIntoView === "function") {
-      chip.scrollIntoView({ inline: "nearest", block: "nearest" });
-      updateScrollOverflow();
+    if (!strip || !chip) return;
+    const chipLeft = chip.offsetLeft;
+    const chipRight = chipLeft + chip.offsetWidth;
+    const viewLeft = strip.scrollLeft;
+    const viewRight = viewLeft + strip.clientWidth;
+    if (chipLeft < viewLeft) {
+      strip.scrollLeft = chipLeft;
+    } else if (chipRight > viewRight) {
+      strip.scrollLeft = Math.max(0, chipRight - strip.clientWidth);
     }
-  }, [feed.activeItem.symbol, focusedSymbol, updateScrollOverflow]);
+    updateScrollOverflow();
+  }, [feed.activeItem.symbol, updateScrollOverflow]);
 
   const scrollStripBy = (delta: number) => {
     const el = stripRef.current;
