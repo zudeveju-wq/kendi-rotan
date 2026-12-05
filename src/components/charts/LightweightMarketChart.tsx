@@ -60,6 +60,27 @@ interface CrosshairReadout {
   price: number;
 }
 
+interface ChartSeriesHandle {
+  applyOptions: (options: object) => void;
+  setData: (data: object[]) => void;
+}
+
+function publishSeriesData(series: ChartSeriesHandle, data: object[], signatureRef: { current: string }) {
+  const signature = JSON.stringify(data);
+  if (signature === signatureRef.current) return;
+  try {
+    series.setData(data);
+    signatureRef.current = signature;
+  } catch { /* lightweight-charts setData hatası uygulamayı düşürmesin */ }
+}
+
+function fitChartContent(chart: IChartApi, timeframe: ChartTimeframe) {
+  chart.timeScale().fitContent();
+  if (timeframe !== "TÜMÜ") return;
+  const logical = chart.timeScale().getVisibleLogicalRange();
+  if (logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - 1, to: logical.to });
+}
+
 function toSafeChartData(points: ReadonlyArray<OhlcPoint>, viewMode: ChartViewMode) {
   const candle = viewMode === "candlestick";
   const draft: Array<{ sec: number; day: string | null; p: OhlcPoint }> = [];
@@ -125,9 +146,16 @@ export function LightweightMarketChart({
   }, [defaultViewMode]);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const seriesRef = useRef<{ applyOptions: (options: object) => void } | null>(null);
+  const seriesRef = useRef<ChartSeriesHandle | null>(null);
+  const pointsRef = useRef(points);
+  const timeframeRef = useRef(timeframe);
+  const dataSignatureRef = useRef("");
+  const appliedTimeframeRef = useRef<ChartTimeframe | null>(null);
   const themeRef = useRef(resolvedTheme);
+  pointsRef.current = points;
+  timeframeRef.current = timeframe;
   themeRef.current = resolvedTheme;
+  const hasPoints = points.length > 0;
 
   const latestPoint = points.length > 0 ? points[points.length - 1] : null;
   const firstPoint = points.length > 0 ? points[0] : null;
@@ -140,13 +168,13 @@ export function LightweightMarketChart({
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || points.length === 0) return;
+    const initialPoints = pointsRef.current;
+    if (!container || !hasPoints || initialPoints.length === 0) return;
 
     const initialWidth = Math.max(1, Math.floor(container.clientWidth));
     const palette = chartPaletteFor(themeRef.current);
     const chrome = chartChromeOptions(palette);
-    const priceFormat = chartSeriesPriceFormat(points);
-
+    const priceFormat = chartSeriesPriceFormat(initialPoints);
     const chart = createChart(container, {
       width: initialWidth,
       height,
@@ -155,13 +183,9 @@ export function LightweightMarketChart({
         ...chrome.layout,
         background: { type: ColorType.Solid, color: palette.background },
       },
-      crosshair: {
-        ...chrome.crosshair,
-        mode: CrosshairMode.Normal,
-      },
+      crosshair: { ...chrome.crosshair, mode: CrosshairMode.Normal },
       localization: {
-        priceFormatter: (price: number) =>
-          masked ? PRIVACY_MASK : formatAxisQuote(price, currency),
+        priceFormatter: (price: number) => (masked ? PRIVACY_MASK : formatAxisQuote(price, currency)),
       },
       timeScale: { ...chrome.timeScale, rightOffset: 8, fixLeftEdge: false, fixRightEdge: true },
       handleScroll: { mouseWheel: true, pressedMouseMove: true },
@@ -170,66 +194,58 @@ export function LightweightMarketChart({
 
     chartRef.current = chart;
     container.setAttribute("data-chart-background", palette.background);
-
-    const seriesDef =
-      viewMode === "candlestick" ? CandlestickSeries : viewMode === "line" ? LineSeries : AreaSeries;
+    const seriesDef = viewMode === "candlestick" ? CandlestickSeries : viewMode === "line" ? LineSeries : AreaSeries;
     const activeSeries = chart.addSeries(seriesDef, {
       ...seriesPaintOptions(palette, viewMode, isNegativePeriod),
       priceFormat,
     } as never);
-    try {
-      activeSeries.setData(toSafeChartData(points, viewMode) as never);
-    } catch { /* lightweight-charts setData hatası uygulamayı düşürmesin */ }
-
-    seriesRef.current = activeSeries;
-    chart.timeScale().fitContent();
-    if (timeframe === "TÜMÜ") {
-      const logical = chart.timeScale().getVisibleLogicalRange();
-      if (logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - 1, to: logical.to });
-    }
+    const handle = activeSeries as unknown as ChartSeriesHandle;
+    publishSeriesData(handle, toSafeChartData(initialPoints, viewMode), dataSignatureRef);
+    seriesRef.current = handle;
+    fitChartContent(chart, timeframeRef.current);
 
     chart.subscribeCrosshairMove((param) => {
-      if (!param.time || !param.seriesData) {
-        setHovered(null);
-        return;
-      }
-      const item = param.seriesData.get(activeSeries) as
-        | { value?: number; close?: number }
-        | undefined;
+      const item = param.seriesData?.get(activeSeries) as { value?: number; close?: number } | undefined;
       const numeric = item?.close ?? item?.value;
-      if (typeof numeric === "number" && Number.isFinite(numeric)) {
-        setHovered({
-          time: String(param.time),
-          price: numeric,
-        });
-      } else {
-        setHovered(null);
-      }
+      const nextTime = param.time ? String(param.time) : null;
+      const nextPrice = typeof numeric === "number" && Number.isFinite(numeric) ? numeric : null;
+      setHovered((prev) => {
+        if (!param.time || !param.seriesData || nextTime === null || nextPrice === null) return null;
+        if (prev !== null && prev.time === nextTime && prev.price === nextPrice) return prev;
+        return { time: nextTime, price: nextPrice };
+      });
     });
 
-    const observer =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver((entries) => {
-            const width = Math.floor(entries[0]?.contentRect.width ?? container.clientWidth);
-            if (width > 0) {
-              chart.applyOptions({ width });
-              chart.resize(width, height);
-            }
-          })
-        : null;
-
-    if (observer) {
-      observer.observe(container);
-    }
+    const observer = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver((entries) => {
+          const width = Math.floor(entries[0]?.contentRect.width ?? container.clientWidth);
+          if (width > 0) {
+            chart.applyOptions({ width });
+            chart.resize(width, height);
+          }
+        })
+      : null;
+    observer?.observe(container);
 
     return () => {
       observer?.disconnect();
       chart.remove();
       chartRef.current = null;
       seriesRef.current = null;
+      dataSignatureRef.current = "";
       setHovered(null);
     };
-  }, [points, viewMode, currency, height, masked, isNegativePeriod, timeframe]);
+  }, [hasPoints, viewMode, currency, height, masked, isNegativePeriod]);
+
+  useEffect(() => {
+    const series = seriesRef.current;
+    const chart = chartRef.current;
+    const timeframeChanged = appliedTimeframeRef.current !== null && appliedTimeframeRef.current !== timeframe;
+    appliedTimeframeRef.current = timeframe;
+    if (!series || !chart || points.length === 0) return;
+    publishSeriesData(series, toSafeChartData(points, viewMode), dataSignatureRef);
+    if (timeframeChanged) fitChartContent(chart, timeframe);
+  }, [points, timeframe, viewMode]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -278,49 +294,48 @@ export function LightweightMarketChart({
       data-privacy-masked={masked ? "true" : "false"}
       className="kr-card min-w-0 w-full overflow-hidden p-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-nowrap items-center gap-2">
+            <h3 className="min-w-0 truncate text-base font-semibold text-slate-900">{title}</h3>
             {statusBadge ? (
-              <span
-                data-testid="chart-feed-status"
-                data-feed-status={statusBadge.tone}
-                className={badgeToneClass}
-              >
+              <span data-testid="chart-feed-status" data-feed-status={statusBadge.tone} className={badgeToneClass}>
                 {statusBadge.label}
               </span>
             ) : null}
           </div>
-          {subtitle ? <p className="mt-0.5 text-xs text-slate-600">{subtitle}</p> : null}
+          {subtitle ? <p className="mt-0.5 truncate text-xs text-slate-600">{subtitle}</p> : null}
           {intervalLabel ? (
             <p data-testid="chart-interval-label" className="mt-0.5 text-[11px] font-medium text-slate-500">
               {intervalLabel}
             </p>
           ) : null}
         </div>
-
-        <div className="flex flex-col items-end gap-1.5">
-          <span
-            data-testid="chart-active-price"
-            className="kr-tabular text-lg font-bold text-slate-900"
-          >
+        <div data-testid="chart-price-column" className="flex shrink-0 flex-col items-end gap-1.5">
+          <span data-testid="chart-active-price" className="kr-tabular whitespace-nowrap text-lg font-bold leading-6 text-slate-900">
             {formattedDisplayPrice}
           </span>
-          {approxTryLabel ? (
-            <span data-testid="chart-try-equivalent" className="kr-tabular text-xs font-medium text-slate-500">
-              {approxTryLabel}
+          {showTryEquivalent ? (
+            <span
+              data-testid="chart-try-equivalent"
+              className={`kr-tabular whitespace-nowrap text-xs font-medium leading-4 text-slate-500 ${approxTryLabel ? "" : "invisible"}`}
+            >
+              {approxTryLabel ?? "≈ —"}
             </span>
           ) : null}
-          {hovered ? (
-            <span className="kr-tabular text-xs text-slate-600">{`Tarih: ${hovered.time}`}</span>
-          ) : periodChangePct !== null ? (
+          <div data-testid="chart-readout-slot" className="flex min-h-[2.75rem] flex-col items-end gap-1">
+            <span
+              data-testid="chart-hover-time"
+              className={`kr-tabular whitespace-nowrap text-xs leading-4 text-slate-600 ${hovered ? "" : "invisible"}`}
+            >
+              {hovered ? `Tarih: ${hovered.time}` : "Tarih: —"}
+            </span>
             <span
               data-testid="chart-period-change"
               data-trend={isNegativePeriod ? "negative" : "positive"}
-              className="kr-tabular rounded border px-1.5 py-0.5 text-xs font-semibold"
+              className={`kr-tabular whitespace-nowrap rounded border px-1.5 py-0.5 text-xs font-semibold leading-4 ${periodChangePct === null ? "invisible" : ""}`}
               style={
-                masked
+                masked || periodChangePct === null
                   ? undefined
                   : {
                       color: isNegativePeriod ? "var(--negative)" : "var(--positive)",
@@ -329,11 +344,13 @@ export function LightweightMarketChart({
                     }
               }
             >
-              {masked
-                ? `Dönem Değişimi: ${PRIVACY_MASK}`
-                : `Dönem: ${periodChangePct.startsWith("-") ? periodChangePct : `+${periodChangePct}`}%`}
+              {periodChangePct === null
+                ? "Dönem: —"
+                : masked
+                  ? `Dönem Değişimi: ${PRIVACY_MASK}`
+                  : `Dönem: ${periodChangePct.startsWith("-") ? periodChangePct : `+${periodChangePct}`}%`}
             </span>
-          ) : null}
+          </div>
         </div>
       </div>
 
@@ -342,37 +359,14 @@ export function LightweightMarketChart({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Zaman aralığı" className="flex flex-wrap gap-1.5">
           {CHART_TIMEFRAMES.map((tf) => (
-            <button
-              key={tf}
-              type="button"
-              onClick={() => onTimeframeChange(tf)}
-              aria-pressed={timeframe === tf}
-              data-testid={`timeframe-${tf}`}
-              className={`kr-touch-target kr-tabular rounded-md border px-3 text-xs font-semibold ${
-                timeframe === tf
-                  ? "kr-chip-active"
-                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-              }`}
-            >
+            <button key={tf} type="button" onClick={() => onTimeframeChange(tf)} aria-pressed={timeframe === tf} data-testid={`timeframe-${tf}`} className={`kr-touch-target kr-tabular rounded-md border px-3 text-xs font-semibold ${timeframe === tf ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"}`}>
               {tf}
             </button>
           ))}
         </div>
-
         <div role="group" aria-label="Grafik görünüm modu" className="flex flex-wrap gap-1.5">
           {CHART_VIEW_MODES.map((mode) => (
-            <button
-              key={mode.id}
-              type="button"
-              onClick={() => setViewMode(mode.id)}
-              aria-pressed={viewMode === mode.id}
-              data-testid={`view-mode-${mode.id}`}
-              className={`kr-touch-target rounded-md border px-3 text-xs font-semibold ${
-                viewMode === mode.id
-                  ? "kr-chip-active"
-                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-              }`}
-            >
+            <button key={mode.id} type="button" onClick={() => setViewMode(mode.id)} aria-pressed={viewMode === mode.id} data-testid={`view-mode-${mode.id}`} className={`kr-touch-target rounded-md border px-3 text-xs font-semibold ${viewMode === mode.id ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"}`}>
               {mode.label}
             </button>
           ))}
