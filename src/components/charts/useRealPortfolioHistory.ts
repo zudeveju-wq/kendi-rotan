@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import {
@@ -136,50 +136,53 @@ export function useRealPortfolioHistory({
     [timeframe, needsUsdTry, targets],
   );
 
+  const targetsRef = useRef(targets);
+  const needsUsdTryRef = useRef(needsUsdTry);
+  const timeframeRef = useRef(timeframe);
+  targetsRef.current = targets;
+  needsUsdTryRef.current = needsUsdTry;
+  timeframeRef.current = timeframe;
+
   useEffect(() => {
-    if (targets.length === 0) {
-      setPriceHistories({});
-      setUsdTryHistory([]);
-      setLoading(false);
+    const activeTargets = targetsRef.current;
+    const fxNeeded = needsUsdTryRef.current;
+    const tf = timeframeRef.current;
+    if (activeTargets.length === 0) {
+      setPriceHistories((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+      setUsdTryHistory((prev) => (prev.length === 0 ? prev : []));
+      setLoading((prev) => (prev ? false : prev));
       return;
     }
 
     const controller = new AbortController();
-    const allUncached = targets.some((t) => {
-      const cached = historyMemoryCache.get(cacheKey(t.market, t.symbol, timeframe));
+    const allUncached = activeTargets.some((t) => {
+      const cached = historyMemoryCache.get(cacheKey(t.market, t.symbol, tf));
       return !cached || cached.expiresAt <= Date.now();
     });
-    if (allUncached) {
-      setLoading(true);
-    }
+    if (allUncached) setLoading(true);
 
-    const assetRequests = targets.map(async (t) => {
-      const pts = await fetchSymbolHistoryCached(t.market, t.symbol, timeframe, controller.signal);
+    const assetRequests = activeTargets.map(async (t) => {
+      const pts = await fetchSymbolHistoryCached(t.market, t.symbol, tf, controller.signal);
       return [t.key, pts] as const;
     });
-
-    const fxRequest = needsUsdTry
-      ? fetchSymbolHistoryCached("FX", "USD", timeframe, controller.signal)
+    const fxRequest = fxNeeded
+      ? fetchSymbolHistoryCached("FX", "USD", tf, controller.signal)
       : Promise.resolve<OhlcPoint[]>([]);
 
     Promise.all([Promise.all(assetRequests), fxRequest])
       .then(([assetEntries, fxPoints]) => {
         if (controller.signal.aborted) return;
         const nextMap: Record<string, OhlcPoint[]> = {};
-        for (const [key, pts] of assetEntries) {
-          nextMap[key] = pts;
-        }
+        for (const [key, pts] of assetEntries) nextMap[key] = pts;
         setPriceHistories(nextMap);
         setUsdTryHistory(fxPoints);
       })
       .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => controller.abort();
-  }, [targetsSignature, targets, timeframe, needsUsdTry]);
+  }, [targetsSignature]);
 
   const points = useMemo(
     () =>

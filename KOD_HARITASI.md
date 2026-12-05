@@ -32,11 +32,11 @@
 - `src/app/manifest.ts` (56 satir): _sembol yok_
 - `src/app/page.tsx` (5 satir): _sembol yok_
 - `src/components/charts/FinancialChartCard.tsx` (151 satir): `FinancialChartCardProps`, `FinancialChartCard`
-- `src/components/charts/LightweightMarketChart.tsx` (399 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
+- `src/components/charts/LightweightMarketChart.tsx` (393 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
 - `src/components/charts/PortfolioWatchlistChart.tsx` (213 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
 - `src/components/charts/useCryptoLiveFeed.ts` (278 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `normalizeCryptoStreamPair`, `UseCryptoLiveFeedResult`, `tickerChangePct`, `useCryptoLiveFeed`
 - `src/components/charts/usePortfolioChartFeed.ts` (380 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromDailyCloses`, `changePctFromCandles`, `usePortfolioChartFeed`
-- `src/components/charts/useRealPortfolioHistory.ts` (199 satir): `clearPortfolioHistoryCache`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
+- `src/components/charts/useRealPortfolioHistory.ts` (202 satir): `clearPortfolioHistoryCache`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (41 satir): `DashboardHydratingSkeleton`
 - `src/components/dashboard/Faz3Dashboard.tsx` (394 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (176 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
@@ -178,7 +178,7 @@
 - `tests/faz15b-ozet-hiyerarsi-ve-kasa.test.ts` (181 satir): _sembol yok_
 - `tests/faz15c-duzenle-kur.test.ts` (219 satir): _sembol yok_
 - `tests/faz15c-sayi-ayirici.test.ts` (103 satir): _sembol yok_
-- `tests/faz15d-gercek-portfoy-egrisi.test.ts` (322 satir): _sembol yok_
+- `tests/faz15d-gercek-portfoy-egrisi.test.ts` (393 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (204 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_

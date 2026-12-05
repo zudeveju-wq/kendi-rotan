@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
+import { LightweightMarketChart } from "@/components/charts/LightweightMarketChart";
 import { PortfolioWatchlistChart } from "@/components/charts/PortfolioWatchlistChart";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
@@ -14,6 +15,13 @@ import {
   sanitizeSeriesPoints,
   type OhlcPoint,
 } from "@/core/finance";
+
+const { chartCreateMock } = vi.hoisted(() => ({ chartCreateMock: vi.fn() }));
+vi.mock("lightweight-charts", () => ({
+  AreaSeries: "Area", CandlestickSeries: "Candle", LineSeries: "Line",
+  ColorType: { Solid: "solid" }, CrosshairMode: { Normal: 0 },
+  createChart: (...args: unknown[]) => chartCreateMock(...args),
+}));
 
 function pt(time: string | number, close: number): OhlcPoint {
   return { time, open: close, high: close, low: close, close, value: close };
@@ -317,6 +325,69 @@ describe("Faz 15D — Gerçek Tarihsel Portföy Değer Eğrisi", () => {
     await act(async () => {
       root.unmount();
     });
+    container.remove();
+  });
+
+  it("hover tarih slotu sabit kalır ve points güncellemesi createChart ile grafiği yıkmaz", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    window.localStorage.removeItem("kendi_rotan_privacy");
+    const setData = vi.fn();
+    const remove = vi.fn();
+    const fitContent = vi.fn();
+    const series = { setData, applyOptions: vi.fn() };
+    let onCrosshair: ((param: { time?: string; seriesData?: { get: (key: unknown) => { value?: number } | undefined } }) => void) | null = null;
+    chartCreateMock.mockReset();
+    chartCreateMock.mockImplementation(() => ({
+      addSeries: () => series,
+      timeScale: () => ({ fitContent, getVisibleLogicalRange: () => null, setVisibleLogicalRange: vi.fn() }),
+      subscribeCrosshairMove: (cb: NonNullable<typeof onCrosshair>) => { onCrosshair = cb; },
+      applyOptions: vi.fn(), resize: vi.fn(), remove,
+    }));
+    const points = [pt("2026-11-10", 100), pt("2026-11-11", 110)];
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const draw = (next: OhlcPoint[]) => root.render(createElement(ThemeProvider, null, createElement(
+      PrivacyProvider, { defaultPrivate: false }, createElement(LightweightMarketChart, {
+        title: "Portföy", points: next, currency: "TRY", timeframe: "1A", onTimeframeChange: () => {},
+      }),
+    )));
+    await act(async () => { draw(points); });
+    const slot = container.querySelector('[data-testid="chart-readout-slot"]');
+    const date = container.querySelector('[data-testid="chart-hover-time"]');
+    const priceCol = container.querySelector('[data-testid="chart-price-column"]');
+    const header = container.querySelector('[data-testid="lightweight-chart-card"] > div');
+    const dateClass = String(date?.className);
+    expect(header?.className).toContain("justify-between");
+    expect(header?.className).not.toContain("flex-wrap");
+    expect(String(slot?.className)).toContain("min-h-[2.75rem]");
+    expect(slot?.childElementCount).toBe(2);
+    expect(date?.textContent).toBe("Tarih: —");
+    expect(dateClass).toContain("invisible");
+    expect(dateClass).toContain("whitespace-nowrap");
+    expect(dateClass).toContain("kr-tabular");
+    expect(priceCol?.className).toContain("shrink-0");
+    const kids = priceCol?.childElementCount ?? 0;
+    await act(async () => {
+      onCrosshair?.({ time: "2026-11-10", seriesData: { get: (key) => (key === series ? { value: 105 } : undefined) } });
+    });
+    expect(priceCol?.childElementCount).toBe(kids);
+    expect(slot?.childElementCount).toBe(2);
+    expect(String(date?.className)).not.toContain("invisible");
+    expect(date?.textContent).toBe("Tarih: 2026-11-10");
+    const before = [
+      chartCreateMock.mock.calls.length, remove.mock.calls.length, setData.mock.calls.length, fitContent.mock.calls.length,
+    ];
+    expect(before[0]).toBeGreaterThan(0);
+    await act(async () => { draw([...points, pt("2026-11-12", 120)]); });
+    expect(chartCreateMock).toHaveBeenCalledTimes(before[0]!);
+    expect(remove).toHaveBeenCalledTimes(before[1]!);
+    expect(setData.mock.calls.length).toBeGreaterThan(before[2]!);
+    expect(fitContent).toHaveBeenCalledTimes(before[3]!);
+    expect(date?.textContent).toBe("Tarih: 2026-11-10");
+    expect(String(slot?.className)).toContain("min-h-[2.75rem]");
+    await act(async () => { root.unmount(); });
+    expect(remove).toHaveBeenCalledTimes(before[1]! + 1);
     container.remove();
   });
 });
