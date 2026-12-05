@@ -18,6 +18,7 @@ import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
 import { PrivacyProvider, PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
 import { useVaultAutoLock } from "@/components/privacy/useVaultAutoLock";
+import { useVaultAutoSync } from "@/components/privacy/useVaultAutoSync";
 import { useVaultSyncStatus } from "@/components/privacy/useVaultSyncStatus";
 import { VaultAutoLockBanner } from "@/components/privacy/VaultAutoLockControls";
 import { VaultSyncStatusBadge } from "@/components/privacy/VaultSyncStatusBadge";
@@ -73,8 +74,16 @@ function DashboardContent() {
     marketSyncInfo,
   } = store;
 
-  const { lockBannerVisible, dismissLockBanner } = useVaultAutoLock();
+  const { isVaultLocked, lockBannerVisible, dismissLockBanner } = useVaultAutoLock();
   const vaultSync = useVaultSyncStatus({ onSyncedVersion: store.setVaultVersion });
+  const autoSync = useVaultAutoSync({
+    state,
+    hydrated,
+    userMutationSeq: store.userMutationSeq,
+    isLocked: isVaultLocked,
+    onSyncedVersion: store.setVaultVersion,
+    onRemotePulled: store.restoreState,
+  });
 
   const openVaultPanel = () => {
     setActiveTab("araclar");
@@ -202,7 +211,7 @@ function DashboardContent() {
               isDirty={vaultSync.meta.dirty}
               queuedCount={vaultSync.outbox.length}
               hasConflict={vaultSync.meta.lastConflict !== null}
-              isSyncing={vaultSync.isSyncing}
+              isSyncing={vaultSync.isSyncing || autoSync.isAutoSyncing}
               isOnline={vaultSync.isOnline}
               onClick={openVaultPanel}
             />

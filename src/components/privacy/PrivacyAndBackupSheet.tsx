@@ -3,7 +3,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import { VaultAutoLockSection } from "@/components/privacy/VaultAutoLockControls";
+import { VaultAutoSyncToggle } from "@/components/privacy/VaultAutoSyncToggle";
 import { VAULT_LOCKED_EVENT } from "@/components/privacy/vaultAutoLock";
+import { clearDeviceVaultKey } from "@/components/privacy/vaultDeviceKeyStore";
 import {
   VaultConflictBanner,
   type VaultConflictInfo,
@@ -75,6 +77,7 @@ export function PrivacyAndBackupSheet({
 
   const clearInMemorySecrets = (message: string) => {
     clearSessionVaultKey();
+    void clearDeviceVaultKey();
     setRecoveryCode("");
     setPassphrase("");
     setIsFreshGeneratedKey(false);
@@ -198,6 +201,8 @@ export function PrivacyAndBackupSheet({
         }}
       />
 
+      <VaultAutoSyncToggle />
+
       <VaultAutoLockSection
         onManualLock={() => clearInMemorySecrets("Güvenlik için kasa oturumu kilitlendi ve tutarlar gizlendi.")}
       />
@@ -229,6 +234,7 @@ export function PrivacyAndBackupSheet({
           merging={busyAction === "conflict_merge"}
           onRefreshFromServer={actions.handleRestoreFromVault}
           onMergeAndSync={actions.handleConflictMergeAndSync}
+          onForcePushLocal={() => actions.handleForcePushLocal(conflict.currentVersion)}
           onStartFreshVault={() => void actions.runSyncVault(0)}
         />
       ) : null}
@@ -244,6 +250,7 @@ export function PrivacyAndBackupSheet({
         onClearAll={() => {
           onClearAll();
           clearSessionVaultKey();
+          void clearDeviceVaultKey();
           clearVaultOutbox();
           recordVaultConflict(null);
           setRecoveryCode("");

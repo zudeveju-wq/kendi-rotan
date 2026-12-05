@@ -3,6 +3,7 @@
 import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import {
   VaultCryptoError,
+  base64ToBytes,
   decryptVaultRecord,
   exportEncryptedVaultBackup,
   importEncryptedVaultBackup,
@@ -26,6 +27,7 @@ import {
   markVaultClean,
   recordVaultConflict,
 } from "./vaultOfflineQueue";
+import { getDeviceVaultKey, isAutoSyncEnabled, syncDeviceKeyFromEnvelopeIfEnabled } from "./vaultDeviceKeyStore";
 
 const OFFLINE_QUEUED_MESSAGE =
   "Bağlantı yok. Kasanız cihazınızda şifrelenip çevrimdışı kuyruğa alındı; internet gelince otomatik gönderilecek.";
@@ -170,11 +172,13 @@ export async function encryptAndSyncVault(params: {
   const initialExpectedVersion =
     params.expectedVersion ?? (isKnownKeyMigration ? 0 : localVersion);
 
+  const existingKey = isAutoSyncEnabled() ? await getDeviceVaultKey(targetDeviceId) : null;
   const { backup } = await exportEncryptedVaultBackup<StoredAppState>({
     deviceId: targetDeviceId,
     recoveryCode,
     passphrase: passphrase?.trim() || undefined,
     payload: state,
+    salt: existingKey ? base64ToBytes(existingKey.kdfSalt) : undefined,
   });
 
   const queueOffline = (expectedVersion: number): VaultSyncResult => {
@@ -228,6 +232,7 @@ export async function encryptAndSyncVault(params: {
       typeof data.vaultVersion === "number" ? data.vaultVersion : usedExpectedVersion + 1;
     clearVaultOutbox(targetDeviceId);
     markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
+    await syncDeviceKeyFromEnvelopeIfEnabled({ vaultId: targetDeviceId, recoveryCode, passphrase, envelope: backup.envelope });
     const message =
       migratedFromVersion !== undefined
         ? `Yeni kasa anahtarına geçiş tamamlandı (v${migratedFromVersion} → v${nextVersion}). Şifreli kasa Zero-Knowledge olarak sunucuya senkronize edildi.`
@@ -356,6 +361,7 @@ export async function fetchAndDecryptVault(params: {
       ? latest.vault_version
       : decrypted.vaultVersion ?? 1;
 
+  await syncDeviceKeyFromEnvelopeIfEnabled({ vaultId: targetDeviceId, recoveryCode: params.recoveryCode, passphrase: params.passphrase, envelope });
   return {
     ...decrypted,
     vaultVersion: serverVersion,

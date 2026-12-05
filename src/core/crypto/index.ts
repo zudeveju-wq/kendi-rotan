@@ -36,10 +36,15 @@ export {
 
 export {
   decryptVaultRecord,
+  decryptWithKey,
+  deriveNonExtractableVaultKey,
   encryptVaultRecord,
+  encryptWithKey,
   validateEncryptedEnvelope,
   type DecryptRecordOptions,
+  type DecryptWithKeyOptions,
   type EncryptRecordOptions,
+  type EncryptWithKeyOptions,
   type EncryptedEnvelopeV2,
   type HybridKemProvider,
   type PqKemExtension,

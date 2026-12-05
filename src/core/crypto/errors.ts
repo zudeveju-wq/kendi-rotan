@@ -2,6 +2,8 @@ export type VaultCryptoErrorCode =
   | "INVALID_PASSPHRASE"
   | "INVALID_KDF_PARAMS"
   | "INVALID_SALT"
+  | "SALT_MISMATCH"
+  | "INVALID_KEY"
   | "INVALID_IV"
   | "IV_REUSE_DETECTED"
   | "INVALID_ENVELOPE"
