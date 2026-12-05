@@ -8,11 +8,12 @@ import { convertTryToDisplay } from "@/components/dashboard/usePortfolioStore";
 const ROOT = path.resolve(__dirname, "..");
 
 describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
-  it("manifest Android TWA ve PWA kurulum gereksinimlerini karsilar", () => {
+  it("manifest Android 16 (API 36) TWA ve PWA kurulum gereksinimlerini karsilar", () => {
     const data = manifest();
+    expect(data.id).toBe("/");
     expect(data.start_url).toBe("/");
     expect(data.display).toBe("standalone");
-    expect(data.orientation).toBe("portrait");
+    expect(data.orientation).not.toBe("portrait");
     expect(data.lang).toBe("tr");
     expect(data.prefer_related_applications).toBe(false);
     expect(data.icons?.some((i) => i.sizes === "192x192" && i.purpose === "any")).toBe(true);
@@ -47,9 +48,16 @@ describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
     expect(assetLinks[0]?.target?.sha256_cert_fingerprints).toEqual([sampleFp]);
 
     const swSource = fs.readFileSync(path.join(ROOT, "public/sw.js"), "utf8");
+    expect(swSource).toContain("kendi-rotan-v3");
+    expect(swSource).toContain("/_next/static/");
+    expect(swSource).toContain("background:#0b0f14;color:#e6edf3");
+    expect(swSource).toContain("prefers-color-scheme: light");
     expect(swSource).toContain("/.well-known/");
     expect(swSource).toContain("/api/");
     expect(swSource).toContain("/icons/icon-maskable-512.png");
+
+    const layoutSource = fs.readFileSync(path.join(ROOT, "src/app/layout.tsx"), "utf8");
+    expect(layoutSource).toContain('interactiveWidget: "resizes-content"');
   });
 
   it("TL <-> USD gorunum donusumu Decimal hassasiyetiyle calisir", () => {

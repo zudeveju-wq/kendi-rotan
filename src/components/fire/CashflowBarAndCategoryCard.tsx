@@ -65,6 +65,9 @@ export function CashflowBarAndCategoryCard({
   const usableHeight = chartBottom - chartTop;
 
   const computeBarHeight = (raw: string): number => {
+    if (masked) {
+      return 48;
+    }
     const val = toDecimal(raw).abs();
     if (val.lte(0) || maxAbsValue.lte(0)) {
       return 2;
@@ -248,7 +251,7 @@ export function CashflowBarAndCategoryCard({
                       className="h-full rounded-full"
                       style={{
                         height: "100%",
-                        width: `${pctNum}%`,
+                        width: masked ? "50%" : `${pctNum}%`,
                         backgroundColor:
                           breakdownMode === "EXPENSE" ? "var(--negative)" : "var(--positive)",
                       }}

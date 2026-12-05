@@ -3,9 +3,11 @@
 import React from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { RecordActions } from "@/components/records/recordUi";
 import {
   ASSET_CLASS_LABELS,
+  PRIVACY_MASK,
   isBefasStateContributionFund,
   toDecimal,
   type PortfolioHoldingGroup,
@@ -41,6 +43,7 @@ export function PortfolioCategoryGroup({
   onDelete,
   onOpenChart,
 }: PortfolioCategoryGroupProps) {
+  const { isPrivacyMode } = usePrivacy();
   const groupPnlDec = toDecimal(group.pnlTry);
   const isGroupPositive = groupPnlDec.gte(0);
 
@@ -118,7 +121,7 @@ export function PortfolioCategoryGroup({
                           ({ASSET_CLASS_LABELS[h.assetClass]})
                         </span>
                         <span className="kr-tabular rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
-                          {formatQty(h.quantity)} adet
+                          {isPrivacyMode ? PRIVACY_MASK : formatQty(h.quantity)} adet
                         </span>
                         {tradeCount > 0 ? (
                           <span className="kr-badge-neutral text-[11px]">

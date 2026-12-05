@@ -52,8 +52,81 @@ function formatIsoDay(baseDateMs: number, offsetDays: number): string {
   return `${year}-${month}-${day}`;
 }
 
+export interface PortfolioSnapshotSeriesInput {
+  month: string;
+  netWorth: string;
+}
+
+function buildSnapshotHistoryPoints(
+  snapshots: ReadonlyArray<PortfolioSnapshotSeriesInput>,
+  endDec: Decimal,
+  anchorIsoDate: string,
+): OhlcPoint[] | null {
+  const valid = snapshots
+    .map((s) => {
+      try {
+        const val = new Decimal(s.netWorth);
+        if (!val.isFinite() || val.lte(0) || !/^\d{4}-\d{2}/.test(s.month)) {
+          return null;
+        }
+        return { month: s.month.slice(0, 7), val };
+      } catch {
+        return null;
+      }
+    })
+    .filter((item): item is { month: string; val: Decimal } => item !== null)
+    .sort((a, b) => a.month.localeCompare(b.month));
+
+  if (valid.length < 2) {
+    return null;
+  }
+
+  const points: OhlcPoint[] = [];
+  let prevClose = valid[0]!.val;
+
+  for (let i = 0; i < valid.length; i += 1) {
+    const item = valid[i]!;
+    const isLast = i === valid.length - 1;
+    const isAnchorSameMonth = item.month === anchorIsoDate.slice(0, 7);
+    const closeDec = isLast && isAnchorSameMonth ? endDec : item.val;
+    const openDec = i === 0 ? closeDec : prevClose;
+    const highDec = Decimal.max(openDec, closeDec);
+    const lowDec = Decimal.min(openDec, closeDec);
+    const closeNum = Number(closeDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2));
+
+    points.push({
+      time: isLast && isAnchorSameMonth ? anchorIsoDate : `${item.month}-01`,
+      open: Number(openDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)),
+      high: Number(highDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)),
+      low: Number(lowDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)),
+      close: closeNum,
+      value: closeNum,
+    });
+    prevClose = closeDec;
+  }
+
+  const lastMonth = valid[valid.length - 1]!.month;
+  if (lastMonth !== anchorIsoDate.slice(0, 7)) {
+    const openDec = prevClose;
+    const highDec = Decimal.max(openDec, endDec);
+    const lowDec = Decimal.min(openDec, endDec);
+    const endNum = Number(endDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2));
+    points.push({
+      time: anchorIsoDate,
+      open: Number(openDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)),
+      high: Number(highDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)),
+      low: Number(lowDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)),
+      close: endNum,
+      value: endNum,
+    });
+  }
+
+  return points;
+}
+
 /**
  * Portfoyun mevcut degeri ve toplam maliyetinden deterministik tarihsel OHLC/deger serisi uretir.
+ * En az 2 aylik netWorthSnapshots varsa sentetik dalga yerine gercek snapshot noktalarini kullanir.
  * Son nokta her zaman guncel portfoy degerine esitlenir.
  */
 export function buildPortfolioValueHistory(
@@ -61,11 +134,19 @@ export function buildPortfolioValueHistory(
   totalCostTry: DecimalInput,
   timeframe: ChartTimeframe,
   anchorIsoDate = "2026-12-04",
+  snapshots?: ReadonlyArray<PortfolioSnapshotSeriesInput>,
 ): OhlcPoint[] {
   const endDec = new Decimal(currentPortfolioTry);
   const costDec = new Decimal(totalCostTry);
   if (!endDec.isFinite() || endDec.lte(0)) {
     return [];
+  }
+
+  if (snapshots && snapshots.length >= 2) {
+    const snapshotPoints = buildSnapshotHistoryPoints(snapshots, endDec, anchorIsoDate);
+    if (snapshotPoints) {
+      return snapshotPoints;
+    }
   }
 
   const startDec = costDec.isFinite() && costDec.gt(0) ? costDec : endDec.mul("0.88");

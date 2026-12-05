@@ -1,0 +1,133 @@
+"use client";
+
+import React from "react";
+import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import type { PortfolioAllocationSummary } from "@/core/finance";
+
+export const ALLOCATION_SEGMENT_COLORS = [
+  "var(--accent-primary)",
+  "var(--positive)",
+  "var(--accent-gold)",
+  "var(--negative)",
+  "var(--text-secondary)",
+] as const;
+
+export interface AllocationDonutChartProps {
+  items: PortfolioAllocationSummary["items"];
+  totalValueTry: string;
+  masked: boolean;
+  selectedAssetClass: string | null;
+  onSelectAssetClass: (assetClass: string | null) => void;
+}
+
+/**
+ * Sıfır-bağımlılık, erişilebilir SVG Halka (Donut) Portföy Dağılım Grafiği.
+ * Gizlilik Modu açıkken ortada **** gösterir, dilim etiketlerinde tutar sızdırmaz.
+ */
+export function AllocationDonutChart({
+  items,
+  totalValueTry,
+  masked,
+  selectedAssetClass,
+  onSelectAssetClass,
+}: AllocationDonutChartProps) {
+  const size = 188;
+  const center = size / 2;
+  const radius = 68;
+  const strokeWidth = 24;
+  const circumference = 2 * Math.PI * radius;
+
+  const selectedItem =
+    selectedAssetClass !== null
+      ? items.find((item) => item.assetClass === selectedAssetClass) ?? null
+      : null;
+
+  let cumulativePct = 0;
+
+  return (
+    <div
+      data-testid="allocation-donut-chart"
+      className="flex flex-col items-center justify-center py-1"
+    >
+      <div className="relative h-48 w-48">
+        <svg
+          viewBox={`0 0 ${size} ${size}`}
+          role="img"
+          aria-label={
+            masked
+              ? "Portföy varlık dağılımı halka grafiği (gizli)"
+              : "Portföy varlık dağılımı halka grafiği"
+          }
+          className="h-full w-full -rotate-90 overflow-visible"
+        >
+          <circle
+            cx={center}
+            cy={center}
+            r={radius}
+            fill="none"
+            stroke="var(--border-subtle)"
+            strokeWidth={strokeWidth}
+            opacity={0.35}
+          />
+          {items.map((item, idx) => {
+            const pct = Math.max(0, Math.min(100, Number(item.allocationPct) || 0));
+            const dashLength = (pct / 100) * circumference;
+            const dashOffset = -((cumulativePct / 100) * circumference);
+            cumulativePct += pct;
+
+            const color = ALLOCATION_SEGMENT_COLORS[idx % ALLOCATION_SEGMENT_COLORS.length];
+            const isSelected = selectedAssetClass === item.assetClass;
+            const isDimmed = selectedAssetClass !== null && !isSelected;
+
+            return (
+              <circle
+                key={item.assetClass}
+                data-testid={`allocation-donut-segment-${item.assetClass}`}
+                data-selected={isSelected ? "true" : "false"}
+                cx={center}
+                cy={center}
+                r={radius}
+                fill="none"
+                stroke={color}
+                strokeWidth={isSelected ? strokeWidth + 4 : strokeWidth}
+                strokeDasharray={`${dashLength} ${circumference}`}
+                strokeDashoffset={dashOffset}
+                strokeLinecap="butt"
+                opacity={isDimmed ? 0.45 : 1}
+                style={{ cursor: "pointer", transition: "opacity 150ms ease, stroke-width 150ms ease" }}
+                onMouseEnter={() => onSelectAssetClass(item.assetClass)}
+                onMouseLeave={() => onSelectAssetClass(null)}
+                onClick={() =>
+                  onSelectAssetClass(isSelected ? null : item.assetClass)
+                }
+              />
+            );
+          })}
+        </svg>
+
+        <div
+          data-testid="allocation-donut-center"
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
+        >
+          {selectedItem ? (
+            <>
+              <span className="max-w-full truncate text-[11px] font-medium text-slate-600">
+                {selectedItem.label}
+              </span>
+              <span className="kr-tabular text-base font-bold text-slate-900">
+                %{selectedItem.allocationPct}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="text-[11px] font-medium text-slate-500">Toplam</span>
+              <span className="kr-tabular text-sm font-bold text-slate-900">
+                <MaskedAmount amount={totalValueTry} currency="TRY" forcePrivate={masked} />
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
