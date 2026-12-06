@@ -86,7 +86,7 @@
 - `src/components/portfolio/AllocationDonutChart.tsx` (160 satir): `ALLOCATION_SEGMENT_COLORS`, `allocationSegmentColor`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
 - `src/components/portfolio/AssetAllocationCard.tsx` (272 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/BesAllocationChangeForm.tsx` (210 satir): `BesAllocationChangeFormProps`, `BesAllocationChangeForm`
-- `src/components/portfolio/BesContractCard.tsx` (242 satir): `BesContractCardProps`, `BesContractCard`
+- `src/components/portfolio/BesContractCard.tsx` (244 satir): `BesContractCardProps`, `BesContractCard`
 - `src/components/portfolio/BesContractForm.tsx` (352 satir): `BesContractFormProps`, `BesContractForm`
 - `src/components/portfolio/BesContractModal.tsx` (134 satir): `BesModalMode`, `BesContractModalProps`, `BesContractModal`
 - `src/components/portfolio/BesContractsSection.tsx` (232 satir): `BesContractsSectionProps`, `BesContractsSection`
@@ -95,7 +95,7 @@
 - `src/components/portfolio/BesOpeningBalanceForm.tsx` (370 satir): `BesOpeningBalanceFormProps`, `BesOpeningBalanceForm`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
 - `src/components/portfolio/FundContractFilterBar.tsx` (173 satir): `FundFilterKey`, `FundFilterBucket`, `calculateBucketTotalTry`, `buildFundFilterBuckets`, `FundContractFilterBarProps`, `FundContractFilterBar`
-- `src/components/portfolio/HoldingDetailSheet.tsx` (298 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
+- `src/components/portfolio/HoldingDetailSheet.tsx` (301 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
 - `src/components/portfolio/HoldingsMarketList.tsx` (155 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
 - `src/components/portfolio/PortfolioCategoryGroup.tsx` (331 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
@@ -119,7 +119,7 @@
 - `src/components/privacy/PrivacyProvider.tsx` (136 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
 - `src/components/privacy/VaultAutoLockControls.tsx` (160 satir): `VaultAutoLockBannerProps`, `VaultAutoLockBanner`, `VaultAutoLockSectionProps`, `VaultAutoLockSection`
 - `src/components/privacy/VaultAutoSyncToggle.tsx` (72 satir): `VaultAutoSyncToggle`
-- `src/components/privacy/VaultConflictBanner.tsx` (113 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
+- `src/components/privacy/VaultConflictBanner.tsx` (130 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
 - `src/components/privacy/VaultCredentialsForm.tsx` (201 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
 - `src/components/privacy/VaultDeviceResetBar.tsx` (53 satir): `VaultDeviceResetBarProps`, `VaultDeviceResetBar`
 - `src/components/privacy/VaultOfflineQueueBanner.tsx` (103 satir): `useVaultSheetSyncMeta`, `VaultOfflineQueueBannerProps`, `VaultOfflineQueueBanner`
@@ -148,6 +148,7 @@
 - `src/components/theme/ThemeProvider.tsx` (173 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
 - `src/components/theme/themeTokens.ts` (188 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
+- `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
 - `src/content/tr.ts` (348 satir): `tr`, `TrDictionary`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
 - `src/core/crypto/argon2id.ts` (285 satir): `Argon2idParams`, `MIN_ARGON2ID_MEMORY_KIB`, `MAX_ARGON2ID_MEMORY_KIB`, `MIN_ARGON2ID_ITERATIONS`, `MAX_ARGON2ID_ITERATIONS`, `MIN_ARGON2ID_PARALLELISM`, `MAX_ARGON2ID_PARALLELISM`, `MIN_ARGON2ID_SALT_BYTES`, `DEFAULT_ARGON2ID_PARAMS`, `validateArgon2idParams`, `argon2idRaw`, `deriveKeyArgon2id`
@@ -265,7 +266,7 @@
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
 - `tests/portfoy-bugun-ve-buton-hiyerarsisi.test.ts` (335 satir): _sembol yok_
 - `tests/portfoy-gunluk-degisim-canli-veri.test.ts` (219 satir): _sembol yok_
-- `tests/tasarim-ux-cilasi.test.ts` (199 satir): _sembol yok_
+- `tests/tasarim-ux-cilasi.test.ts` (254 satir): _sembol yok_
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_
 - `tests/v2-anayasa-kilidi.test.ts` (134 satir): _sembol yok_
 - `tests/varlik-siniflari.test.ts` (265 satir): _sembol yok_

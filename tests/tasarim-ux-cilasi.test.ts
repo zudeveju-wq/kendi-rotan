@@ -13,6 +13,8 @@ import { BesContractsSection } from "@/components/portfolio/BesContractsSection"
 import type { BesContractsActions } from "@/components/portfolio/besUiHelpers";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
+import { VaultConflictBanner } from "@/components/privacy/VaultConflictBanner";
+import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { summarizeAssetAllocation } from "@/core/finance";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -195,5 +197,58 @@ describe("Tasarım / UX Cilası — İlk Açılış Rehberi, Başparmak Bölgesi
     expect(css).toContain(".kr-empty-state");
     expect(css).toContain(".kr-onboarding-card");
     expect(css).toContain("padding-bottom: calc(0.25rem + env(safe-area-inset-bottom, 0px))");
+  });
+
+  it("VaultConflictBanner sade adımlı rehber sunar ve InlineConfirmButton 2 adımlı onay uygular", async () => {
+    const onForcePushLocal = vi.fn();
+    const bannerHtml = renderToStaticMarkup(
+      createElement(VaultConflictBanner, {
+        conflict: { currentVersion: 4, expectedVersion: 2, message: "conflict" },
+        busy: false,
+        merging: false,
+        onRefreshFromServer: vi.fn(),
+        onMergeAndSync: vi.fn(),
+        onForcePushLocal,
+      }),
+    );
+    expect(bannerHtml).toContain("İkisini Birleştir (Önerilen)");
+    expect(bannerHtml).toContain("Buluttaki Güncel Veriyi Al");
+    expect(bannerHtml).toContain("Bu Cihazdakini Koru");
+    expect(bannerHtml).not.toContain("409");
+
+    const onConfirm = vi.fn();
+    roots.push(
+      await render(
+        createElement(InlineConfirmButton, {
+          label: "Varlığı Sil",
+          confirmLabel: "Emin misin? Varlığı Sil",
+          cancelLabel: "Vazgeç",
+          testId: "del-btn",
+          confirmTestId: "del-confirm-btn",
+          cancelTestId: "del-cancel-btn",
+          onConfirm,
+        }),
+      ),
+    );
+
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="del-btn"]')?.click();
+    });
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="del-confirm-btn"]')).not.toBeNull();
+
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="del-cancel-btn"]')?.click();
+    });
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="del-btn"]')).not.toBeNull();
+
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="del-btn"]')?.click();
+    });
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="del-confirm-btn"]')?.click();
+    });
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 });

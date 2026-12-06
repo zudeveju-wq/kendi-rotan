@@ -286,7 +286,7 @@ describe("Faz 13C — 3) VaultSyncStatusBadge Tüm Durumlar", () => {
       {
         props: { vaultVersion: 2, isDirty: true, queuedCount: 1, hasConflict: true, isSyncing: false, isOnline: true },
         status: "conflict",
-        label: "Kasa Çakışması (409)",
+        label: "Eşitleme Onayı Gerekli",
         tone: "kr-tone-negative",
       },
     ] as const;
@@ -333,9 +333,9 @@ describe("Faz 13C — 4) Tekil VaultConflictBanner (v0 & remote > local)", () =>
         onMergeAndSync: () => {},
       }),
     );
-    expect(htmlRemoteNewer).toContain("Sunucuda daha güncel kasa bulundu (Yerel v2 · Sunucu v6)");
-    expect(htmlRemoteNewer).toContain("Sunucudakini Al (v6)");
-    expect(htmlRemoteNewer).toContain("Birleştir &amp; Gönder");
+    expect(htmlRemoteNewer).toContain("Diğer Cihazınızda Daha Güncel Veri Var");
+    expect(htmlRemoteNewer).toContain("Buluttaki Güncel Veriyi Al");
+    expect(htmlRemoteNewer).toContain("İkisini Birleştir (Önerilen)");
     expect(htmlRemoteNewer).toContain("kr-tone-gold");
     expect(htmlRemoteNewer).not.toContain("bg-amber-50");
   });

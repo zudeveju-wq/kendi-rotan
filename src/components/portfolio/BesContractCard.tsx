@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { tr } from "@/content/tr";
 import {
   calculateContractVesting,
@@ -101,14 +102,15 @@ export function BesContractCard({
           >
             {tr.bes.editContractBtn}
           </button>
-          <button
-            type="button"
-            data-testid={`bes-delete-${contract.id}`}
-            onClick={onDelete}
-            className="kr-btn-danger-soft kr-touch-btn"
-          >
-            {tr.bes.deleteContractBtn}
-          </button>
+          <InlineConfirmButton
+            label={tr.bes.deleteContractBtn}
+            confirmLabel="Emin misin? Sil"
+            cancelLabel="Vazgeç"
+            testId={`bes-delete-${contract.id}`}
+            confirmTestId={`bes-delete-confirm-${contract.id}`}
+            cancelTestId={`bes-delete-cancel-${contract.id}`}
+            onConfirm={onDelete}
+          />
         </div>
       </div>
 

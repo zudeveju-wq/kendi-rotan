@@ -33,9 +33,9 @@ export function resolveVaultSyncBadgeState(
   if (input.hasConflict) {
     return {
       status: "conflict",
-      label: "Kasa Çakışması (409)",
+      label: "Eşitleme Onayı Gerekli",
       toneClass: "kr-tone-negative",
-      ariaLabel: "Bulut senkron durumu: Kasa Çakışması (409). Kasa panelini aç.",
+      ariaLabel: "Bulut senkron durumu: Eşitleme onayı gerekli. Çözüm adımları için Kasa panelini aç.",
     };
   }
   if (input.isSyncing) {

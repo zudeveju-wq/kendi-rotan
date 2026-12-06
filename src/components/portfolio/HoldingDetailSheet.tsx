@@ -5,6 +5,7 @@ import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { RecordEditSheet } from "@/components/records/recordUi";
+import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { ASSET_CLASS_LABELS, PRIVACY_MASK, toDecimal, type TradeSide } from "@/core/finance";
 
 export interface HoldingDetailSheetProps {
@@ -280,16 +281,18 @@ export function HoldingDetailSheet({
             ) : null}
           </div>
           {onDeleteHolding ? (
-            <button
-              type="button"
-              onClick={() => {
+            <InlineConfirmButton
+              label="Varlığı Sil"
+              confirmLabel="Emin misin? Varlığı Sil"
+              cancelLabel="Vazgeç"
+              testId="holding-delete-btn"
+              confirmTestId="holding-delete-confirm-btn"
+              cancelTestId="holding-delete-cancel-btn"
+              onConfirm={() => {
                 onDeleteHolding();
                 onClose();
               }}
-              className="kr-btn-danger-soft kr-touch-btn"
-            >
-              Varlığı Sil
-            </button>
+            />
           ) : null}
         </div>
       </div>
