@@ -90,11 +90,12 @@
 - `src/components/portfolio/BesFundRowsEditor.tsx` (219 satir): `BesFundRowDraft`, `BesFundRowsEditorProps`, `safeSummarizeFundRowWeights`, `isValidFundRows`, `BesFundRowsEditor`
 - `src/components/portfolio/BesOpeningBalanceForm.tsx` (322 satir): `BesOpeningBalanceFormProps`, `BesOpeningBalanceForm`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
+- `src/components/portfolio/FundContractFilterBar.tsx` (173 satir): `FundFilterKey`, `FundFilterBucket`, `calculateBucketTotalTry`, `buildFundFilterBuckets`, `FundContractFilterBarProps`, `FundContractFilterBar`
 - `src/components/portfolio/HoldingDetailSheet.tsx` (298 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
-- `src/components/portfolio/HoldingsMarketList.tsx` (130 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
-- `src/components/portfolio/PortfolioCategoryGroup.tsx` (211 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
-- `src/components/portfolio/PortfolioManagerCard.tsx` (317 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
+- `src/components/portfolio/HoldingsMarketList.tsx` (138 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
+- `src/components/portfolio/PortfolioCategoryGroup.tsx` (253 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
+- `src/components/portfolio/PortfolioManagerCard.tsx` (318 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/PortfolioViewSwitch.tsx` (44 satir): `PortfolioViewSwitch`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (228 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
@@ -140,7 +141,7 @@
 - `src/components/records/recordUi.tsx` (236 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
 - `src/components/theme/ThemeProvider.tsx` (173 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
 - `src/components/theme/themeTokens.ts` (188 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
-- `src/content/tr.ts` (309 satir): `tr`, `TrDictionary`
+- `src/content/tr.ts` (313 satir): `tr`, `TrDictionary`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
 - `src/core/crypto/argon2id.ts` (285 satir): `Argon2idParams`, `MIN_ARGON2ID_MEMORY_KIB`, `MAX_ARGON2ID_MEMORY_KIB`, `MIN_ARGON2ID_ITERATIONS`, `MAX_ARGON2ID_ITERATIONS`, `MIN_ARGON2ID_PARALLELISM`, `MAX_ARGON2ID_PARALLELISM`, `MIN_ARGON2ID_SALT_BYTES`, `DEFAULT_ARGON2ID_PARAMS`, `validateArgon2idParams`, `argon2idRaw`, `deriveKeyArgon2id`
 - `src/core/crypto/blake2b.ts` (215 satir): `blake2b`, `blake2bLong`
@@ -243,6 +244,7 @@
 - `tests/finans-motoru.test.ts` (297 satir): _sembol yok_
 - `tests/fire-ve-nakit-akisi.test.ts` (258 satir): _sembol yok_
 - `tests/fix-hydrasyon-ve-kripto-fiyat.test.ts` (191 satir): _sembol yok_
+- `tests/fon-sozlesme-filtre-cipleri.test.ts` (244 satir): _sembol yok_
 - `tests/grafik-para-birimi-ve-sembol.test.ts` (171 satir): _sembol yok_
 - `tests/grafik-ve-gizlilik.test.ts` (121 satir): _sembol yok_
 - `tests/guncelle-bat-guvenlik.test.ts` (71 satir): _sembol yok_

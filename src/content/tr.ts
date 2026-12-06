@@ -118,6 +118,10 @@ export const tr = {
     sortHeadersAria: "Sıralama başlıkları",
     allocationNetPnl: "Net K/Z",
     closedTitle: "Kapanan Pozisyonlar",
+    fundFilterAria: "Fon sözleşme filtresi",
+    fundFilterTefas: "TEFAS",
+    fundFilterOtherBes: "Diğer BES",
+    fundFilterSubtotalLabel: "Seçili Grup Toplamı",
   },
   tradeSheet: {
     modeAria: "İşlem kayıt türü",

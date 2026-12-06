@@ -254,6 +254,7 @@ export function PortfolioManagerCard({
           onSelectDetail={setDetailId}
           viewMode={viewMode}
           usdTryRate={usdTryRate}
+          besContracts={besContracts}
         />
       )}
 
