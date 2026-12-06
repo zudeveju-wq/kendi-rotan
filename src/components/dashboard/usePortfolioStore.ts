@@ -35,6 +35,7 @@ import { syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync"
 import { applyPortfolioTrade, deleteTradeFromHolding } from "./recordTrade";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
 import { listBesExistingPositions } from "./besPortfolioWrites";
+import { useBesContractActions } from "./useBesContractActions";
 import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
 import { useRecordActions } from "./useRecordActions";
 
@@ -177,6 +178,7 @@ export function usePortfolioStore() {
 
   const records = useRecordActions(state, setUserState);
   const budgetTr = useBudgetAndTrActions(setUserState);
+  const besContractsActions = useBesContractActions(setUserState);
 
   const toggleCurrency = useCallback(() => {
     setState((prev) => ({
@@ -322,6 +324,8 @@ export function usePortfolioStore() {
       netWorthSnapshots: [],
       quickEntries: [],
       besBasketTemplate: null,
+      besContracts: [],
+      besPendingContributions: [],
     }));
     records.dismissUndo();
   }, [records, setUserState]);
@@ -371,6 +375,7 @@ export function usePortfolioStore() {
     deleteCashflow: records.deleteCashflow,
     updateCashflow: records.updateCashflow,
     ...budgetTr,
+    ...besContractsActions,
     besExistingPositions: listBesExistingPositions(state.holdings),
     addNetWorthSnapshot,
     updateNetWorthSnapshot: records.updateNetWorthSnapshot,
