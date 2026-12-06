@@ -10,6 +10,11 @@ export const tr = {
   },
   nav: {
     ariaLabel: "Ana menü",
+    addTradeLabel: "+ İşlem Ekle",
+    addTradeAria: "İşlem ekleme penceresini aç",
+    addTradeHint: "Bulunduğunuz sekmeden çıkmadan alım veya satım kaydı ekleyin.",
+    addTradeLockedAria: "Kasa kilitliyken işlem eklenemez",
+    addTradeLockedHint: "İşlem eklemek için önce kasa oturumunu açın.",
     currencyToggleTry: "TL",
     currencyToggleUsd: "USD",
     tabs: {

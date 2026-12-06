@@ -79,7 +79,7 @@ describe("Faz 2 — Merkezi Türkçe Sözlük ve Sekme Sınırları", () => {
 
     const nav = host.querySelector(`nav[aria-label="${tr.nav.ariaLabel}"]`);
     expect(nav).not.toBeNull();
-    const tabButtons = nav?.querySelectorAll("button") ?? [];
+    const tabButtons = nav?.querySelectorAll("button.kr-nav-item") ?? [];
     expect(tabButtons.length).toBe(4);
 
     const scopeBanner = () => host.querySelector('[data-testid="tab-scope-banner"]')?.textContent ?? "";

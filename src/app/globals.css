@@ -390,7 +390,7 @@ select[class]::-ms-expand {
   min-height: 100dvh;
   padding-top: env(safe-area-inset-top, 0px);
   padding-right: env(safe-area-inset-right, 0px);
-  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
   padding-left: env(safe-area-inset-left, 0px);
 }
 
@@ -476,9 +476,35 @@ select:focus-visible {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.25rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
   background-color: var(--bg-surface-1);
   border-top: 1px solid var(--border-subtle);
   padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+}
+
+.kr-persistent-add-header {
+  display: none;
+  flex-shrink: 0;
+}
+
+.kr-persistent-add-dock {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 44px;
+  min-height: 48px;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kr-persistent-add[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 @media (min-width: 768px) {
@@ -499,6 +525,14 @@ select:focus-visible {
     flex-direction: row;
     font-size: 0.875rem;
     padding: 0.5rem 0.75rem;
+  }
+
+  .kr-persistent-add-header {
+    display: inline-flex;
+  }
+
+  .kr-persistent-add-dock {
+    display: none;
   }
 }
 
