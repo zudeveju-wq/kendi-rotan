@@ -10,6 +10,7 @@ import type {
   PortfolioTradeSubmitInput,
 } from "@/components/dashboard/recordTypes";
 import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
+import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import {
   groupPortfolioHoldings,
   toDecimal,
@@ -232,14 +233,14 @@ export function PortfolioManagerCard({
       ) : null}
 
       {openCount === 0 ? (
-        <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-6 text-center space-y-2">
-          <p className="text-sm font-medium text-slate-700">{tr.emptyStates.portfolioTitle}</p>
-          <p className="text-xs text-slate-500">
-            {tr.emptyStates.portfolioHintPrefix}{" "}
-            <strong>{tr.emptyStates.portfolioHintAction}</strong>{" "}
-            {tr.emptyStates.portfolioHintSuffix}
-          </p>
-        </div>
+        <EmptyStateCard
+          testId="portfolio-empty-state"
+          title={tr.emptyStates.portfolioTitle}
+          description={`${tr.emptyStates.portfolioHintPrefix} ${tr.emptyStates.portfolioHintAction} ${tr.emptyStates.portfolioHintSuffix}`}
+          actionLabel={tr.emptyStates.portfolioCta}
+          onAction={() => setTradeSheetState({ open: true, side: "buy" })}
+          actionTestId="portfolio-empty-add-btn"
+        />
       ) : (
         <HoldingsMarketList
           allGroups={allGroups}

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import type { BesSettings } from "@/components/dashboard/portfolioStoreDefaults";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { tr } from "@/content/tr";
 import {
   summarizePersonAnnualBesCap,
@@ -148,13 +149,18 @@ export function BesContractsSection({
       ) : null}
 
       {contracts.length === 0 ? (
-        <div
-          data-testid="bes-contracts-empty"
-          className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-5 text-center space-y-1.5"
-        >
-          <p className="text-sm font-medium text-slate-800">{tr.bes.emptyTitle}</p>
-          <p className="text-xs text-slate-500">{tr.bes.emptyHint}</p>
-        </div>
+        <EmptyStateCard
+          testId="bes-contracts-empty"
+          title={tr.bes.emptyTitle}
+          description={tr.bes.emptyHint}
+          actionLabel={tr.bes.addContractBtn}
+          onAction={() => {
+            setFeedback(null);
+            setModalMode({ type: "create" });
+          }}
+          actionTestId="bes-empty-add-btn"
+          compact
+        />
       ) : (
         <div className="space-y-3">
           {contracts.map((contract) => {

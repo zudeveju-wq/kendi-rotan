@@ -277,6 +277,7 @@ function DashboardContent() {
                 onOpenCashflowSheet={() => setOverviewSheet("cashflow")}
                 marketSyncInfo={marketSyncInfo}
                 onRefreshMarketPrices={() => store.refreshMarketPrices()}
+                hasCashflows={cashflowModels.length > 0 || recurringTemplates.length > 0}
               />
             ) : null}
 

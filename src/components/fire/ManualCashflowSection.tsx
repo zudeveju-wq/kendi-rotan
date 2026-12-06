@@ -6,6 +6,7 @@ import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { CashflowEditSheet } from "@/components/records/CashflowEditSheet";
 import { RecordActions } from "@/components/records/recordUi";
+import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { normalizeCashflowType, type CashflowEntry } from "@/core/finance";
 import { CASHFLOW_TYPE_OPTIONS, cashflowCategoryLabel, formatYearMonthTr } from "./cashflowLabels";
 
@@ -64,7 +65,15 @@ export function ManualCashflowSection({
       </div>
 
       {selectedMonthEntries.length === 0 ? (
-        <p className="text-sm text-slate-500">{tr.emptyStates.cashflowMonthEmpty}</p>
+        <EmptyStateCard
+          testId="cashflow-month-empty"
+          title={tr.emptyStates.cashflowMonthEmpty}
+          description={tr.emptyStates.cashflowMonthHint}
+          actionLabel={onOpenAddSheet ? tr.emptyStates.cashflowAddCta : undefined}
+          onAction={onOpenAddSheet}
+          actionTestId="cashflow-empty-add-btn"
+          compact
+        />
       ) : (
         <ul className="space-y-2">
           {selectedMonthEntries.map((cf) => {

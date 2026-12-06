@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { tr } from "@/content/tr";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
+import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { toDecimal, type PortfolioAllocationSummary } from "@/core/finance";
 import { allocationSegmentColor, AllocationDonutChart } from "./AllocationDonutChart";
 import type { DonutSlice } from "./portfolioPresentation";
@@ -169,6 +170,7 @@ export interface AssetAllocationCardProps {
   summary: PortfolioAllocationSummary;
   forcePrivate?: boolean;
   donutFocus?: AllocationDonutFocus | null;
+  onAddAsset?: () => void;
 }
 
 /**
@@ -179,6 +181,7 @@ export function AssetAllocationCard({
   summary,
   forcePrivate,
   donutFocus = null,
+  onAddAsset,
 }: AssetAllocationCardProps) {
   const { isPrivacyMode } = usePrivacy();
   const masked = forcePrivate ?? isPrivacyMode;
@@ -195,10 +198,18 @@ export function AssetAllocationCard({
         aria-label="Varlık Sınıfı Dağılımı"
         data-testid="asset-allocation-card"
         data-allocation-state="empty"
-        className="kr-card p-4"
+        className="kr-card space-y-3 p-4"
       >
         <h2 className="text-base font-semibold text-slate-900">Varlık Sınıfı Dağılımı</h2>
-        <p className="mt-3 text-sm text-slate-500">Portföyde henüz varlık bulunmuyor.</p>
+        <EmptyStateCard
+          testId="asset-allocation-empty"
+          title={tr.emptyStates.allocationTitle}
+          description={tr.emptyStates.allocationHint}
+          actionLabel={onAddAsset ? tr.emptyStates.portfolioCta : undefined}
+          onAction={onAddAsset}
+          actionTestId="allocation-empty-add-btn"
+          compact
+        />
       </section>
     );
   }

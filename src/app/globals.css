@@ -536,14 +536,19 @@ select:focus-visible {
   z-index: var(--z-nav);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.25rem;
+  gap: 0.35rem;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   overflow-x: hidden;
-  background-color: var(--bg-surface-1);
+  background-color: color-mix(in srgb, var(--bg-surface-1) 94%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--border-subtle);
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.14);
   padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
 }
 
 .kr-persistent-add-header {
@@ -576,6 +581,9 @@ select:focus-visible {
   .kr-bottom-nav {
     position: static;
     width: 100%;
+    background-color: var(--bg-surface-1);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     border: 1px solid var(--border-subtle);
     border-radius: 0.75rem;
     padding: 0.25rem;
@@ -620,8 +628,8 @@ select:focus-visible {
 }
 
 .kr-nav-item[data-active="true"] {
-  color: var(--text-primary);
-  background-color: var(--bg-surface-2);
+  color: var(--accent-primary);
+  background-color: color-mix(in srgb, var(--accent-primary) 12%, var(--bg-surface-1));
 }
 
 .kr-badge-emerald {
@@ -807,6 +815,7 @@ html[data-privacy="1"] .kr-sensitive-prehydrate {
   z-index: 2;
   margin-top: 0.75rem;
   padding-top: 0.75rem;
+  padding-bottom: calc(0.25rem + env(safe-area-inset-bottom, 0px));
   background-color: var(--bg-surface-1);
   border-top: 1px solid var(--border-subtle);
 }
@@ -1196,4 +1205,55 @@ button.kr-alloc-legend[data-selected="true"] {
 .kr-help-step p {
   max-width: 65ch;
   overflow-wrap: break-word;
+}
+
+.kr-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px dashed var(--border-subtle);
+  background-color: var(--bg-surface-2);
+  padding: 1.5rem 1rem;
+  text-align: center;
+}
+
+.kr-empty-state-compact {
+  padding: 1rem 0.875rem;
+}
+
+.kr-empty-state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--accent-primary) 12%, var(--bg-surface-1));
+  color: var(--accent-primary);
+}
+
+.kr-onboarding-card {
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 28%, var(--border-subtle));
+  background-color: var(--kr-accent-soft);
+  padding: 1rem;
+}
+
+.kr-onboarding-step {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.65rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-1);
+  padding: 0.75rem;
+}
+
+.kr-onboarding-step[data-completed="true"] {
+  border-color: color-mix(in srgb, var(--positive) 40%, var(--border-subtle));
+  background-color: color-mix(in srgb, var(--positive) 6%, var(--bg-surface-1));
 }
