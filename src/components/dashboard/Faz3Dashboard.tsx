@@ -38,23 +38,17 @@ import {
   type ChartTimeframe,
 } from "@/core/finance";
 import { buildLiveDashboardInsights } from "./dashboardInsights";
+import { parseInitialTab, scrollWindowToTop, type AppTab } from "./dashboardTab";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
 
-export type AppTab = "ozet" | "portfoy" | "fire" | "araclar";
-
-function parseInitialTab(): AppTab {
-  if (typeof window === "undefined") {
-    return "ozet";
-  }
-  const param = new URLSearchParams(window.location.search).get("tab");
-  if (param === "portfoy" || param === "fire" || param === "araclar") {
-    return param;
-  }
-  return "ozet";
-}
+export type { AppTab };
 
 function DashboardContent() {
   const [activeTab, setActiveTab] = useState<AppTab>("ozet");
+  const selectTab = (tabId: AppTab) => {
+    setActiveTab(tabId);
+    scrollWindowToTop();
+  };
   const [overviewSheet, setOverviewSheet] = useState<"trade" | "cashflow" | null>(null);
   const [portfolioTimeframe, setPortfolioTimeframe] = useState<ChartTimeframe>("1A");
   const [focusedChartSymbol, setFocusedChartSymbol] = useState<string | null>(null);
@@ -246,7 +240,7 @@ function DashboardContent() {
               type="button"
               data-active={activeTab === tabId}
               aria-current={activeTab === tabId ? "page" : undefined}
-              onClick={() => setActiveTab(tabId)}
+              onClick={() => selectTab(tabId)}
               className="kr-nav-item"
             >
               <span>{label}</span>
@@ -285,8 +279,8 @@ function DashboardContent() {
                 focusedChartSymbol={focusedChartSymbol}
                 fireSeries={fireSeries}
                 allocation={allocation}
-                onOpenPortfolioTab={() => setActiveTab("portfoy")}
-                onOpenFireTab={() => setActiveTab("fire")}
+                onOpenPortfolioTab={() => selectTab("portfoy")}
+                onOpenFireTab={() => selectTab("fire")}
                 onOpenTradeSheet={() => setOverviewSheet("trade")}
                 onOpenCashflowSheet={() => setOverviewSheet("cashflow")}
                 marketSyncInfo={marketSyncInfo}
@@ -308,7 +302,7 @@ function DashboardContent() {
                   onUpdateHolding={store.updateHolding}
                   onOpenChart={(symbol) => {
                     setFocusedChartSymbol(symbol);
-                    setActiveTab("ozet");
+                    selectTab("ozet");
                   }}
                   allocation={allocation}
                 />

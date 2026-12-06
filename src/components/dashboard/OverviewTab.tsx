@@ -13,7 +13,6 @@ import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
 import { OverviewHoldingsList } from "@/components/portfolio/OverviewHoldingsList";
-import { StackedAllocationCard } from "@/components/portfolio/StackedAllocationCard";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import {
   toDecimal,
@@ -209,14 +208,10 @@ export function OverviewTab({
       <OverviewHoldingsList holdings={holdings} usdTryRate={usdTryRate} />
 
       <section
-        aria-label="Portföy dağılımı ve değer eğrisi"
+        aria-label="Portföy değer eğrisi"
         data-testid="overview-primary-visuals"
-        className="grid min-w-0 gap-4 lg:grid-cols-2"
+        className="min-w-0"
       >
-        <div className="min-w-0">
-          <StackedAllocationCard summary={allocation} />
-        </div>
-        <div className="min-w-0">
           <LightweightMarketChart
             title="Portföy Değer Eğrisi"
             subtitle={
@@ -264,7 +259,6 @@ export function OverviewTab({
               </>
             }
           />
-        </div>
       </section>
 
       <section

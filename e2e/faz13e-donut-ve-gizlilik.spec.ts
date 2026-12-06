@@ -20,29 +20,15 @@ async function selectTheme(page: Page, name: (typeof THEME_RADIOS)[number]["name
 }
 
 test.describe("Faz 13E — Donut Portföy Grafiği, Tam Gizlilik Modu ve A11y", () => {
-  test("1) Özet sekmesinde Donut grafiği varsayılan açılır ve Halka / Çubuk geçişi çalışır", async ({
-    page,
-  }) => {
+  test("1) Özet sekmesinde tek dağılım halkası kalır; ikinci pasta kartı yoktur", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
 
-    const allocationCard = page.getByTestId("stacked-allocation-card");
+    const allocationCard = page.getByTestId("asset-allocation-card");
     await expect(allocationCard).toBeVisible();
-
-    const donutBtn = page.getByTestId("allocation-view-donut");
-    const barBtn = page.getByTestId("allocation-view-bar");
-    await expect(donutBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(barBtn).toHaveAttribute("aria-pressed", "false");
-    await expect(page.getByTestId("allocation-donut-chart")).toBeVisible();
-
-    await barBtn.click();
-    await expect(barBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(donutBtn).toHaveAttribute("aria-pressed", "false");
-    await expect(page.getByTestId("allocation-donut-chart")).toHaveCount(0);
-
-    await donutBtn.click();
-    await expect(donutBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("allocation-donut-chart")).toBeVisible();
+    await expect(page.getByTestId("allocation-donut-chart")).toHaveCount(1);
+    await expect(page.getByTestId("stacked-allocation-card")).toHaveCount(0);
+    await expect(page.getByTestId("allocation-view-bar")).toHaveCount(0);
   });
 
   test("2) Gizlilik Modu (****) Özet, Portföy ve FIRE & Bütçe sekmelerinde adet, yıllık harcama ve grafikleri maskeler", async ({
@@ -59,7 +45,7 @@ test.describe("Faz 13E — Donut Portföy Grafiği, Tam Gizlilik Modu ve A11y", 
 
     // Özet sekmesi: Donut merkezi ve FIRE grafiği maskeli
     await expect(page.getByTestId("allocation-donut-center")).toContainText("****");
-    await expect(page.getByTestId("stacked-allocation-card")).toHaveAttribute(
+    await expect(page.getByTestId("asset-allocation-card")).toHaveAttribute(
       "data-privacy-masked",
       "true",
     );

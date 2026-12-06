@@ -11,7 +11,6 @@ import {
   type PortfolioHoldingGroup,
 } from "@/core/finance";
 import {
-  holdingBadgeLetters,
   holdingDisplaySymbol,
   holdingQuoteSuffix,
   portfolioHoldingTitle,
@@ -148,9 +147,6 @@ export function PortfolioCategoryGroup({
                   className="kr-holding-row"
                 >
                   <span className="kr-holding-id">
-                    <span className="kr-holding-badge" aria-hidden="true">
-                      {holdingBadgeLetters(holding.symbol)}
-                    </span>
                     <span className="kr-holding-id-text">
                       <span className="kr-holding-symbol-line">
                         <span className="kr-holding-symbol">{holdingDisplaySymbol(title.symbol)}</span>

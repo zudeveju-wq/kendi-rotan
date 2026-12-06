@@ -64,7 +64,6 @@ describe("Faz 15B — Özet hiyerarşisi", () => {
       'data-testid="financial-xray-card"',
       'data-testid="asset-allocation-card"',
       'data-testid="overview-primary-visuals"',
-      'data-testid="stacked-allocation-card"',
       "Portföy Değer Eğrisi",
       'data-testid="overview-action-strip"',
       'data-testid="overview-secondary-block"',
@@ -81,6 +80,8 @@ describe("Faz 15B — Özet hiyerarşisi", () => {
     expect(html).not.toContain("Detaylı İşlem");
     expect(html).not.toContain("quick-entry-marker");
     expect(html).toContain("lg:grid-cols-2");
+    expect(html).not.toContain("stacked-allocation-card");
+    expect(html.match(/asset-allocation-card/g)).toHaveLength(1);
   });
 });
 

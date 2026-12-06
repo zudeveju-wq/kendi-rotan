@@ -818,7 +818,7 @@ button.kr-market-tab[aria-pressed="true"] {
 
 .kr-sort-strip {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) auto;
   width: 100%;
 }
 
@@ -869,13 +869,13 @@ button.kr-sort-head[aria-pressed="true"] {
 
 button.kr-holding-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) auto;
-  column-gap: 0.5rem;
+  grid-template-columns: minmax(0, 1.15fr) minmax(max-content, 1.15fr) auto;
+  column-gap: 0.35rem;
   align-items: center;
   width: 100%;
   min-height: 48px;
   min-width: 48px;
-  padding: 0.4rem 0.65rem;
+  padding: 0.4rem 0.45rem;
   border: 0;
   border-bottom: 1px solid var(--holding-divider);
   border-radius: 0;
@@ -891,27 +891,11 @@ button.kr-holding-row:hover {
 .kr-holding-id {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
   min-width: 0;
 }
 
-.kr-holding-badge {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 9999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: var(--bg-surface-2);
-  color: var(--text-primary);
-  font-size: 0.6875rem;
-  font-weight: 700;
-}
-
 .kr-holding-id-text,
-.kr-holding-symbol-line,
-.kr-holding-value {
+.kr-holding-symbol-line {
   min-width: 0;
 }
 
@@ -951,9 +935,18 @@ button.kr-holding-row:hover {
 .kr-holding-value-sub,
 .kr-holding-pnl-amt {
   display: block;
+  white-space: nowrap;
+}
+
+.kr-holding-value-sub {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.kr-holding-value-main,
+.kr-holding-pnl-amt {
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .kr-holding-value-main {
