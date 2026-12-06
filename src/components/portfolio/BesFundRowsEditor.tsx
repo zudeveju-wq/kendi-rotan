@@ -1,0 +1,177 @@
+"use client";
+
+import React from "react";
+import { tr } from "@/content/tr";
+import { summarizeBesWeights } from "@/core/finance/besAllocationBasket";
+import { quoteUnitPrice } from "./besFundPrice";
+import { SymbolAutocomplete } from "./SymbolAutocomplete";
+
+export interface BesFundRowDraft {
+  key: string;
+  symbol: string;
+  weightPercent: string;
+  unitPrice: string;
+}
+
+export interface BesFundRowsEditorProps {
+  rows: readonly BesFundRowDraft[];
+  onChange: (next: BesFundRowDraft[]) => void;
+  showUnitPrice?: boolean;
+  testIdPrefix?: string;
+}
+
+export function isValidFundRows(rows: readonly BesFundRowDraft[]): boolean {
+  if (rows.length === 0) return false;
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const sym = row.symbol.trim().toUpperCase();
+    if (!/^[A-Z0-9][A-Z0-9.-]{1,14}$/.test(sym) || seen.has(sym)) {
+      return false;
+    }
+    seen.add(sym);
+    const weightClean = row.weightPercent.trim().replace(",", ".");
+    const num = Number(weightClean);
+    if (!Number.isFinite(num) || num <= 0 || num > 100) {
+      return false;
+    }
+  }
+  const summary = summarizeBesWeights(rows.map((r) => r.weightPercent.trim().replace(",", ".")));
+  return summary.isHundred;
+}
+
+export function BesFundRowsEditor({
+  rows,
+  onChange,
+  showUnitPrice = false,
+  testIdPrefix = "bes-fund",
+}: BesFundRowsEditorProps) {
+  const weightSummary = summarizeBesWeights(
+    rows.map((row) => row.weightPercent.trim().replace(",", ".")),
+  );
+
+  const patchRow = (key: string, field: keyof Omit<BesFundRowDraft, "key">, value: string) => {
+    onChange(
+      rows.map((row) => {
+        if (row.key !== key) return row;
+        if (field === "symbol" && row.symbol !== value) {
+          return { ...row, symbol: value, unitPrice: "" };
+        }
+        return { ...row, [field]: value };
+      }),
+    );
+  };
+
+  const selectSuggestion = (key: string, symbol: string, lastPrice: unknown) => {
+    const price = quoteUnitPrice(lastPrice) ?? "";
+    onChange(rows.map((row) => (row.key === key ? { ...row, symbol, unitPrice: price } : row)));
+  };
+
+  const addRow = () => {
+    const key = `fund-${Date.now().toString(36)}-${rows.length + 1}`;
+    onChange([...rows, { key, symbol: "", weightPercent: "", unitPrice: "" }]);
+  };
+
+  const removeRow = (key: string) => {
+    const filtered = rows.filter((row) => row.key !== key);
+    onChange(
+      filtered.length > 0
+        ? filtered
+        : [{ key: "fund-0", symbol: "", weightPercent: "", unitPrice: "" }],
+    );
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-slate-800">{tr.bes.fundsTitle}</span>
+        <span
+          data-testid={`${testIdPrefix}-weight-total`}
+          data-balanced={weightSummary.isHundred ? "true" : "false"}
+          className="kr-tabular text-xs font-semibold"
+          style={{
+            color: weightSummary.isHundred ? "var(--positive-text)" : "var(--negative-text)",
+          }}
+        >
+          {tr.bes.fundsTotalPrefix}
+          {weightSummary.totalPercent}
+        </span>
+      </div>
+
+      <ul className="space-y-2">
+        {rows.map((row, index) => (
+          <li
+            key={row.key}
+            className={`grid gap-2 ${showUnitPrice ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+          >
+            <SymbolAutocomplete
+              ariaLabel={`${index + 1}. ${tr.bes.fundSymbolAria}`}
+              value={row.symbol}
+              placeholder={tr.bes.fundSymbolPlaceholder}
+              inputTestId={`${testIdPrefix}-symbol-${index}`}
+              assetClass="FUND"
+              inputClassName="input-field min-h-[48px] w-full"
+              wrapperClassName="relative"
+              onChange={(value) => patchRow(row.key, "symbol", value)}
+              onSelect={(item) => selectSuggestion(row.key, item.symbol, item.lastPrice)}
+            />
+            <div className="flex gap-2">
+              <input
+                type="text"
+                inputMode="decimal"
+                aria-label={`${index + 1}. ${tr.bes.fundWeightAria}`}
+                value={row.weightPercent}
+                placeholder={tr.bes.fundWeightPlaceholder}
+                data-testid={`${testIdPrefix}-weight-${index}`}
+                onChange={(e) => patchRow(row.key, "weightPercent", e.target.value)}
+                className="input-field kr-tabular min-h-[48px] flex-1"
+              />
+              {!showUnitPrice ? (
+                <button
+                  type="button"
+                  aria-label={`${index + 1}. ${tr.bes.fundRemoveAria}`}
+                  data-testid={`${testIdPrefix}-remove-${index}`}
+                  onClick={() => removeRow(row.key)}
+                  className="kr-touch-btn rounded-md border border-slate-300 px-3 text-xs font-medium text-slate-700"
+                >
+                  {tr.bes.removeFundBtn}
+                </button>
+              ) : null}
+            </div>
+            {showUnitPrice ? (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label={`${index + 1}. ${tr.bes.fundPriceAria}`}
+                  value={row.unitPrice}
+                  placeholder={tr.bes.fundPricePlaceholder}
+                  data-testid={`${testIdPrefix}-price-${index}`}
+                  onChange={(e) => patchRow(row.key, "unitPrice", e.target.value)}
+                  className="input-field kr-tabular min-h-[48px] flex-1"
+                />
+                <button
+                  type="button"
+                  aria-label={`${index + 1}. ${tr.bes.fundRemoveAria}`}
+                  data-testid={`${testIdPrefix}-remove-${index}`}
+                  onClick={() => removeRow(row.key)}
+                  className="kr-touch-btn rounded-md border border-slate-300 px-3 text-xs font-medium text-slate-700"
+                >
+                  {tr.bes.removeFundBtn}
+                </button>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+
+      <button
+        type="button"
+        data-testid={`${testIdPrefix}-add-row`}
+        onClick={addRow}
+        className="kr-touch-btn rounded-md border border-slate-300 px-3 text-xs font-medium text-slate-800"
+      >
+        {tr.bes.addFundBtn}
+      </button>
+    </div>
+  );
+}

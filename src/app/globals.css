@@ -627,6 +627,31 @@ select:focus-visible {
   font-size: 0.8125rem;
 }
 
+.kr-alert-success {
+  border-radius: 0.5rem;
+  border: 1px solid var(--positive);
+  background-color: var(--positive-soft);
+  color: var(--positive-text);
+  padding: 0.65rem 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.opacity-50 {
+  opacity: 0.5;
+}
+
+.cursor-not-allowed {
+  cursor: not-allowed;
+}
+
+button:disabled,
+.kr-btn-primary:disabled,
+.kr-btn-positive:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 html[data-privacy="1"] .kr-sensitive-prehydrate {
   filter: blur(6px);
   user-select: none;

@@ -2,9 +2,9 @@
 
 import React, { useMemo, useState } from "react";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
-import { BesBasketCard, type BesBasketCardProps } from "./BesBasketCard";
 import { ImportIssuePanel } from "@/components/entry/ImportIssuePanel";
 import { sealVaultImportPlan } from "@/components/entry/localImportVault";
+import { tr } from "@/content/tr";
 import {
   buildVaultImportPlan,
   calculateBesContribution,
@@ -26,15 +26,9 @@ const SAMPLE_CSV = [
 export function TrCalculatorsPanel({
   initialTab = "IPO",
   deviceId = "local-device",
-  existingBesPositions = [],
-  onApplyBesContribution,
-  onApplyBesRebalance,
 }: {
   initialTab?: CalcTab;
   deviceId?: string;
-  existingBesPositions?: BesBasketCardProps["existingPositions"];
-  onApplyBesContribution?: BesBasketCardProps["onApplyContribution"];
-  onApplyBesRebalance?: BesBasketCardProps["onApplyRebalance"];
 }) {
   const [tab, setTab] = useState<CalcTab>(initialTab);
 
@@ -246,11 +240,9 @@ export function TrCalculatorsPanel({
 
       {tab === "BES" && (
         <div className="mt-4 space-y-4">
-          <BesBasketCard
-            existingPositions={existingBesPositions}
-            onApplyContribution={onApplyBesContribution}
-            onApplyRebalance={onApplyBesRebalance}
-          />
+          <p className="kr-alert-info" data-testid="bes-calculator-readonly-note">
+            {tr.bes.toolsReadOnlyNote}
+          </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs text-slate-600">
               Katkı Tutarı (TL)
