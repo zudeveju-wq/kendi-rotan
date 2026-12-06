@@ -1,6 +1,7 @@
 "use client";
 
 import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
+import { mergeVaultStatesDeterministically } from "@/components/dashboard/vaultConflictMerge";
 import {
   VaultCryptoError,
   base64ToBytes,
@@ -8,10 +9,7 @@ import {
   exportEncryptedVaultBackup,
   importEncryptedVaultBackup,
   inspectPlaintextLeakage,
-  type Argon2idParams,
   type EncryptedEnvelopeV2,
-  type PqKemExtension,
-  type VaultRecordType,
 } from "@/core/crypto";
 import {
   createAnonymousSession,
@@ -28,6 +26,7 @@ import {
   recordVaultConflict,
 } from "./vaultOfflineQueue";
 import { getDeviceVaultKey, isAutoSyncEnabled, syncDeviceKeyFromEnvelopeIfEnabled } from "./vaultDeviceKeyStore";
+import { parseServerVaultEnvelope, type VaultRecordRowResponse } from "./vaultRemoteEnvelope";
 
 const OFFLINE_QUEUED_MESSAGE =
   "Bağlantı yok. Kasanız cihazınızda şifrelenip çevrimdışı kuyruğa alındı; internet gelince otomatik gönderilecek.";
@@ -40,6 +39,8 @@ export interface VaultSyncResult {
   vaultDeviceId: string;
   migratedFromVersion?: number;
   envelope: EncryptedEnvelopeV2;
+  resolvedState?: StoredAppState;
+  resolution?: "direct" | "auto_pulled" | "auto_merged";
   message: string;
 }
 
@@ -57,23 +58,6 @@ export class VaultSyncConflictError extends Error {
     this.currentVersion = params.currentVersion;
     this.expectedVersion = params.expectedVersion;
   }
-}
-
-interface VaultRecordRowResponse {
-  device_id: string;
-  record_type: VaultRecordType;
-  envelope_version: number;
-  alg: "AES-256-GCM";
-  kdf: "Argon2id";
-  pq_kem: "ML-KEM-768-ready" | "ML-KEM-768-hybrid";
-  ciphertext: string;
-  auth_tag: string;
-  iv: string;
-  salt: string;
-  key_version: number;
-  vault_version?: number;
-  kdf_params_json: string;
-  pq_kem_meta_json: string;
 }
 
 /**
@@ -184,18 +168,11 @@ export async function encryptAndSyncVault(params: {
   const queueOffline = (expectedVersion: number): VaultSyncResult => {
     enqueueVaultSyncItem({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion });
     return {
-      synced: false,
-      queued: true,
-      dbConfigured: true,
-      vaultVersion: expectedVersion,
-      vaultDeviceId: targetDeviceId,
-      envelope: backup.envelope,
-      message: OFFLINE_QUEUED_MESSAGE,
+      synced: false, queued: true, dbConfigured: true, vaultVersion: expectedVersion,
+      vaultDeviceId: targetDeviceId, envelope: backup.envelope, message: OFFLINE_QUEUED_MESSAGE,
     };
   };
-  if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    return queueOffline(initialExpectedVersion);
-  }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return queueOffline(initialExpectedVersion);
   let usedExpectedVersion = initialExpectedVersion;
   let migratedFromVersion = isKnownKeyMigration ? localVersion : undefined;
   let response: Response;
@@ -217,6 +194,43 @@ export async function encryptAndSyncVault(params: {
     return queueOffline(usedExpectedVersion);
   }
   if (response.status === 409 || data.error === "VAULT_VERSION_CONFLICT") {
+    if (params.expectedVersion === undefined && data.currentVersion !== 0) {
+      try {
+        const remote = await fetchAndDecryptVault({ deviceId: targetDeviceId, recoveryCode, passphrase });
+        const merged = mergeVaultStatesDeterministically(state, remote, { isLocalDirty: true });
+        if (merged.strategy === "remote_adopted") {
+          clearVaultOutbox(targetDeviceId);
+          markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
+          return {
+            synced: true, queued: false, dbConfigured: true, vaultVersion: remote.vaultVersion,
+            vaultDeviceId: targetDeviceId, envelope: backup.envelope, resolvedState: merged.state, resolution: "auto_pulled",
+            message: `Buluttaki güncel kasa (v${remote.vaultVersion}) otomatik alındı ve yerel sürüm eşitlendi.`,
+          };
+        }
+        const { backup: mergedBackup } = await exportEncryptedVaultBackup<StoredAppState>({
+          deviceId: targetDeviceId, recoveryCode, passphrase: passphrase?.trim() || undefined,
+          payload: merged.state, salt: existingKey ? base64ToBytes(existingKey.kdfSalt) : undefined,
+        });
+        const retry = await postVaultEnvelope({
+          deviceId: targetDeviceId, envelope: mergedBackup.envelope, expectedVersion: remote.vaultVersion,
+        });
+        if (retry.response.ok) {
+          const nextVer = typeof retry.data.vaultVersion === "number" ? retry.data.vaultVersion : remote.vaultVersion + 1;
+          clearVaultOutbox(targetDeviceId);
+          markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
+          await syncDeviceKeyFromEnvelopeIfEnabled({ vaultId: targetDeviceId, recoveryCode, passphrase, envelope: mergedBackup.envelope });
+          return {
+            synced: true, queued: false, dbConfigured: true, vaultVersion: nextVer,
+            vaultDeviceId: targetDeviceId, envelope: mergedBackup.envelope,
+            resolvedState: { ...merged.state, vaultVersion: nextVer, syncedVaultDeviceId: targetDeviceId },
+            resolution: "auto_merged",
+            message: `Sunucudaki v${remote.vaultVersion} sürümüyle yerel değişiklikler otomatik birleştirildi (Sürüm v${nextVer}).`,
+          };
+        }
+      } catch {
+        // Otomatik cekme/birlestirme basarisizsa cakisma akisina dus
+      }
+    }
     const conflictErr = new VaultSyncConflictError({
       currentVersion: typeof data.currentVersion === "number" ? data.currentVersion : usedExpectedVersion + 1,
       expectedVersion: typeof data.expectedVersion === "number" ? data.expectedVersion : usedExpectedVersion,
@@ -228,36 +242,25 @@ export async function encryptAndSyncVault(params: {
   }
 
   if (response.ok) {
-    const nextVersion =
-      typeof data.vaultVersion === "number" ? data.vaultVersion : usedExpectedVersion + 1;
+    const nextVersion = typeof data.vaultVersion === "number" ? data.vaultVersion : usedExpectedVersion + 1;
     clearVaultOutbox(targetDeviceId);
     markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
     await syncDeviceKeyFromEnvelopeIfEnabled({ vaultId: targetDeviceId, recoveryCode, passphrase, envelope: backup.envelope });
-    const message =
-      migratedFromVersion !== undefined
-        ? `Yeni kasa anahtarına geçiş tamamlandı (v${migratedFromVersion} → v${nextVersion}). Şifreli kasa Zero-Knowledge olarak sunucuya senkronize edildi.`
-        : `Şifreli kasa zarfı Zero-Knowledge olarak sunucuya senkronize edildi (Sürüm v${nextVersion}).`;
+    const message = migratedFromVersion !== undefined
+      ? `Yeni kasa anahtarına geçiş tamamlandı (v${migratedFromVersion} → v${nextVersion}). Şifreli kasa Zero-Knowledge olarak sunucuya senkronize edildi.`
+      : `Şifreli kasa zarfı Zero-Knowledge olarak sunucuya senkronize edildi (Sürüm v${nextVersion}).`;
     return {
-      synced: true,
-      queued: false,
-      dbConfigured: true,
-      vaultVersion: nextVersion,
-      vaultDeviceId: targetDeviceId,
+      synced: true, queued: false, dbConfigured: true, vaultVersion: nextVersion, vaultDeviceId: targetDeviceId,
       ...(migratedFromVersion !== undefined ? { migratedFromVersion } : {}),
-      envelope: backup.envelope,
-      message,
+      envelope: backup.envelope, resolution: "direct", message,
     };
   }
 
   if (response.status === 503 && data.zeroKnowledgeVerified) {
     return {
-      synced: false,
-      dbConfigured: false,
-      vaultVersion: usedExpectedVersion,
-      vaultDeviceId: targetDeviceId,
+      synced: false, dbConfigured: false, vaultVersion: usedExpectedVersion, vaultDeviceId: targetDeviceId,
       envelope: backup.envelope,
-      message:
-        "E2EE zarf sunucu bekçisi tarafından doğrulandı (veritabanı bağlı olmadığından şifreli JSON yedeğini indirebilirsiniz).",
+      message: "E2EE zarf sunucu bekçisi tarafından doğrulandı (veritabanı bağlı olmadığından şifreli JSON yedeğini indirebilirsiniz).",
     };
   }
 
@@ -324,20 +327,10 @@ export async function fetchAndDecryptVault(params: {
     );
   }
 
-  const envelope: EncryptedEnvelopeV2 = {
-    v: 2,
-    alg: latest.alg,
-    kdf: latest.kdf,
-    kdfParams: JSON.parse(latest.kdf_params_json) as Argon2idParams,
-    pqKem: latest.pq_kem,
-    pqKemMeta: JSON.parse(latest.pq_kem_meta_json) as PqKemExtension,
-    keyVersion: latest.key_version,
-    recordType: latest.record_type,
-    iv: latest.iv,
-    salt: latest.salt,
-    ciphertext: latest.ciphertext,
-    authTag: latest.auth_tag,
-  };
+  const envelope = parseServerVaultEnvelope(latest);
+  if (!envelope) {
+    throw new Error("Sunucudan gelen şifreli zarf ayrıştırılamadı.");
+  }
 
   const remoteVersion =
     typeof latest.vault_version === "number" && Number.isInteger(latest.vault_version)

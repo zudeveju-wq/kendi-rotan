@@ -106,7 +106,11 @@ export function createVaultSheetActions(ctx: VaultSheetActionContext) {
         expectedVersion: expectedVersionOverride,
       });
       if (result.synced) {
-        ctx.onVaultVersionChange?.(result.vaultVersion, result.vaultDeviceId);
+        if (result.resolvedState) {
+          ctx.onRestoreState(result.resolvedState);
+        } else {
+          ctx.onVaultVersionChange?.(result.vaultVersion, result.vaultDeviceId);
+        }
         ctx.setIsFreshGeneratedKey(false);
         void saveVaultCredentialsToPasswordManager({
           recoveryCode: ctx.recoveryCode,
