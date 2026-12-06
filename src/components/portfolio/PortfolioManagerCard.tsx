@@ -27,7 +27,6 @@ import { BesContractsSection } from "./BesContractsSection";
 import { ClosedHoldingsList } from "./ClosedHoldingsList";
 import { HoldingDetailSheet } from "./HoldingDetailSheet";
 import { HoldingsMarketList } from "./HoldingsMarketList";
-import { PortfolioViewSwitch } from "./PortfolioViewSwitch";
 import { TradeEntrySheet } from "./TradeEntrySheet";
 import { buildDonutSlices, type PortfolioViewMode } from "./portfolioPresentation";
 import type { BesContractsActions } from "./besUiHelpers";
@@ -185,7 +184,6 @@ export function PortfolioManagerCard({
   return (
     <>
     <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
-      <PortfolioViewSwitch mode={viewMode} onChange={setViewMode} />
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
@@ -255,6 +253,7 @@ export function PortfolioManagerCard({
           onToggle={toggleGroup}
           onSelectDetail={setDetailId}
           viewMode={viewMode}
+          onViewModeChange={setViewMode}
           usdTryRate={usdTryRate}
           besContracts={besContracts}
           dailyChanges={dailyChanges}

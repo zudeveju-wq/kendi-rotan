@@ -10,6 +10,7 @@ import type {
   PortfolioSortKey,
 } from "@/core/finance";
 import { PortfolioCategoryGroup } from "./PortfolioCategoryGroup";
+import { PortfolioViewSwitch } from "./PortfolioViewSwitch";
 import type { PortfolioViewMode } from "./portfolioPresentation";
 import type { DailyChangeIndex } from "./useDailyMarketChanges";
 
@@ -32,6 +33,7 @@ export interface HoldingsMarketListProps {
   onToggle: (assetClass: AssetClass) => void;
   onSelectDetail: (id: string) => void;
   viewMode?: PortfolioViewMode;
+  onViewModeChange?: (mode: PortfolioViewMode) => void;
   usdTryRate?: string;
   besContracts?: readonly BesContract[];
   dailyChanges?: DailyChangeIndex;
@@ -49,6 +51,7 @@ export function HoldingsMarketList({
   onToggle,
   onSelectDetail,
   viewMode = "value",
+  onViewModeChange,
   usdTryRate,
   besContracts = [],
   dailyChanges,
@@ -96,22 +99,27 @@ export function HoldingsMarketList({
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
-          <span className="sr-only">Sıralama</span>
-          <select
-            data-testid="portfolio-sort-select"
-            aria-label="Sıralama ölçütü"
-            value={sortBy}
-            onChange={(event) => onSort(event.target.value as PortfolioSortKey)}
-            className="min-h-[48px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
-          >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          {onViewModeChange ? (
+            <PortfolioViewSwitch mode={viewMode} onChange={onViewModeChange} />
+          ) : null}
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
+            <span className="sr-only">Sıralama</span>
+            <select
+              data-testid="portfolio-sort-select"
+              aria-label="Sıralama ölçütü"
+              value={sortBy}
+              onChange={(event) => onSort(event.target.value as PortfolioSortKey)}
+              className="min-h-[48px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
       <div role="group" aria-label="Sıralama başlıkları" data-testid="portfolio-column-header" className="kr-sort-strip">
         {columnSorts.map((column) => (

@@ -113,7 +113,7 @@ export const tr = {
     subtitle: "Detay ve işlem geçmişi için bir varlık satırına tıklayın. Maliyetler ağırlıklı ortalama (WAC) ile hesaplanır.",
     addTradeBtn: "+ İşlem Ekle",
     viewSwitchAria: "Portföy görünümü",
-    viewValueLabel: "Değer · Bugün",
+    viewValueLabel: "Bugün K/Z",
     viewValueAria: "Değer görünümü: güncel değer ve aktif gün (bugün) değişimi",
     viewPnlLabel: "Kâr / Zarar",
     viewPnlAria: "Kâr / Zarar görünümü: toplam maliyet bazlı gerçekleşmemiş kâr/zarar",
