@@ -123,6 +123,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
         const result = await autoPullVaultWithDeviceKey({
           localVersion: stateRef.current.vaultVersion ?? 0,
           isLocalDirty: meta.dirty,
+          localState: stateRef.current,
           keyRecord,
           fetchImpl,
         });
@@ -207,7 +208,14 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
             fetchImpl,
           });
           if (result.status === "synced") {
-            onSyncedRef.current(result.vaultVersion, result.vaultDeviceId);
+            if (result.mergedState) {
+              onPulledRef.current(result.mergedState);
+            } else {
+              onSyncedRef.current(result.vaultVersion, result.vaultDeviceId);
+            }
+            setPassphraseRequiredNotice(null);
+          } else if (result.status === "passphrase_required") {
+            setPassphraseRequiredNotice(result.message);
           }
         } catch {
           // Zero-Knowledge veya beklenmedik hata durumunda sessizce koru

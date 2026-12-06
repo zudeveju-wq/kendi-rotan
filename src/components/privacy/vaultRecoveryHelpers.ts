@@ -1,8 +1,8 @@
 "use client";
 
 import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
+import { mergeVaultStatesDeterministically } from "@/components/dashboard/vaultConflictMerge";
 import { VaultCryptoError } from "@/core/crypto";
-import { mergeNetWorthSnapshot } from "@/core/finance";
 import {
   deriveVaultDeviceId,
   isValidRecoveryCode,
@@ -107,60 +107,13 @@ export function formatCalmVaultError(error: unknown, fallback: string): string {
 
 /**
  * Cakisma aninda sunucudaki guncel kasa ile yerel degisiklikleri
- * kimlik/parmak izi bazli olarak kayipsiz birlestirir.
+ * kimlik/parmak izi ve guncellik bazli olarak kayipsiz birlestirir.
  */
 export function mergeVaultStates(
   localState: StoredAppState,
   remoteState: StoredAppState,
 ): StoredAppState {
-  const holdingsById = new Map(remoteState.holdings.map((item) => [item.id, item]));
-  for (const item of localState.holdings) {
-    holdingsById.set(item.id, item);
-  }
-
-  const cashflowsById = new Map(remoteState.cashflows.map((item) => [item.id, item]));
-  for (const item of localState.cashflows) {
-    cashflowsById.set(item.id, item);
-  }
-
-  let mergedSnapshots = [...remoteState.netWorthSnapshots];
-  for (const snap of localState.netWorthSnapshots) {
-    mergedSnapshots = mergeNetWorthSnapshot(mergedSnapshots, snap).snapshots;
-  }
-
-  const quickById = new Map((remoteState.quickEntries ?? []).map((item) => [item.id, item]));
-  for (const item of localState.quickEntries ?? []) {
-    quickById.set(item.id, item);
-  }
-
-  const templatesById = new Map((remoteState.recurringTemplates ?? []).map((item) => [item.id, item]));
-  for (const item of localState.recurringTemplates ?? []) {
-    templatesById.set(item.id, item);
-  }
-
-  const dividendsById = new Map((remoteState.dividends ?? []).map((item) => [item.id, item]));
-  for (const item of localState.dividends ?? []) {
-    dividendsById.set(item.id, item);
-  }
-
-  return {
-    ...remoteState,
-    ...localState,
-    version: 1,
-    deviceId: remoteState.deviceId || localState.deviceId,
-    vaultVersion: Math.max(remoteState.vaultVersion ?? 0, localState.vaultVersion ?? 0),
-    holdings: Array.from(holdingsById.values()),
-    cashflows: Array.from(cashflowsById.values()),
-    recurringTemplates: Array.from(templatesById.values()),
-    dividends: Array.from(dividendsById.values()),
-    besSettings: localState.besSettings ?? remoteState.besSettings,
-    netWorthSnapshots: mergedSnapshots,
-    quickEntries: Array.from(quickById.values()),
-    fireSettings: {
-      ...remoteState.fireSettings,
-      ...localState.fireSettings,
-    },
-  };
+  return mergeVaultStatesDeterministically(localState, remoteState, { isLocalDirty: true }).state;
 }
 
 interface PasswordCredentialConstructorLike {

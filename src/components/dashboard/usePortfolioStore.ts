@@ -38,6 +38,7 @@ import { listBesExistingPositions } from "./besPortfolioWrites";
 import { useBesContractActions } from "./useBesContractActions";
 import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
 import { useRecordActions } from "./useRecordActions";
+import { mergeVaultStatesDeterministically } from "./vaultConflictMerge";
 
 export { convertTryToDisplay };
 export type { BesBasketTemplate, BesSettings, DisplayCurrency, MarketSyncInfo, StoredAppState };
@@ -192,20 +193,11 @@ export function usePortfolioStore() {
       const id = `h-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
       const validated = createAssetHolding({ ...input, id });
       const nextRecord: HoldingRecord = {
-        id: validated.id,
-        symbol: validated.symbol,
-        name: validated.name,
-        assetClass: validated.assetClass,
-        subType: validated.subType,
-        currency: validated.currency,
-        quantity: validated.quantity,
-        marketValueTry: validated.marketValueTry,
-        costTry: validated.costTry,
+        id: validated.id, symbol: validated.symbol, name: validated.name,
+        assetClass: validated.assetClass, subType: validated.subType, currency: validated.currency,
+        quantity: validated.quantity, marketValueTry: validated.marketValueTry, costTry: validated.costTry,
       };
-      setUserState((prev) => ({
-        ...prev,
-        holdings: [...prev.holdings, nextRecord],
-      }));
+      setUserState((prev) => ({ ...prev, holdings: [...prev.holdings, nextRecord] }));
       void refreshMarketPrices([nextRecord]);
     },
     [refreshMarketPrices, setUserState],
@@ -353,6 +345,15 @@ export function usePortfolioStore() {
     [records],
   );
 
+  const mergeRemoteVaultState = useCallback(
+    (remote: StoredAppState, isLocalDirty = true) => {
+      setState((prev) => mergeVaultStatesDeterministically(prev, remote, { isLocalDirty }).state);
+      markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
+      records.dismissUndo();
+    },
+    [records],
+  );
+
   const derived = derivePortfolioMetrics(state);
 
   return {
@@ -391,6 +392,7 @@ export function usePortfolioStore() {
     resetToDemo,
     clearAllData,
     restoreState,
+    mergeRemoteVaultState,
     saveBesBasketTemplate,
   };
 }

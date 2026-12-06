@@ -65,8 +65,9 @@
 - `src/components/dashboard/recordTypes.ts` (139 satir): `HoldingRecord`, `PortfolioTradeSubmitInput`, `QuickEntryRecord`, `HoldingEditPatch`, `CashflowEditPatch`, `SnapshotEditPatch`, `QuickEntryEditPatch`, `UndoEntry`, `undoAmount`
 - `src/components/dashboard/useBesContractActions.ts` (247 satir): `useBesContractActions`
 - `src/components/dashboard/useBudgetAndTrActions.ts` (151 satir): `useBudgetAndTrActions`
-- `src/components/dashboard/usePortfolioStore.ts` (396 satir): `usePortfolioStore`
+- `src/components/dashboard/usePortfolioStore.ts` (398 satir): `usePortfolioStore`
 - `src/components/dashboard/useRecordActions.ts` (137 satir): `useRecordActions`
+- `src/components/dashboard/vaultConflictMerge.ts` (315 satir): `VaultMergeStrategy`, `VaultMergeOutcome`, `hasPersonalVaultData`, `mergeVaultStatesDeterministically`
 - `src/components/entry/ImportIssuePanel.tsx` (36 satir): `ImportIssuePanel`
 - `src/components/entry/QuickEntryPanel.tsx` (188 satir): `QuickEntryPanelProps`, `QuickEntryPanel`
 - `src/components/entry/QuickRecordEditor.tsx` (92 satir): `SnapshotEditSheet`, `QuickEntryEditSheet`
@@ -124,16 +125,17 @@
 - `src/components/privacy/VaultSheetPanels.tsx` (142 satir): `VaultEmptySyncWarningProps`, `VaultEmptySyncWarning`, `VaultSheetPanelsProps`, `VaultSheetPanels`
 - `src/components/privacy/VaultSyncStatusBadge.tsx` (132 satir): `VaultSyncBadgeStatus`, `VaultSyncBadgeStateInput`, `ResolvedVaultSyncBadge`, `resolveVaultSyncBadgeState`, `VaultSyncStatusBadgeProps`, `VaultSyncStatusBadge`
 - `src/components/privacy/useVaultAutoLock.ts` (224 satir): `UseVaultAutoLockResult`, `useVaultAutoLock`
-- `src/components/privacy/useVaultAutoSync.ts` (264 satir): `UseVaultAutoSyncOptions`, `UseVaultAutoSyncResult`, `useVaultAutoSync`
+- `src/components/privacy/useVaultAutoSync.ts` (272 satir): `UseVaultAutoSyncOptions`, `UseVaultAutoSyncResult`, `useVaultAutoSync`
 - `src/components/privacy/useVaultSyncStatus.ts` (130 satir): `UseVaultSyncStatusOptions`, `UseVaultSyncStatusResult`, `useVaultSyncStatus`
 - `src/components/privacy/vaultAutoLock.ts` (137 satir): `VAULT_AUTOLOCK_STORAGE_KEY`, `VAULT_LOCKED_EVENT`, `VAULT_AUTOLOCK_PREF_EVENT`, `VAULT_AUTOLOCK_OPTIONS`, `VaultAutoLockMinutes`, `DEFAULT_VAULT_AUTOLOCK_MINUTES`, `VaultLockReason`, `VaultLockedEventDetail`, `isVaultAutoLockMinutes`, `parseVaultAutoLockMinutes`, `readVaultAutoLockMinutes`, `writeVaultAutoLockMinutes`, `getVaultAutoLockDurationMs`, `isAutoLockExpired`, `shouldLockOnVisibilityReturn`, `getRemainingAutoLockMs`, `dispatchVaultLockedEvent`, `dispatchVaultAutoLockPrefEvent`
-- `src/components/privacy/vaultAutoSync.ts` (321 satir): `AUTO_PUSH_DEBOUNCE_MS`, `AUTO_PULL_THROTTLE_MS`, `AutoPushVaultResult`, `AutoPullVaultResult`, `autoPushVaultWithDeviceKey`, `autoPullVaultWithDeviceKey`
-- `src/components/privacy/vaultClient.ts` (396 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
+- `src/components/privacy/vaultAutoSync.ts` (343 satir): `AUTO_PUSH_DEBOUNCE_MS`, `AUTO_PULL_THROTTLE_MS`, `AutoSyncResolutionKind`, `AutoPushVaultResult`, `AutoPullVaultResult`, `autoPushVaultWithDeviceKey`, `autoPullVaultWithDeviceKey`
+- `src/components/privacy/vaultClient.ts` (389 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
 - `src/components/privacy/vaultDeviceKeyStore.ts` (338 satir): `VAULT_KEY_DB_NAME`, `VAULT_KEY_STORE_NAME`, `VAULT_KEY_DB_VERSION`, `VAULT_AUTOSYNC_PREF_KEY`, `VAULT_DEVICE_KEY_CHANGED_EVENT`, `DeviceVaultKeyRecord`, `StoragePrefLike`, `isAutoSyncEnabled`, `setAutoSyncEnabled`, `saveDeviceVaultKey`, `getDeviceVaultKey`, `clearDeviceVaultKey`, `hasActiveDeviceVaultKey`, `buildVaultDeviceKdfSecret`, `provisionDeviceVaultKeyFromCredentials`, `syncDeviceKeyFromEnvelopeIfEnabled`
 - `src/components/privacy/vaultOfflineQueue.ts` (385 satir): `VAULT_OUTBOX_STORAGE_KEY`, `VAULT_SYNC_META_STORAGE_KEY`, `VAULT_SYNC_META_EVENT`, `StorageLike`, `QueuedVaultSyncItem`, `VaultSyncMeta`, `FlushQueuedVaultSyncResult`, `dispatchVaultSyncMetaEvent`, `readVaultOutbox`, `enqueueVaultSyncItem`, `clearVaultOutbox`, `readVaultSyncMeta`, `writeVaultSyncMeta`, `markVaultDirty`, `markVaultClean`, `recordVaultConflict`, `flushQueuedVaultSync`
 - `src/components/privacy/vaultRecoveryCard.ts` (260 satir): `VaultRecoveryCardData`, `buildRecoveryCardData`, `renderRecoveryCardHtml`, `downloadRecoveryCardHtml`, `printRecoveryCard`
-- `src/components/privacy/vaultRecoveryHelpers.ts` (206 satir): `SESSION_VAULT_KEY_STORAGE`, `resolveVaultFingerprint`, `readSessionVaultKey`, `writeSessionVaultKey`, `clearSessionVaultKey`, `triggerJsonDownload`, `formatCalmVaultError`, `mergeVaultStates`, `saveVaultCredentialsToPasswordManager`
-- `src/components/privacy/vaultSheetActions.ts` (310 satir): `BusyAction`, `VaultSheetActionContext`, `createVaultSheetActions`
+- `src/components/privacy/vaultRecoveryHelpers.ts` (159 satir): `SESSION_VAULT_KEY_STORAGE`, `resolveVaultFingerprint`, `readSessionVaultKey`, `writeSessionVaultKey`, `clearSessionVaultKey`, `triggerJsonDownload`, `formatCalmVaultError`, `mergeVaultStates`, `saveVaultCredentialsToPasswordManager`
+- `src/components/privacy/vaultRemoteEnvelope.ts` (128 satir): `VaultRecordRowResponse`, `RemoteVaultDecryptOutcome`, `parseServerVaultEnvelope`, `fetchRemoteVaultRow`, `decryptRemoteVaultRow`
+- `src/components/privacy/vaultSheetActions.ts` (314 satir): `BusyAction`, `VaultSheetActionContext`, `createVaultSheetActions`
 - `src/components/privacy/vaultSheetUi.ts` (73 satir): `VaultSheetTab`, `VaultSheetUiState`, `EMPTY_SYNC_WARNING_TEXT`, `VAULT_RESTORE_LEAD`, `PersonalDataProbe`, `deviceLacksPersonalData`, `shouldWarnBeforeVaultSync`, `reduceVaultSheetUi`
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
 - `src/components/records/CashflowEditSheet.tsx` (106 satir): `CashflowEditSheet`
@@ -252,6 +254,7 @@
 - `tests/guncelle-bat-guvenlik.test.ts` (71 satir): _sembol yok_
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
 - `tests/kalici-islem-ekle.test.ts` (212 satir): _sembol yok_
+- `tests/kasa-otomatik-senkron-birlesme.test.ts` (384 satir): _sembol yok_
 - `tests/kasa-senkron-stabilite.test.ts` (289 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
 - `tests/portfoy-bugun-ve-buton-hiyerarsisi.test.ts` (335 satir): _sembol yok_
