@@ -5,8 +5,8 @@
 export const tr = {
   brand: {
     name: "Kendi Rotan",
-    badge: "$0/ay Anonim",
-    tagline: "Portföy, Nakit Akışı ve FIRE",
+    badge: "$0/ay %100 Ücretsiz",
+    tagline: "Portföy Takibi & Nakit Akışı",
   },
   nav: {
     ariaLabel: "Ana menü",
@@ -67,7 +67,7 @@ export const tr = {
     syncUnsavedLocal: "Kaydedilmemiş yerel değişiklik var, senkron bekleniyor.",
   },
   overview: {
-    xrayTitle: "Finansal Röntgen",
+    xrayTitle: "Finansal Özet",
     xrayBadgeBeatInflation: "Enflasyon Üstü Reel Büyüme",
     xrayBadgeBalanced: "Dengeli Birikim",
     totalNetWorth: "Toplam Net Varlık",
