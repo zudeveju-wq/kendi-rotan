@@ -50,9 +50,13 @@ test.describe("Faz 13E — Donut Portföy Grafiği, Tam Gizlilik Modu ve A11y", 
       "true",
     );
 
-    // Portföy sekmesi: varlık adetleri **** ile maskeli
+    // Portföy sekmesi: kapalı başlayan akordeonu aç ve varlık adetlerinin **** ile maskelendiğini doğrula
     await page.getByRole("button", { name: "Portföy", exact: true }).click();
     await expect(page.getByRole("heading", { name: /Portföy Varlıkları/ })).toBeVisible();
+    const firstToggle = page.locator('[data-testid^="category-group-toggle-"]').first();
+    if ((await firstToggle.getAttribute("aria-expanded")) === "false") {
+      await firstToggle.click();
+    }
     await expect(page.locator('[data-testid^="holding-row-"]').first()).toContainText("**** adet");
 
     // FIRE & Bütçe sekmesi: yıllık harcama inputu gizli ve nakit akışı grafiği düzleştirilmiş

@@ -56,11 +56,11 @@ test.describe("Faz 13D — Kategorili Portföy, Sparkline ve Gerçek Grafik", ()
     expect(toggleCount).toBeGreaterThanOrEqual(1);
 
     const firstToggle = toggles.first();
-    await expect(firstToggle).toHaveAttribute("aria-expanded", "true");
-    await firstToggle.click();
     await expect(firstToggle).toHaveAttribute("aria-expanded", "false");
     await firstToggle.click();
     await expect(firstToggle).toHaveAttribute("aria-expanded", "true");
+    await firstToggle.click();
+    await expect(firstToggle).toHaveAttribute("aria-expanded", "false");
 
     const sortSelect = page.getByTestId("portfolio-sort-select");
     await expect(sortSelect).toBeVisible();

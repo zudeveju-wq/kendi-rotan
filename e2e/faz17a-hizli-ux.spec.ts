@@ -44,12 +44,12 @@ test.describe("Faz 17A — sekme kaydırma, satır sadeleştirme, taşma ve kont
     await expect(page.getByTestId("overview-add-asset-btn")).toBeVisible();
 
     await page.evaluate(() => window.scrollTo(0, 640));
-    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(2)');
+    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(3)');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await expect(page.getByRole("heading", { name: /Portföy Varlıkları/ })).toBeVisible();
 
     await page.evaluate(() => window.scrollTo(0, 480));
-    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(1)');
+    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(2)');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
     const preserved = await page.evaluate(() => {
@@ -76,8 +76,9 @@ test.describe("Faz 17A — sekme kaydırma, satır sadeleştirme, taşma ve kont
     await expect(page.getByTestId("trade-entry-sheet")).toBeVisible();
     await page.keyboard.press("Escape");
 
-    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(2)');
+    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(3)');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await clickInPage(page, '[data-testid^="category-group-toggle-"]');
     const detailScroll = await page.evaluate(() => {
       const btn = document.querySelector<HTMLButtonElement>('[data-testid^="holding-detail-trigger-"]');
       btn?.scrollIntoView({ block: "center" });
@@ -105,6 +106,10 @@ test.describe("Faz 17A — sekme kaydırma, satır sadeleştirme, taşma ve kont
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme.theme);
       await page.getByRole("button", { name: "Özet", exact: true }).click();
       await page.getByRole("button", { name: "Portföy", exact: true }).click();
+      const firstToggle = page.locator('[data-testid^="category-group-toggle-"]').first();
+      if ((await firstToggle.getAttribute("aria-expanded")) === "false") {
+        await firstToggle.click();
+      }
       await expect(page.locator("button.kr-holding-row").first()).toBeVisible();
 
       const smallButtons = await page.evaluate(() => {

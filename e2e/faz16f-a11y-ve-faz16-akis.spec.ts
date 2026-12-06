@@ -147,17 +147,17 @@ test("2) Faz 16A-16E uçtan uca akışlar ve Gizlilik Modu (****) doğrulaması"
   await openTab(page, "Portföy");
   await expect(page.getByTestId("allocation-donut-chart")).toBeVisible();
 
-  await page.getByTestId("portfolio-view-pnl").click();
-  await expect(page.getByTestId("category-group-CRYPTO")).toHaveAttribute("data-view-mode", "pnl");
-  await expect(page.getByTestId("category-group-CRYPTO")).toContainText("Maliyet");
-  await page.getByTestId("portfolio-view-value").click();
-  await expect(page.getByTestId("category-group-CRYPTO")).toHaveAttribute("data-view-mode", "value");
-
   const cryptoToggle = page.getByTestId("category-group-toggle-CRYPTO");
-  await cryptoToggle.click();
   await expect(cryptoToggle).toHaveAttribute("aria-expanded", "false");
   await cryptoToggle.click();
   await expect(cryptoToggle).toHaveAttribute("aria-expanded", "true");
+
+  await page.getByTestId("portfolio-view-pnl").click();
+  await expect(page.getByTestId("category-group-CRYPTO")).toHaveAttribute("data-view-mode", "pnl");
+  await expect(page.getByTestId("category-group-CRYPTO")).toContainText("Net K/Z");
+  await page.getByTestId("portfolio-view-value").click();
+  await expect(page.getByTestId("category-group-CRYPTO")).toHaveAttribute("data-view-mode", "value");
+
   await expect(page.getByTestId("allocation-donut-center")).toHaveAttribute("data-center-mode", "category");
   await expect(page.getByTestId("allocation-donut-center")).toContainText("Kripto");
 
@@ -174,30 +174,27 @@ test("2) Faz 16A-16E uçtan uca akışlar ve Gizlilik Modu (****) doğrulaması"
   await page.getByTestId("fire-whatif-reset").click();
   await expect(page.getByTestId("fire-extra-savings-value")).toHaveText(extraBefore);
 
-  // BES %100 sepet dağıtımı ve Portföye İşle akışı
-  await openTab(page, "TR & Gizlilik");
-  await page.getByRole("button", { name: "BES %30", exact: true }).click();
-  await page.getByTestId("bes-fund-symbol-0").fill("AH5");
-  await page.getByTestId("bes-fund-weight-0").fill("60");
-  await page.getByTestId("bes-fund-price-0").fill("2.5");
-  await page.getByTestId("bes-add-fund").click();
-  await page.getByTestId("bes-fund-symbol-1").fill("AEY");
-  await page.getByTestId("bes-fund-weight-1").fill("40");
-  await page.getByTestId("bes-fund-price-1").fill("4.0");
+  // BES V2 sözleşme oluşturma ve Gizlilik Modu (****) doğrulaması
+  await openTab(page, "Portföy");
+  await page.getByTestId("bes-add-contract-button").click();
+  await expect(page.getByTestId("bes-modal-create")).toBeVisible();
+  await page.getByTestId("bes-contract-fund-add-row").click();
+  const besLabel = page.getByTestId("bes-contract-label");
+  await besLabel.fill("Faz 16 BES");
+  await expect(besLabel).toHaveValue("Faz 16 BES");
+  await page.getByTestId("bes-contract-fund-symbol-0").fill("AH5");
+  await page.getByTestId("bes-contract-fund-weight-0").fill("60");
+  await page.getByTestId("bes-contract-fund-symbol-1").fill("AEY");
+  await page.getByTestId("bes-contract-fund-weight-1").fill("40");
+  await page.getByTestId("bes-contract-recurring-amount").fill("10000");
+  await page.getByTestId("bes-contract-submit").click();
+  await expect(page.getByTestId("bes-modal-create")).toBeHidden();
+  await expect(page.getByTestId("bes-contracts-section")).toContainText("Faz 16 BES");
 
-  await expect(page.getByTestId("bes-weight-total")).toHaveAttribute("data-balanced", "true");
-  await expect(page.getByTestId("bes-weight-total")).toContainText("%100");
-  await page.getByTestId("bes-contribution-amount").fill("10000");
-  await page.getByTestId("bes-state-price").fill("1.5");
-  await expect(page.getByTestId("bes-preview")).toBeVisible();
-  await expect(page.getByTestId("bes-apply-contribution")).toBeEnabled();
-  await page.getByTestId("bes-apply-contribution").click();
-  await expect(page.getByTestId("bes-apply-status")).toContainText("Aylık katkı portföye işlendi.");
-
-  // Gizlilik Modu (****) tüm yeni kartlarda TL tutarlarını maskeler
+  // Gizlilik Modu (****) tüm kartlarda TL tutarlarını maskeler
   await page.getByTestId("privacy-toggle-button").click();
   await expect(page.getByTestId("privacy-toggle-button")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("bes-preview")).toContainText("****");
+  await expect(page.getByTestId("bes-contracts-section")).toContainText("****");
 
   await openTab(page, "FIRE & Bütçe");
   await expect(page.getByTestId("fire-milestone-25")).toContainText("****");

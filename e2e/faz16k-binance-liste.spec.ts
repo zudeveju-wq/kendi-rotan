@@ -62,6 +62,10 @@ test.describe("Faz 16K — Binance liste, üst dağılım, taşma ve kontrast", 
         expect(portfolioAllocation && portfolioList && group).toBeTruthy();
         expect(portfolioAllocation!.y).toBeLessThan(portfolioList!.y);
         expect(portfolioAllocation!.y).toBeLessThan(group!.y);
+        const firstToggle = page.locator('[data-testid^="category-group-toggle-"]').first();
+        if ((await firstToggle.getAttribute("aria-expanded")) === "false") {
+          await firstToggle.click();
+        }
         await expect(page.locator(".kr-holding-row").first()).toBeVisible();
         await expect(page.locator(".kr-pnl-pill").first()).toBeVisible();
 

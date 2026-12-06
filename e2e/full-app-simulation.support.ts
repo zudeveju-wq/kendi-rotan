@@ -157,6 +157,7 @@ export async function addSearchedAsset(page: Page, query: string, qty: string, p
   const sheet = page.getByTestId("trade-entry-sheet");
   await expect(sheet).toBeVisible();
   await expect(page.getByTestId("trade-entry-fx")).not.toHaveValue("");
+  await page.waitForTimeout(50);
   await page.getByTestId("symbol-autocomplete-input").fill(query);
   const list = page.getByTestId("symbol-autocomplete-listbox");
   await expect(list).toBeVisible();

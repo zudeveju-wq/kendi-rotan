@@ -118,8 +118,8 @@ test.describe("Faz 13C — Bulut Senkron Rozeti, Çevrimdışı Kuyruk, 409 ve �
     const conflictBanner = page.getByTestId("vault-conflict-banner");
     await expect(conflictBanner).toHaveCount(1);
     await expect(conflictBanner).toBeVisible();
-    await expect(conflictBanner).toContainText("Sunucuda daha güncel kasa bulundu");
-    await expect(page.getByTestId("header-vault-sync-badge")).toContainText("Kasa Çakışması (409)");
+    await expect(conflictBanner).toContainText("Diğer Cihazınızda Daha Güncel Veri Var");
+    await expect(page.getByTestId("header-vault-sync-badge")).toContainText("Eşitleme Onayı Gerekli");
 
     for (const theme of THEME_RADIOS) {
       await selectTheme(page, theme.name);
