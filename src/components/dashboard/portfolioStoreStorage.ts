@@ -12,6 +12,8 @@ import {
 } from "./recordCrud";
 import {
   sanitizeBesBasketTemplate,
+  sanitizeBesContracts,
+  sanitizeBesPendingContributions,
   sanitizeBesSettings,
   sanitizeDividends,
   sanitizeRecurringTemplates,
@@ -68,6 +70,8 @@ export function parseStoredAppState(
       besBasketTemplate: Object.prototype.hasOwnProperty.call(parsed, "besBasketTemplate")
         ? sanitizeBesBasketTemplate(parsed.besBasketTemplate)
         : null,
+      besContracts: sanitizeBesContracts(parsed.besContracts),
+      besPendingContributions: sanitizeBesPendingContributions(parsed.besPendingContributions),
       netWorthSnapshots: sanitizeSnapshots(parsed.netWorthSnapshots),
       quickEntries: sanitizeQuickEntries(parsed.quickEntries),
     };

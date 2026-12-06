@@ -106,9 +106,15 @@ function stampHolding(
 
 export function listBesExistingPositions(
   holdings: readonly HoldingRecord[],
+  contractId?: string,
 ): BesExistingFundPosition[] {
   return holdings
-    .filter((item) => isBesHolding(item) && isPositive(item.quantity))
+    .filter(
+      (item) =>
+        isBesHolding(item) &&
+        isPositive(item.quantity) &&
+        (contractId === undefined || item.besContractId === contractId),
+    )
     .map((item) => ({
       id: item.id,
       symbol: item.symbol,
@@ -236,3 +242,10 @@ export function applyBesRebalanceToState(
   plan.opens.forEach((open, index) => writeTarget(open, plan.updates.length + index));
   return { ...state, holdings };
 }
+
+export {
+  applyBesContractAllocationChangeToState,
+  applyBesContractContributionToState,
+  applyBesContractOpeningBalanceToState,
+  settlePendingBesContributionToState,
+} from "./besContractWrites";

@@ -7,6 +7,8 @@ import {
   reconcileOpenCost,
   toDecimal,
   type AssetHolding,
+  type BesContract,
+  type BesPendingContribution,
   type CashflowEntry,
   type CashflowEntryInput,
   type DividendRecordInput,
@@ -56,6 +58,8 @@ export interface StoredAppState {
   besSettings?: BesSettings;
   /** Eski kasalarda alan yoktur; yoksa null kabul edilir. */
   besBasketTemplate?: BesBasketTemplate | null;
+  besContracts?: BesContract[];
+  besPendingContributions?: BesPendingContribution[];
   netWorthSnapshots: NetWorthSnapshot[];
   quickEntries?: QuickEntryRecord[];
   fireSettings: {
@@ -178,6 +182,8 @@ export function createDefaultState(): StoredAppState {
     dividends: [],
     besSettings: { ...DEFAULT_BES_SETTINGS },
     besBasketTemplate: null,
+    besContracts: [],
+    besPendingContributions: [],
     netWorthSnapshots: [],
     quickEntries: [],
     fireSettings: {

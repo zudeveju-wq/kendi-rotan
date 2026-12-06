@@ -285,3 +285,5 @@ export function sameBesBasketTemplate(
   }
   return JSON.stringify(a) === JSON.stringify(b);
 }
+
+export { sanitizeBesContracts, sanitizeBesPendingContributions } from "./besContractSanitizers";

@@ -13,6 +13,8 @@ import { assertPositive, assertTradeDate, resolveHoldingCost } from "./recordCos
 import { cloneRecord, insertAt } from "./recordList";
 import {
   sanitizeBesBasketTemplate,
+  sanitizeBesContracts,
+  sanitizeBesPendingContributions,
   sanitizeBesSettings,
   sanitizeDividends,
   sanitizeRecurringTemplates,
@@ -240,6 +242,10 @@ function normalizeRestoredHolding(item: HoldingRecord, usdTryRate: string): Hold
         realizedPnlTry: replay.totalRealizedPnlTry,
         realizedPnlUsd: replay.totalRealizedPnlUsd,
         trades: replay.trades,
+        ...(item.isBesStateContribution ? { isBesStateContribution: true } : {}),
+        ...(typeof item.besContractId === "string" && item.besContractId.trim()
+          ? { besContractId: item.besContractId.trim() }
+          : {}),
       };
     } catch {
       // Bozuk islem dizisi durumunda temel kayit dogrulamasina dus
@@ -261,6 +267,10 @@ function normalizeRestoredHolding(item: HoldingRecord, usdTryRate: string): Hold
     priceAsOf: item.priceAsOf ?? null,
     staleSince: item.staleSince ?? null,
     lastError: item.lastError ?? null,
+    ...(item.isBesStateContribution ? { isBesStateContribution: true } : {}),
+    ...(typeof item.besContractId === "string" && item.besContractId.trim()
+      ? { besContractId: item.besContractId.trim() }
+      : {}),
   };
   if (!item.tradeDate && !item.unitPrice && !item.fxAtTradeDate && !item.costUsdHistorical) {
     return base;
@@ -322,6 +332,8 @@ export function restoreStoredRecords(
     besBasketTemplate: Object.prototype.hasOwnProperty.call(incoming, "besBasketTemplate")
       ? sanitizeBesBasketTemplate(incoming.besBasketTemplate)
       : null,
+    besContracts: sanitizeBesContracts(incoming.besContracts),
+    besPendingContributions: sanitizeBesPendingContributions(incoming.besPendingContributions),
     netWorthSnapshots: sanitizeSnapshots(incoming.netWorthSnapshots),
     quickEntries: sanitizeQuickEntries(incoming.quickEntries),
     fireSettings: {
