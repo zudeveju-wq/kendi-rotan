@@ -96,19 +96,20 @@ describe("Faz 16K — üst dağılım ve Binance liste", () => {
     document.body.innerHTML = "";
   });
 
-  it("özette dağılım kartı röntgenden sonra ve varlık listesinden önce durur", () => {
+  it("özette dağılım kartı röntgenden sonra ve değer eğrisinden önce durur; tekrar varlık listesi yer almaz", () => {
     const html = renderToStaticMarkup(overview());
     const order = [
       'data-testid="financial-xray-card"',
       'data-testid="asset-allocation-card"',
-      'data-testid="holdings-market-list"',
       'data-testid="overview-primary-visuals"',
     ].map((token) => html.indexOf(token));
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(html).not.toContain('data-testid="holdings-market-list"');
+    expect(html).not.toContain('data-testid="overview-holdings"');
   });
 
-  it("portföy kartında dağılım, kategori gruplarından önce render edilir", () => {
+  it("portföy kartında dağılım, varlık listesi ve kategori gruplarından önce render edilir", () => {
     const html = renderToStaticMarkup(
       createElement(
         PrivacyProvider,
@@ -123,13 +124,28 @@ describe("Faz 16K — üst dağılım ve Binance liste", () => {
       ),
     );
     const allocationAt = html.indexOf('data-testid="asset-allocation-card"');
+    const marketListAt = html.indexOf('data-testid="holdings-market-list"');
     const listAt = html.indexOf('data-testid="category-group-');
     expect(allocationAt).toBeGreaterThanOrEqual(0);
-    expect(listAt).toBeGreaterThan(allocationAt);
+    expect(marketListAt).toBeGreaterThan(allocationAt);
+    expect(listAt).toBeGreaterThan(marketListAt);
   });
 
-  it("kategori sekmesi listeyi süzer ve sıralama başlığı seçilir", async () => {
-    const { root, host } = await render(overview());
+  it("portföy sekmesinde kategori sekmesi listeyi süzer, sıralama başlığı seçilir ve detay sheet açılır", async () => {
+    const { root, host } = await render(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(PortfolioManagerCard, {
+          holdings: [BIST, CRYPTO],
+          usdTryRate: "36.00",
+          allocation: summarizeAssetAllocation([BIST, CRYPTO]),
+          onRemoveHolding: () => {},
+          onUpdateHolding: () => {},
+        }),
+      ),
+    );
+    expect(host.querySelector('[data-testid="holdings-market-list"]')).toBeTruthy();
     expect(host.querySelector('[data-testid="portfolio-sort-value"]')?.getAttribute("aria-pressed")).toBe("true");
     expect(host.querySelector('[data-testid="category-group-BIST"]')).toBeTruthy();
     expect(host.querySelector('[data-testid="category-group-CRYPTO"]')).toBeTruthy();
@@ -142,6 +158,9 @@ describe("Faz 16K — üst dağılım ve Binance liste", () => {
     await click(host, "portfolio-sort-symbol");
     expect(host.querySelector('[data-testid="portfolio-sort-symbol"]')?.getAttribute("aria-pressed")).toBe("true");
     expect(host.querySelector('[data-testid="holding-row-b1"]')?.getAttribute("data-symbol")).toBe("THYAO.IS");
+
+    await click(host, "holding-detail-trigger-b1");
+    expect(document.querySelector('[data-testid="holding-detail-sheet"]')).toBeTruthy();
 
     await act(async () => {
       root.unmount();
