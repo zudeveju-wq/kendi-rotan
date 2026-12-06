@@ -306,6 +306,9 @@ describe("Faz 9B — d) Iyimser Kilitleme (Version Conflict) ve Kayipsiz Birlest
     let insertCount = 0;
     let deviceWrites = 0;
     const mockExec: SqlExecutor = async <T extends Record<string, unknown>>(sql: string) => {
+      if (/SELECT\s+recovery_code_hash\s+FROM\s+devices/i.test(sql)) {
+        return { rows: [] as T[], rowCount: 0 };
+      }
       if (/SELECT\s+COALESCE\(MAX\(vault_version\)/i.test(sql)) {
         return { rows: [{ current_version: serverVersion } as unknown as T], rowCount: 1 };
       }

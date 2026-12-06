@@ -3,6 +3,11 @@ import {
   type PqKemMode,
   type VaultRecordType,
 } from "@/core/crypto";
+import {
+  hashVaultAuthProof,
+  isValidVaultAuthProof,
+  verifyVaultAuthProof,
+} from "@/core/finance/anonymousSession";
 import type { SqlExecutor } from "./index";
 
 export interface EncryptedVaultRecordRow {
@@ -48,6 +53,15 @@ export class VaultVersionConflictError extends Error {
   }
 }
 
+export class VaultUnauthorizedError extends Error {
+  public readonly code = "UNAUTHORIZED_VAULT_ACCESS" as const;
+
+  constructor(message = "Bu kasaya erişim kanıtı eksik veya geçersiz.") {
+    super(message);
+    this.name = "VaultUnauthorizedError";
+  }
+}
+
 export interface SyncVaultRecordResult {
   stored: true;
   deviceId: string;
@@ -60,13 +74,63 @@ function anonymousDevicePlaceholder(deviceId: string): string {
   return `zk-device:${deviceId}`;
 }
 
+function buildStoredProofValue(vaultProof?: string): string | null {
+  if (!vaultProof || !isValidVaultAuthProof(vaultProof)) {
+    return null;
+  }
+  return `proof-v1:${hashVaultAuthProof(vaultProof)}`;
+}
+
+/**
+ * Cihazin kayitli sahiplik kanitini (proof-v1:<hash>) dogrular.
+ * Kanit baglanmis bir cihaza yanlis veya bos kanitla erisilmesini engeller.
+ */
+export async function assertDeviceVaultAccess(
+  executor: SqlExecutor,
+  deviceId: string,
+  vaultProof?: string,
+): Promise<void> {
+  const res = await executor<{ recovery_code_hash: string } & Record<string, unknown>>(
+    `SELECT recovery_code_hash FROM devices WHERE id = $1::uuid LIMIT 1`,
+    [deviceId],
+  );
+  const stored = res.rows[0]?.recovery_code_hash;
+  if (typeof stored !== "string") {
+    return;
+  }
+  if (stored.startsWith("proof-v1:")) {
+    if (!verifyVaultAuthProof(vaultProof, stored)) {
+      throw new VaultUnauthorizedError();
+    }
+  }
+}
+
 /**
  * Canli Neon FK (encrypted_vault_records.device_id -> devices.id) icin
  * anonim cihaz satirini ayri, idempotent bir sorguyla garanti eder.
  * CTE icinde parent+child yazmak Postgres'te FK gorunurluk hatasina yol acar.
- * recovery_code_hash yalnizca zk-device:<uuid> yer tutucusudur; kurtarma kodu yoktur.
+ * Gecerli vaultProof verilirse yalnizca sahiplik kaniti hash'i baglanir.
  */
-async function ensureAnonymousDevice(executor: SqlExecutor, deviceId: string): Promise<void> {
+async function ensureAnonymousDevice(
+  executor: SqlExecutor,
+  deviceId: string,
+  vaultProof?: string,
+): Promise<void> {
+  const proofHash = buildStoredProofValue(vaultProof);
+  if (proofHash) {
+    await executor(
+      `INSERT INTO devices (id, recovery_code_hash, last_seen_at)
+       VALUES ($1::uuid, $2, NOW())
+       ON CONFLICT (id) DO UPDATE
+       SET recovery_code_hash = CASE
+             WHEN devices.recovery_code_hash LIKE 'zk-device:%' THEN EXCLUDED.recovery_code_hash
+             ELSE devices.recovery_code_hash
+           END,
+           last_seen_at = NOW()`,
+      [deviceId, proofHash],
+    );
+    return;
+  }
   await executor(
     `INSERT INTO devices (id, recovery_code_hash, last_seen_at) VALUES ($1::uuid, $2, NOW()) ON CONFLICT (id) DO UPDATE SET last_seen_at = NOW()`,
     [deviceId, anonymousDevicePlaceholder(deviceId)],
@@ -125,9 +189,14 @@ export async function insertEncryptedVaultRecord(
 export async function syncEncryptedVaultRecord(
   executor: SqlExecutor,
   rawPayload: unknown,
+  options?: { vaultProof?: string; enforceAccessCheck?: boolean },
 ): Promise<SyncVaultRecordResult> {
   const verified = assertZeroKnowledgeVaultPayload(rawPayload);
   const { deviceId, envelope, expectedVersion } = verified;
+
+  if (options?.enforceAccessCheck || options?.vaultProof !== undefined) {
+    await assertDeviceVaultAccess(executor, deviceId, options?.vaultProof);
+  }
 
   const latestRes = await executor<{ current_version: number | string | null } & Record<string, unknown>>(
     `SELECT COALESCE(MAX(vault_version), 0) AS current_version
@@ -150,7 +219,7 @@ export async function syncEncryptedVaultRecord(
 
   const nextVersion = currentVersion + 1;
 
-  await ensureAnonymousDevice(executor, deviceId);
+  await ensureAnonymousDevice(executor, deviceId, options?.vaultProof);
 
   await executor(
     `INSERT INTO encrypted_vault_records (

@@ -13,6 +13,7 @@ import {
 } from "@/core/crypto";
 import {
   createAnonymousSession,
+  deriveVaultAuthProof,
   deriveVaultDeviceId,
   isValidDeviceId,
   isValidRecoveryCode,
@@ -103,6 +104,7 @@ async function postVaultEnvelope(params: {
   deviceId: string;
   envelope: EncryptedEnvelopeV2;
   expectedVersion: number;
+  authProof?: string;
 }): Promise<{ response: Response; data: VaultPostResponseData }> {
   const requestBody = {
     deviceId: params.deviceId,
@@ -115,10 +117,17 @@ async function postVaultEnvelope(params: {
       `Zero-Knowledge ihlali engellendi: ${[...leakage.financialFields, ...leakage.secretFields].join(", ")}`,
     );
   }
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+  };
+  if (params.authProof) {
+    headers["X-Vault-Proof"] = params.authProof;
+  }
   const response = await fetch("/api/vault", {
     method: "POST",
     cache: "no-store",
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    headers,
     body: JSON.stringify(requestBody),
   });
   const data = (await response.json().catch(() => ({}))) as VaultPostResponseData;
@@ -165,8 +174,9 @@ export async function encryptAndSyncVault(params: {
     salt: existingKey ? base64ToBytes(existingKey.kdfSalt) : undefined,
   });
 
+  const authProof = deriveVaultAuthProof(recoveryCode);
   const queueOffline = (expectedVersion: number): VaultSyncResult => {
-    enqueueVaultSyncItem({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion });
+    enqueueVaultSyncItem({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion, authProof });
     return {
       synced: false, queued: true, dbConfigured: true, vaultVersion: expectedVersion,
       vaultDeviceId: targetDeviceId, envelope: backup.envelope, message: OFFLINE_QUEUED_MESSAGE,
@@ -178,7 +188,7 @@ export async function encryptAndSyncVault(params: {
   let response: Response;
   let data: VaultPostResponseData;
   try {
-    ({ response, data } = await postVaultEnvelope({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion: usedExpectedVersion }));
+    ({ response, data } = await postVaultEnvelope({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion: usedExpectedVersion, authProof }));
     if (
       (response.status === 409 || data.error === "VAULT_VERSION_CONFLICT") &&
       params.expectedVersion === undefined &&
@@ -187,7 +197,7 @@ export async function encryptAndSyncVault(params: {
     ) {
       migratedFromVersion = usedExpectedVersion;
       usedExpectedVersion = 0;
-      ({ response, data } = await postVaultEnvelope({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion: 0 }));
+      ({ response, data } = await postVaultEnvelope({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion: 0, authProof }));
     }
   } catch (err) {
     if (err instanceof Error && err.message.startsWith("Zero-Knowledge ihlali")) throw err;
@@ -212,7 +222,7 @@ export async function encryptAndSyncVault(params: {
           payload: merged.state, salt: existingKey ? base64ToBytes(existingKey.kdfSalt) : undefined,
         });
         const retry = await postVaultEnvelope({
-          deviceId: targetDeviceId, envelope: mergedBackup.envelope, expectedVersion: remote.vaultVersion,
+          deviceId: targetDeviceId, envelope: mergedBackup.envelope, expectedVersion: remote.vaultVersion, authProof,
         });
         if (retry.response.ok) {
           const nextVer = typeof retry.data.vaultVersion === "number" ? retry.data.vaultVersion : remote.vaultVersion + 1;
@@ -307,9 +317,10 @@ export async function fetchAndDecryptVault(params: {
   validateVaultCredentials(targetDeviceId, params.recoveryCode);
 
   const vaultTag = `#${targetDeviceId.slice(0, 4).toUpperCase()}`;
+  const authProof = deriveVaultAuthProof(params.recoveryCode);
   const response = await fetch(
     `/api/vault?deviceId=${encodeURIComponent(targetDeviceId)}&t=${Date.now()}`,
-    { cache: "no-store" },
+    { cache: "no-store", headers: { "X-Vault-Proof": authProof } },
   );
   const data = (await response.json().catch(() => ({}))) as {
     records?: VaultRecordRowResponse[];
@@ -374,16 +385,12 @@ export async function decryptUploadedBackup(params: {
   if (!isValidRecoveryCode(params.recoveryCode)) {
     throw new Error("Kurtarma anahtarı XXXX-XXXX-XXXX-XXXX biçiminde olmalıdır.");
   }
-  const result = await importEncryptedVaultBackup<StoredAppState>(
-    params.jsonText,
-    params.recoveryCode,
-    { passphrase: params.passphrase?.trim() || undefined },
-  );
+  const result = await importEncryptedVaultBackup<StoredAppState>(params.jsonText, params.recoveryCode, {
+    passphrase: params.passphrase?.trim() || undefined,
+  });
   return {
     ...result.payload,
     deviceId: result.deviceId,
-    netWorthSnapshots: Array.isArray(result.payload.netWorthSnapshots)
-      ? result.payload.netWorthSnapshots
-      : [],
+    netWorthSnapshots: Array.isArray(result.payload.netWorthSnapshots) ? result.payload.netWorthSnapshots : [],
   };
 }

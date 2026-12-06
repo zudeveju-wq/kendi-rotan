@@ -26,6 +26,7 @@ export interface QueuedVaultSyncItem {
   expectedVersion: number;
   queuedAtIso: string;
   vaultTag: string;
+  authProof?: string;
 }
 
 export interface VaultSyncMeta {
@@ -150,6 +151,7 @@ export function enqueueVaultSyncItem(
     envelope: EncryptedEnvelopeV2;
     expectedVersion: number;
     queuedAtIso?: string;
+    authProof?: string;
   },
   storageOverride?: StorageLike,
 ): QueuedVaultSyncItem {
@@ -180,6 +182,7 @@ export function enqueueVaultSyncItem(
     expectedVersion: input.expectedVersion,
     queuedAtIso: input.queuedAtIso ?? new Date().toISOString(),
     vaultTag: `#${normalizedDeviceId.slice(0, 4).toUpperCase()}`,
+    ...(input.authProof ? { authProof: input.authProof } : {}),
   };
 
   const storage = resolveStorage(storageOverride);
@@ -320,13 +323,17 @@ export async function flushQueuedVaultSync(options?: {
   const fetcher = options?.fetchImpl ?? fetch;
   let response: Response;
   try {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    };
+    if (item.authProof) {
+      headers["X-Vault-Proof"] = item.authProof;
+    }
     response = await fetcher("/api/vault", {
       method: "POST",
       cache: "no-store",
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store",
-      },
+      headers,
       body: JSON.stringify(requestBody),
     });
   } catch {

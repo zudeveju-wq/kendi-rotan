@@ -122,17 +122,32 @@ export async function autoPushVaultWithDeviceKey(params: {
     }
 
     const queueOffline = (): AutoPushVaultResult => {
-      enqueueVaultSyncItem({ deviceId: keyRecord.vaultId, envelope, expectedVersion }, params.storage);
+      enqueueVaultSyncItem(
+        {
+          deviceId: keyRecord.vaultId,
+          envelope,
+          expectedVersion,
+          authProof: keyRecord.authProof,
+        },
+        params.storage,
+      );
       return { status: "queued", vaultVersion: expectedVersion, vaultDeviceId: keyRecord.vaultId, envelope };
     };
     if (!online) return queueOffline();
 
     let response: Response;
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      };
+      if (keyRecord.authProof) {
+        headers["X-Vault-Proof"] = keyRecord.authProof;
+      }
       response = await fetcher("/api/vault", {
         method: "POST",
         cache: "no-store",
-        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+        headers,
         body: JSON.stringify(requestBody),
       });
     } catch {
@@ -179,7 +194,7 @@ export async function autoPushVaultWithDeviceKey(params: {
       if (params.autoResolveConflict === false || attempt >= MAX_CONFLICT_RETRIES) {
         return recordAndReturnConflict();
       }
-      const fetched = await fetchRemoteVaultRow(keyRecord.vaultId, fetcher);
+      const fetched = await fetchRemoteVaultRow(keyRecord.vaultId, fetcher, keyRecord.authProof);
       if (!fetched.ok || !fetched.latest) return recordAndReturnConflict();
 
       const decryptedRemote = await decryptRemoteVaultRow(fetched.latest, keyRecord);
@@ -249,7 +264,7 @@ export async function autoPullVaultWithDeviceKey(params: {
   if (!online) return { status: "offline" };
 
   const fetcher = params.fetchImpl ?? fetch;
-  const fetched = await fetchRemoteVaultRow(keyRecord.vaultId, fetcher);
+  const fetched = await fetchRemoteVaultRow(keyRecord.vaultId, fetcher, keyRecord.authProof);
   if (!fetched.ok) return { status: "error", message: fetched.message };
   if (!fetched.latest) return { status: "up_to_date", serverVersion: 0 };
 

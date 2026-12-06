@@ -20,19 +20,19 @@ export const tr = {
     tabs: {
       ozet: {
         label: "Özet",
-        scope: "Tek bakışta net varlık, değer eğrisi ve günlük finansal durum.",
+        scope: "Tek bakışta toplam birikiminiz, enflasyona karşı gerçek kazancınız ve günlük durum.",
       },
       portfoy: {
         label: "Portföy",
-        scope: "Açık ve kapalı pozisyonlar, alım-satım işlemleri ve maliyet takibi.",
+        scope: "Sahip olduğunuz tüm varlıklar, alım-satım geçmişi ve ortalama maliyetiniz.",
       },
       fire: {
         label: "FIRE & Bütçe",
-        scope: "Aylık gelir-gider akışı, tekrarlayan şablonlar ve FIRE hedefleri.",
+        scope: "Aylık gelir-gider dengesi, düzenli ödemeler ve finansal özgürlük (FIRE) hedefiniz.",
       },
       araclar: {
         label: "TR & Gizlilik",
-        scope: "Türkiye piyasası araçları, CSV içe aktarım ve şifreli kasa yönetimi.",
+        scope: "Şifreli kasa yedekleme, BES/Halka Arz hesaplayıcıları ve toplu ekstre aktarımı.",
       },
     },
   },
@@ -80,6 +80,7 @@ export const tr = {
     grossLabel: "Brüt:",
     unvestedBesLabel: "Hak Edilmeyen BES:",
     realReturnTitle: "TÜFE & USD Reel Getiri",
+    realReturnHint: "Enflasyon ve kur düşüldükten sonraki gerçek kazanç",
     usdBasedLabel: "USD Bazlı:",
     contributionVsMarketTitle: "Kendi Katkın ve Piyasa Büyümesi",
     contributionLabel: "Katkı",
@@ -88,6 +89,7 @@ export const tr = {
     contributionBarTitle: "Kendi Katkın",
     growthBarTitle: "Piyasa Büyümesi",
     fireRunwayTitle: "FIRE Pisti",
+    fireRunwayHint: "Yatırımlarınla harcamalarını karşılama hedefine kalan süre",
     targetProgressLabel: "Hedef İlerlemesi:",
     netCashflowLabel: "Net Nakit Akışı:",
     savingsRateLabel: "Tasarruf Oranı:",
@@ -110,7 +112,7 @@ export const tr = {
   },
   portfolio: {
     titlePrefix: "Portföy Varlıkları",
-    subtitle: "Detay ve işlem geçmişi için bir varlık satırına tıklayın. Maliyetler ağırlıklı ortalama (WAC) ile hesaplanır.",
+    subtitle: "Detay ve işlem geçmişi için bir varlığa dokunun. Ortalama alış maliyetiniz otomatik hesaplanır.",
     addTradeBtn: "+ İşlem Ekle",
     viewSwitchAria: "Portföy görünümü",
     viewValueLabel: "Bugün K/Z",

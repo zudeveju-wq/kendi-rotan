@@ -11,6 +11,8 @@ const DEVICE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a
 const HASH_HEX = /^[0-9a-f]{64}$/;
 const HASH_PREFIX = "kendi-rotan/recovery/v1\n";
 const DEVICE_ID_HASH_PREFIX = "kendi-rotan/vault-device-id/v1\n";
+const VAULT_AUTH_PROOF_PREFIX = "kendi-rotan/vault-auth-proof/v1\n";
+const VAULT_AUTH_HASH_PREFIX = "kendi-rotan/vault-auth-hash/v1\n";
 
 const SHA_H = Uint32Array.from([
   0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
@@ -194,6 +196,41 @@ export function verifyRecoveryCode(code: unknown, expectedHash: unknown): boolea
     return false;
   }
   return sameHash(hashRecoveryCode(code), expectedHash);
+}
+
+/**
+ * Kasa okuma/yazma istekleri icin kurtarma kodundan tek yonlu sahiplik kaniti (X-Vault-Proof) uretir.
+ * Sifreleme anahtarindan tamamen bagimsizdir; sunucu yalnizca bunun hash'ini saklar.
+ */
+export function deriveVaultAuthProof(recoveryCode: string): string {
+  const normalized = normalizeRecoveryCode(recoveryCode);
+  if (!RECOVERY_BODY.test(normalized)) {
+    fail("Kurtarma kodu gecersiz.");
+  }
+  return sha256Hex(`${VAULT_AUTH_PROOF_PREFIX}${normalized}`);
+}
+
+export function isValidVaultAuthProof(raw: unknown): raw is string {
+  return typeof raw === "string" && HASH_HEX.test(raw);
+}
+
+export function hashVaultAuthProof(proof: string): string {
+  if (!isValidVaultAuthProof(proof)) {
+    fail("Kasa erisim kaniti gecersiz.");
+  }
+  return sha256Hex(`${VAULT_AUTH_HASH_PREFIX}${proof}`);
+}
+
+export function verifyVaultAuthProof(proof: unknown, storedHash: unknown): boolean {
+  if (!isValidVaultAuthProof(proof) || typeof storedHash !== "string") {
+    return false;
+  }
+  const prefix = "proof-v1:";
+  const expectedHex = storedHash.startsWith(prefix) ? storedHash.slice(prefix.length) : storedHash;
+  if (!HASH_HEX.test(expectedHex)) {
+    return false;
+  }
+  return sameHash(hashVaultAuthProof(proof), expectedHex);
 }
 
 export function createAnonymousSession(source: EntropySource): AnonymousDeviceSession {

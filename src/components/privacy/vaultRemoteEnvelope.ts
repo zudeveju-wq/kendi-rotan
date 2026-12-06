@@ -62,12 +62,17 @@ export function parseServerVaultEnvelope(latest: VaultRecordRowResponse): Encryp
 export async function fetchRemoteVaultRow(
   vaultId: string,
   fetcher: typeof fetch,
+  authProof?: string,
 ): Promise<{ ok: true; latest: VaultRecordRowResponse | null } | { ok: false; message: string }> {
   let response: Response;
   try {
+    const headers: Record<string, string> = {};
+    if (authProof) {
+      headers["X-Vault-Proof"] = authProof;
+    }
     response = await fetcher(
       `/api/vault?deviceId=${encodeURIComponent(vaultId)}&t=${Date.now()}`,
-      { cache: "no-store" },
+      { cache: "no-store", headers },
     );
   } catch {
     return { ok: false, message: "Sunucuya erişilemedi." };
