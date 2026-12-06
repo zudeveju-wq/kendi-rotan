@@ -48,15 +48,19 @@ test.describe("Faz 16K — Binance liste, üst dağılım, taşma ve kontrast", 
         await page.getByRole("button", { name: "Özet", exact: true }).click();
         const xray = await page.getByTestId("financial-xray-card").boundingBox();
         const allocation = await page.getByTestId("asset-allocation-card").boundingBox();
-        const list = await page.getByTestId("holdings-market-list").boundingBox();
-        expect(xray && allocation && list).toBeTruthy();
+        const primaryVisuals = await page.getByTestId("overview-primary-visuals").boundingBox();
+        expect(xray && allocation && primaryVisuals).toBeTruthy();
         expect(allocation!.y).toBeGreaterThan(xray!.y);
-        expect(list!.y).toBeGreaterThan(allocation!.y);
+        expect(primaryVisuals!.y).toBeGreaterThan(allocation!.y);
+        await expect(page.getByTestId("holdings-market-list")).toHaveCount(0);
+        await expect(page.getByTestId("overview-holdings")).toHaveCount(0);
 
         await page.getByRole("button", { name: "Portföy", exact: true }).click();
         const portfolioAllocation = await page.getByTestId("asset-allocation-card").boundingBox();
+        const portfolioList = await page.getByTestId("holdings-market-list").boundingBox();
         const group = await page.locator('[data-testid^="category-group-"]').first().boundingBox();
-        expect(portfolioAllocation && group).toBeTruthy();
+        expect(portfolioAllocation && portfolioList && group).toBeTruthy();
+        expect(portfolioAllocation!.y).toBeLessThan(portfolioList!.y);
         expect(portfolioAllocation!.y).toBeLessThan(group!.y);
         await expect(page.locator(".kr-holding-row").first()).toBeVisible();
         await expect(page.locator(".kr-pnl-pill").first()).toBeVisible();

@@ -84,6 +84,8 @@ describe("Faz 2 — Merkezi Türkçe Sözlük ve Sekme Sınırları", () => {
 
     const scopeBanner = () => host.querySelector('[data-testid="tab-scope-banner"]')?.textContent ?? "";
     expect(scopeBanner()).toContain(tr.nav.tabs.ozet.scope);
+    expect(host.querySelector('[data-testid="holdings-market-list"]')).toBeNull();
+    expect(host.querySelector('[data-testid="overview-holdings"]')).toBeNull();
 
     for (const tabId of ["portfoy", "fire", "araclar", "ozet"] as const) {
       const btn = Array.from(tabButtons).find((el) => el.textContent?.trim() === tr.nav.tabs[tabId].label);
@@ -92,6 +94,12 @@ describe("Faz 2 — Merkezi Türkçe Sözlük ve Sekme Sınırları", () => {
         btn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       });
       expect(scopeBanner()).toContain(tr.nav.tabs[tabId].scope);
+      if (tabId === "portfoy") {
+        expect(host.querySelector('[data-testid="holdings-market-list"]')).not.toBeNull();
+      } else if (tabId === "ozet") {
+        expect(host.querySelector('[data-testid="holdings-market-list"]')).toBeNull();
+        expect(host.querySelector('[data-testid="overview-holdings"]')).toBeNull();
+      }
     }
 
     const privacyBtn = host.querySelector('[data-testid="privacy-toggle-button"]');

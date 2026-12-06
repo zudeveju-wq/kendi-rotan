@@ -81,6 +81,8 @@ describe("Faz 15B — Özet hiyerarşisi", () => {
     expect(html).not.toContain("quick-entry-marker");
     expect(html).toContain("lg:grid-cols-2");
     expect(html).not.toContain("stacked-allocation-card");
+    expect(html).not.toContain('data-testid="holdings-market-list"');
+    expect(html).not.toContain('data-testid="overview-holdings"');
     expect(html.match(/asset-allocation-card/g)).toHaveLength(1);
   });
 });

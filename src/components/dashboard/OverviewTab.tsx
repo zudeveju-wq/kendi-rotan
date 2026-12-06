@@ -13,7 +13,6 @@ import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { tr } from "@/content/tr";
 import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
-import { OverviewHoldingsList } from "@/components/portfolio/OverviewHoldingsList";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import {
   toDecimal,
@@ -208,7 +207,6 @@ export function OverviewTab({
         savingsRatePct={savingsRatePct}
       />
       <AssetAllocationCard summary={allocation} />
-      <OverviewHoldingsList holdings={holdings} usdTryRate={usdTryRate} />
 
       <section
         aria-label={tr.overview.portfolioCurveAria}
