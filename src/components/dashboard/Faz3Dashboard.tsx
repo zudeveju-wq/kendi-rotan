@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { QuickEntryPanel } from "@/components/entry/QuickEntryPanel";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
 import { DashboardHydratingSkeleton } from "@/components/dashboard/DashboardHydratingSkeleton";
@@ -12,6 +12,7 @@ import {
 import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
+import { pickBesActions } from "@/components/portfolio/besUiHelpers";
 import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
@@ -102,6 +103,15 @@ function DashboardContent() {
   useEffect(() => {
     setActiveTab(parseInitialTab());
   }, []);
+
+  const besSyncTriggeredRef = useRef(false);
+  useEffect(() => {
+    if (!hydrated || besSyncTriggeredRef.current) return;
+    besSyncTriggeredRef.current = true;
+    store.syncDueBesContributions();
+  }, [hydrated, store]);
+
+  const besActions = useMemo(() => pickBesActions(store), [store]);
 
   const displayCurrency = state.displayCurrency;
 
@@ -287,6 +297,10 @@ function DashboardContent() {
                     selectTab("ozet");
                   }}
                   allocation={allocation}
+                  besContracts={state.besContracts ?? []}
+                  besPendingContributions={state.besPendingContributions ?? []}
+                  besSettings={besSettings}
+                  besActions={besActions}
                 />
               </div>
             ) : null}
@@ -325,7 +339,7 @@ function DashboardContent() {
                   besSettings={besSettings}
                   onUpdateBesSettings={store.updateBesSettings}
                 />
-                <TrCalculatorsPanel deviceId={state.deviceId} existingBesPositions={store.besExistingPositions} onApplyBesContribution={store.applyBesContribution} onApplyBesRebalance={store.applyBesRebalance} />
+                <TrCalculatorsPanel deviceId={state.deviceId} />
                 <PrivacyAndBackupSheet
                   state={state}
                   onResetToDemo={store.resetToDemo}
@@ -347,6 +361,8 @@ function DashboardContent() {
         <TradeEntrySheet
           holdings={state.holdings}
           usdTryRate={state.usdTryRate}
+          besContracts={state.besContracts ?? []}
+          besActions={besActions}
           onClose={() => setOverviewSheet(null)}
           onSubmitTrade={store.recordTrade}
         />

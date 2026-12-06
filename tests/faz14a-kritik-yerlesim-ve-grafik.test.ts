@@ -27,7 +27,7 @@ describe("Faz 14A — donut merkez, sheet kilidi, grafik resize", () => {
 
   it("portal sheet gövde kaydırmasını kilitler ve kaydet düğmesini yapışkan tutar", () => {
     const sheet = read("src/components/records/recordUi.tsx");
-    const trade = read("src/components/portfolio/TradeEntrySheet.tsx");
+    const trade = read("src/components/portfolio/TradeEntrySingleForm.tsx");
     const css = read("src/app/globals.css");
     expect(sheet).toContain('document.body.style.overflow = "hidden"');
     expect(sheet).toContain('document.body.style.overscrollBehavior = "contain"');

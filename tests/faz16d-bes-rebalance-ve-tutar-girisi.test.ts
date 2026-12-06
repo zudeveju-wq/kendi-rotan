@@ -2,10 +2,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
-import { BesBasketCard } from "@/components/portfolio/BesBasketCard";
+import { BesContractsSection } from "@/components/portfolio/BesContractsSection";
 import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
-import { PRIVACY_MASK } from "@/core/finance";
+import { createBesContract, PRIVACY_MASK } from "@/core/finance";
 import {
   buildBesContributionBuys,
   calculateBesRebalance,
@@ -162,49 +162,84 @@ describe("Faz 16D — BES rebalance ve tutar girişi", () => {
     expect(html).toContain("trade-entry-price");
   });
 
-  it("BES kartı yüzde göstergesini, önizlemeyi ve gizlilik maskesini basar", () => {
-    const funds = [
-      { symbol: "AAA", weightPercent: "50", unitPrice: "3" },
-      { symbol: "BBB", weightPercent: "30", unitPrice: "6" },
-      { symbol: "CCC", weightPercent: "20", unitPrice: "7" },
+  it("BES sözleşme paneli özetini, hak edişi ve gizlilik maskesini basar", () => {
+    const contract = createBesContract({
+      id: "agesa-ssr",
+      provider: "AgeSA",
+      label: "Bireysel",
+      startDate: "2023-01-15",
+      funds: [
+        { symbol: "AAA", weightPercent: "50" },
+        { symbol: "BBB", weightPercent: "30" },
+        { symbol: "CCC", weightPercent: "20" },
+      ],
+      recurringPlan: {
+        enabled: true,
+        paused: false,
+        amountTry: "4500.00",
+        dayOfMonth: 10,
+        paymentMethod: "BANK_ACCOUNT",
+      },
+    });
+    const noopActions = {
+      addBesContract: () => contract,
+      updateBesContract: () => {},
+      removeBesContract: () => {},
+      toggleBesContractPause: () => {},
+      changeBesContractAllocation: () => {},
+      applyBesContractOpeningBalance: () => {},
+      addExtraBesContribution: () => "ext-1",
+      settlePendingBesContribution: () => {},
+    };
+    const holdings = [
+      {
+        id: "h-bes-aaa",
+        symbol: "AAA",
+        name: "Fon A",
+        assetClass: "FUND" as const,
+        subType: "EMEKLILIK" as const,
+        currency: "TRY" as const,
+        quantity: "100.000000",
+        marketValueTry: "12500.50",
+        costTry: "10000.00",
+        besContractId: contract.id,
+      },
     ];
     const openHtml = renderToStaticMarkup(
       createElement(
         PrivacyProvider,
         { defaultPrivate: false },
-        createElement(BesBasketCard, {
-          initialFunds: funds,
-          initialKatkiTL: "100.03",
-          initialIncludeState: false,
-          initialDate: "2026-12-01",
+        createElement(BesContractsSection, {
+          contracts: [contract],
+          pendingContributions: [],
+          holdings,
+          actions: noopActions,
+          asOfDate: "2026-12-06",
         }),
       ),
     );
-    expect(openHtml).toContain("BES Fon Dağılımı");
-    expect(openHtml).toContain("Aylık Katkı Ekle");
-    expect(openHtml).toContain("Fon Dağılımını Güncelle (Rebalance)");
-    expect(openHtml).toContain('data-testid="bes-weight-total"');
-    expect(openHtml).toContain('data-balanced="true"');
-    expect(openHtml).toContain("50,02 TL");
-    expect(openHtml).toContain("16.673333");
-    expect(openHtml).toContain("bes-apply-contribution");
+    expect(openHtml).toContain("BES Sözleşmelerim");
+    expect(openHtml).toContain("AgeSA");
+    expect(openHtml).toContain("12.500,50 TL");
+    expect(openHtml).toContain("4.500,00 TL");
     expect(openHtml).toContain("kr-tabular");
 
     const privateHtml = renderToStaticMarkup(
       createElement(
         PrivacyProvider,
         { defaultPrivate: true },
-        createElement(BesBasketCard, {
-          initialFunds: funds,
-          initialKatkiTL: "100.03",
-          initialIncludeState: false,
-          initialDate: "2026-12-01",
+        createElement(BesContractsSection, {
+          contracts: [contract],
+          pendingContributions: [],
+          holdings,
+          actions: noopActions,
+          asOfDate: "2026-12-06",
         }),
       ),
     );
     expect(privateHtml).toContain(PRIVACY_MASK);
     expect(privateHtml).toContain('data-privacy-masked="true"');
-    expect(privateHtml).not.toContain("50,02 TL");
-    expect(privateHtml).not.toContain("16.673333");
+    expect(privateHtml).not.toContain("12.500,50 TL");
+    expect(privateHtml).not.toContain("4.500,00 TL");
   });
 });

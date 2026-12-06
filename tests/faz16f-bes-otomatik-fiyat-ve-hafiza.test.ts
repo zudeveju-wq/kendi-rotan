@@ -7,8 +7,10 @@ import { createDefaultState, STORAGE_KEY, type StoredAppState } from "@/componen
 import { restoreStoredRecords } from "@/components/dashboard/recordLifecycle";
 import { parseStoredAppState } from "@/components/dashboard/portfolioStoreStorage";
 import { usePortfolioStore } from "@/components/dashboard/usePortfolioStore";
-import { BesBasketCard } from "@/components/portfolio/BesBasketCard";
+import { BesAllocationChangeForm } from "@/components/portfolio/BesAllocationChangeForm";
+import { BesOpeningBalanceForm } from "@/components/portfolio/BesOpeningBalanceForm";
 import { VAULT_SYNC_META_STORAGE_KEY } from "@/components/privacy/vaultOfflineQueue";
+import { createBesContract } from "@/core/finance";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -17,6 +19,24 @@ const QUOTES = [
   { symbol: "AGE", market: "BEFAS", currency: "TRY", lastPrice: "4.5" },
   { symbol: "AGK", market: "BEFAS", currency: "TRY", lastPrice: "1.25" },
 ];
+
+const SAMPLE_CONTRACT = createBesContract({
+  id: "agesa-16f",
+  provider: "AgeSA",
+  label: "Bireysel",
+  startDate: "2023-01-15",
+  funds: [
+    { symbol: "AEY", weightPercent: "60" },
+    { symbol: "AGE", weightPercent: "40" },
+  ],
+  recurringPlan: {
+    enabled: true,
+    paused: false,
+    amountTry: "5000",
+    dayOfMonth: 10,
+    paymentMethod: "BANK_ACCOUNT",
+  },
+});
 
 function jsonResponse(body: unknown, ok = true, status = 200) {
   return { ok, status, json: async () => body };
@@ -37,7 +57,12 @@ function installQuotes(searchResults: unknown[] = []) {
         return jsonResponse({ found: true, source: "cache", asset: hit });
       }
       if (url.includes("/api/market-prices")) {
-        return jsonResponse({ configured: true, fx: { usdTry: "36.00" }, assets: QUOTES, updatedAt: "2026-12-05T00:00:00.000Z" });
+        return jsonResponse({
+          configured: true,
+          fx: { usdTry: "36.00" },
+          assets: QUOTES,
+          updatedAt: "2026-12-05T00:00:00.000Z",
+        });
       }
       return jsonResponse({}, false, 503);
     }),
@@ -72,18 +97,30 @@ async function wait(ms: number) {
   });
 }
 
-function MemoryProbe() {
+function ContractPersistenceProbe() {
   const store = usePortfolioStore();
   return createElement(
     "div",
     null,
-    createElement(BesBasketCard, null),
-    createElement("output", { "data-testid": "template" }, JSON.stringify(store.state.besBasketTemplate ?? null)),
+    createElement(
+      "button",
+      {
+        type: "button",
+        "data-testid": "seed-contract",
+        onClick: () => store.addBesContract(SAMPLE_CONTRACT),
+      },
+      "ekle",
+    ),
+    createElement(
+      "output",
+      { "data-testid": "contracts" },
+      JSON.stringify(store.state.besContracts ?? []),
+    ),
     createElement("output", { "data-testid": "seq" }, String(store.userMutationSeq)),
   );
 }
 
-describe("Faz 16F — BES otomatik fiyat ve dağılım hafızası", () => {
+describe("Faz 16F — BES otomatik fiyat ve sözleşme hafızası", () => {
   afterEach(() => {
     document.body.innerHTML = "";
     localStorage.clear();
@@ -93,10 +130,30 @@ describe("Faz 16F — BES otomatik fiyat ve dağılım hafızası", () => {
 
   it("fon seçilince BEFAS birim fiyatını doldurur; listede yoksa elle fiyat kalır", async () => {
     installQuotes([
-      { symbol: "AEY", name: "Anadolu Hayat EYF", assetClass: "FUND", market: "BEFAS", currency: "TRY", lastPrice: "2.75" },
+      {
+        symbol: "AEY",
+        name: "Anadolu Hayat EYF",
+        assetClass: "FUND",
+        market: "BEFAS",
+        currency: "TRY",
+        lastPrice: "2.75",
+      },
     ]);
-    const { root } = await render(createElement(BesBasketCard, { initialIncludeState: false }));
-    setNativeValue(field("bes-fund-symbol-0"), "AE");
+    const { root } = await render(
+      createElement(BesAllocationChangeForm, {
+        contract: SAMPLE_CONTRACT,
+        currentParticipantBalanceTry: "10000.00",
+        onSubmitAllocation: () => {},
+      }),
+    );
+    await act(async () => {
+      document
+        .querySelector<HTMLLabelElement>('[data-testid="bes-allocation-mode-rebalance_contract"]')
+        ?.click();
+    });
+    await act(async () => {
+      setNativeValue(field("bes-alloc-fund-symbol-0"), "AE");
+    });
     await wait(400);
     const option = document.querySelector('[role="option"]');
     if (!(option instanceof HTMLElement)) throw new Error("fon listesi açılmadı");
@@ -104,76 +161,69 @@ describe("Faz 16F — BES otomatik fiyat ve dağılım hafızası", () => {
     await act(async () => {
       option.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     });
-    expect(field("bes-fund-price-0").value).toBe("2.75");
+    expect(field("bes-alloc-fund-price-0").value).toBe("2.75");
     const fetchMock = vi.mocked(fetch);
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("assetClass=FUND"))).toBe(true);
 
-    setNativeValue(field("bes-fund-symbol-0"), "ZZZ");
+    await act(async () => {
+      setNativeValue(field("bes-alloc-fund-symbol-0"), "ZZZ");
+    });
     await wait(500);
-    expect(field("bes-fund-price-0").value).toBe("");
-    setNativeValue(field("bes-fund-price-0"), "8.5");
+    expect(field("bes-alloc-fund-price-0").value).toBe("");
+    await act(async () => {
+      setNativeValue(field("bes-alloc-fund-price-0"), "8.5");
+    });
     await wait(400);
-    expect(field("bes-fund-price-0").value).toBe("8.5");
+    expect(field("bes-alloc-fund-price-0").value).toBe("8.5");
     await act(async () => {
       root.unmount();
     });
   });
 
-  it("bilinen fon kodu yazılınca önbellek veya BEFAS lookup fiyatını yazar", async () => {
+  it("mevcut bakiye formunda bilinen fon kodu için önbellek veya BEFAS lookup fiyatını yazar", async () => {
     installQuotes();
-    const { root } = await render(createElement(BesBasketCard, { initialIncludeState: false }));
-    setNativeValue(field("bes-fund-symbol-0"), "AEY");
+    const { root } = await render(
+      createElement(BesOpeningBalanceForm, {
+        contract: SAMPLE_CONTRACT,
+        onSaveOpening: () => {},
+      }),
+    );
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="bes-opening-mode-by_fund"]')?.click();
+    });
     await wait(700);
-    expect(field("bes-fund-price-0").value).toBe("3.21");
+    expect(field("bes-opening-fund-price-0").value).toBe("3.21");
+    expect(field("bes-opening-fund-price-1").value).toBe("4.5");
     await act(async () => {
       root.unmount();
     });
   });
 
-  it("geçerli sepet şablonunu state ve kasaya yazar, kart yeniden açılınca fiyatlarla dolar", async () => {
+  it("sözleşme kaydını state ve kasaya yazar, yeniden açılınca geri yükler", async () => {
     installQuotes();
-    const first = await render(createElement(MemoryProbe));
+    const first = await render(createElement(ContractPersistenceProbe));
     await wait(50);
-    setNativeValue(field("bes-fund-symbol-0"), "AEY");
-    setNativeValue(field("bes-fund-weight-0"), "60");
     await act(async () => {
-      document.querySelector<HTMLButtonElement>('[data-testid="bes-add-fund"]')?.click();
+      document.querySelector<HTMLButtonElement>('[data-testid="seed-contract"]')?.click();
     });
-    setNativeValue(field("bes-fund-symbol-1"), "AGE");
-    setNativeValue(field("bes-fund-weight-1"), "40");
-    await wait(50);
-    const saved = JSON.parse(document.querySelector('[data-testid="template"]')?.textContent || "null") as {
-      funds: Array<{ symbol: string; weightPercent: string }>;
-      includeStateContribution: boolean;
-      stateSymbol: string;
-    };
-    expect(saved.funds).toEqual([
-      { symbol: "AEY", weightPercent: "60" },
-      { symbol: "AGE", weightPercent: "40" },
-    ]);
-    expect(saved.includeStateContribution).toBe(true);
-    expect(saved.stateSymbol).toBe("AGK");
     expect(Number(document.querySelector('[data-testid="seq"]')?.textContent)).toBeGreaterThan(0);
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as StoredAppState;
-    expect(stored.besBasketTemplate?.funds.map((row) => row.symbol)).toEqual(["AEY", "AGE"]);
-    const meta = JSON.parse(localStorage.getItem(VAULT_SYNC_META_STORAGE_KEY) ?? "{}") as { dirty?: boolean };
+    expect(stored.besContracts?.map((row) => row.provider)).toEqual(["AgeSA"]);
+    const meta = JSON.parse(localStorage.getItem(VAULT_SYNC_META_STORAGE_KEY) ?? "{}") as {
+      dirty?: boolean;
+    };
     expect(meta.dirty).toBe(true);
     await act(async () => {
       first.root.unmount();
     });
 
-    clearBesBasketTemplateBridge();
-    const second = await render(createElement(MemoryProbe));
-    await wait(800);
-    expect(field("bes-fund-symbol-0").value).toBe("AEY");
-    expect(field("bes-fund-weight-0").value).toBe("60");
-    expect(field("bes-fund-symbol-1").value).toBe("AGE");
-    expect(field("bes-fund-price-0").value).toBe("3.21");
-    expect(field("bes-fund-price-1").value).toBe("4.5");
-    expect(field("bes-state-price").value).toBe("1.25");
-    setNativeValue(field("bes-contribution-amount"), "1000");
+    const second = await render(createElement(ContractPersistenceProbe));
     await wait(50);
-    expect(document.querySelector<HTMLButtonElement>('[data-testid="bes-apply-contribution"]')?.disabled).toBe(false);
+    const reloaded = JSON.parse(
+      document.querySelector('[data-testid="contracts"]')?.textContent || "[]",
+    ) as Array<{ provider: string; funds: Array<{ symbol: string }> }>;
+    expect(reloaded).toHaveLength(1);
+    expect(reloaded[0]?.funds.map((f) => f.symbol)).toEqual(["AEY", "AGE"]);
     await act(async () => {
       second.root.unmount();
     });

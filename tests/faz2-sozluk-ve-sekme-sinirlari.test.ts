@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import React, { createElement } from "react";
+import { createElement } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,6 +49,8 @@ describe("Faz 2 — Merkezi Türkçe Sözlük ve Sekme Sınırları", () => {
       "privacy",
       "overview",
       "portfolio",
+      "tradeSheet",
+      "bes",
       "cashflow",
       "planning",
       "settings",

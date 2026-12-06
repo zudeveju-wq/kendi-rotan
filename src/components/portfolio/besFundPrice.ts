@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import Decimal from "decimal.js";
-import type { BesFundDraft } from "./besBasketDraft";
+
+export interface BesFundPriceRow {
+  key: string;
+  symbol: string;
+  unitPrice: string;
+}
 
 export interface CachedQuote {
   symbol?: string;
@@ -88,17 +93,24 @@ export async function resolveBefasUnitPrice(
   return null;
 }
 
-export function useBesFundPriceAutofill(args: {
-  funds: readonly BesFundDraft[];
-  setFunds: Dispatch<SetStateAction<BesFundDraft[]>>;
-  includeState: boolean;
-  stateSymbol: string;
-  statePrice: string;
-  setStatePrice: Dispatch<SetStateAction<string>>;
+export function useBesFundPriceAutofill<T extends BesFundPriceRow>(args: {
+  funds: readonly T[];
+  setFunds: Dispatch<SetStateAction<T[]>>;
+  includeState?: boolean;
+  stateSymbol?: string;
+  statePrice?: string;
+  setStatePrice?: Dispatch<SetStateAction<string>>;
 }): void {
   const cacheRef = useRef<CachedQuote[]>([]);
   const [cacheTick, setCacheTick] = useState(0);
-  const { funds, setFunds, includeState, stateSymbol, statePrice, setStatePrice } = args;
+  const {
+    funds,
+    setFunds,
+    includeState = false,
+    stateSymbol = "",
+    statePrice = "",
+    setStatePrice,
+  } = args;
 
   useEffect(() => {
     let active = true;
@@ -148,7 +160,7 @@ export function useBesFundPriceAutofill(args: {
           });
           return changed ? next : prev;
         });
-        if (stateKey) {
+        if (stateKey && setStatePrice) {
           const price = found.get(stateKey);
           if (price) setStatePrice((prev) => (prev.trim() ? prev : price));
         }

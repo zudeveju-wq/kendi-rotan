@@ -15,17 +15,22 @@ import {
   toDecimal,
   type AssetClass,
   type AssetHoldingInput,
+  type BesContract,
+  type BesPendingContribution,
   type PortfolioAllocationSummary,
   type PortfolioSortKey,
   type TradeSide,
 } from "@/core/finance";
+import type { BesSettings } from "@/components/dashboard/portfolioStoreDefaults";
 import { AssetAllocationCard, type AllocationDonutFocus } from "./AssetAllocationCard";
+import { BesContractsSection } from "./BesContractsSection";
 import { ClosedHoldingsList } from "./ClosedHoldingsList";
 import { HoldingDetailSheet } from "./HoldingDetailSheet";
 import { HoldingsMarketList } from "./HoldingsMarketList";
 import { PortfolioViewSwitch } from "./PortfolioViewSwitch";
 import { TradeEntrySheet } from "./TradeEntrySheet";
 import { buildDonutSlices, type PortfolioViewMode } from "./portfolioPresentation";
+import type { BesContractsActions } from "./besUiHelpers";
 
 export interface PortfolioManagerCardProps {
   holdings: HoldingRecord[];
@@ -39,6 +44,10 @@ export interface PortfolioManagerCardProps {
   onUpdateHolding: (id: string, patch: HoldingEditPatch) => void;
   onOpenChart?: (symbol: string) => void;
   allocation?: PortfolioAllocationSummary;
+  besContracts?: readonly BesContract[];
+  besPendingContributions?: readonly BesPendingContribution[];
+  besSettings?: BesSettings;
+  besActions?: BesContractsActions;
 }
 
 /**
@@ -58,6 +67,10 @@ export function PortfolioManagerCard({
   onUpdateHolding,
   onOpenChart,
   allocation,
+  besContracts = [],
+  besPendingContributions = [],
+  besSettings,
+  besActions,
 }: PortfolioManagerCardProps) {
   const [tradeSheetState, setTradeSheetState] = useState<{
     open: boolean;
@@ -211,6 +224,8 @@ export function PortfolioManagerCard({
           usdTryRate={usdTryRate}
           presetHolding={presetTradeHolding}
           initialSide={tradeSheetState.side}
+          besContracts={besContracts}
+          besActions={besActions}
           onClose={() => setTradeSheetState({ open: false, side: "buy" })}
           onSubmitTrade={handleTradeSubmit}
         />
@@ -287,6 +302,16 @@ export function PortfolioManagerCard({
         />
       ) : null}
     </section>
+
+    {besActions ? (
+      <BesContractsSection
+        contracts={besContracts}
+        pendingContributions={besPendingContributions}
+        holdings={holdings}
+        besSettings={besSettings}
+        actions={besActions}
+      />
+    ) : null}
     </>
   );
 }
