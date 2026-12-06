@@ -120,7 +120,7 @@
 - `src/components/privacy/VaultAutoLockControls.tsx` (160 satir): `VaultAutoLockBannerProps`, `VaultAutoLockBanner`, `VaultAutoLockSectionProps`, `VaultAutoLockSection`
 - `src/components/privacy/VaultAutoSyncToggle.tsx` (72 satir): `VaultAutoSyncToggle`
 - `src/components/privacy/VaultConflictBanner.tsx` (130 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
-- `src/components/privacy/VaultCredentialsForm.tsx` (201 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
+- `src/components/privacy/VaultCredentialsForm.tsx` (250 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
 - `src/components/privacy/VaultDeviceResetBar.tsx` (53 satir): `VaultDeviceResetBarProps`, `VaultDeviceResetBar`
 - `src/components/privacy/VaultOfflineQueueBanner.tsx` (103 satir): `useVaultSheetSyncMeta`, `VaultOfflineQueueBannerProps`, `VaultOfflineQueueBanner`
 - `src/components/privacy/VaultRecoveryCardPreview.tsx` (93 satir): `VaultRecoveryCardPreviewProps`, `VaultRecoveryCardPreview`
@@ -266,7 +266,7 @@
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
 - `tests/portfoy-bugun-ve-buton-hiyerarsisi.test.ts` (335 satir): _sembol yok_
 - `tests/portfoy-gunluk-degisim-canli-veri.test.ts` (219 satir): _sembol yok_
-- `tests/tasarim-ux-cilasi.test.ts` (256 satir): _sembol yok_
+- `tests/tasarim-ux-cilasi.test.ts` (287 satir): _sembol yok_
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_
 - `tests/v2-anayasa-kilidi.test.ts` (134 satir): _sembol yok_
 - `tests/varlik-siniflari.test.ts` (265 satir): _sembol yok_

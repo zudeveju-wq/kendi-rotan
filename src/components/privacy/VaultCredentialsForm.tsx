@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 
 export interface VaultCredentialsFormProps {
   recoveryCode: string;
@@ -47,6 +47,21 @@ export function VaultCredentialsForm({
   showSyncActions = true,
 }: VaultCredentialsFormProps) {
   const hasPassphrase = passphrase.trim().length > 0;
+  const recoveryInputRef = useRef<HTMLInputElement | null>(null);
+  const passphraseInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isPassphraseError = Boolean(errorMessage && /parola|şifre çöz/i.test(errorMessage));
+  const isRecoveryCodeError = Boolean(
+    errorMessage && !isPassphraseError && /anahtar|biçim|XXXX|kurtarma/i.test(errorMessage),
+  );
+
+  useEffect(() => {
+    if (isRecoveryCodeError) {
+      recoveryInputRef.current?.focus();
+    } else if (isPassphraseError) {
+      passphraseInputRef.current?.focus();
+    }
+  }, [errorMessage, isPassphraseError, isRecoveryCodeError]);
 
   return (
     <form
@@ -58,11 +73,16 @@ export function VaultCredentialsForm({
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col">
-          <label htmlFor="vault-recovery-code" className="block text-xs font-semibold text-slate-800">
+          <label
+            htmlFor="vault-recovery-code"
+            className="block text-xs font-semibold text-slate-800"
+            style={isRecoveryCodeError ? { color: "var(--negative-text)" } : undefined}
+          >
             Kasa Anahtarı (XXXX-XXXX-XXXX-XXXX)
           </label>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <input
+              ref={recoveryInputRef}
               id="vault-recovery-code"
               name="vault-recovery-code"
               data-testid="vault-recovery-code-input"
@@ -71,7 +91,9 @@ export function VaultCredentialsForm({
               value={recoveryCode}
               onChange={(e) => onRecoveryCodeChange(e.target.value)}
               placeholder="Örn: ABCD-EFGH-JKLM-NPQR"
-              className="input-field min-h-[48px] min-w-0 flex-1 font-mono"
+              aria-invalid={isRecoveryCodeError || undefined}
+              aria-describedby={isRecoveryCodeError ? "vault-recovery-code-error" : undefined}
+              className={`input-field min-h-[48px] min-w-0 flex-1 font-mono ${isRecoveryCodeError ? "kr-input-error" : ""}`}
               autoComplete="off"
               autoCapitalize="characters"
               autoCorrect="off"
@@ -98,14 +120,29 @@ export function VaultCredentialsForm({
               {copied ? "Kopyalandı" : "Kopyala"}
             </button>
           </div>
+          {isRecoveryCodeError ? (
+            <p
+              id="vault-recovery-code-error"
+              data-testid="vault-recovery-code-error"
+              className="mt-1.5 text-xs font-semibold"
+              style={{ color: "var(--negative-text)" }}
+            >
+              {errorMessage}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-col">
-          <label htmlFor="vault-passphrase" className="block text-xs font-semibold text-slate-800">
+          <label
+            htmlFor="vault-passphrase"
+            className="block text-xs font-semibold text-slate-800"
+            style={isPassphraseError ? { color: "var(--negative-text)" } : undefined}
+          >
             Ek Kasa Parolası (Opsiyonel — Yalnızca Yerel E2EE)
           </label>
           <div className="mt-1 flex items-center gap-2">
             <input
+              ref={passphraseInputRef}
               id="vault-passphrase"
               name="vault-passphrase"
               data-testid="vault-passphrase-input"
@@ -114,7 +151,9 @@ export function VaultCredentialsForm({
               value={passphrase}
               onChange={(e) => onPassphraseChange(e.target.value)}
               placeholder="İsteğe bağlı ek kasa parolası"
-              className="input-field min-h-[48px] min-w-0 flex-1"
+              aria-invalid={isPassphraseError || undefined}
+              aria-describedby={isPassphraseError ? "vault-passphrase-error" : undefined}
+              className={`input-field min-h-[48px] min-w-0 flex-1 ${isPassphraseError ? "kr-input-error" : ""}`}
               autoComplete="off"
             />
             <button
@@ -127,6 +166,16 @@ export function VaultCredentialsForm({
               {showPassphrase ? "Gizle" : "Göster"}
             </button>
           </div>
+          {isPassphraseError ? (
+            <p
+              id="vault-passphrase-error"
+              data-testid="vault-passphrase-error"
+              className="mt-1.5 text-xs font-semibold"
+              style={{ color: "var(--negative-text)" }}
+            >
+              {errorMessage}
+            </p>
+          ) : null}
           {hasPassphrase ? (
             <p
               data-testid="vault-passphrase-active-badge"

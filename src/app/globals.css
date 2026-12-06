@@ -1308,3 +1308,9 @@ button.kr-alloc-legend[data-selected="true"] {
 .kr-accordion-trigger[aria-expanded="true"] .kr-accordion-chevron {
   transform: rotate(180deg);
 }
+
+.input-field.kr-input-error,
+.kr-input-error {
+  border-color: var(--negative);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--negative) 22%, transparent);
+}

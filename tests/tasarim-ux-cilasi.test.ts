@@ -14,6 +14,7 @@ import type { BesContractsActions } from "@/components/portfolio/besUiHelpers";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { VaultConflictBanner } from "@/components/privacy/VaultConflictBanner";
+import { VaultCredentialsForm } from "@/components/privacy/VaultCredentialsForm";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { summarizeAssetAllocation } from "@/core/finance";
 
@@ -252,5 +253,35 @@ describe("Tasarım / UX Cilası — İlk Açılış Rehberi, Başparmak Bölgesi
       document.querySelector<HTMLButtonElement>('[data-testid="del-confirm-btn"]')?.click();
     });
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("VaultCredentialsForm anahtar hatasını doğrudan Kasa Anahtarı kutusunun altında işaretler", async () => {
+    roots.push(
+      await render(
+        createElement(VaultCredentialsForm, {
+          recoveryCode: "",
+          passphrase: "",
+          showPassphrase: false,
+          copied: false,
+          busyAction: null,
+          onRecoveryCodeChange: vi.fn(),
+          onPassphraseChange: vi.fn(),
+          onToggleShowPassphrase: vi.fn(),
+          onGenerateCode: vi.fn(),
+          onCopyCode: vi.fn(),
+          onSubmitSync: (e) => e.preventDefault(),
+          onDownloadEncryptedBackup: vi.fn(),
+          onOpenRecoveryCard: vi.fn(),
+          errorMessage: "Kurtarma anahtarı XXXX-XXXX-XXXX-XXXX biçiminde olmalıdır.",
+        }),
+      ),
+    );
+
+    const input = document.querySelector<HTMLInputElement>('[data-testid="vault-recovery-code-input"]');
+    const inlineError = document.querySelector('[data-testid="vault-recovery-code-error"]');
+    expect(input?.getAttribute("aria-invalid")).toBe("true");
+    expect(input?.className).toContain("kr-input-error");
+    expect(inlineError?.textContent).toContain("XXXX-XXXX-XXXX-XXXX");
+    expect(document.querySelector('[data-testid="vault-error-msg"]')).not.toBeNull();
   });
 });
