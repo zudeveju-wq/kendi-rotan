@@ -229,6 +229,7 @@
 - `tests/fix-hydrasyon-ve-kripto-fiyat.test.ts` (191 satir): _sembol yok_
 - `tests/grafik-para-birimi-ve-sembol.test.ts` (171 satir): _sembol yok_
 - `tests/grafik-ve-gizlilik.test.ts` (121 satir): _sembol yok_
+- `tests/guncelle-bat-guvenlik.test.ts` (71 satir): _sembol yok_
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
 - `tests/kasa-senkron-stabilite.test.ts` (289 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
