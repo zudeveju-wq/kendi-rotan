@@ -4,15 +4,22 @@ import {
   ZeroKnowledgeViolationError,
 } from "@/core/crypto";
 import {
+  VaultUnauthorizedError,
   VaultVersionConflictError,
+  assertDeviceVaultAccess,
   createNeonHttpExecutor,
   getDatabaseStatus,
   listEncryptedVaultRecords,
   syncEncryptedVaultRecord,
 } from "@/core/db";
+import { isValidVaultAuthProof } from "@/core/finance/anonymousSession";
+import { checkSlidingWindowRateLimit, extractClientIp } from "@/core/security/rateLimit";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SAFE_ERROR_CODE = /^[A-Za-z0-9_]{1,40}$/;
+const MAX_VAULT_PAYLOAD_BYTES = 524_288;
+const VAULT_RATE_LIMIT = 60;
+const VAULT_RATE_WINDOW_MS = 60_000;
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +35,34 @@ function logVaultServerFault(scope: string, error: unknown): void {
       : undefined;
   const code = typeof rawCode === "string" && SAFE_ERROR_CODE.test(rawCode) ? rawCode : "NO_CODE";
   console.error("[vault]", scope, name, code);
+}
+
+function parseOptionalVaultProofHeader(request: Request): { valid: true; proof?: string } | { valid: false } {
+  const raw = request.headers.get("x-vault-proof");
+  if (raw === null || raw.trim() === "") {
+    return { valid: true, proof: undefined };
+  }
+  const trimmed = raw.trim().toLowerCase();
+  if (!isValidVaultAuthProof(trimmed)) {
+    return { valid: false };
+  }
+  return { valid: true, proof: trimmed };
+}
+
+function rateLimitResponse(retryAfterSeconds: number) {
+  return NextResponse.json(
+    {
+      error: "RATE_LIMIT_EXCEEDED",
+      message: "Çok fazla kasa isteği gönderildi. Lütfen kısa süre bekleyip tekrar deneyin.",
+    },
+    {
+      status: 429,
+      headers: {
+        ...NO_STORE_HEADERS,
+        "Retry-After": String(retryAfterSeconds),
+      },
+    },
+  );
 }
 
 /**
@@ -47,6 +82,27 @@ export async function GET(request: Request) {
     );
   }
 
+  const ip = extractClientIp(request);
+  const rate = checkSlidingWindowRateLimit({
+    key: `vault:get:${ip}:${deviceId.toLowerCase()}`,
+    limit: VAULT_RATE_LIMIT,
+    windowMs: VAULT_RATE_WINDOW_MS,
+  });
+  if (!rate.allowed) {
+    return rateLimitResponse(rate.retryAfterSeconds);
+  }
+
+  const parsedProof = parseOptionalVaultProofHeader(request);
+  if (!parsedProof.valid) {
+    return NextResponse.json(
+      {
+        error: "UNAUTHORIZED_VAULT_ACCESS",
+        message: "Geçersiz kasa erişim kanıtı biçimi.",
+      },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
+  }
+
   const dbStatus = getDatabaseStatus();
   if (!dbStatus.configured) {
     return NextResponse.json(
@@ -60,9 +116,19 @@ export async function GET(request: Request) {
 
   try {
     const executor = createNeonHttpExecutor();
+    await assertDeviceVaultAccess(executor, deviceId, parsedProof.proof);
     const records = await listEncryptedVaultRecords(executor, deviceId, "full_vault");
     return NextResponse.json({ deviceId, records }, { status: 200, headers: NO_STORE_HEADERS });
   } catch (error) {
+    if (error instanceof VaultUnauthorizedError) {
+      return NextResponse.json(
+        {
+          error: error.code,
+          message: error.message,
+        },
+        { status: 401, headers: NO_STORE_HEADERS },
+      );
+    }
     logVaultServerFault("VAULT_READ_FAILED", error);
     return NextResponse.json(
       {
@@ -81,9 +147,40 @@ export async function GET(request: Request) {
  * tum istekler Poka-Yoke bekcisi tarafindan HTTP 400 ile reddedilir.
  */
 export async function POST(request: Request) {
+  const ip = extractClientIp(request);
+  const rate = checkSlidingWindowRateLimit({
+    key: `vault:post:${ip}`,
+    limit: VAULT_RATE_LIMIT,
+    windowMs: VAULT_RATE_WINDOW_MS,
+  });
+  if (!rate.allowed) {
+    return rateLimitResponse(rate.retryAfterSeconds);
+  }
+
+  const parsedProof = parseOptionalVaultProofHeader(request);
+  if (!parsedProof.valid) {
+    return NextResponse.json(
+      {
+        error: "UNAUTHORIZED_VAULT_ACCESS",
+        message: "Geçersiz kasa erişim kanıtı biçimi.",
+      },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
+    const rawText = await request.text();
+    if (rawText.length > MAX_VAULT_PAYLOAD_BYTES) {
+      return NextResponse.json(
+        {
+          error: "PAYLOAD_TOO_LARGE",
+          message: "Şifreli kasa zarfı izin verilen azami boyutu (512 KB) aşıyor.",
+        },
+        { status: 413, headers: NO_STORE_HEADERS },
+      );
+    }
+    body = JSON.parse(rawText);
   } catch {
     return NextResponse.json(
       {
@@ -132,9 +229,21 @@ export async function POST(request: Request) {
 
   try {
     const executor = createNeonHttpExecutor();
-    const result = await syncEncryptedVaultRecord(executor, verified);
+    const result = await syncEncryptedVaultRecord(executor, verified, {
+      vaultProof: parsedProof.proof,
+      enforceAccessCheck: true,
+    });
     return NextResponse.json(result, { status: 201, headers: NO_STORE_HEADERS });
   } catch (error) {
+    if (error instanceof VaultUnauthorizedError) {
+      return NextResponse.json(
+        {
+          error: error.code,
+          message: error.message,
+        },
+        { status: 401, headers: NO_STORE_HEADERS },
+      );
+    }
     if (error instanceof VaultVersionConflictError) {
       return NextResponse.json(
         {

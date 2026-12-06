@@ -325,7 +325,9 @@ export async function recordAssetQuotePokaYoke(
 }
 
 export {
+  VaultUnauthorizedError,
   VaultVersionConflictError,
+  assertDeviceVaultAccess,
   insertEncryptedVaultRecord,
   listEncryptedVaultRecords,
   syncEncryptedVaultRecord,

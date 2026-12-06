@@ -10,6 +10,7 @@ import {
   type Argon2idParams,
 } from "@/core/crypto";
 import {
+  deriveVaultAuthProof,
   isValidDeviceId,
   isValidRecoveryCode,
   normalizeRecoveryCode,
@@ -28,6 +29,7 @@ export interface DeviceVaultKeyRecord {
   key: CryptoKey;
   keyVersion: number;
   updatedAtIso: string;
+  authProof?: string;
 }
 
 export interface StoragePrefLike {
@@ -311,6 +313,7 @@ export async function provisionDeviceVaultKeyFromCredentials(params: {
     key,
     keyVersion: params.keyVersion ?? 1,
     updatedAtIso: new Date().toISOString(),
+    authProof: deriveVaultAuthProof(params.recoveryCode),
   };
   await saveDeviceVaultKey(record);
   return record;

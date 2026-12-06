@@ -99,6 +99,7 @@ export function FinancialXRayCard({
             {tr.overview.usdBasedLabel}{" "}
             <MaskedMetric value={xray.usdRealReturnPct} isPercentage maskWhenPrivate={false} />
           </p>
+          <p className="mt-1 text-[11px] text-slate-500">{tr.overview.realReturnHint}</p>
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -151,6 +152,7 @@ export function FinancialXRayCard({
             {tr.overview.targetProgressLabel}{" "}
             <MaskedMetric value={xray.fireProgressPct} isPercentage maskWhenPrivate={false} />
           </p>
+          <p className="mt-1 text-[11px] text-slate-500">{tr.overview.fireRunwayHint}</p>
         </div>
       </div>
 
