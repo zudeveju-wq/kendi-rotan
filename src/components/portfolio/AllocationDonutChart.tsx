@@ -11,6 +11,10 @@ export const ALLOCATION_SEGMENT_COLORS = [
   "var(--text-secondary)",
 ] as const;
 
+export function allocationSegmentColor(index: number): string {
+  return ALLOCATION_SEGMENT_COLORS[index % ALLOCATION_SEGMENT_COLORS.length] ?? ALLOCATION_SEGMENT_COLORS[0];
+}
+
 export interface AllocationDonutItem {
   assetClass: string;
   label: string;
@@ -87,7 +91,7 @@ export function AllocationDonutChart({
             const dashOffset = -((cumulativePct / 100) * circumference);
             cumulativePct += pct;
 
-            const color = ALLOCATION_SEGMENT_COLORS[idx % ALLOCATION_SEGMENT_COLORS.length];
+            const color = allocationSegmentColor(idx);
             const isSelected = selectedAssetClass === item.assetClass;
             const isDimmed = selectedAssetClass !== null && !isSelected;
 
@@ -95,6 +99,7 @@ export function AllocationDonutChart({
               <circle
                 key={item.assetClass}
                 data-testid={`allocation-donut-segment-${item.assetClass}`}
+                data-segment-color={color}
                 data-selected={isSelected ? "true" : "false"}
                 cx={center}
                 cy={center}

@@ -11,6 +11,8 @@ import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
 import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
+import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
+import { OverviewHoldingsList } from "@/components/portfolio/OverviewHoldingsList";
 import { StackedAllocationCard } from "@/components/portfolio/StackedAllocationCard";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import {
@@ -203,6 +205,8 @@ export function OverviewTab({
         netCashflowDisplay={displayNetCashflow}
         savingsRatePct={savingsRatePct}
       />
+      <AssetAllocationCard summary={allocation} />
+      <OverviewHoldingsList holdings={holdings} usdTryRate={usdTryRate} />
 
       <section
         aria-label="Portföy dağılımı ve değer eğrisi"

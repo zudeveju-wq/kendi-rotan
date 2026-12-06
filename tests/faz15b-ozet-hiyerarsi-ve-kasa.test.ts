@@ -62,6 +62,7 @@ describe("Faz 15B — Özet hiyerarşisi", () => {
 
     const order = [
       'data-testid="financial-xray-card"',
+      'data-testid="asset-allocation-card"',
       'data-testid="overview-primary-visuals"',
       'data-testid="stacked-allocation-card"',
       "Portföy Değer Eğrisi",

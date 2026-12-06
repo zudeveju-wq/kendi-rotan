@@ -21,7 +21,7 @@ import {
 import { AssetAllocationCard, type AllocationDonutFocus } from "./AssetAllocationCard";
 import { ClosedHoldingsList } from "./ClosedHoldingsList";
 import { HoldingDetailSheet } from "./HoldingDetailSheet";
-import { PortfolioCategoryGroup } from "./PortfolioCategoryGroup";
+import { HoldingsMarketList } from "./HoldingsMarketList";
 import { PortfolioViewSwitch } from "./PortfolioViewSwitch";
 import { TradeEntrySheet } from "./TradeEntrySheet";
 import { buildDonutSlices, type PortfolioViewMode } from "./portfolioPresentation";
@@ -39,13 +39,6 @@ export interface PortfolioManagerCardProps {
   onOpenChart?: (symbol: string) => void;
   allocation?: PortfolioAllocationSummary;
 }
-
-const SORT_OPTIONS: ReadonlyArray<{ value: PortfolioSortKey; label: string }> = [
-  { value: "value_desc", label: "Güncel Değer (Azalan)" },
-  { value: "pnl_pct_desc", label: "Getiri % (Azalan)" },
-  { value: "cost_desc", label: "Maliyet (Azalan)" },
-  { value: "symbol_asc", label: "Sembol (A-Z)" },
-];
 
 /**
  * Kategoriye gore gruplu portfoy ekrani:
@@ -207,62 +200,7 @@ export function PortfolioManagerCard({
         </div>
       </div>
 
-      {openCount > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div
-            role="group"
-            aria-label="Kategori filtresi"
-            className="scrollbar-none flex items-center gap-1.5 overflow-x-auto pb-1"
-          >
-            <button
-              type="button"
-              data-testid="category-filter-ALL"
-              aria-pressed={categoryFilter === "ALL"}
-              onClick={() => setCategoryFilter("ALL")}
-              className={`kr-touch-target shrink-0 min-h-[48px] rounded-md border px-3 text-xs font-semibold ${
-                categoryFilter === "ALL"
-                  ? "kr-chip-active"
-                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              Tümü ({openCount})
-            </button>
-            {allGroups.map((g) => (
-              <button
-                key={g.assetClass}
-                type="button"
-                data-testid={`category-filter-${g.assetClass}`}
-                aria-pressed={categoryFilter === g.assetClass}
-                onClick={() => setCategoryFilter(g.assetClass)}
-                className={`kr-touch-target shrink-0 min-h-[48px] rounded-md border px-3 text-xs font-semibold ${
-                  categoryFilter === g.assetClass
-                    ? "kr-chip-active"
-                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                }`}
-              >
-                {g.label} ({g.holdingCount})
-              </button>
-            ))}
-          </div>
-
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
-            <span className="sr-only">Sıralama</span>
-            <select
-              data-testid="portfolio-sort-select"
-              aria-label="Sıralama ölçütü"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as PortfolioSortKey)}
-              className="min-h-[48px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      ) : null}
+      {allocation ? <AssetAllocationCard summary={allocation} donutFocus={donutFocus} /> : null}
 
       {actionError ? <p className="kr-alert-error">{actionError}</p> : null}
 
@@ -285,21 +223,20 @@ export function PortfolioManagerCard({
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {visibleGroups.map((group) => (
-            <PortfolioCategoryGroup
-              key={group.assetClass}
-              group={group}
-              isExpanded={!collapsedMap[group.assetClass]}
-              onToggle={() => toggleGroup(group.assetClass)}
-              onSelectDetail={setDetailId}
-              onEdit={setEditingId}
-              onDelete={onRemoveHolding}
-              onOpenChart={onOpenChart}
-              viewMode={viewMode}
-            />
-          ))}
-        </div>
+        <HoldingsMarketList
+          allGroups={allGroups}
+          visibleGroups={visibleGroups}
+          openCount={openCount}
+          categoryFilter={categoryFilter}
+          onCategoryFilter={setCategoryFilter}
+          sortBy={sortBy}
+          onSort={setSortBy}
+          isExpanded={(assetClass) => !collapsedMap[assetClass]}
+          onToggle={toggleGroup}
+          onSelectDetail={setDetailId}
+          viewMode={viewMode}
+          usdTryRate={usdTryRate}
+        />
       )}
 
       <ClosedHoldingsList
@@ -347,7 +284,6 @@ export function PortfolioManagerCard({
         />
       ) : null}
     </section>
-    {allocation ? <AssetAllocationCard summary={allocation} donutFocus={donutFocus} /> : null}
     </>
   );
 }

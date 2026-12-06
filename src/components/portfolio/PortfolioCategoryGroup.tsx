@@ -11,7 +11,11 @@ import {
   type PortfolioHoldingGroup,
 } from "@/core/finance";
 import {
+  holdingBadgeLetters,
+  holdingDisplaySymbol,
+  holdingQuoteSuffix,
   portfolioHoldingTitle,
+  tryToUsd,
   unitPriceTry,
   unrealizedPnl,
   type PortfolioViewMode,
@@ -27,6 +31,7 @@ export interface PortfolioCategoryGroupProps {
   onDelete?: (id: string) => void;
   onOpenChart?: (symbol: string) => void;
   viewMode?: PortfolioViewMode;
+  usdTryRate?: string;
 }
 
 function formatQty(raw: string): string {
@@ -37,27 +42,17 @@ function formatQty(raw: string): string {
   }
 }
 
-function PnlBadge({
-  testId,
-  pnlPct,
-  positive,
-}: {
-  testId: string;
-  pnlPct: string;
-  positive: boolean;
-}) {
-  return (
-    <span
-      data-testid={testId}
-      className="kr-tabular inline-block rounded px-1.5 py-0.5 text-xs font-semibold"
-      style={{
-        color: positive ? "var(--positive-text)" : "var(--negative-text)",
-        backgroundColor: positive ? "var(--positive-soft)" : "var(--negative-soft)",
-      }}
-    >
-      <MaskedMetric value={pnlPct} isPercentage maskWhenPrivate={false} />
-    </span>
-  );
+function signedPctLabel(raw: string): string {
+  const dec = toDecimal(raw);
+  const body = dec.abs().toDecimalPlaces(2).toFixed(2).replace(".", ",");
+  if (dec.isZero()) return `${body}%`;
+  return `${dec.gt(0) ? "+" : "-"}${body}%`;
+}
+
+function pnlTone(raw: string): "positive" | "negative" | "flat" {
+  const dec = toDecimal(raw);
+  if (dec.isZero()) return "flat";
+  return dec.gt(0) ? "positive" : "negative";
 }
 
 export function PortfolioCategoryGroup({
@@ -66,6 +61,7 @@ export function PortfolioCategoryGroup({
   onToggle,
   onSelectDetail,
   viewMode = "value",
+  usdTryRate,
 }: PortfolioCategoryGroupProps) {
   const { isPrivacyMode } = usePrivacy();
   const groupPnlDec = toDecimal(group.pnlTry);
@@ -76,7 +72,7 @@ export function PortfolioCategoryGroup({
     <section
       data-testid={`category-group-${group.assetClass}`}
       data-view-mode={viewMode}
-      className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+      className="kr-market-group overflow-hidden"
     >
       <button
         type="button"
@@ -130,74 +126,85 @@ export function PortfolioCategoryGroup({
       </button>
 
       {isExpanded ? (
-        <ul className="divide-y divide-slate-200 space-y-2 p-2">
+        <ul className="kr-holding-list">
           {group.holdings.map((holding) => {
             const pnl = unrealizedPnl(String(holding.marketValueTry), String(holding.costTry));
             const unit = unitPriceTry(String(holding.marketValueTry), String(holding.quantity));
             const title = portfolioHoldingTitle(holding.symbol, holding.name);
+            const tone = pnlTone(pnl.pnlPct);
+            const secondary = usdTryRate
+              ? { amount: tryToUsd(String(holding.marketValueTry), usdTryRate), currency: "USD" as const }
+              : { amount: unit, currency: "TRY" as const };
             return (
               <li
                 key={holding.id}
                 data-testid={`holding-row-${holding.id}`}
-                className="rounded-md border border-slate-200 bg-slate-50 p-3 transition-colors hover:border-slate-300 hover:bg-white"
+                data-symbol={holding.symbol}
               >
                 <button
                   type="button"
                   data-testid={`holding-detail-trigger-${holding.id}`}
                   onClick={() => onSelectDetail(holding.id)}
-                  className="grid min-h-[48px] w-full grid-cols-2 items-center gap-x-3 gap-y-1 border-0 bg-transparent p-0 text-left"
+                  className="kr-holding-row"
                 >
-                  <span className="min-w-0 text-sm font-semibold text-slate-900">
-                    {title.symbol}
-                    {title.secondaryName ? (
-                      <span className="ml-2 font-normal text-slate-500">{title.secondaryName}</span>
-                    ) : null}
-                    {isBefasStateContributionFund(holding) ? (
-                      <span
-                        data-testid={`holding-bes-state-badge-${holding.id}`}
-                        className="kr-badge-amber ml-1.5 text-[11px]"
-                      >
-                        Devlet Katkısı (BEFAS)
+                  <span className="kr-holding-id">
+                    <span className="kr-holding-badge" aria-hidden="true">
+                      {holdingBadgeLetters(holding.symbol)}
+                    </span>
+                    <span className="kr-holding-id-text">
+                      <span className="kr-holding-symbol-line">
+                        <span className="kr-holding-symbol">{holdingDisplaySymbol(title.symbol)}</span>
+                        <span className="kr-holding-quote">
+                          {holdingQuoteSuffix(holding.assetClass, holding.currency)}
+                        </span>
                       </span>
-                    ) : null}
+                      <span className="kr-holding-sub">
+                        {title.secondaryName ? <span className="ml-2">{title.secondaryName}</span> : null}
+                        <span className="kr-tabular">
+                          {isPrivacyMode ? PRIVACY_MASK : formatQty(holding.quantity)} adet
+                        </span>
+                        {isBefasStateContributionFund(holding) ? (
+                          <span
+                            data-testid={`holding-bes-state-badge-${holding.id}`}
+                            className="kr-badge-amber text-[11px]"
+                          >
+                            Devlet Katkısı (BEFAS)
+                          </span>
+                        ) : null}
+                      </span>
+                    </span>
                   </span>
-
-                  {valueMode ? (
-                    <span className="kr-tabular text-right text-sm font-bold text-slate-900">
+                  <span className="kr-holding-value">
+                    <span className="kr-tabular kr-holding-value-main">
                       <MaskedAmount amount={holding.marketValueTry} currency="TRY" className="kr-tabular" />
                     </span>
-                  ) : (
+                    <span className="kr-tabular kr-holding-value-sub">
+                      <MaskedAmount amount={secondary.amount} currency={secondary.currency} className="kr-tabular" />
+                    </span>
+                  </span>
+                  <span className="kr-holding-pnl">
                     <span
-                      className="kr-tabular text-right text-sm font-bold"
-                      style={{ color: pnl.positive ? "var(--positive-text)" : "var(--negative-text)" }}
+                      data-testid={`holding-pnl-${holding.id}`}
+                      data-tone={tone}
+                      className="kr-pnl-pill"
+                    >
+                      {signedPctLabel(pnl.pnlPct)}
+                    </span>
+                    <span
+                      className="kr-tabular kr-holding-pnl-amt"
+                      style={{
+                        color:
+                          tone === "positive"
+                            ? "var(--positive-text)"
+                            : tone === "negative"
+                              ? "var(--negative-text)"
+                              : "var(--text-secondary)",
+                      }}
                     >
                       <MaskedAmount amount={pnl.pnlTry} currency="TRY" className="kr-tabular" />
                     </span>
-                  )}
-
-                  {valueMode ? (
-                    <span className="kr-tabular text-xs text-slate-600">
-                      Birim Fiyat <MaskedAmount amount={unit} currency="TRY" className="kr-tabular" />
-                    </span>
-                  ) : (
-                    <span>
-                      <PnlBadge testId={`holding-pnl-${holding.id}`} pnlPct={pnl.pnlPct} positive={pnl.positive} />
-                    </span>
-                  )}
-
-                  {valueMode ? (
-                    <span className="justify-self-end">
-                      <PnlBadge testId={`holding-pnl-${holding.id}`} pnlPct={pnl.pnlPct} positive={pnl.positive} />
-                    </span>
-                  ) : (
-                    <span className="kr-tabular justify-self-end text-right text-xs text-slate-600">
-                      Maliyet <MaskedAmount amount={holding.costTry} currency="TRY" className="kr-tabular" />
-                    </span>
-                  )}
+                  </span>
                 </button>
-                <span className="sr-only">
-                  {isPrivacyMode ? PRIVACY_MASK : formatQty(holding.quantity)} adet
-                </span>
               </li>
             );
           })}

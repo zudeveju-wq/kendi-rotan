@@ -270,7 +270,7 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     await expect(page.getByTestId("vault-status-msg")).toContainText("geri yüklendi");
 
     await page.getByRole("button", { name: "Portföy", exact: true }).click();
-    await expect(page.getByText("THYAO.IS")).toBeVisible();
+    await expect(page.locator('[data-symbol="THYAO.IS"]')).toBeVisible();
   });
 
   test("f) PWA manifest ve Android TWA assetlinks.json uçları geçerli döner", async ({

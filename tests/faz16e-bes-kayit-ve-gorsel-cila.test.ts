@@ -205,7 +205,9 @@ describe("Faz 16E — BES kayıt bağlantısı ve görsel cila", () => {
     expect(rowText(host, "holding-row-mogan").match(/MOGAN/g)).toEqual(["MOGAN"]);
     expect(rowText(host, "holding-row-arb").match(/ARB/g)).toEqual(["ARB"]);
     expect(rowText(host, "holding-row-render").match(/RENDER/g)).toEqual(["RENDER"]);
-    expect(rowText(host, "holding-row-thyao")).toContain("THYAO.IS");
+    expect(rowText(host, "holding-row-thyao")).toContain("THYAO");
+    expect(host.querySelector('[data-testid="holding-row-thyao"]')?.getAttribute("data-symbol")).toBe("THYAO.IS");
+    expect(rowText(host, "holding-row-thyao")).toContain("/USDT");
     expect(rowText(host, "holding-row-thyao")).toContain("Türk Hava Yolları");
     expect(host.querySelector('[data-testid="holding-row-thyao"] .ml-2')).not.toBeNull();
 

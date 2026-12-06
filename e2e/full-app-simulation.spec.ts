@@ -102,7 +102,7 @@ test("portföy yaşam döngüsü, arama, hızlı giriş ve snapshot", async ({ p
   await holdingRow(page, "BTCUSDT").locator('[data-testid^="holding-detail-trigger-"]').click();
   await expect(page.getByRole("dialog", { name: /Sim BTC Düzenlendi/ })).toBeVisible();
   await page.getByRole("button", { name: "Varlığı Sil" }).click();
-  await expect(page.getByText("BTCUSDT")).toHaveCount(0);
+  await expect(page.locator('[data-symbol="BTCUSDT"]')).toHaveCount(0);
   await page.getByTestId("undo-delete-button").click();
   await holdingRow(page, "BTCUSDT").locator('[data-testid^="holding-detail-trigger-"]').click();
   await expect(page.getByRole("dialog", { name: /Sim BTC Düzenlendi/ })).toBeVisible();
@@ -111,7 +111,7 @@ test("portföy yaşam döngüsü, arama, hızlı giriş ve snapshot", async ({ p
   await page.getByTestId("category-filter-CRYPTO").click();
   await expect(page.getByTestId("category-filter-CRYPTO")).toHaveAttribute("aria-pressed", "true");
   await expect(holdingRow(page, "BTCUSDT")).toBeVisible();
-  await expect(page.getByText("THYAO.IS")).toHaveCount(0);
+  await expect(page.locator('[data-symbol="THYAO.IS"]')).toHaveCount(0);
   await page.getByTestId("category-filter-ALL").click();
   const cryptoToggle = page.getByTestId("category-group-toggle-CRYPTO");
   await cryptoToggle.click();
@@ -119,7 +119,7 @@ test("portföy yaşam döngüsü, arama, hızlı giriş ve snapshot", async ({ p
   await cryptoToggle.click();
   await page.getByTestId("portfolio-sort-select").selectOption("symbol_asc");
   const bistText = await page.getByTestId("category-group-BIST").innerText();
-  expect(bistText.indexOf("GARAN.IS")).toBeLessThan(bistText.indexOf("THYAO.IS"));
+  expect(bistText.indexOf("GARAN")).toBeLessThan(bistText.indexOf("THYAO"));
 
   await openTab(page, "Özet");
   await page.getByTestId("overview-quick-entry-toggle").click();
