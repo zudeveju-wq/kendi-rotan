@@ -21,11 +21,8 @@ vi.mock("lightweight-charts", () => ({
     unsubscribeCrosshairMove: () => {},
     remove: () => {},
   }),
-  AreaSeries: "AreaSeries",
-  LineSeries: "LineSeries",
-  CandlestickSeries: "CandlestickSeries",
-  ColorType: { Solid: "solid" },
-  CrosshairMode: { Normal: 0 },
+  AreaSeries: "AreaSeries", LineSeries: "LineSeries", CandlestickSeries: "CandlestickSeries",
+  ColorType: { Solid: "solid" }, CrosshairMode: { Normal: 0 },
 }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -159,11 +156,7 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
 
     expect(getEl("bes-opening-success").className).toContain("kr-alert-success");
     expect(getEl<HTMLInputElement>("bes-opening-participant-total").value).toBe("");
-    const savedHoldings = JSON.parse(getEl("bes-holdings-out").textContent || "[]") as Array<{
-      symbol: string;
-      marketValueTry: string;
-      isBesStateContribution?: boolean;
-    }>;
+    const savedHoldings = JSON.parse(getEl("bes-holdings-out").textContent || "[]") as Array<{ symbol: string; marketValueTry: string; isBesStateContribution?: boolean }>;
     expect(savedHoldings.some((h) => h.symbol === "AEY" && h.marketValueTry === "25000.00")).toBe(true);
     expect(savedHoldings.some((h) => h.isBesStateContribution && h.marketValueTry === "7500.00")).toBe(true);
 
@@ -220,30 +213,8 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
       ...createDefaultState(),
       besContracts: [c1, c2],
       holdings: [
-        {
-          id: "h-c1",
-          symbol: "AEY",
-          name: "AEY",
-          assetClass: "FUND" as const,
-          subType: "EMEKLILIK" as const,
-          currency: "TRY" as const,
-          quantity: "100.000000",
-          marketValueTry: "10000.00",
-          costTry: "10000.00",
-          besContractId: c1.id,
-        },
-        {
-          id: "h-c2",
-          symbol: "GEH",
-          name: "GEH",
-          assetClass: "FUND" as const,
-          subType: "EMEKLILIK" as const,
-          currency: "TRY" as const,
-          quantity: "50.000000",
-          marketValueTry: "8000.00",
-          costTry: "8000.00",
-          besContractId: c2.id,
-        },
+        { id: "h-c1", symbol: "AEY", name: "AEY", assetClass: "FUND" as const, subType: "EMEKLILIK" as const, currency: "TRY" as const, quantity: "100.000000", marketValueTry: "10000.00", costTry: "10000.00", besContractId: c1.id },
+        { id: "h-c2", symbol: "GEH", name: "GEH", assetClass: "FUND" as const, subType: "EMEKLILIK" as const, currency: "TRY" as const, quantity: "50.000000", marketValueTry: "8000.00", costTry: "8000.00", besContractId: c2.id },
       ],
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
@@ -262,11 +233,7 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
       getEl<HTMLButtonElement>("bes-allocation-submit").click();
     });
     expect(getEl("bes-allocation-success").className).toContain("kr-alert-success");
-    const holdings = JSON.parse(getEl("bes-holdings-out").textContent || "[]") as Array<{
-      symbol: string;
-      besContractId?: string;
-      marketValueTry: string;
-    }>;
+    const holdings = JSON.parse(getEl("bes-holdings-out").textContent || "[]") as Array<{ symbol: string; besContractId?: string; marketValueTry: string }>;
     expect(holdings.some((h) => h.besContractId === "c-agesa" && h.symbol === "AGR" && h.marketValueTry === "10000.00")).toBe(true);
     expect(holdings.some((h) => h.besContractId === "c-garanti" && h.symbol === "GEH" && h.marketValueTry === "8000.00")).toBe(true);
 
@@ -317,11 +284,7 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
 
     // Araçlar sekmesi salt-okunur doğrulaması
     const calc = await mount(
-      createElement(
-        PrivacyProvider,
-        { defaultPrivate: false },
-        createElement(TrCalculatorsPanel, { initialTab: "BES" }),
-      ),
+      createElement(PrivacyProvider, { defaultPrivate: false }, createElement(TrCalculatorsPanel, { initialTab: "BES" })),
     );
     expect(calc.host.querySelector('[data-testid="bes-basket-card"]')).toBeNull();
     expect(calc.host.querySelector('[data-testid="bes-calculator-readonly-note"]')).not.toBeNull();
@@ -364,9 +327,7 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
     });
 
     const dash = await mount(createElement(Faz3Dashboard));
-    const storedAfter = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as {
-      besPendingContributions?: Array<{ kind: string; monthKey?: string }>;
-    };
+    const storedAfter = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as { besPendingContributions?: Array<{ kind: string; monthKey?: string }> };
     const recurringForMonth = (storedAfter.besPendingContributions ?? []).filter(
       (item) => item.kind === "RECURRING" && item.monthKey === today.slice(0, 7),
     );
@@ -374,5 +335,51 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
     await act(async () => {
       dash.root.unmount();
     });
+  });
+
+  it("Fon Dağılımı düzenleyicisinde + Fon Ekle, yarım/geçersiz yüzde girişi ve son satırı çıkarma çökmez", async () => {
+    const { root } = await mount(createElement(BesLiveHarness));
+    await act(async () => { getEl<HTMLButtonElement>("bes-add-contract-button").click(); });
+    await act(async () => {
+      setInput(getEl<HTMLInputElement>("bes-contract-label"), "Emeklilik");
+      setInput(getEl<HTMLInputElement>("bes-contract-tenure-months"), "12");
+      setInput(getEl<HTMLInputElement>("bes-contract-fund-symbol-0"), "AEY");
+      setInput(getEl<HTMLInputElement>("bes-contract-recurring-amount"), "3000");
+    });
+
+    // + Fon Ekle -> 2. satır çökmeden açılır, toplam %100.00 görünse bile dengesiz ve kaydet pasif kalır
+    await act(async () => { getEl<HTMLButtonElement>("bes-contract-fund-add-row").click(); });
+    expect(getEl<HTMLInputElement>("bes-contract-fund-weight-1").value).toBe("");
+    expect(getEl("bes-contract-fund-weight-total").getAttribute("data-balanced")).toBe("false");
+    expect(getEl<HTMLButtonElement>("bes-contract-submit").disabled).toBe(true);
+
+    // % alanı tamamen silindiğinde ve yarım/geçersiz değerler girildiğinde çökmez
+    for (const raw of ["", "50,", ".", "abc"]) {
+      await act(async () => { setInput(getEl<HTMLInputElement>("bes-contract-fund-weight-0"), raw); });
+      expect(getEl("bes-contract-fund-weight-total").textContent).toContain("0.00");
+      expect(getEl("bes-contract-fund-weight-total").getAttribute("data-balanced")).toBe("false");
+      expect(getEl<HTMLButtonElement>("bes-contract-submit").disabled).toBe(true);
+    }
+
+    // İki satıra geçerli fon ve %60 / %40 girilince dengeli olur ve kaydet aktifleşir
+    await act(async () => {
+      setInput(getEl<HTMLInputElement>("bes-contract-fund-weight-0"), "60");
+      setInput(getEl<HTMLInputElement>("bes-contract-fund-symbol-1"), "GEH");
+      setInput(getEl<HTMLInputElement>("bes-contract-fund-weight-1"), "40");
+    });
+    expect(getEl("bes-contract-fund-weight-total").getAttribute("data-balanced")).toBe("true");
+    expect(getEl("bes-contract-fund-weight-total").textContent).toContain("100.00");
+    expect(getEl<HTMLButtonElement>("bes-contract-submit").disabled).toBe(false);
+
+    // Satırları çıkar: tek satır kalmışken Çıkar basıldığında çökmeden boş sıfır satırına döner
+    await act(async () => { getEl<HTMLButtonElement>("bes-contract-fund-remove-1").click(); });
+    await act(async () => { getEl<HTMLButtonElement>("bes-contract-fund-remove-0").click(); });
+    expect(getEl<HTMLInputElement>("bes-contract-fund-symbol-0").value).toBe("");
+    expect(getEl<HTMLInputElement>("bes-contract-fund-weight-0").value).toBe("");
+    expect(getEl("bes-contract-fund-weight-total").textContent).toContain("0.00");
+    expect(getEl("bes-contract-fund-weight-total").getAttribute("data-balanced")).toBe("false");
+    expect(getEl<HTMLButtonElement>("bes-contract-submit").disabled).toBe(true);
+
+    await act(async () => { root.unmount(); });
   });
 });
