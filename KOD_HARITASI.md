@@ -87,7 +87,7 @@
 - `src/components/portfolio/BesContractModal.tsx` (134 satir): `BesModalMode`, `BesContractModalProps`, `BesContractModal`
 - `src/components/portfolio/BesContractsSection.tsx` (226 satir): `BesContractsSectionProps`, `BesContractsSection`
 - `src/components/portfolio/BesExtraContributionForm.tsx` (279 satir): `BesExtraContributionFormProps`, `BesExtraContributionForm`
-- `src/components/portfolio/BesFundRowsEditor.tsx` (177 satir): `BesFundRowDraft`, `BesFundRowsEditorProps`, `isValidFundRows`, `BesFundRowsEditor`
+- `src/components/portfolio/BesFundRowsEditor.tsx` (219 satir): `BesFundRowDraft`, `BesFundRowsEditorProps`, `safeSummarizeFundRowWeights`, `isValidFundRows`, `BesFundRowsEditor`
 - `src/components/portfolio/BesOpeningBalanceForm.tsx` (322 satir): `BesOpeningBalanceFormProps`, `BesOpeningBalanceForm`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
 - `src/components/portfolio/HoldingDetailSheet.tsx` (298 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
@@ -198,7 +198,7 @@
 - `src/core/security/csp.ts` (67 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `isHttpsOrigin`, `buildContentSecurityPolicy`
 - `src/middleware.ts` (56 satir): `middleware`, `config`
 - `tests/android-pwa-uyumluluk.test.ts` (68 satir): _sembol yok_
-- `tests/bes-v2-arayuz.test.ts` (378 satir): _sembol yok_
+- `tests/bes-v2-arayuz.test.ts` (385 satir): _sembol yok_
 - `tests/bes-v2-sozlesme-motoru.test.ts` (299 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_

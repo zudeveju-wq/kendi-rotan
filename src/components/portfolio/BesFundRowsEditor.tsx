@@ -2,9 +2,16 @@
 
 import React from "react";
 import { tr } from "@/content/tr";
-import { summarizeBesWeights } from "@/core/finance/besAllocationBasket";
+import { summarizeBesWeights, type BesWeightSummary } from "@/core/finance/besAllocationBasket";
 import { quoteUnitPrice } from "./besFundPrice";
 import { SymbolAutocomplete } from "./SymbolAutocomplete";
+
+const ZERO_WEIGHT_SUMMARY: BesWeightSummary = { totalPercent: "0.00", isHundred: false };
+const NON_NEGATIVE_DECIMAL_RE = /^\d+(?:\.\d+)?$/;
+
+function normalizeWeightInput(raw: string): string {
+  return raw.trim().replace(",", ".");
+}
 
 export interface BesFundRowDraft {
   key: string;
@@ -20,23 +27,60 @@ export interface BesFundRowsEditorProps {
   testIdPrefix?: string;
 }
 
+export function safeSummarizeFundRowWeights(
+  rows: readonly BesFundRowDraft[],
+): BesWeightSummary {
+  const validWeights: string[] = [];
+  let allRowsPositive = rows.length > 0;
+
+  for (const row of rows) {
+    const clean = normalizeWeightInput(row.weightPercent);
+    if (!NON_NEGATIVE_DECIMAL_RE.test(clean)) {
+      allRowsPositive = false;
+      continue;
+    }
+    if (!/[1-9]/.test(clean)) {
+      allRowsPositive = false;
+    }
+    validWeights.push(clean);
+  }
+
+  if (validWeights.length === 0) {
+    return ZERO_WEIGHT_SUMMARY;
+  }
+
+  try {
+    const summary = summarizeBesWeights(validWeights);
+    return {
+      totalPercent: summary.totalPercent,
+      isHundred: allRowsPositive && summary.isHundred,
+    };
+  } catch {
+    return ZERO_WEIGHT_SUMMARY;
+  }
+}
+
 export function isValidFundRows(rows: readonly BesFundRowDraft[]): boolean {
   if (rows.length === 0) return false;
   const seen = new Set<string>();
+  const normalizedWeights: string[] = [];
   for (const row of rows) {
     const sym = row.symbol.trim().toUpperCase();
     if (!/^[A-Z0-9][A-Z0-9.-]{1,14}$/.test(sym) || seen.has(sym)) {
       return false;
     }
     seen.add(sym);
-    const weightClean = row.weightPercent.trim().replace(",", ".");
-    const num = Number(weightClean);
-    if (!Number.isFinite(num) || num <= 0 || num > 100) {
+    const weightClean = normalizeWeightInput(row.weightPercent);
+    if (!NON_NEGATIVE_DECIMAL_RE.test(weightClean) || !/[1-9]/.test(weightClean)) {
       return false;
     }
+    normalizedWeights.push(weightClean);
   }
-  const summary = summarizeBesWeights(rows.map((r) => r.weightPercent.trim().replace(",", ".")));
-  return summary.isHundred;
+  try {
+    return summarizeBesWeights(normalizedWeights).isHundred;
+  } catch {
+    return false;
+  }
 }
 
 export function BesFundRowsEditor({
@@ -45,9 +89,7 @@ export function BesFundRowsEditor({
   showUnitPrice = false,
   testIdPrefix = "bes-fund",
 }: BesFundRowsEditorProps) {
-  const weightSummary = summarizeBesWeights(
-    rows.map((row) => row.weightPercent.trim().replace(",", ".")),
-  );
+  const weightSummary = safeSummarizeFundRowWeights(rows);
 
   const patchRow = (key: string, field: keyof Omit<BesFundRowDraft, "key">, value: string) => {
     onChange(
