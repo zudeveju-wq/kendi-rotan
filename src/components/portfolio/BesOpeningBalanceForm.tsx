@@ -5,7 +5,7 @@ import Decimal from "decimal.js";
 import { tr } from "@/content/tr";
 import type { BesContract, BesContractFundInput } from "@/core/finance";
 import { quoteUnitPrice, useBesFundPriceAutofill } from "./besFundPrice";
-import { getTodayIso, parsePositiveAmount } from "./besUiHelpers";
+import { collectUnitPricesForSymbols, getTodayIso, parsePositiveAmount } from "./besUiHelpers";
 
 type OpeningInputMode = "TOTAL" | "BY_FUND";
 
@@ -69,6 +69,7 @@ export function BesOpeningBalanceForm({
   const [includeState, setIncludeState] = useState(false);
   const [stateAmountTry, setStateAmountTry] = useState("");
   const [stateSymbol, setStateSymbol] = useState(contract.stateSymbol ?? "");
+  const [statePrice, setStatePrice] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +77,10 @@ export function BesOpeningBalanceForm({
   useBesFundPriceAutofill({
     funds: fundRows,
     setFunds: setFundRows,
+    includeState,
+    stateSymbol,
+    statePrice,
+    setStatePrice,
   });
 
   const computedTotalFromFunds = useMemo(() => {
@@ -99,7 +104,7 @@ export function BesOpeningBalanceForm({
     return null;
   }, [effectiveParticipantTotal, includeState, stateAmountTry]);
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (validationHint || submitting || !effectiveParticipantTotal) return;
     setSubmitting(true);
@@ -107,10 +112,35 @@ export function BesOpeningBalanceForm({
     setFeedback(null);
     try {
       const unitPricesBySymbol: Record<string, string> = {};
+      const missingSymbols: string[] = [];
       for (const row of fundRows) {
+        const symbol = row.symbol.trim().toUpperCase();
         const cleanPrice = quoteUnitPrice(row.unitPrice);
         if (cleanPrice) {
-          unitPricesBySymbol[row.symbol.trim().toUpperCase()] = cleanPrice;
+          unitPricesBySymbol[symbol] = cleanPrice;
+        } else if (symbol) {
+          missingSymbols.push(symbol);
+        }
+      }
+      const normalizedStateSymbol =
+        includeState && stateSymbol.trim() ? stateSymbol.trim().toUpperCase() : undefined;
+      if (normalizedStateSymbol) {
+        const cleanStatePrice = quoteUnitPrice(statePrice);
+        if (cleanStatePrice) {
+          unitPricesBySymbol[normalizedStateSymbol] = cleanStatePrice;
+        } else {
+          missingSymbols.push(normalizedStateSymbol);
+        }
+      }
+      if (missingSymbols.length > 0) {
+        const fetched = await collectUnitPricesForSymbols(missingSymbols);
+        for (const [symbol, price] of Object.entries(fetched)) {
+          if (!unitPricesBySymbol[symbol]) {
+            unitPricesBySymbol[symbol] = price;
+          }
+        }
+        if (normalizedStateSymbol && fetched[normalizedStateSymbol]) {
+          setStatePrice((prev) => (prev.trim() ? prev : fetched[normalizedStateSymbol]));
         }
       }
       const updatedFunds = mode === "BY_FUND" ? buildWeightsFromFundRows(fundRows) ?? undefined : undefined;
@@ -120,7 +150,7 @@ export function BesOpeningBalanceForm({
         stateContributionBalanceTry: includeState
           ? parsePositiveAmount(stateAmountTry)?.toFixed(2)
           : undefined,
-        stateSymbol: includeState && stateSymbol.trim() ? stateSymbol.trim().toUpperCase() : undefined,
+        stateSymbol: normalizedStateSymbol,
         unitPricesBySymbol,
         updatedFunds,
       });
@@ -256,7 +286,7 @@ export function BesOpeningBalanceForm({
         </label>
 
         {includeState ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <label className="block text-xs text-slate-600">
               {tr.bes.openingStateAmountLabel}
               <input
@@ -274,10 +304,28 @@ export function BesOpeningBalanceForm({
               <input
                 type="text"
                 value={stateSymbol}
-                onChange={(e) => setStateSymbol(e.target.value)}
+                onChange={(e) => {
+                  const nextSymbol = e.target.value;
+                  if (nextSymbol.trim().toUpperCase() !== stateSymbol.trim().toUpperCase()) {
+                    setStatePrice("");
+                  }
+                  setStateSymbol(nextSymbol);
+                }}
                 placeholder={tr.bes.openingStateSymbolPlaceholder}
                 data-testid="bes-opening-state-symbol"
                 className="input-field mt-1 min-h-[48px] w-full"
+              />
+            </label>
+            <label className="block text-xs text-slate-600">
+              {tr.bes.openingStatePriceLabel}
+              <input
+                type="text"
+                inputMode="decimal"
+                value={statePrice}
+                onChange={(e) => setStatePrice(e.target.value)}
+                placeholder={tr.bes.fundPricePlaceholder}
+                data-testid="bes-opening-state-price"
+                className="input-field kr-tabular mt-1 min-h-[48px] w-full"
               />
             </label>
           </div>
