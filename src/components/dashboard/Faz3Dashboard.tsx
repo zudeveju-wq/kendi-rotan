@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { QuickEntryPanel } from "@/components/entry/QuickEntryPanel";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
 import { DashboardHydratingSkeleton } from "@/components/dashboard/DashboardHydratingSkeleton";
-import { HowToUseLauncher } from "@/components/help/HowToUseModal";
 import { SupportFooter } from "@/components/dashboard/SupportFooter";
 import {
   convertTryToDisplay,
@@ -16,15 +15,14 @@ import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCar
 import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
-import { PrivacyProvider, PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
+import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { useVaultAutoLock } from "@/components/privacy/useVaultAutoLock";
 import { useVaultAutoSync } from "@/components/privacy/useVaultAutoSync";
 import { useVaultSyncStatus } from "@/components/privacy/useVaultSyncStatus";
 import { VaultAutoLockBanner } from "@/components/privacy/VaultAutoLockControls";
 import { VaultSyncStatusBadge } from "@/components/privacy/VaultSyncStatusBadge";
-import { ThemeProvider, ThemeSwitcher } from "@/components/theme/ThemeProvider";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupSheet";
-import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
 import {
   buildFireProgressSeries,
@@ -38,6 +36,7 @@ import {
   type ChartTimeframe,
 } from "@/core/finance";
 import { tr } from "@/content/tr";
+import { DashboardChrome } from "./DashboardChrome";
 import { buildLiveDashboardInsights } from "./dashboardInsights";
 import { parseInitialTab, scrollWindowToTop, type AppTab } from "./dashboardTab";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
@@ -89,6 +88,16 @@ function DashboardContent() {
       }, 60);
     }
   };
+
+  const openTradeSheet = () => {
+    if (isVaultLocked) return;
+    setOverviewSheet("trade");
+  };
+
+  useEffect(() => {
+    if (!isVaultLocked) return;
+    setOverviewSheet((current) => (current === "trade" ? null : current));
+  }, [isVaultLocked]);
 
   useEffect(() => {
     setActiveTab(parseInitialTab());
@@ -190,18 +199,15 @@ function DashboardContent() {
 
   return (
     <div className="kr-app-shell">
-      <main className="mx-auto max-w-5xl space-y-4 p-4 pb-28 md:pb-6">
-        <header className="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900">{tr.brand.name}</h1>
-              <span className="kr-badge-emerald">{tr.brand.badge}</span>
-              <HowToUseLauncher />
-            </div>
-            <p className="text-xs text-slate-600">{tr.brand.tagline}</p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+      <main className="mx-auto max-w-5xl space-y-4 p-4 md:pb-6">
+        <DashboardChrome
+          activeTab={activeTab}
+          onSelectTab={selectTab}
+          onAddTrade={openTradeSheet}
+          tradeEntryBlocked={isVaultLocked}
+          displayCurrency={displayCurrency}
+          onToggleCurrency={store.toggleCurrency}
+          syncBadge={
             <VaultSyncStatusBadge
               vaultVersion={state.vaultVersion}
               isDirty={vaultSync.meta.dirty}
@@ -211,36 +217,10 @@ function DashboardContent() {
               isOnline={vaultSync.isOnline}
               onClick={openVaultPanel}
             />
-            <ThemeSwitcher />
-            <button
-              type="button"
-              onClick={store.toggleCurrency}
-              data-testid="currency-toggle-button"
-              className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
-            >
-              {displayCurrency === "TRY" ? tr.nav.currencyToggleTry : tr.nav.currencyToggleUsd}
-            </button>
-            <PrivacyToggleButton />
-            <PwaInstallBar />
-          </div>
-        </header>
+          }
+        />
 
         {lockBannerVisible ? <VaultAutoLockBanner onDismiss={dismissLockBanner} /> : null}
-
-        <nav aria-label={tr.nav.ariaLabel} className="kr-bottom-nav">
-          {(["ozet", "portfoy", "fire", "araclar"] as const).map((tabId) => (
-            <button
-              key={tabId}
-              type="button"
-              data-active={activeTab === tabId}
-              aria-current={activeTab === tabId ? "page" : undefined}
-              onClick={() => selectTab(tabId)}
-              className="kr-nav-item"
-            >
-              <span className="truncate max-w-full">{tr.nav.tabs[tabId].label}</span>
-            </button>
-          ))}
-        </nav>
 
         <p
           data-testid="tab-scope-banner"
@@ -283,7 +263,7 @@ function DashboardContent() {
                 allocation={allocation}
                 onOpenPortfolioTab={() => selectTab("portfoy")}
                 onOpenFireTab={() => selectTab("fire")}
-                onOpenTradeSheet={() => setOverviewSheet("trade")}
+                onOpenTradeSheet={openTradeSheet}
                 onOpenCashflowSheet={() => setOverviewSheet("cashflow")}
                 marketSyncInfo={marketSyncInfo}
                 onRefreshMarketPrices={() => store.refreshMarketPrices()}
