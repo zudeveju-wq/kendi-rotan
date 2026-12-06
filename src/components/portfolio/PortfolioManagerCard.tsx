@@ -31,6 +31,7 @@ import { PortfolioViewSwitch } from "./PortfolioViewSwitch";
 import { TradeEntrySheet } from "./TradeEntrySheet";
 import { buildDonutSlices, type PortfolioViewMode } from "./portfolioPresentation";
 import type { BesContractsActions } from "./besUiHelpers";
+import { useDailyMarketChanges } from "./useDailyMarketChanges";
 
 export interface PortfolioManagerCardProps {
   holdings: HoldingRecord[];
@@ -82,9 +83,10 @@ export function PortfolioManagerCard({
   const [actionError, setActionError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<AssetClass | "ALL">("ALL");
   const [sortBy, setSortBy] = useState<PortfolioSortKey>("value_desc");
-  const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
+  const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
   const [viewMode, setViewMode] = useState<PortfolioViewMode>("value");
   const [focusedClass, setFocusedClass] = useState<AssetClass | null>(null);
+  const dailyChanges = useDailyMarketChanges(marketSyncInfo?.statusMessage ?? null);
 
   const allGroups = useMemo(
     () => groupPortfolioHoldings(holdings, { sortBy, categoryFilter: "ALL" }),
@@ -103,7 +105,7 @@ export function PortfolioManagerCard({
   );
 
   const donutFocus = useMemo<AllocationDonutFocus | null>(() => {
-    if (!focusedClass || collapsedMap[focusedClass]) return null;
+    if (!focusedClass || !expandedMap[focusedClass]) return null;
     const group = visibleGroups.find((item) => item.assetClass === focusedClass);
     if (!group) return null;
     return {
@@ -117,11 +119,11 @@ export function PortfolioManagerCard({
         })),
       ),
     };
-  }, [collapsedMap, focusedClass, viewMode, visibleGroups]);
+  }, [expandedMap, focusedClass, viewMode, visibleGroups]);
 
   const toggleGroup = (assetClass: AssetClass) => {
-    const currentlyExpanded = !collapsedMap[assetClass];
-    setCollapsedMap((prev) => ({ ...prev, [assetClass]: currentlyExpanded }));
+    const currentlyExpanded = Boolean(expandedMap[assetClass]);
+    setExpandedMap((prev) => ({ ...prev, [assetClass]: !currentlyExpanded }));
     setFocusedClass((current) =>
       currentlyExpanded ? (current === assetClass ? null : current) : assetClass,
     );
@@ -249,12 +251,13 @@ export function PortfolioManagerCard({
           onCategoryFilter={setCategoryFilter}
           sortBy={sortBy}
           onSort={setSortBy}
-          isExpanded={(assetClass) => !collapsedMap[assetClass]}
+          isExpanded={(assetClass) => Boolean(expandedMap[assetClass])}
           onToggle={toggleGroup}
           onSelectDetail={setDetailId}
           viewMode={viewMode}
           usdTryRate={usdTryRate}
           besContracts={besContracts}
+          dailyChanges={dailyChanges}
         />
       )}
 

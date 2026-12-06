@@ -9,6 +9,7 @@ import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveF
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
 import { buildDashboardInsights } from "@/components/dashboard/dashboardInsights";
 import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
+import { PortfolioCategoryGroup } from "@/components/portfolio/PortfolioCategoryGroup";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { StackedAllocationCard } from "@/components/portfolio/StackedAllocationCard";
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
@@ -20,6 +21,7 @@ import {
   buildPortfolioValueHistory,
   calculateFinancialXRay,
   createAssetHolding,
+  groupPortfolioHoldings,
   sanitizeSeriesPoints,
   summarizeAssetAllocation,
 } from "@/core/finance";
@@ -239,16 +241,17 @@ describe("Faz 11A — Profesyonel UI/UX Cilası", () => {
       },
     ];
 
+    const group = groupPortfolioHoldings(holdings)[0]!;
     const openHtml = renderToStaticMarkup(
       createElement(
         PrivacyProvider,
         { defaultPrivate: false },
-        createElement(PortfolioManagerCard, {
-          holdings,
-          usdTryRate: "36.00",
-          onAddHolding: () => {},
-          onRemoveHolding: () => {},
-          onUpdateHolding: () => {},
+        createElement(PortfolioCategoryGroup, {
+          group,
+          isExpanded: true,
+          viewMode: "pnl",
+          onToggle: () => {},
+          onSelectDetail: () => {},
         }),
       ),
     );

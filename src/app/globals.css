@@ -467,6 +467,67 @@ select:focus-visible {
   font-weight: 600;
 }
 
+.kr-btn-positive-soft,
+.kr-btn-secondary,
+.kr-btn-warning-soft,
+.kr-btn-danger-soft {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+.kr-btn-positive-soft {
+  border: 1px solid color-mix(in srgb, var(--positive) 55%, var(--border-subtle));
+  background-color: color-mix(in srgb, var(--positive) 14%, var(--bg-surface-1));
+  color: var(--positive-text);
+}
+
+.kr-btn-positive-soft:hover {
+  border-color: var(--positive);
+  background-color: color-mix(in srgb, var(--positive) 22%, var(--bg-surface-1));
+}
+
+.kr-btn-secondary {
+  border: 1px solid color-mix(in srgb, var(--text-secondary) 38%, var(--border-subtle));
+  background-color: var(--bg-surface-2);
+  color: var(--text-primary);
+}
+
+.kr-btn-secondary:hover {
+  border-color: color-mix(in srgb, var(--text-secondary) 58%, var(--border-subtle));
+  background-color: color-mix(in srgb, var(--text-secondary) 14%, var(--bg-surface-2));
+}
+
+.kr-btn-warning-soft {
+  border: 1px solid color-mix(in srgb, var(--warning) 60%, var(--border-subtle));
+  background-color: color-mix(in srgb, var(--warning) 16%, var(--bg-surface-1));
+  color: var(--warning-text);
+}
+
+.kr-btn-warning-soft:hover {
+  border-color: var(--warning);
+  background-color: color-mix(in srgb, var(--warning) 24%, var(--bg-surface-1));
+}
+
+.kr-btn-danger-soft {
+  border: 1px solid color-mix(in srgb, var(--negative) 55%, var(--border-subtle));
+  background-color: color-mix(in srgb, var(--negative) 14%, var(--bg-surface-1));
+  color: var(--negative-text);
+}
+
+.kr-btn-danger-soft:hover {
+  border-color: var(--negative);
+  background-color: color-mix(in srgb, var(--negative) 22%, var(--bg-surface-1));
+}
+
 .kr-bottom-nav {
   position: fixed;
   left: 0;
@@ -647,7 +708,11 @@ select:focus-visible {
 
 button:disabled,
 .kr-btn-primary:disabled,
-.kr-btn-positive:disabled {
+.kr-btn-positive:disabled,
+.kr-btn-positive-soft:disabled,
+.kr-btn-secondary:disabled,
+.kr-btn-warning-soft:disabled,
+.kr-btn-danger-soft:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }

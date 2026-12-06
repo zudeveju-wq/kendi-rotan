@@ -1,11 +1,27 @@
 "use client";
 
 import React from "react";
+import { tr } from "@/content/tr";
 import type { PortfolioViewMode } from "./portfolioPresentation";
 
-const OPTIONS: ReadonlyArray<{ id: PortfolioViewMode; label: string; testId: string }> = [
-  { id: "value", label: "Değer", testId: "portfolio-view-value" },
-  { id: "pnl", label: "Kâr / Zarar", testId: "portfolio-view-pnl" },
+const OPTIONS: ReadonlyArray<{
+  id: PortfolioViewMode;
+  label: string;
+  ariaLabel: string;
+  testId: string;
+}> = [
+  {
+    id: "value",
+    label: tr.portfolio.viewValueLabel,
+    ariaLabel: tr.portfolio.viewValueAria,
+    testId: "portfolio-view-value",
+  },
+  {
+    id: "pnl",
+    label: tr.portfolio.viewPnlLabel,
+    ariaLabel: tr.portfolio.viewPnlAria,
+    testId: "portfolio-view-pnl",
+  },
 ];
 
 export function PortfolioViewSwitch({
@@ -18,7 +34,7 @@ export function PortfolioViewSwitch({
   return (
     <div
       role="group"
-      aria-label="Portföy görünümü"
+      aria-label={tr.portfolio.viewSwitchAria}
       data-testid="portfolio-view-switch"
       className="inline-flex rounded-md border border-slate-300 p-0.5"
     >
@@ -29,6 +45,7 @@ export function PortfolioViewSwitch({
             key={option.id}
             type="button"
             data-testid={option.testId}
+            aria-label={option.ariaLabel}
             aria-pressed={active}
             onClick={() => onChange(option.id)}
             className={`kr-touch-target inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md px-3 text-xs font-semibold ${

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
+import { tr } from "@/content/tr";
 import {
   PRIVACY_MASK,
   isBefasStateContributionFund,
@@ -19,16 +20,25 @@ import {
 import {
   holdingDisplaySymbol,
   holdingQuoteSuffix,
+  metricTone,
   portfolioHoldingTitle,
+  signedPctLabel,
   tryToUsd,
   unitPriceTry,
   unrealizedPnl,
+  type MetricTone,
   type PortfolioViewMode,
 } from "./portfolioPresentation";
+import {
+  EMPTY_DAILY_CHANGE_INDEX,
+  resolveHoldingDailyChange,
+  summarizeGroupDailyChange,
+  type DailyChangeIndex,
+} from "./useDailyMarketChanges";
 
 export interface PortfolioCategoryGroupProps {
   group: PortfolioHoldingGroup<HoldingRecord>;
-  isExpanded: boolean;
+  isExpanded?: boolean;
   onToggle: () => void;
   sparklines?: Record<string, number[]>;
   onSelectDetail: (id: string) => void;
@@ -38,6 +48,7 @@ export interface PortfolioCategoryGroupProps {
   viewMode?: PortfolioViewMode;
   usdTryRate?: string;
   besContracts?: readonly BesContract[];
+  dailyChanges?: DailyChangeIndex;
 }
 
 function formatQty(raw: string): string {
@@ -48,33 +59,35 @@ function formatQty(raw: string): string {
   }
 }
 
-function signedPctLabel(raw: string): string {
-  const dec = toDecimal(raw);
-  const body = dec.abs().toDecimalPlaces(2).toFixed(2).replace(".", ",");
-  if (dec.isZero()) return `${body}%`;
-  return `${dec.gt(0) ? "+" : "-"}${body}%`;
-}
-
-function pnlTone(raw: string): "positive" | "negative" | "flat" {
-  const dec = toDecimal(raw);
-  if (dec.isZero()) return "flat";
-  return dec.gt(0) ? "positive" : "negative";
+function toneTextColor(tone: MetricTone): string {
+  if (tone === "positive") return "var(--positive-text)";
+  if (tone === "negative") return "var(--negative-text)";
+  return "var(--text-secondary)";
 }
 
 export function PortfolioCategoryGroup({
   group,
-  isExpanded,
+  isExpanded = false,
   onToggle,
   onSelectDetail,
   viewMode = "value",
   usdTryRate,
   besContracts = [],
+  dailyChanges = EMPTY_DAILY_CHANGE_INDEX,
 }: PortfolioCategoryGroupProps) {
   const { isPrivacyMode } = usePrivacy();
   const [fundFilter, setFundFilter] = useState<FundFilterKey>("ALL");
   const groupPnlDec = toDecimal(group.pnlTry);
   const isGroupPositive = groupPnlDec.gte(0);
   const valueMode = viewMode === "value";
+
+  const groupDaily = useMemo(
+    () => summarizeGroupDailyChange(group.holdings, dailyChanges),
+    [dailyChanges, group.holdings],
+  );
+  const groupDailyTone: MetricTone = groupDaily ? metricTone(groupDaily.changePct) : "flat";
+  const groupDailyPositivePrefix =
+    groupDaily && !isPrivacyMode && toDecimal(groupDaily.changeTry).gt(0) ? "+" : "";
 
   const fundBuckets = useMemo(
     () => (group.assetClass === "FUND" ? buildFundFilterBuckets(group.holdings, besContracts) : []),
@@ -128,15 +141,25 @@ export function PortfolioCategoryGroup({
               </span>
               <span
                 data-testid={`category-group-pnl-${group.assetClass}`}
-                className="kr-tabular flex items-center gap-2 text-xs font-medium text-slate-600"
+                className="kr-tabular flex flex-wrap items-center justify-end gap-2 text-xs font-medium text-slate-600"
               >
                 <span>Pay %{group.allocationPct}</span>
                 <span aria-hidden="true">·</span>
                 <span
+                  data-testid={`category-group-daily-${group.assetClass}`}
                   className="font-semibold"
-                  style={{ color: isGroupPositive ? "var(--positive-text)" : "var(--negative-text)" }}
+                  style={{ color: groupDaily ? toneTextColor(groupDailyTone) : "var(--text-secondary)" }}
                 >
-                  <MaskedMetric value={group.pnlPct} isPercentage maskWhenPrivate={false} />
+                  {tr.portfolio.todayLabel}{" "}
+                  {groupDaily ? (
+                    <>
+                      {signedPctLabel(groupDaily.changePct)} (
+                      {groupDailyPositivePrefix}
+                      <MaskedAmount amount={groupDaily.changeTry} currency="TRY" />)
+                    </>
+                  ) : (
+                    tr.portfolio.dailyUnavailable
+                  )}
                 </span>
               </span>
             </>
@@ -169,9 +192,13 @@ export function PortfolioCategoryGroup({
           <ul className="kr-holding-list">
             {displayedHoldings.map((holding) => {
             const pnl = unrealizedPnl(String(holding.marketValueTry), String(holding.costTry));
+            const holdingDaily = valueMode ? resolveHoldingDailyChange(holding, dailyChanges) : null;
             const unit = unitPriceTry(String(holding.marketValueTry), String(holding.quantity));
             const title = portfolioHoldingTitle(holding.symbol, holding.name);
-            const tone = pnlTone(pnl.pnlPct);
+            const pnlTone = metricTone(pnl.pnlPct);
+            const dailyTone: MetricTone = holdingDaily ? metricTone(holdingDaily.changePct) : "flat";
+            const dailyPositivePrefix =
+              holdingDaily && !isPrivacyMode && toDecimal(holdingDaily.changeTry).gt(0) ? "+" : "";
             const secondary = usdTryRate
               ? { amount: tryToUsd(String(holding.marketValueTry), usdTryRate), currency: "USD" as const }
               : { amount: unit, currency: "TRY" as const };
@@ -220,26 +247,48 @@ export function PortfolioCategoryGroup({
                     </span>
                   </span>
                   <span className="kr-holding-pnl">
-                    <span
-                      data-testid={`holding-pnl-${holding.id}`}
-                      data-tone={tone}
-                      className="kr-pnl-pill"
-                    >
-                      {signedPctLabel(pnl.pnlPct)}
-                    </span>
-                    <span
-                      className="kr-tabular kr-holding-pnl-amt"
-                      style={{
-                        color:
-                          tone === "positive"
-                            ? "var(--positive-text)"
-                            : tone === "negative"
-                              ? "var(--negative-text)"
-                              : "var(--text-secondary)",
-                      }}
-                    >
-                      <MaskedAmount amount={pnl.pnlTry} currency="TRY" className="kr-tabular" />
-                    </span>
+                    {valueMode ? (
+                      <>
+                        <span
+                          data-testid={`holding-daily-pct-${holding.id}`}
+                          data-tone={dailyTone}
+                          className="kr-pnl-pill"
+                        >
+                          {holdingDaily ? signedPctLabel(holdingDaily.changePct) : tr.portfolio.dailyUnavailable}
+                        </span>
+                        <span
+                          data-testid={`holding-daily-amt-${holding.id}`}
+                          className="kr-tabular kr-holding-pnl-amt"
+                          style={{ color: holdingDaily ? toneTextColor(dailyTone) : "var(--text-secondary)" }}
+                        >
+                          {holdingDaily ? (
+                            <>
+                              {dailyPositivePrefix}
+                              <MaskedAmount amount={holdingDaily.changeTry} currency="TRY" className="kr-tabular" />
+                            </>
+                          ) : (
+                            tr.portfolio.dailyUnavailable
+                          )}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span
+                          data-testid={`holding-pnl-${holding.id}`}
+                          data-tone={pnlTone}
+                          className="kr-pnl-pill"
+                        >
+                          {signedPctLabel(pnl.pnlPct)}
+                        </span>
+                        <span
+                          data-testid={`holding-pnl-amt-${holding.id}`}
+                          className="kr-tabular kr-holding-pnl-amt"
+                          style={{ color: toneTextColor(pnlTone) }}
+                        >
+                          <MaskedAmount amount={pnl.pnlTry} currency="TRY" className="kr-tabular" />
+                        </span>
+                      </>
+                    )}
                   </span>
                 </button>
               </li>

@@ -81,7 +81,7 @@ export function DashboardChrome({
             type="button"
             onClick={onToggleCurrency}
             data-testid="currency-toggle-button"
-            className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+            className="kr-btn-secondary kr-touch-btn text-sm"
           >
             {displayCurrency === "TRY" ? tr.nav.currencyToggleTry : tr.nav.currencyToggleUsd}
           </button>

@@ -135,3 +135,18 @@ export function tryToUsd(valueTry: string, usdTryRate: string): string {
   if (!fx.gt(0)) return "0.00";
   return money(valueTry).div(fx).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
 }
+
+export type MetricTone = "positive" | "negative" | "flat";
+
+export function metricTone(raw: string): MetricTone {
+  const dec = money(raw);
+  if (dec.isZero()) return "flat";
+  return dec.gt(0) ? "positive" : "negative";
+}
+
+export function signedPctLabel(raw: string): string {
+  const dec = money(raw);
+  const body = dec.abs().toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2).replace(".", ",");
+  if (dec.isZero()) return `${body}%`;
+  return `${dec.gt(0) ? "+" : "-"}${body}%`;
+}

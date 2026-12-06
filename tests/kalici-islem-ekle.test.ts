@@ -172,6 +172,7 @@ describe("Kalıcı işlem ekle — sözlük, yerleşim ve tek sheet", () => {
 
     expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeNull();
     expect(scopeText()).toContain(tr.nav.tabs.portfoy.scope);
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="category-group-toggle-BIST"]')!);
     expect(document.body.textContent).toContain("KALICI1");
   });
 

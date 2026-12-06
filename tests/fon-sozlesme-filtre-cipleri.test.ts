@@ -122,6 +122,10 @@ describe("Fon sözleşme filtre çipleri", () => {
       renderPortfolio(MIXED_HOLDINGS, [AGESA_CONTRACT, GARANTI_CONTRACT]),
     );
 
+    await act(async () => {
+      getEl<HTMLButtonElement>("category-group-toggle-FUND").click();
+    });
+
     const allChip = getEl<HTMLButtonElement>("fund-filter-chip-all");
     const tefasChip = getEl<HTMLButtonElement>("fund-filter-chip-TEFAS");
     const agesaChip = getEl<HTMLButtonElement>(`fund-filter-chip-contract:${AGESA_CONTRACT.id}`);
@@ -173,6 +177,10 @@ describe("Fon sözleşme filtre çipleri", () => {
       renderPortfolio(MIXED_HOLDINGS, [AGESA_CONTRACT, GARANTI_CONTRACT], true),
     );
 
+    await act(async () => {
+      getEl<HTMLButtonElement>("category-group-toggle-FUND").click();
+    });
+
     const agesaChip = getEl<HTMLButtonElement>(`fund-filter-chip-contract:${AGESA_CONTRACT.id}`);
     await act(async () => {
       agesaChip.click();
@@ -195,6 +203,9 @@ describe("Fon sözleşme filtre çipleri", () => {
     ];
 
     const { root } = await mount(renderPortfolio(onlyTefas, [AGESA_CONTRACT]));
+    await act(async () => {
+      getEl<HTMLButtonElement>("category-group-toggle-FUND").click();
+    });
     expect(document.querySelector('[data-testid="fund-filter-bar"]')).toBeNull();
     expect(document.querySelector('[data-testid="fund-filter-chip-all"]')).toBeNull();
     expect(document.querySelector('[data-testid="holding-row-tefas-1"]')).not.toBeNull();
@@ -220,6 +231,10 @@ describe("Fon sözleşme filtre çipleri", () => {
     const { root } = await mount(
       renderPortfolio(MIXED_HOLDINGS, [AGESA_CONTRACT, GARANTI_CONTRACT]),
     );
+
+    await act(async () => {
+      getEl<HTMLButtonElement>("category-group-toggle-FUND").click();
+    });
 
     await act(async () => {
       getEl<HTMLButtonElement>(`fund-filter-chip-contract:${GARANTI_CONTRACT.id}`).click();

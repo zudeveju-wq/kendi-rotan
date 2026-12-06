@@ -117,26 +117,17 @@ describe("Faz 16B — portföy görünümü, dinamik donut ve TR etiketi", () =>
     expect(host.querySelector('[data-testid="portfolio-view-value"]')?.getAttribute("aria-pressed")).toBe(
       "true",
     );
-    expect(host.textContent).toContain("/USDT");
-    expect(host.querySelector(".kr-holding-row")).toBeTruthy();
-    expect(host.textContent).not.toContain("Birim Fiyat");
+    expect(host.querySelector('[data-testid="category-group-toggle-CRYPTO"]')?.getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+    expect(host.querySelector(".kr-holding-row")).toBeNull();
     expect(host.querySelector('[data-testid="allocation-donut-center"]')?.textContent).toContain("Toplam");
     expect(host.querySelector("[data-donut-scope]")?.getAttribute("data-donut-scope")).toBe("portfolio");
 
-    await click(host, "portfolio-view-pnl");
-    expect(host.querySelector('[data-testid="portfolio-view-pnl"]')?.getAttribute("aria-pressed")).toBe("true");
-    expect(host.querySelector('[data-view-mode="pnl"]')?.textContent).toContain("Net K/Z");
-    expect(host.textContent).not.toContain("Birim Fiyat");
-    expect(host.querySelector(".kr-pnl-pill")).toBeTruthy();
-
-    await click(host, "portfolio-view-value");
+    await click(host, "category-group-toggle-CRYPTO");
+    expect(host.textContent).toContain("/USDT");
     expect(host.querySelector(".kr-holding-row")).toBeTruthy();
-
-    await click(host, "category-group-toggle-CRYPTO");
-    expect(host.querySelector('[data-testid="allocation-donut-center"]')?.getAttribute("data-center-mode")).toBe(
-      "total",
-    );
-    await click(host, "category-group-toggle-CRYPTO");
+    expect(host.textContent).not.toContain("Birim Fiyat");
     const center = host.querySelector('[data-testid="allocation-donut-center"]');
     expect(center?.getAttribute("data-center-mode")).toBe("category");
     expect(center?.textContent).toContain("Kripto");
@@ -147,8 +138,15 @@ describe("Faz 16B — portföy görünümü, dinamik donut ve TR etiketi", () =>
     expect(donut?.querySelector('[data-testid="allocation-donut-segment-c1"]')).toBeTruthy();
 
     await click(host, "portfolio-view-pnl");
+    expect(host.querySelector('[data-testid="portfolio-view-pnl"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(host.querySelector('[data-view-mode="pnl"]')?.textContent).toContain("Net K/Z");
+    expect(host.textContent).not.toContain("Birim Fiyat");
+    expect(host.querySelector(".kr-pnl-pill")).toBeTruthy();
     expect(center?.textContent).toContain("Kripto");
     expect(center?.textContent).not.toContain("Toplam");
+
+    await click(host, "portfolio-view-value");
+    expect(host.querySelector(".kr-holding-row")).toBeTruthy();
 
     await click(host, "category-group-toggle-CRYPTO");
     expect(host.querySelector('[data-testid="allocation-donut-center"]')?.getAttribute("data-center-mode")).toBe(
