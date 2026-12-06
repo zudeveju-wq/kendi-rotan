@@ -471,8 +471,8 @@ select:focus-visible {
 .kr-btn-secondary,
 .kr-btn-warning-soft,
 .kr-btn-danger-soft {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 48px;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -628,7 +628,7 @@ select:focus-visible {
 }
 
 .kr-nav-item[data-active="true"] {
-  color: var(--accent-primary);
+  color: color-mix(in srgb, var(--accent-primary) 78%, var(--text-primary));
   background-color: color-mix(in srgb, var(--accent-primary) 12%, var(--bg-surface-1));
 }
 

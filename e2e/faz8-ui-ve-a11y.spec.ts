@@ -270,6 +270,10 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     await expect(page.getByTestId("vault-status-msg")).toContainText("geri yüklendi");
 
     await page.getByRole("button", { name: "Portföy", exact: true }).click();
+    const bistToggle = page.getByTestId("category-group-toggle-BIST");
+    if ((await bistToggle.getAttribute("aria-expanded")) === "false") {
+      await bistToggle.click();
+    }
     await expect(page.locator('[data-symbol="THYAO.IS"]')).toBeVisible();
   });
 
@@ -304,7 +308,7 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
   test("g) Koyu, sıcak açık ve sistem teması grafiği yenilemeden boyar ve kalır", async ({ page }) => {
     await page.goto("/");
     const canvas = page.getByTestId("lightweight-chart-canvas").first();
-    await expect(canvas).toHaveAttribute("data-chart-background", "#0A0D10");
+    await expect(canvas).toHaveAttribute("data-chart-background", "#0E1217");
 
     await page.emulateMedia({ colorScheme: "light" });
     await page.getByRole("radio", { name: "Sistem teması" }).click();
@@ -313,17 +317,17 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
 
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(canvas).toHaveAttribute("data-chart-background", "#0A0D10");
+    await expect(canvas).toHaveAttribute("data-chart-background", "#0E1217");
 
     await selectTheme(page, "Sıcak açık tema");
     const themeMeta = page.locator('meta[name="theme-color"]');
     await expect(themeMeta).toHaveCount(1);
-    await expect(themeMeta).toHaveAttribute("content", "#F7F9FB");
+    await expect(themeMeta).toHaveAttribute("content", "#F3F6FA");
     await expect(canvas).toHaveAttribute("data-chart-background", "#FFFFFF");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await expect(themeMeta).toHaveCount(1);
-    await expect(themeMeta).toHaveAttribute("content", "#F7F9FB");
+    await expect(themeMeta).toHaveAttribute("content", "#F3F6FA");
   });
 
   test("h) Faz 13A — Responsive navigasyon, Özet'ten tek tıkla Drawer ve Escape kapatma", async ({

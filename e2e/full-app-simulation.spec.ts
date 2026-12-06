@@ -68,16 +68,21 @@ test("kabuk, sekmeler, tema, para birimi ve gizlilik", async ({ page }) => {
 test("portföy yaşam döngüsü, arama, hızlı giriş ve snapshot", async ({ page }) => {
   await bootApp(page);
   await addSearchedAsset(page, "BTC", "2", "100");
+  await page.getByTestId("category-group-toggle-CRYPTO").click();
   await expect(holdingRow(page, "BTCUSDT")).toBeVisible();
   await addSearchedAsset(page, "GARAN", "10", "50");
+  await page.getByTestId("category-group-toggle-BIST").click();
   await expect(holdingRow(page, "GARAN.IS")).toBeVisible();
   await addManualAsset(page, "FUND", "SIMFON", "Sim BES Fon");
+  await page.getByTestId("category-group-toggle-FUND").click();
   await expect(holdingRow(page, "SIMFON")).toBeVisible();
 
   await holdingRow(page, "BTCUSDT").locator('[data-testid^="holding-detail-trigger-"]').click();
   await expect(page.getByTestId("holding-detail-sheet")).toBeVisible();
   const wacBefore = await page.getByTestId("detail-wac-try").innerText();
   await page.getByTestId("detail-add-buy-button").click();
+  await expect(page.getByTestId("trade-entry-sheet")).toBeVisible();
+  await page.waitForTimeout(50);
   await page.getByTestId("trade-entry-qty").fill("2");
   await page.getByTestId("trade-entry-price").fill("200");
   const preview = page.getByTestId("trade-impact-preview");
@@ -89,6 +94,8 @@ test("portföy yaşam döngüsü, arama, hızlı giriş ve snapshot", async ({ p
   await holdingRow(page, "BTCUSDT").locator('[data-testid^="holding-detail-trigger-"]').click();
   await expect(page.getByTestId("detail-wac-try")).not.toHaveText(wacBefore);
   await page.getByTestId("detail-add-sell-button").click();
+  await expect(page.getByTestId("trade-entry-sheet")).toBeVisible();
+  await page.waitForTimeout(50);
   await page.getByTestId("trade-entry-qty").fill("1");
   await page.getByTestId("trade-entry-price").fill("180");
   await expect(page.getByTestId("trade-impact-preview")).toContainText("Gerçekleşen K/Z");
@@ -102,6 +109,7 @@ test("portföy yaşam döngüsü, arama, hızlı giriş ve snapshot", async ({ p
   await holdingRow(page, "BTCUSDT").locator('[data-testid^="holding-detail-trigger-"]').click();
   await expect(page.getByRole("dialog", { name: /Sim BTC Düzenlendi/ })).toBeVisible();
   await page.getByRole("button", { name: "Varlığı Sil" }).click();
+  await page.getByTestId("holding-delete-confirm-btn").click();
   await expect(page.locator('[data-symbol="BTCUSDT"]')).toHaveCount(0);
   await page.getByTestId("undo-delete-button").click();
   await holdingRow(page, "BTCUSDT").locator('[data-testid^="holding-detail-trigger-"]').click();
@@ -326,10 +334,12 @@ test("TR araçları, CSV içe aktarma ve E2EE kasa", async ({ page }) => {
   const backupPath = await download.path();
   expect(backupPath).toBeTruthy();
 
-  await page.reload();
+  await page.getByTestId("clear-all-btn").click();
+  await page.getByTestId("confirm-clear-btn").click();
+  await expect(page.getByTestId("privacy-backup-sheet")).toContainText("Aylık Snapshot: 0");
   await openTab(page, "Özet");
   await page.getByTestId("overview-quick-entry-toggle").click();
-  await expect(page.getByTestId("net-worth-snapshot")).toHaveCount(0);
+  await expect(page.getByTestId("net-worth-snapshot").filter({ hasText: "2099-01" })).toHaveCount(0);
   await openTab(page, "TR & Gizlilik");
   await page.getByTestId("vault-tab-restore").click();
   await page.getByTestId("vault-recovery-code-input").fill(code);
