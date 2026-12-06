@@ -190,6 +190,10 @@ describe("Portföy Günlük Değişim (Canlı API + Değer/Bugün ve K/Z Görün
 
     expect(calledUrls.some((u) => u.startsWith("/api/market-prices/daily-changes?items="))).toBe(true);
 
+    // Görünüm seçici (Değer · Bugün / Kâr / Zarar) liste araç çubuğunun içinde yer alır
+    const marketList = host.querySelector('[data-testid="holdings-market-list"]');
+    expect(marketList?.querySelector('[data-testid="portfolio-view-switch"]')).not.toBeNull();
+
     // Değer / Bugün modu: grup başlığı ve satırda gerçek günlük değişim
     const cryptoHeader = host.querySelector('[data-testid="category-group-daily-CRYPTO"]');
     expect(cryptoHeader?.textContent).toContain("+10,00%");
