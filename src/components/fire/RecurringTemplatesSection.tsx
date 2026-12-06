@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
+import { tr } from "@/content/tr";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -214,9 +216,12 @@ export function RecurringTemplatesSection({
       {formError ? <p className="kr-alert-error">{formError}</p> : null}
 
       {templates.length === 0 ? (
-        <p className="text-xs text-slate-500">
-          Henüz tekrarlayan şablon tanımlı değil. Yukarıdan düzenli maaş veya kira şablonu ekleyin.
-        </p>
+        <EmptyStateCard
+          testId="recurring-templates-empty"
+          title={tr.emptyStates.recurringTemplatesEmpty}
+          description={tr.emptyStates.recurringTemplatesHint}
+          compact
+        />
       ) : (
         <ul className="space-y-2 border-t border-slate-200 pt-3">
           {templates.map((tpl) => {

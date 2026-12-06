@@ -8,6 +8,7 @@ import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveF
 import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
 import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
 import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
+import { OnboardingGuideCard } from "@/components/help/OnboardingGuideCard";
 import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
@@ -57,6 +58,7 @@ export interface OverviewTabProps {
   onOpenCashflowSheet?: () => void;
   marketSyncInfo?: MarketSyncInfo;
   onRefreshMarketPrices?: () => void | Promise<void>;
+  hasCashflows?: boolean;
 }
 
 const curveChipClass = (active: boolean) =>
@@ -120,6 +122,7 @@ export function OverviewTab({
   onOpenCashflowSheet,
   marketSyncInfo,
   onRefreshMarketPrices,
+  hasCashflows = false,
 }: OverviewTabProps) {
   const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
   const [quickEntryOpen, setQuickEntryOpen] = useState(false);
@@ -198,6 +201,14 @@ export function OverviewTab({
           />
         </div>
       ) : null}
+      <OnboardingGuideCard
+        hasHoldings={holdings.length > 0}
+        hasCashflows={hasCashflows}
+        onOpenTradeSheet={onOpenTradeSheet}
+        onOpenCashflowSheet={onOpenCashflowSheet}
+        onOpenPortfolioTab={onOpenPortfolioTab}
+        onOpenFireTab={onOpenFireTab}
+      />
       <FinancialXRayCard
         xray={financialXRay}
         besBreakdown={besBreakdown}
@@ -206,7 +217,10 @@ export function OverviewTab({
         netCashflowDisplay={displayNetCashflow}
         savingsRatePct={savingsRatePct}
       />
-      <AssetAllocationCard summary={allocation} />
+      <AssetAllocationCard
+        summary={allocation}
+        onAddAsset={onOpenTradeSheet ?? onOpenPortfolioTab}
+      />
 
       <section
         aria-label={tr.overview.portfolioCurveAria}
@@ -265,13 +279,13 @@ export function OverviewTab({
       <section
         aria-label={tr.overview.quickActionsAria}
         data-testid="overview-action-strip"
-        className="kr-card flex min-w-0 flex-wrap items-center gap-2 p-3"
+        className="kr-card grid min-w-0 grid-cols-2 gap-2 p-3 sm:flex sm:flex-wrap sm:items-center"
       >
         <button
           type="button"
           data-testid="overview-add-asset-btn"
           onClick={onOpenTradeSheet ?? onOpenPortfolioTab}
-          className="kr-btn-primary kr-tabular"
+          className="kr-btn-primary kr-touch-btn kr-tabular col-span-2 sm:col-span-1"
         >
           {tr.overview.addAssetBtn}
         </button>

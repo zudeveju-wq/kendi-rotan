@@ -9,6 +9,7 @@ import {
   type PreparedChartSeries,
 } from "@/core/finance";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
+import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 
 export interface FinancialChartCardProps {
   title: string;
@@ -66,10 +67,10 @@ export function FinancialChartCard({
       <section
         aria-label={title}
         data-chart-state="empty"
-        className="rounded-lg border border-slate-200 bg-white p-4"
+        className="rounded-lg border border-slate-200 bg-white p-4 space-y-3"
       >
         <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-        <p className="mt-4 text-sm text-slate-500">{emptyMessage}</p>
+        <EmptyStateCard title={emptyMessage} compact />
       </section>
     );
   }
