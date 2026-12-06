@@ -196,6 +196,8 @@ describe("Tasarım / UX Cilası — İlk Açılış Rehberi, Başparmak Bölgesi
     expect(css).toContain("backdrop-filter: blur(12px)");
     expect(css).toContain(".kr-empty-state");
     expect(css).toContain(".kr-onboarding-card");
+    expect(css).toContain(".kr-accordion-trigger");
+    expect(css).toContain(".kr-accordion-chevron");
     expect(css).toContain("padding-bottom: calc(0.25rem + env(safe-area-inset-bottom, 0px))");
   });
 

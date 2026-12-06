@@ -123,48 +123,40 @@ export function PortfolioCategoryGroup({
         aria-expanded={isExpanded}
         data-testid={`category-group-toggle-${group.assetClass}`}
         onClick={onToggle}
-        className="kr-touch-target flex min-h-[48px] w-full flex-wrap items-center justify-between gap-2 border-0 bg-slate-50 px-3 py-2.5 text-left hover:bg-slate-100"
+        className="kr-accordion-trigger border-0"
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-slate-500" aria-hidden="true">
-            {isExpanded ? "▾" : "▸"}
-          </span>
-          <span className="text-sm font-semibold text-slate-900">{group.label}</span>
-          <span className="kr-badge-neutral kr-tabular text-[11px]">{group.holdingCount} varlık</span>
-        </div>
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-slate-900">{group.label}</span>
+            <span className="kr-badge-neutral kr-tabular text-[11px]">{group.holdingCount} varlık</span>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-right">
           {valueMode ? (
-            <>
-              <span className="kr-tabular text-sm font-bold text-slate-900">
-                <MaskedAmount amount={group.totalValueTry} currency="TRY" />
-              </span>
+            <p
+              data-testid={`category-group-pnl-${group.assetClass}`}
+              className="kr-tabular flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600"
+            >
+              <span>Pay %{group.allocationPct}</span>
+              <span aria-hidden="true">·</span>
               <span
-                data-testid={`category-group-pnl-${group.assetClass}`}
-                className="kr-tabular flex flex-wrap items-center justify-end gap-2 text-xs font-medium text-slate-600"
+                data-testid={`category-group-daily-${group.assetClass}`}
+                className="font-semibold"
+                style={{ color: groupDaily ? toneTextColor(groupDailyTone) : "var(--text-secondary)" }}
               >
-                <span>Pay %{group.allocationPct}</span>
-                <span aria-hidden="true">·</span>
-                <span
-                  data-testid={`category-group-daily-${group.assetClass}`}
-                  className="font-semibold"
-                  style={{ color: groupDaily ? toneTextColor(groupDailyTone) : "var(--text-secondary)" }}
-                >
-                  {tr.portfolio.todayLabel}{" "}
-                  {groupDaily ? (
-                    <>
-                      {signedPctLabel(groupDaily.changePct)} (
-                      {groupDailyPositivePrefix}
-                      <MaskedAmount amount={groupDaily.changeTry} currency="TRY" />)
-                    </>
-                  ) : (
-                    tr.portfolio.dailyUnavailable
-                  )}
-                </span>
+                {tr.portfolio.todayLabel}{" "}
+                {groupDaily ? (
+                  <>
+                    {signedPctLabel(groupDaily.changePct)} (
+                    {groupDailyPositivePrefix}
+                    <MaskedAmount amount={groupDaily.changeTry} currency="TRY" />)
+                  </>
+                ) : (
+                  tr.portfolio.dailyUnavailable
+                )}
               </span>
-            </>
+            </p>
           ) : (
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span
                 data-testid={`category-group-pnl-${group.assetClass}`}
                 className="kr-tabular rounded px-1.5 py-0.5 text-xs font-semibold"
@@ -189,6 +181,28 @@ export function PortfolioCategoryGroup({
               ) : null}
             </div>
           )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2.5">
+          {valueMode ? (
+            <span className="kr-tabular whitespace-nowrap text-sm font-bold text-slate-900">
+              <MaskedAmount amount={group.totalValueTry} currency="TRY" />
+            </span>
+          ) : null}
+          <span className="kr-accordion-chevron" aria-hidden="true">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
         </div>
       </button>
 

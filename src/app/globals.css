@@ -1257,3 +1257,54 @@ button.kr-alloc-legend[data-selected="true"] {
   border-color: color-mix(in srgb, var(--positive) 40%, var(--border-subtle));
   background-color: color-mix(in srgb, var(--positive) 6%, var(--bg-surface-1));
 }
+
+.kr-accordion-trigger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.75rem 0.875rem;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--bg-surface-1);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 150ms ease;
+}
+
+.kr-accordion-trigger:hover {
+  background-color: var(--bg-surface-2);
+}
+
+.kr-accordion-trigger[aria-expanded="true"] {
+  background-color: var(--bg-surface-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.kr-accordion-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-2);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  transition: transform 180ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.kr-accordion-trigger:hover .kr-accordion-chevron,
+.kr-accordion-trigger[aria-expanded="true"] .kr-accordion-chevron {
+  background-color: color-mix(in srgb, var(--accent-primary) 14%, var(--bg-surface-1));
+  color: var(--accent-primary);
+}
+
+.kr-accordion-trigger[aria-expanded="true"] .kr-accordion-chevron {
+  transform: rotate(180deg);
+}
