@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { tr } from "@/content/tr";
 import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
 import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
 import type {
@@ -162,7 +163,7 @@ export function PortfolioManagerCard({
     try {
       onDeleteTrade?.(holdingId, tradeId);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "İşlem silinemedi.");
+      setActionError(err instanceof Error ? err.message : tr.errors.tradeDeleteFailed);
     }
   };
 
@@ -173,10 +174,10 @@ export function PortfolioManagerCard({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            Portföy Varlıkları ({openCount})
+            {tr.portfolio.titlePrefix} ({openCount})
           </h2>
           <p className="text-xs text-slate-500">
-            Detay ve işlem geçmişi için bir varlık satırına tıklayın. Maliyetler WAC ile hesaplanır.
+            {tr.portfolio.subtitle}
           </p>
         </div>
 
@@ -195,7 +196,7 @@ export function PortfolioManagerCard({
             onClick={() => setTradeSheetState({ open: true, side: "buy" })}
             className="kr-btn-primary kr-touch-btn"
           >
-            + İşlem Ekle
+            {tr.portfolio.addTradeBtn}
           </button>
         </div>
       </div>
@@ -217,9 +218,11 @@ export function PortfolioManagerCard({
 
       {openCount === 0 ? (
         <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-6 text-center space-y-2">
-          <p className="text-sm font-medium text-slate-700">Portföyünüzde henüz açık pozisyon yok.</p>
+          <p className="text-sm font-medium text-slate-700">{tr.emptyStates.portfolioTitle}</p>
           <p className="text-xs text-slate-500">
-            Sağ üstteki <strong>+ İşlem Ekle</strong> butonundan ilk alım işleminizi kaydedin.
+            {tr.emptyStates.portfolioHintPrefix}{" "}
+            <strong>{tr.emptyStates.portfolioHintAction}</strong>{" "}
+            {tr.emptyStates.portfolioHintSuffix}
           </p>
         </div>
       ) : (

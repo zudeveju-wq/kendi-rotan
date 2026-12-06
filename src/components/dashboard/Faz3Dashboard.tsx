@@ -37,6 +37,7 @@ import {
   toDecimal,
   type ChartTimeframe,
 } from "@/core/finance";
+import { tr } from "@/content/tr";
 import { buildLiveDashboardInsights } from "./dashboardInsights";
 import { parseInitialTab, scrollWindowToTop, type AppTab } from "./dashboardTab";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
@@ -193,11 +194,11 @@ function DashboardContent() {
         <header className="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900">Kendi Rotan</h1>
-              <span className="kr-badge-emerald">$0/ay Anonim</span>
+              <h1 className="text-xl font-bold text-slate-900">{tr.brand.name}</h1>
+              <span className="kr-badge-emerald">{tr.brand.badge}</span>
               <HowToUseLauncher />
             </div>
-            <p className="text-xs text-slate-600">Portföy, Nakit Akışı ve FIRE</p>
+            <p className="text-xs text-slate-600">{tr.brand.tagline}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -217,7 +218,7 @@ function DashboardContent() {
               data-testid="currency-toggle-button"
               className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
             >
-              {displayCurrency === "TRY" ? "TL" : "USD"}
+              {displayCurrency === "TRY" ? tr.nav.currencyToggleTry : tr.nav.currencyToggleUsd}
             </button>
             <PrivacyToggleButton />
             <PwaInstallBar />
@@ -226,15 +227,8 @@ function DashboardContent() {
 
         {lockBannerVisible ? <VaultAutoLockBanner onDismiss={dismissLockBanner} /> : null}
 
-        <nav aria-label="Ana menü" className="kr-bottom-nav">
-          {(
-            [
-              ["ozet", "Özet"],
-              ["portfoy", "Portföy"],
-              ["fire", "FIRE & Bütçe"],
-              ["araclar", "TR & Gizlilik"],
-            ] as const
-          ).map(([tabId, label]) => (
+        <nav aria-label={tr.nav.ariaLabel} className="kr-bottom-nav">
+          {(["ozet", "portfoy", "fire", "araclar"] as const).map((tabId) => (
             <button
               key={tabId}
               type="button"
@@ -243,10 +237,18 @@ function DashboardContent() {
               onClick={() => selectTab(tabId)}
               className="kr-nav-item"
             >
-              <span>{label}</span>
+              <span className="truncate max-w-full">{tr.nav.tabs[tabId].label}</span>
             </button>
           ))}
         </nav>
+
+        <p
+          data-testid="tab-scope-banner"
+          className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600"
+        >
+          <span className="font-semibold text-slate-800">{tr.nav.tabs[activeTab].label}:</span>{" "}
+          {tr.nav.tabs[activeTab].scope}
+        </p>
 
         {!hydrated || !pricesReady ? (
           <DashboardHydratingSkeleton />

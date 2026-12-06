@@ -1,5 +1,6 @@
 "use client";
 
+import { tr } from "@/content/tr";
 import React, { useMemo, useState } from "react";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import {
@@ -126,12 +127,12 @@ export function FireMilestonesCard({
 
   return (
     <section
-      aria-label="FIRE ara kilometre taşları"
+      aria-label={tr.planning.milestonesAria}
       data-testid="fire-milestones-card"
       className="rounded-lg border border-slate-200 bg-white p-4 space-y-4"
     >
       <div>
-        <h2 className="text-base font-semibold text-slate-900">FIRE Ara Kilometre Taşları</h2>
+        <h2 className="text-base font-semibold text-slate-900">{tr.planning.milestonesTitle}</h2>
         <p className="text-xs text-slate-500">
           Hedef portföyün %25, %50, %75 ve %100 eşikleri. Kaydırıcılar ana kayıtlarını değiştirmez.
         </p>
@@ -149,7 +150,7 @@ export function FireMilestonesCard({
 
       <div className="space-y-3 rounded-md border border-slate-100 p-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-slate-900">Ne Olur?</h3>
+          <h3 className="text-sm font-semibold text-slate-900">{tr.planning.whatIfTitle}</h3>
           <button
             type="button"
             data-testid="fire-whatif-reset"

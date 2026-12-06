@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { tr } from "@/content/tr";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { toDecimal, type PortfolioAllocationSummary } from "@/core/finance";
@@ -39,7 +40,7 @@ function AllocationPnlLine({
       className="kr-tabular mt-1 block text-xs font-semibold"
       style={{ color: pnl.positive ? "var(--positive-text)" : "var(--negative-text)" }}
     >
-      Net K/Z <MaskedAmount amount={pnl.pnlTry} currency="TRY" forcePrivate={masked} /> (
+      {tr.portfolio.allocationNetPnl} <MaskedAmount amount={pnl.pnlTry} currency="TRY" forcePrivate={masked} /> (
       <MaskedMetric value={pnl.pnlPct} isPercentage maskWhenPrivate={false} forcePrivate={masked} />)
     </span>
   );
@@ -120,12 +121,12 @@ function AllocationLegend({
                 <span>{row.label}</span>
                 {row.delayedCount > 0 ? (
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
-                    15 dk gecikmeli
+                    {tr.common.delayed15m}
                   </span>
                 ) : null}
                 {row.staleCount > 0 ? (
                   <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-medium text-rose-800">
-                    Bayat veri
+                    {tr.common.staleData}
                   </span>
                 ) : null}
               </span>

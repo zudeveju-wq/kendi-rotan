@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { tr } from "@/content/tr";
 import type { BesSettings } from "@/components/dashboard/portfolioStoreDefaults";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import type {
@@ -40,28 +41,28 @@ export function TrMarketSummaryCard({
 
   return (
     <section
-      aria-label="Türkiye Piyasa Özeti"
+      aria-label={tr.settings.trSummaryAria}
       data-testid="tr-market-summary-card"
       data-live-vault={isLiveData ? "true" : "false"}
       className="rounded-lg border border-slate-200 bg-white p-4 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-slate-900">
-          Türkiye Piyasa Özeti
+          {tr.settings.trSummaryTitle}
         </h2>
         <span className={isLiveData ? "kr-badge-emerald" : "kr-badge-neutral"}>
-          {isLiveData ? "Gerçek Kasa Verisi" : "Örnek Simülasyon"}
+          {isLiveData ? tr.settings.liveVaultBadge : tr.settings.demoSimulationBadge}
         </span>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-          <p className="text-xs uppercase text-slate-500">Net Temettü</p>
+          <p className="text-xs uppercase text-slate-500">{tr.settings.netDividendLabel}</p>
           <p className="kr-tabular mt-1 text-lg font-semibold text-slate-900">
             <MaskedAmount amount={dividendSummary.totalNetTry} currency="TRY" />
           </p>
           <p className="kr-tabular mt-1 text-xs text-slate-600">
-            Maliyet Verimi:{" "}
+            {tr.settings.yieldOnCostLabel}{" "}
             <MaskedMetric
               value={dividendSummary.yieldOnCostPct ?? "0.00"}
               isPercentage
@@ -71,12 +72,12 @@ export function TrMarketSummaryCard({
         </div>
 
         <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-          <p className="text-xs uppercase text-slate-500">BES %30 Devlet Katkısı</p>
+          <p className="text-xs uppercase text-slate-500">{tr.settings.besMatchLabel}</p>
           <p className="kr-tabular mt-1 text-lg font-semibold text-slate-900">
             <MaskedAmount amount={besPrimaryAmount} currency="TRY" />
           </p>
           <p className="kr-tabular mt-1 text-xs text-slate-600">
-            Hak Ediş:{" "}
+            {tr.settings.besVestingLabel}{" "}
             <MaskedMetric
               value={besVestingPct}
               isPercentage
@@ -86,7 +87,7 @@ export function TrMarketSummaryCard({
         </div>
 
         <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-          <p className="text-xs uppercase text-slate-500">TÜFE Reel Getiri</p>
+          <p className="text-xs uppercase text-slate-500">{tr.settings.cpiRealReturnLabel}</p>
           <p className="kr-tabular mt-1 text-lg font-semibold text-slate-900">
             <MaskedMetric
               value={realReturn.realReturnPct}
@@ -95,7 +96,7 @@ export function TrMarketSummaryCard({
             />
           </p>
           <p className="kr-tabular mt-1 text-xs text-slate-600">
-            Reel Değer: <MaskedAmount amount={realReturn.realEndingValueTry} currency="TRY" />
+            {tr.settings.realValueLabel} <MaskedAmount amount={realReturn.realEndingValueTry} currency="TRY" />
           </p>
         </div>
 

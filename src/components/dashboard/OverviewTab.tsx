@@ -11,6 +11,7 @@ import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
 import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
+import { tr } from "@/content/tr";
 import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
 import { OverviewHoldingsList } from "@/components/portfolio/OverviewHoldingsList";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
@@ -76,16 +77,16 @@ export function CategoryValuationSummaryStrip({
       data-testid="category-valuation-summary"
       className="kr-tabular mb-3 flex flex-wrap items-center gap-x-2 text-xs text-slate-600"
     >
-      <span>Değer <MaskedAmount amount={valueTry} currency="TRY" /></span>
+      <span>{tr.overview.valuationSummaryValue} <MaskedAmount amount={valueTry} currency="TRY" /></span>
       <span aria-hidden="true">•</span>
-      <span>Maliyet <MaskedAmount amount={costTry} currency="TRY" /></span>
+      <span>{tr.overview.valuationSummaryCost} <MaskedAmount amount={costTry} currency="TRY" /></span>
       <span aria-hidden="true">•</span>
       <span
         data-testid="category-valuation-pnl"
         className="font-semibold"
         style={{ color: positive ? "var(--positive-text)" : "var(--negative-text)" }}
       >
-        K/Z <MaskedAmount amount={pnlTry} currency="TRY" /> (
+        {tr.overview.valuationSummaryPnl} <MaskedAmount amount={pnlTry} currency="TRY" /> (
         <MaskedMetric value={pnlPct} isPercentage maskWhenPrivate={false} />)
       </span>
     </p>
@@ -178,8 +179,10 @@ export function OverviewTab({
         onClick={() => setIsWatchlistOpen((prev) => !prev)}
         className="kr-touch-target flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm font-semibold text-slate-900 hover:bg-slate-100"
       >
-        <span>Canlı Piyasa İzle — Kripto (BTC / ETH / SOL)</span>
-        <span className="text-xs font-medium text-slate-600">{isWatchlistOpen ? "Gizle" : "Göster"}</span>
+        <span>{tr.overview.cryptoWatchToggleTitle}</span>
+        <span className="text-xs font-medium text-slate-600">
+          {isWatchlistOpen ? tr.common.hide : tr.common.show}
+        </span>
       </button>
       {isWatchlistOpen ? watchlistNode : null}
     </div>
@@ -208,16 +211,16 @@ export function OverviewTab({
       <OverviewHoldingsList holdings={holdings} usdTryRate={usdTryRate} />
 
       <section
-        aria-label="Portföy değer eğrisi"
+        aria-label={tr.overview.portfolioCurveAria}
         data-testid="overview-primary-visuals"
         className="min-w-0"
       >
           <LightweightMarketChart
-            title="Portföy Değer Eğrisi"
+            title={tr.overview.portfolioCurveTitle}
             subtitle={
               selectedCategory
-                ? `${selectedCategory.label} değer eğrisi`
-                : "Calm Fintech etkileşimli portföy performansı"
+                ? `${selectedCategory.label} ${tr.overview.portfolioCurveCategorySuffix}`
+                : tr.overview.portfolioCurveDefaultSubtitle
             }
             points={curvePoints}
             loading={curveLoading}
@@ -229,7 +232,7 @@ export function OverviewTab({
               <>
                 <div
                   role="group"
-                  aria-label="Değer eğrisi kategori filtresi"
+                  aria-label={tr.overview.curveCategoryFilterAria}
                   data-testid="portfolio-curve-category-filter"
                   className="mb-3 flex gap-1.5 overflow-x-auto"
                 >
@@ -240,7 +243,7 @@ export function OverviewTab({
                     onClick={() => setCurveCategory("ALL")}
                     className={curveChipClass(curveCategory === "ALL")}
                   >
-                    Tümü
+                    {tr.common.all}
                   </button>
                   {categories.map((item) => (
                     <button
@@ -262,7 +265,7 @@ export function OverviewTab({
       </section>
 
       <section
-        aria-label="Hızlı işlemler"
+        aria-label={tr.overview.quickActionsAria}
         data-testid="overview-action-strip"
         className="kr-card flex min-w-0 flex-wrap items-center gap-2 p-3"
       >
@@ -272,16 +275,16 @@ export function OverviewTab({
           onClick={onOpenTradeSheet ?? onOpenPortfolioTab}
           className="kr-btn-primary kr-tabular"
         >
-          + Varlık Ekle
+          {tr.overview.addAssetBtn}
         </button>
         <button
           type="button"
           data-testid="overview-add-cashflow-btn"
           onClick={onOpenCashflowSheet ?? onOpenFireTab}
-          aria-label="Gelir veya gider ekle"
+          aria-label={tr.overview.addCashflowAria}
           className="kr-touch-target kr-tabular rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
         >
-          + Gelir / Gider
+          {tr.overview.addCashflowBtn}
         </button>
         <button
           type="button"
@@ -291,7 +294,7 @@ export function OverviewTab({
           onClick={() => setQuickEntryOpen((prev) => !prev)}
           className="kr-touch-target kr-tabular rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
         >
-          Hızlı Giriş
+          {tr.overview.quickEntryBtn}
         </button>
       </section>
       <div id="overview-quick-entry-panel" hidden={!quickEntryOpen}>
@@ -299,13 +302,13 @@ export function OverviewTab({
       </div>
 
       <section
-        aria-label="Piyasa grafiği ve FIRE projeksiyonu"
+        aria-label={tr.overview.secondaryBlockAria}
         data-testid="overview-secondary-block"
         className="grid min-w-0 gap-4 lg:grid-cols-2"
       >
         <div className="min-w-0">{marketBlock}</div>
         <div className="min-w-0">
-          <FinancialChartCard title="FIRE Portföy Projeksiyonu" series={fireSeries} currency="TRY" />
+          <FinancialChartCard title={tr.overview.fireProjectionTitle} series={fireSeries} currency="TRY" />
         </div>
       </section>
     </div>
