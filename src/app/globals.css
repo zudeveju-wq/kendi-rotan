@@ -1036,3 +1036,41 @@ button.kr-alloc-legend[data-selected="true"] {
 .kr-alloc-amt {
   font-weight: 700;
 }
+
+.kr-help-trigger {
+  border-color: var(--border-subtle);
+  background-color: var(--bg-surface-1);
+  color: var(--text-primary);
+}
+
+.kr-help-trigger:hover {
+  background-color: var(--bg-surface-2);
+}
+
+.kr-help-trigger-label {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .kr-help-trigger-label {
+    display: inline;
+  }
+}
+
+.kr-help-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.kr-help-step {
+  min-width: 0;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.kr-help-step p {
+  max-width: 65ch;
+  overflow-wrap: break-word;
+}
