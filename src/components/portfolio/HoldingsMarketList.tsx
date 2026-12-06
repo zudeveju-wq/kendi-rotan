@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
+import { tr } from "@/content/tr";
 import type {
   AssetClass,
   BesContract,
@@ -10,18 +11,13 @@ import type {
 } from "@/core/finance";
 import { PortfolioCategoryGroup } from "./PortfolioCategoryGroup";
 import type { PortfolioViewMode } from "./portfolioPresentation";
+import type { DailyChangeIndex } from "./useDailyMarketChanges";
 
 const SORT_OPTIONS: ReadonlyArray<{ value: PortfolioSortKey; label: string }> = [
   { value: "value_desc", label: "Güncel Değer (Azalan)" },
   { value: "pnl_pct_desc", label: "Getiri % (Azalan)" },
   { value: "cost_desc", label: "Maliyet (Azalan)" },
   { value: "symbol_asc", label: "Sembol (A-Z)" },
-];
-
-const COLUMN_SORTS: ReadonlyArray<{ key: PortfolioSortKey; label: string; testId: string }> = [
-  { key: "symbol_asc", label: "Varlık / Adet", testId: "portfolio-sort-symbol" },
-  { key: "value_desc", label: "Değer / Fiyat", testId: "portfolio-sort-value" },
-  { key: "pnl_pct_desc", label: "K-Z / Değişim %", testId: "portfolio-sort-pnl" },
 ];
 
 export interface HoldingsMarketListProps {
@@ -38,6 +34,7 @@ export interface HoldingsMarketListProps {
   viewMode?: PortfolioViewMode;
   usdTryRate?: string;
   besContracts?: readonly BesContract[];
+  dailyChanges?: DailyChangeIndex;
 }
 
 export function HoldingsMarketList({
@@ -54,8 +51,19 @@ export function HoldingsMarketList({
   viewMode = "value",
   usdTryRate,
   besContracts = [],
+  dailyChanges,
 }: HoldingsMarketListProps) {
   if (openCount === 0) return null;
+
+  const columnSorts: ReadonlyArray<{ key: PortfolioSortKey; label: string; testId: string }> = [
+    { key: "symbol_asc", label: "Varlık / Adet", testId: "portfolio-sort-symbol" },
+    { key: "value_desc", label: "Değer / Fiyat", testId: "portfolio-sort-value" },
+    {
+      key: "pnl_pct_desc",
+      label: viewMode === "value" ? tr.portfolio.columnTodayLabel : tr.portfolio.columnPnlLabel,
+      testId: "portfolio-sort-pnl",
+    },
+  ];
 
   return (
     <div className="kr-market-board" data-testid="holdings-market-list">
@@ -106,7 +114,7 @@ export function HoldingsMarketList({
         </label>
       </div>
       <div role="group" aria-label="Sıralama başlıkları" data-testid="portfolio-column-header" className="kr-sort-strip">
-        {COLUMN_SORTS.map((column) => (
+        {columnSorts.map((column) => (
           <button
             key={column.key}
             type="button"
@@ -130,6 +138,7 @@ export function HoldingsMarketList({
             viewMode={viewMode}
             usdTryRate={usdTryRate}
             besContracts={besContracts}
+            dailyChanges={dailyChanges}
           />
         ))}
       </div>

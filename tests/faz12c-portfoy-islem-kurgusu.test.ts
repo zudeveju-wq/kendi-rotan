@@ -241,7 +241,8 @@ describe("Faz 12C — Temiz Portföy Ekranı, İşlem & Detay UI", () => {
 
     expect(html).toContain("open-trade-entry-button");
     expect(html).toContain("+ İşlem Ekle");
-    expect(html).toContain("holding-detail-trigger-h-2");
+    expect(html).toContain("category-group-toggle-");
+    expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain("Güncel Değer (TL)");
   });
 

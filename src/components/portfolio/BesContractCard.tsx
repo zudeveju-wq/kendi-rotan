@@ -97,7 +97,7 @@ export function BesContractCard({
             type="button"
             data-testid={`bes-edit-${contract.id}`}
             onClick={onEdit}
-            className="kr-touch-btn rounded-md border border-slate-300 px-2.5 text-xs font-medium text-slate-700"
+            className="kr-btn-secondary kr-touch-btn"
           >
             {tr.bes.editContractBtn}
           </button>
@@ -105,7 +105,7 @@ export function BesContractCard({
             type="button"
             data-testid={`bes-delete-${contract.id}`}
             onClick={onDelete}
-            className="kr-touch-btn rounded-md border border-slate-300 px-2.5 text-xs font-medium text-rose-800 hover:bg-rose-100"
+            className="kr-btn-danger-soft kr-touch-btn"
           >
             {tr.bes.deleteContractBtn}
           </button>
@@ -166,7 +166,7 @@ export function BesContractCard({
             aria-pressed={plan.paused}
             data-testid={`bes-toggle-pause-${contract.id}`}
             onClick={onTogglePause}
-            className="kr-touch-btn rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-800"
+            className={plan.paused ? "kr-btn-secondary kr-touch-btn" : "kr-btn-warning-soft kr-touch-btn"}
           >
             {plan.paused ? tr.bes.resumeRecurringBtn : tr.bes.pauseRecurringBtn}
           </button>
@@ -200,7 +200,7 @@ export function BesContractCard({
                     disabled={busy}
                     data-testid={`bes-settle-${item.id}`}
                     onClick={() => void handleSettle(item.id)}
-                    className="kr-btn-positive disabled:opacity-50"
+                    className="kr-btn-positive-soft kr-touch-btn disabled:opacity-50"
                   >
                     {busy ? tr.bes.settlingBtn : tr.bes.settleNowBtn}
                   </button>
@@ -216,7 +216,7 @@ export function BesContractCard({
           type="button"
           data-testid={`bes-action-opening-${contract.id}`}
           onClick={onOpenOpening}
-          className="kr-touch-btn rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+          className="kr-btn-secondary kr-touch-btn"
         >
           {tr.bes.actionOpeningBtn}
         </button>
@@ -224,7 +224,7 @@ export function BesContractCard({
           type="button"
           data-testid={`bes-action-extra-${contract.id}`}
           onClick={onOpenExtra}
-          className="kr-touch-btn rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+          className="kr-btn-positive-soft kr-touch-btn"
         >
           {tr.bes.actionExtraBtn}
         </button>
@@ -232,7 +232,7 @@ export function BesContractCard({
           type="button"
           data-testid={`bes-action-allocation-${contract.id}`}
           onClick={onOpenAllocation}
-          className="kr-touch-btn rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+          className="kr-btn-secondary kr-touch-btn"
         >
           {tr.bes.actionAllocationBtn}
         </button>

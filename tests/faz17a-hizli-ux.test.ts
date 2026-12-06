@@ -129,6 +129,7 @@ describe("Faz 17A — hızlı UX kazanımları", () => {
         createElement(PortfolioCategoryGroup, {
           group: groups[0]!,
           isExpanded: true,
+          viewMode: "pnl",
           onToggle: () => {},
           onSelectDetail: () => {},
         }),

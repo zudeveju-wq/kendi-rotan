@@ -90,7 +90,7 @@ export function HoldingDetailSheet({
                 type="button"
                 data-testid="detail-add-buy-button"
                 onClick={() => onAddTrade("buy")}
-                className="kr-touch-btn kr-tone-positive rounded-md border px-3 py-1.5 text-xs font-semibold"
+                className="kr-btn-positive-soft kr-touch-btn"
               >
                 + Alım Ekle
               </button>
@@ -99,7 +99,7 @@ export function HoldingDetailSheet({
                   type="button"
                   data-testid="detail-add-sell-button"
                   onClick={() => onAddTrade("sell")}
-                  className="kr-touch-btn kr-tone-negative rounded-md border px-3 py-1.5 text-xs font-semibold"
+                  className="kr-btn-danger-soft kr-touch-btn"
                 >
                   - Satım Ekle
                 </button>
@@ -244,7 +244,7 @@ export function HoldingDetailSheet({
                         type="button"
                         onClick={() => onDeleteTrade(tr.id)}
                         aria-label={`${tr.tradeDate} işlemini sil`}
-                        className="kr-touch-btn kr-tone-negative rounded border px-2.5 py-1 text-[11px] font-medium"
+                        className="kr-btn-danger-soft kr-touch-btn text-[11px]"
                       >
                         Sil
                       </button>
@@ -264,7 +264,7 @@ export function HoldingDetailSheet({
                 aria-label={`${holding.symbol} grafiğini aç`}
                 data-testid={`holding-chart-${holding.id}`}
                 onClick={() => onOpenChart(holding.symbol)}
-                className="kr-touch-btn min-h-[48px] rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                className="kr-btn-secondary kr-touch-btn"
               >
                 Grafik
               </button>
@@ -273,7 +273,7 @@ export function HoldingDetailSheet({
               <button
                 type="button"
                 onClick={onEditHolding}
-                className="kr-touch-btn min-h-[48px] rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                className="kr-btn-secondary kr-touch-btn"
               >
                 Varlığı Düzenle
               </button>
@@ -286,7 +286,7 @@ export function HoldingDetailSheet({
                 onDeleteHolding();
                 onClose();
               }}
-              className="kr-touch-btn kr-tone-negative rounded-md border px-3 py-1.5 text-xs font-semibold"
+              className="kr-btn-danger-soft kr-touch-btn"
             >
               Varlığı Sil
             </button>

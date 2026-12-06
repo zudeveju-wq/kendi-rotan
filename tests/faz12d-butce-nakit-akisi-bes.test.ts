@@ -8,6 +8,7 @@ import { restoreStoredRecords } from "@/components/dashboard/recordLifecycle";
 import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { percentInputToRatio, ratioToPercentInput } from "@/components/fire/cashflowLabels";
+import { PortfolioCategoryGroup } from "@/components/portfolio/PortfolioCategoryGroup";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
@@ -20,6 +21,7 @@ import {
   createAssetHolding,
   createCashflowEntry,
   createRecurringTemplate,
+  groupPortfolioHoldings,
   isBefasStateContributionFund,
   materializeRecurringForMonth,
   mergeManualAndRecurringCashflows,
@@ -331,7 +333,23 @@ describe("Faz 12D — Arayüz ve Kasa Geri Yükleme Doğrulaması", () => {
     );
     expect(xrayHtml).toContain("xray-bes-vesting-note");
 
+    const ghkGroup = groupPortfolioHoldings([GHK_HOLDING])[0]!;
     const portfolioHtml = renderToStaticMarkup(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(PortfolioCategoryGroup, {
+          group: ghkGroup,
+          isExpanded: true,
+          onToggle: () => {},
+          onSelectDetail: () => {},
+        }),
+      ),
+    );
+    expect(portfolioHtml).toContain("holding-bes-state-badge-h-ghk");
+    expect(portfolioHtml).toContain("Devlet Katkısı (BEFAS)");
+
+    const collapsedHtml = renderToStaticMarkup(
       createElement(
         PrivacyProvider,
         { defaultPrivate: false },
@@ -343,8 +361,7 @@ describe("Faz 12D — Arayüz ve Kasa Geri Yükleme Doğrulaması", () => {
         }),
       ),
     );
-    expect(portfolioHtml).toContain("holding-bes-state-badge-h-ghk");
-    expect(portfolioHtml).toContain("Devlet Katkısı (BEFAS)");
+    expect(collapsedHtml).toContain('aria-expanded="false"');
   });
 
   it("restoreStoredRecords tekrarlayan şablonları ve BES ayarlarını güvenle geri yükler", () => {
