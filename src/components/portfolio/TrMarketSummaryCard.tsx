@@ -19,6 +19,7 @@ export interface TrMarketSummaryCardProps {
   ipoScenario: IpoCeilingResult;
   isLiveData?: boolean;
   besBreakdown?: BesNetWorthBreakdown | null;
+  besContracts?: ReadonlyArray<{ id: string }>;
   besSettings?: BesSettings;
   onUpdateBesSettings?: (patch: Partial<BesSettings>) => void;
 }
@@ -30,6 +31,7 @@ export function TrMarketSummaryCard({
   ipoScenario,
   isLiveData = false,
   besBreakdown = null,
+  besContracts = [],
   besSettings,
   onUpdateBesSettings,
 }: TrMarketSummaryCardProps) {
@@ -159,7 +161,11 @@ export function TrMarketSummaryCard({
         </div>
       ) : null}
 
-      {besSettings && onUpdateBesSettings ? (
+      {besContracts.length > 0 ? (
+        <p data-testid="bes-contract-vesting-note" className="border-t border-slate-100 pt-3 text-xs text-slate-600">
+          {tr.settings.besContractVestingNote}
+        </p>
+      ) : besSettings && onUpdateBesSettings ? (
         <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-xs text-slate-600">
           <label className="flex items-center gap-2">
             <span>BES Sistemde Kalış (Yıl):</span>

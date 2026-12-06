@@ -6,10 +6,13 @@ import {
   createDividendRecord,
   isBesHolding,
   isIncomeFlowType,
+  mergeManualAndRecurringCashflows,
   summarizeBesPortfolio,
+  summarizeCashflows,
   summarizeDividends,
   toDecimal,
   type AssetHolding,
+  type BesContract,
   type BesContributionRecord,
   type BesNetWorthBreakdown,
   type BesPortfolioSummary,
@@ -19,8 +22,17 @@ import {
   type DividendSummary,
   type IpoCeilingResult,
   type RealPortfolioReturnResult,
+  type RecurringCashflowTemplate,
 } from "@/core/finance";
 import { DEFAULT_BES_SETTINGS, getTodayIsoDate, type BesSettings } from "./portfolioStoreDefaults";
+
+export interface ActiveMonthCashflowSummary {
+  activeMonth: string;
+  netCashflow: string;
+  savingsRatePct: string;
+  totalIncome: string;
+  monthlySavingsTry: string;
+}
 
 export interface DashboardInsightsResult {
   isLiveData: boolean;
@@ -29,15 +41,43 @@ export interface DashboardInsightsResult {
   besBreakdown: BesNetWorthBreakdown | null;
   realReturn: RealPortfolioReturnResult;
   ipoScenario: IpoCeilingResult;
+  activeMonthCashflow: ActiveMonthCashflowSummary;
 }
 
 export interface LiveDashboardInsightsInput {
   annualExpense: string;
-  holdings: ReadonlyArray<AssetHolding & { isBesStateContribution?: boolean; tradeDate?: string }>;
+  holdings: ReadonlyArray<
+    AssetHolding & { isBesStateContribution?: boolean; tradeDate?: string; besContractId?: string }
+  >;
   cashflows: ReadonlyArray<CashflowEntry>;
+  recurringTemplates?: ReadonlyArray<RecurringCashflowTemplate>;
   dividends?: ReadonlyArray<DividendRecordInput>;
   besSettings?: BesSettings;
+  besContracts?: readonly BesContract[];
+  asOfDate?: string;
+  activeMonth?: string;
   annualInflationPct?: string;
+}
+
+/**
+ * FIRE & Bütçe aktif ayı ile aynı özet: tekil kayıtlar + aktif tekrarlayan şablonlar.
+ */
+export function summarizeActiveMonthCashflow(
+  cashflows: ReadonlyArray<CashflowEntry>,
+  recurringTemplates: ReadonlyArray<RecurringCashflowTemplate> = [],
+  activeMonth = getTodayIsoDate().slice(0, 7),
+): ActiveMonthCashflowSummary {
+  const merged = mergeManualAndRecurringCashflows(cashflows, recurringTemplates, [activeMonth]);
+  const monthEntries = merged.filter((entry) => entry.flowDate.startsWith(activeMonth));
+  const summary = summarizeCashflows(monthEntries, { currency: "TRY" });
+  const net = toDecimal(summary.netCashflow);
+  return {
+    activeMonth,
+    netCashflow: summary.netCashflow,
+    savingsRatePct: summary.savingsRatePct,
+    totalIncome: summary.totalIncome,
+    monthlySavingsTry: net.gt(0) ? net.toFixed(2) : "0.00",
+  };
 }
 
 const ZERO_REAL_RETURN: RealPortfolioReturnResult = {
@@ -94,6 +134,7 @@ export function buildDashboardInsights(annualExpense: string): DashboardInsights
       ipoPrice: "50.00",
       ceilingDays: 5,
     }),
+    activeMonthCashflow: summarizeActiveMonthCashflow([]),
   };
 }
 
@@ -111,10 +152,30 @@ export function buildLiveDashboardInsights(
     (acc, h) => acc.plus(toDecimal(h.costTry)),
     toDecimal("0"),
   );
+  const activeMonthCashflow = summarizeActiveMonthCashflow(
+    input.cashflows,
+    input.recurringTemplates ?? [],
+    input.activeMonth ?? todayIso.slice(0, 7),
+  );
   const besBreakdown = calculateBesNetWorthBreakdown(input.holdings, {
     tenureYears: besSettings.tenureYears,
     isRetired: besSettings.isRetired,
+    besContracts: input.besContracts,
+    asOfDate: input.asOfDate ?? todayIso,
   });
+  const dividendFlows =
+    (input.recurringTemplates?.length ?? 0) > 0
+      ? mergeManualAndRecurringCashflows(
+          input.cashflows,
+          input.recurringTemplates ?? [],
+          Array.from(
+            new Set([
+              todayIso.slice(0, 7),
+              ...input.cashflows.map((entry) => entry.flowDate.slice(0, 7)),
+            ]),
+          ),
+        )
+      : input.cashflows;
 
   // 1. Gercek temettu kayitlari: acik temettu kayitlari + nakit akisindaki DIVIDEND gelirleri
   const dividendRecords: DividendRecord[] = [];
@@ -125,7 +186,7 @@ export function buildLiveDashboardInsights(
       // Gecersiz kayit atlanir
     }
   }
-  for (const cf of input.cashflows) {
+  for (const cf of dividendFlows) {
     if (isIncomeFlowType(cf.flowType) && cf.category === "DIVIDEND") {
       try {
         dividendRecords.push(
@@ -221,5 +282,6 @@ export function buildLiveDashboardInsights(
     besBreakdown,
     realReturn,
     ipoScenario,
+    activeMonthCashflow,
   };
 }

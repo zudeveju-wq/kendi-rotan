@@ -29,10 +29,8 @@ import {
   buildFireProgressSeries,
   calculateFinancialXRay,
   calculateFireProjection,
-  mergeManualAndRecurringCashflows,
   sanitizeSeriesPoints,
   summarizeAssetAllocation,
-  summarizeCashflows,
   toDecimal,
   type ChartTimeframe,
 } from "@/core/finance";
@@ -63,7 +61,6 @@ function DashboardContent() {
     cashflowModels,
     recurringTemplates,
     besSettings,
-    besNetWorth,
     netVestedPortfolioTry,
     fireInput,
     marketSyncInfo,
@@ -115,42 +112,6 @@ function DashboardContent() {
 
   const displayCurrency = state.displayCurrency;
 
-  const fire = useMemo(() => {
-    try {
-      return calculateFireProjection(fireInput);
-    } catch {
-      return calculateFireProjection({
-        annualExpense: "420000",
-        currentPortfolio: netVestedPortfolioTry,
-        monthlyContribution: "0",
-        monthlyIncome: "0",
-        withdrawalRate: "0.04",
-        expectedRealReturn: "0.05",
-      });
-    }
-  }, [fireInput, netVestedPortfolioTry]);
-
-  const activeCashflows = useMemo(() => {
-    const todayMonth = getTodayIsoDate().slice(0, 7);
-    const months = Array.from(
-      new Set([todayMonth, ...cashflowModels.map((c) => c.flowDate.slice(0, 7))]),
-    );
-    return mergeManualAndRecurringCashflows(cashflowModels, recurringTemplates, months);
-  }, [cashflowModels, recurringTemplates]);
-
-  const cashflow = useMemo(
-    () => summarizeCashflows(activeCashflows, { currency: "TRY" }),
-    [activeCashflows],
-  );
-  const allocation = useMemo(() => summarizeAssetAllocation(holdingModels), [holdingModels]);
-  const fireSeries = useMemo(() => {
-    try {
-      return buildFireProgressSeries(fireInput, 12);
-    } catch {
-      return sanitizeSeriesPoints([]);
-    }
-  }, [fireInput]);
-
   const insights = useMemo(
     () =>
       buildLiveDashboardInsights({
@@ -161,14 +122,54 @@ function DashboardContent() {
             ...h,
             isBesStateContribution: raw?.isBesStateContribution,
             tradeDate: raw?.tradeDate,
+            besContractId: raw?.besContractId,
           };
         }),
-        cashflows: activeCashflows,
+        cashflows: cashflowModels,
+        recurringTemplates,
         dividends: state.dividends,
         besSettings,
+        besContracts: state.besContracts ?? [],
+        asOfDate: getTodayIsoDate(),
       }),
-    [state.fireSettings.annualExpense, state.holdings, state.dividends, holdingModels, activeCashflows, besSettings],
+    [state.fireSettings.annualExpense, state.holdings, state.dividends, state.besContracts, holdingModels, cashflowModels, recurringTemplates, besSettings],
   );
+
+  const vestedPortfolioTry = insights.besBreakdown?.netVestedPortfolioTry ?? netVestedPortfolioTry;
+  const monthFlow = insights.activeMonthCashflow;
+  const fireInputForMonth = useMemo(
+    () => ({
+      ...fireInput,
+      currentPortfolio: vestedPortfolioTry,
+      monthlyContribution: monthFlow.monthlySavingsTry,
+      monthlyIncome: monthFlow.totalIncome,
+    }),
+    [fireInput, vestedPortfolioTry, monthFlow],
+  );
+
+  const fire = useMemo(() => {
+    try {
+      return calculateFireProjection(fireInputForMonth);
+    } catch {
+      return calculateFireProjection({
+        annualExpense: "420000",
+        currentPortfolio: vestedPortfolioTry,
+        monthlyContribution: "0",
+        monthlyIncome: "0",
+        withdrawalRate: "0.04",
+        expectedRealReturn: "0.05",
+      });
+    }
+  }, [fireInputForMonth, vestedPortfolioTry]);
+
+  const allocation = useMemo(() => summarizeAssetAllocation(holdingModels), [holdingModels]);
+  const fireSeries = useMemo(() => {
+    try {
+      return buildFireProgressSeries(fireInputForMonth, 12);
+    } catch {
+      return sanitizeSeriesPoints([]);
+    }
+  }, [fireInputForMonth]);
 
   const totalCostTry = useMemo(
     () =>
@@ -188,7 +189,7 @@ function DashboardContent() {
   const financialXRay = useMemo(
     () =>
       calculateFinancialXRay({
-        totalPortfolioTry: netVestedPortfolioTry,
+        totalPortfolioTry: vestedPortfolioTry,
         totalCostTry,
         totalCostUsdHistorical,
         usdTryRate: state.usdTryRate,
@@ -198,11 +199,11 @@ function DashboardContent() {
         fireYearsPart: fire.yearsPart,
         fireMonthsPart: fire.monthsPart,
       }),
-    [netVestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, fire],
+    [vestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, fire],
   );
 
   const displayNetCashflow = convertTryToDisplay(
-    cashflow.netCashflow,
+    monthFlow.netCashflow,
     displayCurrency,
     state.usdTryRate,
   );
@@ -247,11 +248,11 @@ function DashboardContent() {
             {activeTab === "ozet" ? (
               <OverviewTab
                 financialXRay={financialXRay}
-                besBreakdown={besNetWorth}
+                besBreakdown={insights.besBreakdown}
                 displayCurrency={displayCurrency}
                 usdTryRate={state.usdTryRate}
                 displayNetCashflow={displayNetCashflow}
-                savingsRatePct={cashflow.savingsRatePct}
+                savingsRatePct={monthFlow.savingsRatePct}
                 quickEntrySlot={
                   <QuickEntryPanel
                     snapshots={state.netWorthSnapshots}
@@ -264,7 +265,7 @@ function DashboardContent() {
                     onDeleteQuickEntry={store.deleteQuickEntry}
                   />
                 }
-                currentPortfolioTry={netVestedPortfolioTry}
+                currentPortfolioTry={vestedPortfolioTry}
                 portfolioTimeframe={portfolioTimeframe}
                 onPortfolioTimeframeChange={setPortfolioTimeframe}
                 holdings={reconciledHoldings}
@@ -311,8 +312,8 @@ function DashboardContent() {
                 <FireAndCashflowPanel
                   annualExpense={state.fireSettings.annualExpense}
                   expectedRealReturn={state.fireSettings.expectedRealReturn}
-                  currentPortfolio={String(fireInput.currentPortfolio)}
-                  monthlyContribution={String(fireInput.monthlyContribution)}
+                  currentPortfolio={String(fireInputForMonth.currentPortfolio)}
+                  monthlyContribution={String(fireInputForMonth.monthlyContribution)}
                   withdrawalRate={fireInput.withdrawalRate !== undefined ? String(fireInput.withdrawalRate) : "0.04"}
                   cashflows={cashflowModels}
                   recurringTemplates={recurringTemplates}
@@ -337,6 +338,7 @@ function DashboardContent() {
                   ipoScenario={insights.ipoScenario}
                   isLiveData={insights.isLiveData}
                   besBreakdown={insights.besBreakdown}
+                  besContracts={state.besContracts ?? []}
                   besSettings={besSettings}
                   onUpdateBesSettings={store.updateBesSettings}
                 />
