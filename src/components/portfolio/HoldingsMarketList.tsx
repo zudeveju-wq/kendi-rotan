@@ -2,7 +2,12 @@
 
 import React from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
-import type { AssetClass, PortfolioHoldingGroup, PortfolioSortKey } from "@/core/finance";
+import type {
+  AssetClass,
+  BesContract,
+  PortfolioHoldingGroup,
+  PortfolioSortKey,
+} from "@/core/finance";
 import { PortfolioCategoryGroup } from "./PortfolioCategoryGroup";
 import type { PortfolioViewMode } from "./portfolioPresentation";
 
@@ -32,6 +37,7 @@ export interface HoldingsMarketListProps {
   onSelectDetail: (id: string) => void;
   viewMode?: PortfolioViewMode;
   usdTryRate?: string;
+  besContracts?: readonly BesContract[];
 }
 
 export function HoldingsMarketList({
@@ -47,6 +53,7 @@ export function HoldingsMarketList({
   onSelectDetail,
   viewMode = "value",
   usdTryRate,
+  besContracts = [],
 }: HoldingsMarketListProps) {
   if (openCount === 0) return null;
 
@@ -122,6 +129,7 @@ export function HoldingsMarketList({
             onSelectDetail={onSelectDetail}
             viewMode={viewMode}
             usdTryRate={usdTryRate}
+            besContracts={besContracts}
           />
         ))}
       </div>

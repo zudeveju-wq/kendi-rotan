@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
@@ -8,8 +8,14 @@ import {
   PRIVACY_MASK,
   isBefasStateContributionFund,
   toDecimal,
+  type BesContract,
   type PortfolioHoldingGroup,
 } from "@/core/finance";
+import {
+  buildFundFilterBuckets,
+  FundContractFilterBar,
+  type FundFilterKey,
+} from "./FundContractFilterBar";
 import {
   holdingDisplaySymbol,
   holdingQuoteSuffix,
@@ -31,6 +37,7 @@ export interface PortfolioCategoryGroupProps {
   onOpenChart?: (symbol: string) => void;
   viewMode?: PortfolioViewMode;
   usdTryRate?: string;
+  besContracts?: readonly BesContract[];
 }
 
 function formatQty(raw: string): string {
@@ -61,11 +68,36 @@ export function PortfolioCategoryGroup({
   onSelectDetail,
   viewMode = "value",
   usdTryRate,
+  besContracts = [],
 }: PortfolioCategoryGroupProps) {
   const { isPrivacyMode } = usePrivacy();
+  const [fundFilter, setFundFilter] = useState<FundFilterKey>("ALL");
   const groupPnlDec = toDecimal(group.pnlTry);
   const isGroupPositive = groupPnlDec.gte(0);
   const valueMode = viewMode === "value";
+
+  const fundBuckets = useMemo(
+    () => (group.assetClass === "FUND" ? buildFundFilterBuckets(group.holdings, besContracts) : []),
+    [besContracts, group.assetClass, group.holdings],
+  );
+
+  const effectiveFundFilter: FundFilterKey =
+    fundFilter === "ALL" || fundBuckets.length < 2
+      ? "ALL"
+      : fundBuckets.some((bucket) => bucket.key === fundFilter)
+        ? fundFilter
+        : "ALL";
+
+  useEffect(() => {
+    if (fundFilter !== "ALL" && !fundBuckets.some((bucket) => bucket.key === fundFilter)) {
+      setFundFilter("ALL");
+    }
+  }, [fundBuckets, fundFilter]);
+
+  const displayedHoldings = useMemo(() => {
+    if (effectiveFundFilter === "ALL") return group.holdings;
+    return fundBuckets.find((bucket) => bucket.key === effectiveFundFilter)?.holdings ?? group.holdings;
+  }, [effectiveFundFilter, fundBuckets, group.holdings]);
 
   return (
     <section
@@ -125,8 +157,17 @@ export function PortfolioCategoryGroup({
       </button>
 
       {isExpanded ? (
-        <ul className="kr-holding-list">
-          {group.holdings.map((holding) => {
+        <>
+          {group.assetClass === "FUND" && fundBuckets.length >= 2 ? (
+            <FundContractFilterBar
+              buckets={fundBuckets}
+              totalCount={group.holdings.length}
+              selectedKey={effectiveFundFilter}
+              onSelect={setFundFilter}
+            />
+          ) : null}
+          <ul className="kr-holding-list">
+            {displayedHoldings.map((holding) => {
             const pnl = unrealizedPnl(String(holding.marketValueTry), String(holding.costTry));
             const unit = unitPriceTry(String(holding.marketValueTry), String(holding.quantity));
             const title = portfolioHoldingTitle(holding.symbol, holding.name);
@@ -204,7 +245,8 @@ export function PortfolioCategoryGroup({
               </li>
             );
           })}
-        </ul>
+          </ul>
+        </>
       ) : null}
     </section>
   );
