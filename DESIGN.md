@@ -11,10 +11,10 @@ Tüm yüzey, metin ve vurgu renkleri semantik CSS değişkenleridir. Bileşenler
 
 | Token | Koyu OLED (`data-theme="dark"`) | Açık (`data-theme="light"`) | Kullanım |
 | --- | --- | --- | --- |
-| `--bg-canvas` | `#000000` | `#F7F9FB` | Ana zemin |
-| `--bg-surface-1` | `#0A0D10` | `#FFFFFF` | Birincil kart, grafik alanı |
-| `--bg-surface-2` | `#11161D` | `#EEF2F6` | Yükseltilmiş / hover yüzeyi |
-| `--border-subtle` | `rgba(255, 255, 255, 0.08)` | `rgba(15, 23, 42, 0.08)` | İnce kenarlık |
+| `--bg-canvas` | `#000000` | `#F3F6FA` | Ana zemin |
+| `--bg-surface-1` | `#0E1217` | `#FFFFFF` | Birincil kart, grafik alanı |
+| `--bg-surface-2` | `#161C24` | `#E8EDF4` | Yükseltilmiş / hover yüzeyi |
+| `--border-subtle` | `rgba(255, 255, 255, 0.11)` | `rgba(15, 23, 42, 0.11)` | İnce kenarlık |
 | `--text-primary` | `#F3F5F7` | `#0F172A` | Birincil başlık ve tutar |
 | `--text-secondary` | `#94A0B2` | `#475569` | İkincil metin, eksen |
 | `--accent-primary` | `#4C8BF5` | `#2563EB` | CTA ve odak halkası |
@@ -23,7 +23,7 @@ Tüm yüzey, metin ve vurgu renkleri semantik CSS değişkenleridir. Bileşenler
 | `--negative` | `#F43F5E` | `#E11D48` | Negatif getiri, düşen seri |
 | `--on-accent` / `--on-positive` | `#000000` | `#FFFFFF` | Vurgu zemini üstündeki metin |
 
-Varsayılan tercih **Koyu (OLED) Tema**dır. Üst çubuktaki `Koyu` / `Açık` / `Sistem` kontrolü en az `48x48px` dokunma hedefi, `aria-label` ve `focus-visible` halkası taşır. Seçim `localStorage` anahtarı `kendi_rotan_theme` ile kalır. İlk boyamadan önce çalışan engelleyici betik `data-theme` ve `<meta name="theme-color">` değerini (`#000000` veya `#F7F9FB`) yazar; koyu tercihte beyaz flaş oluşmaz.
+Varsayılan tercih **Koyu (OLED) Tema**dır. Üst çubuktaki `Koyu` / `Açık` / `Sistem` kontrolü en az `48x48px` dokunma hedefi, `aria-label` ve `focus-visible` halkası taşır. Seçim `localStorage` anahtarı `kendi_rotan_theme` ile kalır. İlk boyamadan önce çalışan engelleyici betik `data-theme` ve `<meta name="theme-color">` değerini (`#000000` veya `#F3F6FA`) yazar; koyu tercihte beyaz flaş oluşmaz.
 
 ---
 
@@ -62,8 +62,8 @@ Tema değişince grafik yok edilmez. Arka plan, ızgara, eksen yazısı, crossha
 
 | Semantik | Koyu OLED | Açık | Token |
 | --- | --- | --- | --- |
-| Grafik zemini | `#0A0D10` | `#FFFFFF` | `--bg-surface-1` |
-| Izgara ve eksen çizgisi | `rgba(255, 255, 255, 0.08)` | `rgba(15, 23, 42, 0.08)` | `--border-subtle` |
+| Grafik zemini | `#0E1217` | `#FFFFFF` | `--bg-surface-1` |
+| Izgara ve eksen çizgisi | `rgba(255, 255, 255, 0.11)` | `rgba(15, 23, 42, 0.11)` | `--border-subtle` |
 | Eksen yazısı ve crosshair | `#94A0B2` | `#475569` | `--text-secondary` |
 | Pozitif / alan / çizgi / yükselen mum | `#10B981` | `#059669` | `--positive` |
 | Negatif / düşen mum | `#F43F5E` | `#E11D48` | `--negative` |

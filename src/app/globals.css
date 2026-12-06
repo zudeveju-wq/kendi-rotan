@@ -2,9 +2,9 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --bg-canvas: #000000;
-  --bg-surface-1: #0a0d10;
-  --bg-surface-2: #11161d;
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  --bg-surface-1: #0e1217;
+  --bg-surface-2: #161c24;
+  --border-subtle: rgba(255, 255, 255, 0.11);
   --text-primary: #f3f5f7;
   --text-secondary: #94a0b2;
   --accent-primary: #4c8bf5;
@@ -18,7 +18,7 @@ html[data-theme="dark"] {
   --negative-text: #f43f5e;
   --on-accent: #000000;
   --on-positive: #000000;
-  --holding-divider: rgba(255, 255, 255, 0.06);
+  --holding-divider: rgba(255, 255, 255, 0.08);
   --pnl-on: #ffffff;
   --pnl-positive-fill: #047857;
   --pnl-negative-fill: #be123c;
@@ -27,10 +27,10 @@ html[data-theme="dark"] {
 
 html[data-theme="light"] {
   color-scheme: light;
-  --bg-canvas: #f7f9fb;
+  --bg-canvas: #f3f6fa;
   --bg-surface-1: #ffffff;
-  --bg-surface-2: #eef2f6;
-  --border-subtle: rgba(15, 23, 42, 0.08);
+  --bg-surface-2: #e8edf4;
+  --border-subtle: rgba(15, 23, 42, 0.11);
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --accent-primary: #2563eb;
@@ -1268,7 +1268,7 @@ button.kr-alloc-legend[data-selected="true"] {
   padding: 0.75rem 0.875rem;
   border: 0;
   border-radius: 0;
-  background-color: var(--bg-surface-1);
+  background-color: var(--bg-surface-2);
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
@@ -1277,11 +1277,11 @@ button.kr-alloc-legend[data-selected="true"] {
 }
 
 .kr-accordion-trigger:hover {
-  background-color: var(--bg-surface-2);
+  background-color: color-mix(in srgb, var(--bg-surface-2) 92%, var(--text-primary) 8%);
 }
 
 .kr-accordion-trigger[aria-expanded="true"] {
-  background-color: var(--bg-surface-2);
+  background-color: color-mix(in srgb, var(--bg-surface-2) 92%, var(--accent-primary) 8%);
   border-bottom: 1px solid var(--border-subtle);
 }
 

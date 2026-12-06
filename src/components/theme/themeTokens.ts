@@ -25,9 +25,9 @@ export interface ThemeTokenSet {
 export const THEME_TOKENS: Record<ResolvedTheme, ThemeTokenSet> = {
   dark: {
     bgCanvas: "#000000",
-    bgSurface1: "#0A0D10",
-    bgSurface2: "#11161D",
-    borderSubtle: "rgba(255, 255, 255, 0.08)",
+    bgSurface1: "#0E1217",
+    bgSurface2: "#161C24",
+    borderSubtle: "rgba(255, 255, 255, 0.11)",
     textPrimary: "#F3F5F7",
     textSecondary: "#94A0B2",
     accentPrimary: "#4C8BF5",
@@ -38,10 +38,10 @@ export const THEME_TOKENS: Record<ResolvedTheme, ThemeTokenSet> = {
     onPositive: "#000000",
   },
   light: {
-    bgCanvas: "#F7F9FB",
+    bgCanvas: "#F3F6FA",
     bgSurface1: "#FFFFFF",
-    bgSurface2: "#EEF2F6",
-    borderSubtle: "rgba(15, 23, 42, 0.08)",
+    bgSurface2: "#E8EDF4",
+    borderSubtle: "rgba(15, 23, 42, 0.11)",
     textPrimary: "#0F172A",
     textSecondary: "#475569",
     accentPrimary: "#2563EB",
