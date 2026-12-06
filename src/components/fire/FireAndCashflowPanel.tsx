@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { tr } from "@/content/tr";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
@@ -141,22 +142,22 @@ export function FireAndCashflowPanel({
     <div className="space-y-4">
       <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">FIRE Hedef Ayarları</h2>
+          <h2 className="text-base font-semibold text-slate-900">{tr.planning.fireSettingsTitle}</h2>
           <p className="text-xs text-slate-500">
-            Yıllık harcamanızı azalttığınızda veya reel getiriniz arttığında FIRE tarihiniz anında güncellenir.
+            {tr.planning.fireSettingsSubtitle}
           </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <PrivateNumberInput
-            label="Yıllık Harcama Hedefi (TL)"
+            label={tr.planning.annualExpenseLabel}
             value={isPrivacyMode ? annualExpenseDraft : annualExpense}
             masked={isPrivacyMode}
             testId="fire-annual-expense-input"
             onChange={handleAnnualExpenseChange}
           />
           <label className="block text-xs text-slate-600">
-            Beklenen Yıllık Reel Getiri (%)
+            {tr.planning.expectedRealReturnLabel}
             <input
               type="text"
               inputMode="decimal"
@@ -181,23 +182,23 @@ export function FireAndCashflowPanel({
       />
 
       <section
-        aria-label="Aylık Bütçe Özeti"
+        aria-label={tr.cashflow.monthlyBudgetAria}
         data-testid="monthly-budget-header"
         className="rounded-lg border border-slate-200 bg-white p-4 space-y-3"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-between">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-slate-900">
-              Aylık Bütçe — {formatYearMonthTr(selectedMonth)}
+              {tr.cashflow.monthlyBudgetTitlePrefix} — {formatYearMonthTr(selectedMonth)}
             </h2>
             <p className="text-xs text-slate-500">
-              Seçili aydaki tekil kayıtlar ve aktif tekrarlayan şablonlar birlikte hesaplanır.
+              {tr.cashflow.monthlyBudgetSubtitle}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap">
             <button
               type="button"
-              aria-label="Önceki ay"
+              aria-label={tr.common.prevMonthAria}
               data-testid="month-prev-btn"
               onClick={() => setSelectedMonth((m) => shiftYearMonth(m, -1))}
               className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
@@ -206,7 +207,7 @@ export function FireAndCashflowPanel({
             </button>
             <input
               type="month"
-              aria-label="Ay seçici"
+              aria-label={tr.common.monthPickerAria}
               data-testid="budget-month-picker"
               value={selectedMonth}
               onChange={(e) => e.target.value && setSelectedMonth(e.target.value)}
@@ -214,7 +215,7 @@ export function FireAndCashflowPanel({
             />
             <button
               type="button"
-              aria-label="Sonraki ay"
+              aria-label={tr.common.nextMonthAria}
               data-testid="month-next-btn"
               onClick={() => setSelectedMonth((m) => shiftYearMonth(m, 1))}
               className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
@@ -227,7 +228,7 @@ export function FireAndCashflowPanel({
                 onClick={() => setSelectedMonth(currentMonth)}
                 className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
               >
-                Bu Ay
+                {tr.common.thisMonth}
               </button>
             ) : null}
             <button
@@ -236,32 +237,32 @@ export function FireAndCashflowPanel({
               onClick={() => setIsCashflowSheetOpen(true)}
               className="kr-btn-primary shrink-0 whitespace-nowrap"
             >
-              + Gelir / Gider Ekle
+              {tr.cashflow.addCashflowBtn}
             </button>
           </div>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-            <p className="text-[11px] uppercase text-slate-500">Gelir</p>
+            <p className="text-[11px] uppercase text-slate-500">{tr.cashflow.incomeLabel}</p>
             <p className="kr-tabular mt-1 text-base font-semibold" style={{ color: "var(--positive-text)" }}>
               <MaskedAmount amount={selectedMonthSummary.totalIncome} currency="TRY" />
             </p>
           </div>
           <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-            <p className="text-[11px] uppercase text-slate-500">Gider</p>
+            <p className="text-[11px] uppercase text-slate-500">{tr.cashflow.expenseLabel}</p>
             <p className="kr-tabular mt-1 text-base font-semibold" style={{ color: "var(--negative-text)" }}>
               <MaskedAmount amount={selectedMonthSummary.totalExpense} currency="TRY" />
             </p>
           </div>
           <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-            <p className="text-[11px] uppercase text-slate-500">Net Nakit Akışı</p>
+            <p className="text-[11px] uppercase text-slate-500">{tr.cashflow.netCashflowLabel}</p>
             <p className="kr-tabular mt-1 text-base font-semibold text-slate-900">
               <MaskedAmount amount={selectedMonthSummary.netCashflow} currency="TRY" />
             </p>
           </div>
           <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-            <p className="text-[11px] uppercase text-slate-500">Tasarruf Oranı</p>
+            <p className="text-[11px] uppercase text-slate-500">{tr.cashflow.savingsRateLabel}</p>
             <p className="kr-tabular mt-1 text-base font-semibold text-slate-900">
               <MaskedMetric value={selectedMonthSummary.savingsRatePct} isPercentage maskWhenPrivate={false} />
             </p>

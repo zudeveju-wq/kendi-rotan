@@ -1,5 +1,6 @@
 "use client";
 
+import { tr } from "@/content/tr";
 import React, {
   createContext,
   useCallback,
@@ -122,7 +123,7 @@ export function PrivacyToggleButton({ className }: PrivacyToggleButtonProps) {
       type="button"
       onClick={togglePrivacyMode}
       aria-pressed={isPrivacyMode}
-      aria-label={isPrivacyMode ? "Gizlilik modunu kapat" : "Gizlilik modunu ac"}
+      aria-label={isPrivacyMode ? tr.privacy.disableAria : tr.privacy.enableAria}
       data-testid="privacy-toggle-button"
       className={
         className ??

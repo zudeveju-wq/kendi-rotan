@@ -1,0 +1,105 @@
+// @vitest-environment happy-dom
+import React, { createElement } from "react";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Faz3Dashboard } from "@/components/dashboard/Faz3Dashboard";
+import { tr } from "@/content/tr";
+
+vi.mock("lightweight-charts", () => ({
+  createChart: () => ({
+    addSeries: () => ({ setData: () => {}, applyOptions: () => {} }),
+    applyOptions: () => {},
+    timeScale: () => ({ fitContent: () => {}, setVisibleRange: () => {} }),
+    subscribeCrosshairMove: () => {},
+    unsubscribeCrosshairMove: () => {},
+    remove: () => {},
+  }),
+  AreaSeries: "AreaSeries",
+  LineSeries: "LineSeries",
+  CandlestickSeries: "CandlestickSeries",
+  ColorType: { Solid: "solid" },
+  CrosshairMode: { Normal: 0 },
+}));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const mountedHosts: HTMLDivElement[] = [];
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify({ items: [] }), { status: 200 })),
+  );
+});
+
+afterEach(() => {
+  while (mountedHosts.length > 0) {
+    mountedHosts.pop()?.remove();
+  }
+  vi.unstubAllGlobals();
+});
+
+describe("Faz 2 — Merkezi Türkçe Sözlük ve Sekme Sınırları", () => {
+  it("src/content/tr.ts zorunlu anahtar ağaçlarını eksiksiz ve boşsuz sağlar", () => {
+    const requiredSections = [
+      "brand",
+      "nav",
+      "common",
+      "privacy",
+      "overview",
+      "portfolio",
+      "cashflow",
+      "planning",
+      "settings",
+      "errors",
+      "emptyStates",
+    ] as const;
+
+    for (const key of requiredSections) {
+      expect(tr[key]).toBeDefined();
+    }
+
+    const tabIds = ["ozet", "portfoy", "fire", "araclar"] as const;
+    for (const id of tabIds) {
+      expect(tr.nav.tabs[id].label.trim().length).toBeGreaterThan(0);
+      expect(tr.nav.tabs[id].scope.trim().length).toBeGreaterThan(10);
+    }
+  });
+
+  it("Faz3Dashboard her sekmede kapsam alt başlığını günceller ve Gizlilik Modunu korur", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    mountedHosts.push(host);
+    const root = createRoot(host);
+
+    await act(async () => {
+      root.render(createElement(Faz3Dashboard));
+    });
+
+    const nav = host.querySelector(`nav[aria-label="${tr.nav.ariaLabel}"]`);
+    expect(nav).not.toBeNull();
+    const tabButtons = nav?.querySelectorAll("button") ?? [];
+    expect(tabButtons.length).toBe(4);
+
+    const scopeBanner = () => host.querySelector('[data-testid="tab-scope-banner"]')?.textContent ?? "";
+    expect(scopeBanner()).toContain(tr.nav.tabs.ozet.scope);
+
+    for (const tabId of ["portfoy", "fire", "araclar", "ozet"] as const) {
+      const btn = Array.from(tabButtons).find((el) => el.textContent?.trim() === tr.nav.tabs[tabId].label);
+      expect(btn).toBeDefined();
+      await act(async () => {
+        btn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+      expect(scopeBanner()).toContain(tr.nav.tabs[tabId].scope);
+    }
+
+    const privacyBtn = host.querySelector('[data-testid="privacy-toggle-button"]');
+    expect(privacyBtn).not.toBeNull();
+    await act(async () => {
+      privacyBtn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(privacyBtn?.getAttribute("aria-pressed")).toBe("true");
+    expect(host.textContent).toContain("****");
+  });
+});

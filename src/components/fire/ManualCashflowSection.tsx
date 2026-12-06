@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { tr } from "@/content/tr";
 import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { CashflowEditSheet } from "@/components/records/CashflowEditSheet";
@@ -42,7 +43,7 @@ export function ManualCashflowSection({
 
   return (
     <section
-      aria-label="Seçili Ay Nakit Akışları"
+      aria-label={tr.cashflow.manualSectionAria}
       data-testid="manual-cashflow-list-section"
       className="rounded-lg border border-slate-200 bg-white p-4 space-y-3"
     >
@@ -63,7 +64,7 @@ export function ManualCashflowSection({
       </div>
 
       {selectedMonthEntries.length === 0 ? (
-        <p className="text-sm text-slate-500">Bu ay için gelir veya gider kaydı yok.</p>
+        <p className="text-sm text-slate-500">{tr.emptyStates.cashflowMonthEmpty}</p>
       ) : (
         <ul className="space-y-2">
           {selectedMonthEntries.map((cf) => {
