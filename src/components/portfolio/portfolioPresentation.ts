@@ -123,11 +123,6 @@ export function holdingDisplaySymbol(symbol: string): string {
   return trimmed;
 }
 
-export function holdingBadgeLetters(symbol: string): string {
-  const letters = holdingDisplaySymbol(symbol).replace(/[^A-Za-z0-9]/g, "");
-  return (letters.slice(0, 2) || "?").toLocaleUpperCase("tr-TR");
-}
-
 export function holdingQuoteSuffix(assetClass: string, currency: string): string {
   if (assetClass === "CRYPTO") return "/USDT";
   if (assetClass === "US_EQUITY" || currency === "USD") return "/USD";
