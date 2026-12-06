@@ -255,7 +255,9 @@ describe("Faz 11A — Profesyonel UI/UX Cilası", () => {
     expect(openHtml).toContain("holding-pnl-h1");
     expect(openHtml).toContain("25.000,00 TL");
     expect(openHtml).toContain("%25.00");
-    expect(openHtml).toContain("Birim Fiyat");
+    expect(openHtml).toContain("/TRY");
+    expect(openHtml).toContain("+25,00%");
+    expect(openHtml).toContain("kr-holding-row");
 
     const privateHtml = renderToStaticMarkup(
       createElement(

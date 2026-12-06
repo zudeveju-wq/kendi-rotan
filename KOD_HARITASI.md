@@ -41,7 +41,7 @@
 - `src/components/dashboard/Faz3Dashboard.tsx` (397 satir): `AppTab`, `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (176 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
-- `src/components/dashboard/OverviewTab.tsx` (315 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
+- `src/components/dashboard/OverviewTab.tsx` (319 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/SupportFooter.tsx` (79 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
 - `src/components/dashboard/besPortfolioWrites.ts` (238 satir): `listBesExistingPositions`, `applyBesContributionToState`, `applyBesRebalanceToState`
@@ -73,14 +73,16 @@
 - `src/components/fire/ManualCashflowSection.tsx` (121 satir): `ManualCashflowSectionProps`, `ManualCashflowSection`
 - `src/components/fire/RecurringTemplatesSection.tsx` (345 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
 - `src/components/fire/cashflowLabels.ts` (149 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
-- `src/components/portfolio/AllocationDonutChart.tsx` (155 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
-- `src/components/portfolio/AssetAllocationCard.tsx` (183 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
+- `src/components/portfolio/AllocationDonutChart.tsx` (160 satir): `ALLOCATION_SEGMENT_COLORS`, `allocationSegmentColor`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
+- `src/components/portfolio/AssetAllocationCard.tsx` (260 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/BesBasketCard.tsx` (367 satir): `BesBasketCardProps`, `BesBasketCard`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
-- `src/components/portfolio/HoldingDetailSheet.tsx` (292 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
+- `src/components/portfolio/HoldingDetailSheet.tsx` (298 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
-- `src/components/portfolio/PortfolioCategoryGroup.tsx` (208 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
-- `src/components/portfolio/PortfolioManagerCard.tsx` (353 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
+- `src/components/portfolio/HoldingsMarketList.tsx` (130 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
+- `src/components/portfolio/OverviewHoldingsList.tsx` (69 satir): `OverviewHoldingsList`
+- `src/components/portfolio/PortfolioCategoryGroup.tsx` (215 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
+- `src/components/portfolio/PortfolioManagerCard.tsx` (289 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/PortfolioViewSwitch.tsx` (44 satir): `PortfolioViewSwitch`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (228 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
@@ -91,7 +93,7 @@
 - `src/components/portfolio/besBasketDraft.ts` (181 satir): `BesFundDraft`, `seedBesFundDrafts`, `isBlankBesDraft`, `collectBesFundInputs`, `besTemplateFromDrafts`, `summarizeBesDraftWeights`, `buildBesBasketPreview`
 - `src/components/portfolio/besBasketMemory.ts` (85 satir): `useBesBasketMemory`
 - `src/components/portfolio/besFundPrice.ts` (162 satir): `CachedQuote`, `quoteUnitPrice`, `priceFromQuoteCache`, `loadMarketPriceCache`, `resolveBefasUnitPrice`, `useBesFundPriceAutofill`
-- `src/components/portfolio/portfolioPresentation.ts` (115 satir): `PortfolioViewMode`, `DONUT_VISIBLE_LIMIT`, `DONUT_OTHER_KEY`, `DONUT_OTHER_LABEL`, `DonutSliceSource`, `DonutSlice`, `portfolioHoldingTitle`, `unitPriceTry`, `unrealizedPnl`, `buildDonutSlices`
+- `src/components/portfolio/portfolioPresentation.ts` (142 satir): `PortfolioViewMode`, `DONUT_VISIBLE_LIMIT`, `DONUT_OTHER_KEY`, `DONUT_OTHER_LABEL`, `DonutSliceSource`, `DonutSlice`, `portfolioHoldingTitle`, `unitPriceTry`, `unrealizedPnl`, `buildDonutSlices`, `holdingDisplaySymbol`, `holdingBadgeLetters`, `holdingQuoteSuffix`, `tryToUsd`
 - `src/components/portfolio/useHoldingsSparklines.ts` (101 satir): `useHoldingsSparklines`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
 - `src/components/privacy/PrivacyAndBackupSheet.tsx` (267 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
@@ -184,7 +186,7 @@
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
 - `tests/faz10-tek-kasa-anahtari.test.ts` (219 satir): _sembol yok_
 - `tests/faz10-vault-device-fk.test.ts` (191 satir): _sembol yok_
-- `tests/faz11a-ui-ux-cilasi.test.ts` (283 satir): _sembol yok_
+- `tests/faz11a-ui-ux-cilasi.test.ts` (285 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
 - `tests/faz12a-tefas-altin-arama.test.ts` (240 satir): _sembol yok_
 - `tests/faz12b-kasa-guvenlik-anahtar-gecisi.test.ts` (332 satir): _sembol yok_
@@ -198,20 +200,21 @@
 - `tests/faz14a-kritik-yerlesim-ve-grafik.test.ts` (111 satir): _sembol yok_
 - `tests/faz14b-veri-akis.test.ts` (221 satir): _sembol yok_
 - `tests/faz15a-katki-ve-grafik.test.ts` (279 satir): _sembol yok_
-- `tests/faz15b-ozet-hiyerarsi-ve-kasa.test.ts` (181 satir): _sembol yok_
+- `tests/faz15b-ozet-hiyerarsi-ve-kasa.test.ts` (182 satir): _sembol yok_
 - `tests/faz15c-duzenle-kur.test.ts` (219 satir): _sembol yok_
 - `tests/faz15c-sayi-ayirici.test.ts` (103 satir): _sembol yok_
 - `tests/faz15d-gercek-portfoy-egrisi.test.ts` (395 satir): _sembol yok_
 - `tests/faz15g-sheet-ve-sabit-gelir.test.ts` (207 satir): _sembol yok_
 - `tests/faz15h-kategori-degerleme-ve-rozet.test.ts` (244 satir): _sembol yok_
 - `tests/faz16a-otomatik-e2ee-senkron.test.ts` (393 satir): _sembol yok_
-- `tests/faz16b-portfoy-gorunum.test.ts` (246 satir): _sembol yok_
+- `tests/faz16b-portfoy-gorunum.test.ts` (248 satir): _sembol yok_
 - `tests/faz16c-fire-kilometre-taslari.test.ts` (185 satir): _sembol yok_
 - `tests/faz16d-bes-rebalance-ve-tutar-girisi.test.ts` (210 satir): _sembol yok_
-- `tests/faz16e-bes-kayit-ve-gorsel-cila.test.ts` (358 satir): _sembol yok_
+- `tests/faz16e-bes-kayit-ve-gorsel-cila.test.ts` (360 satir): _sembol yok_
 - `tests/faz16f-bes-otomatik-fiyat-ve-hafiza.test.ts` (223 satir): _sembol yok_
 - `tests/faz16g-canli-kripto-ve-seans-ici-bist.test.ts` (218 satir): _sembol yok_
 - `tests/faz16h-dunya-piyasasi.test.ts` (248 satir): _sembol yok_
+- `tests/faz16k-binance-liste.test.ts` (184 satir): _sembol yok_
 - `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (375 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (204 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_

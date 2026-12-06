@@ -11,9 +11,9 @@ export interface HoldingDetailSheetProps {
   holding: HoldingRecord;
   usdTryRate: string;
   onClose: () => void;
-  onAddTrade: (side: TradeSide) => void;
-  onEditHolding: () => void;
-  onDeleteHolding: () => void;
+  onAddTrade?: (side: TradeSide) => void;
+  onEditHolding?: () => void;
+  onDeleteHolding?: () => void;
   onDeleteTrade?: (tradeId: string) => void;
   onOpenChart?: (symbol: string) => void;
 }
@@ -84,26 +84,28 @@ export function HoldingDetailSheet({
                 : `Açık: ${isPrivacyMode ? PRIVACY_MASK : formatQty(holding.quantity)} adet`}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="detail-add-buy-button"
-              onClick={() => onAddTrade("buy")}
-              className="kr-touch-btn kr-tone-positive rounded-md border px-3 py-1.5 text-xs font-semibold"
-            >
-              + Alım Ekle
-            </button>
-            {!isClosed ? (
+          {onAddTrade ? (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                data-testid="detail-add-sell-button"
-                onClick={() => onAddTrade("sell")}
-                className="kr-touch-btn kr-tone-negative rounded-md border px-3 py-1.5 text-xs font-semibold"
+                data-testid="detail-add-buy-button"
+                onClick={() => onAddTrade("buy")}
+                className="kr-touch-btn kr-tone-positive rounded-md border px-3 py-1.5 text-xs font-semibold"
               >
-                - Satım Ekle
+                + Alım Ekle
               </button>
-            ) : null}
-          </div>
+              {!isClosed ? (
+                <button
+                  type="button"
+                  data-testid="detail-add-sell-button"
+                  onClick={() => onAddTrade("sell")}
+                  className="kr-touch-btn kr-tone-negative rounded-md border px-3 py-1.5 text-xs font-semibold"
+                >
+                  - Satım Ekle
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-2">
@@ -267,24 +269,28 @@ export function HoldingDetailSheet({
                 Grafik
               </button>
             ) : null}
+            {onEditHolding ? (
+              <button
+                type="button"
+                onClick={onEditHolding}
+                className="kr-touch-btn min-h-[48px] rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                Varlığı Düzenle
+              </button>
+            ) : null}
+          </div>
+          {onDeleteHolding ? (
             <button
               type="button"
-              onClick={onEditHolding}
-              className="kr-touch-btn min-h-[48px] rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              onClick={() => {
+                onDeleteHolding();
+                onClose();
+              }}
+              className="kr-touch-btn kr-tone-negative rounded-md border px-3 py-1.5 text-xs font-semibold"
             >
-              Varlığı Düzenle
+              Varlığı Sil
             </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              onDeleteHolding();
-              onClose();
-            }}
-            className="kr-touch-btn kr-tone-negative rounded-md border px-3 py-1.5 text-xs font-semibold"
-          >
-            Varlığı Sil
-          </button>
+          ) : null}
         </div>
       </div>
     </RecordEditSheet>

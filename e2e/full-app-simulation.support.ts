@@ -176,5 +176,5 @@ export async function addManualAsset(page: Page, assetClass: string, symbol: str
 }
 
 export function holdingRow(page: Page, symbol: string) {
-  return page.locator('[data-testid^="holding-row-"]').filter({ hasText: symbol }).first();
+  return page.locator(`[data-symbol="${symbol}"]`).first();
 }

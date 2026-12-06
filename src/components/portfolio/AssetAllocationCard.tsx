@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { toDecimal, type PortfolioAllocationSummary } from "@/core/finance";
-import { AllocationDonutChart } from "./AllocationDonutChart";
+import { allocationSegmentColor, AllocationDonutChart } from "./AllocationDonutChart";
 import type { DonutSlice } from "./portfolioPresentation";
 
 export interface AllocationDonutFocus {
@@ -45,6 +45,125 @@ function AllocationPnlLine({
   );
 }
 
+interface LegendRow {
+  key: string;
+  label: string;
+  allocationPct: string;
+  valueTry: string;
+  costTry?: string;
+  delayedCount: number;
+  staleCount: number;
+  subBreakdowns: PortfolioAllocationSummary["items"][number]["subBreakdowns"];
+}
+
+function legendRows(
+  summary: PortfolioAllocationSummary,
+  donutFocus: AllocationDonutFocus | null,
+): LegendRow[] {
+  if (donutFocus) {
+    return donutFocus.slices.map((slice) => ({
+      key: slice.assetClass,
+      label: slice.label,
+      allocationPct: slice.allocationPct,
+      valueTry: slice.valueTry,
+      delayedCount: 0,
+      staleCount: 0,
+      subBreakdowns: [],
+    }));
+  }
+  return summary.items.map((item) => ({
+    key: item.assetClass,
+    label: item.label,
+    allocationPct: item.allocationPct,
+    valueTry: item.valueTry,
+    costTry: item.costTry,
+    delayedCount: item.delayedCount,
+    staleCount: item.staleCount,
+    subBreakdowns: item.subBreakdowns,
+  }));
+}
+
+function AllocationLegend({
+  rows,
+  masked,
+  selectedAssetClass,
+  onSelect,
+}: {
+  rows: LegendRow[];
+  masked: boolean;
+  selectedAssetClass: string | null;
+  onSelect: (assetClass: string | null) => void;
+}) {
+  return (
+    <ul className="mt-3" data-testid="allocation-legend">
+      {rows.map((row, index) => {
+        const selected = selectedAssetClass === row.key;
+        const color = allocationSegmentColor(index);
+        return (
+          <li key={row.key} data-asset-class={row.key}>
+            <button
+              type="button"
+              data-testid={`allocation-legend-${row.key}`}
+              data-selected={selected ? "true" : "false"}
+              aria-pressed={selected}
+              onClick={() => onSelect(selected ? null : row.key)}
+              className="kr-alloc-legend"
+            >
+              <span
+                className="kr-alloc-swatch"
+                data-testid={`allocation-swatch-${row.key}`}
+                data-segment-color={color}
+                style={{ backgroundColor: color }}
+                aria-hidden="true"
+              />
+              <span className="kr-alloc-name">
+                <span>{row.label}</span>
+                {row.delayedCount > 0 ? (
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                    15 dk gecikmeli
+                  </span>
+                ) : null}
+                {row.staleCount > 0 ? (
+                  <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-medium text-rose-800">
+                    Bayat veri
+                  </span>
+                ) : null}
+              </span>
+              <span className="kr-tabular kr-alloc-pct" data-testid={`allocation-pct-${row.key}`}>
+                %{row.allocationPct}
+              </span>
+              <span className="kr-tabular kr-alloc-amt">
+                <MaskedAmount amount={row.valueTry} currency="TRY" forcePrivate={masked} />
+              </span>
+            </button>
+            {row.costTry ? (
+              <AllocationPnlLine
+                assetClass={row.key}
+                valueTry={row.valueTry}
+                costTry={row.costTry}
+                masked={masked}
+              />
+            ) : null}
+            {row.subBreakdowns.length > 0 ? (
+              <ul className="mt-2 space-y-1 border-t border-slate-200 pt-2 text-xs text-slate-600">
+                {row.subBreakdowns.map((sub) => (
+                  <li key={sub.subType} data-sub-type={sub.subType} className="flex items-center justify-between">
+                    <span>{sub.label}</span>
+                    <span>
+                      <MaskedAmount amount={sub.valueTry} currency="TRY" forcePrivate={masked} />{" "}
+                      <span className="text-slate-600">(%{sub.allocationPct})</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export interface AssetAllocationCardProps {
   summary: PortfolioAllocationSummary;
   forcePrivate?: boolean;
@@ -73,8 +192,9 @@ export function AssetAllocationCard({
     return (
       <section
         aria-label="Varlık Sınıfı Dağılımı"
+        data-testid="asset-allocation-card"
         data-allocation-state="empty"
-        className="rounded-lg border border-slate-200 bg-white p-4"
+        className="kr-card p-4"
       >
         <h2 className="text-base font-semibold text-slate-900">Varlık Sınıfı Dağılımı</h2>
         <p className="mt-3 text-sm text-slate-500">Portföyde henüz varlık bulunmuyor.</p>
@@ -85,10 +205,11 @@ export function AssetAllocationCard({
   return (
     <section
       aria-label="Varlık Sınıfı Dağılımı"
+      data-testid="asset-allocation-card"
       data-allocation-state="ready"
       data-privacy-masked={masked ? "true" : "false"}
       data-donut-scope={donutFocus ? "category" : "portfolio"}
-      className="rounded-lg border border-slate-200 bg-white p-4"
+      className="kr-card p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
@@ -128,56 +249,12 @@ export function AssetAllocationCard({
         centerFocus={donutFocus ? { label: donutFocus.label, amount: donutFocus.amountTry } : null}
       />
 
-      <ul className="mt-3 space-y-3">
-        {summary.items.map((item) => (
-          <li
-            key={item.assetClass}
-            data-asset-class={item.assetClass}
-            className="rounded-md border border-slate-100 bg-slate-50 p-3"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium text-slate-900">{item.label}</span>
-                {item.delayedCount > 0 ? (
-                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
-                    15 dk gecikmeli
-                  </span>
-                ) : null}
-                {item.staleCount > 0 ? (
-                  <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-medium text-rose-800">
-                    Bayat veri
-                  </span>
-                ) : null}
-              </div>
-              <div className="text-right text-sm">
-                <span className="kr-tabular font-semibold text-slate-900">
-                  <MaskedAmount amount={item.valueTry} currency="TRY" forcePrivate={masked} />
-                </span>
-                <span className="ml-2 text-xs text-slate-500">%{item.allocationPct}</span>
-                <AllocationPnlLine assetClass={item.assetClass} valueTry={item.valueTry} costTry={item.costTry} masked={masked} />
-              </div>
-            </div>
-
-            {item.subBreakdowns.length > 0 ? (
-              <ul className="mt-2 space-y-1 border-t border-slate-200 pt-2 text-xs text-slate-600">
-                {item.subBreakdowns.map((sub) => (
-                  <li
-                    key={sub.subType}
-                    data-sub-type={sub.subType}
-                    className="flex items-center justify-between"
-                  >
-                    <span>{sub.label}</span>
-                    <span>
-                      <MaskedAmount amount={sub.valueTry} currency="TRY" forcePrivate={masked} />{" "}
-                      <span className="text-slate-600">(%{sub.allocationPct})</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <AllocationLegend
+        rows={legendRows(summary, donutFocus)}
+        masked={masked}
+        selectedAssetClass={selectedAssetClass}
+        onSelect={setSelectedAssetClass}
+      />
     </section>
   );
 }

@@ -113,3 +113,30 @@ export function buildDonutSlices(
       : "0.00",
   }));
 }
+
+/** BIST/kripto sonekini ayırır: THYAO.IS → THYAO, BTCUSDT → BTC. */
+export function holdingDisplaySymbol(symbol: string): string {
+  const trimmed = symbol.trim();
+  const upper = trimmed.toUpperCase();
+  if (upper.endsWith(".IS") || upper.endsWith(".US")) return trimmed.slice(0, -3);
+  if (upper.endsWith("USDT") && upper.length > 4) return trimmed.slice(0, -4);
+  return trimmed;
+}
+
+export function holdingBadgeLetters(symbol: string): string {
+  const letters = holdingDisplaySymbol(symbol).replace(/[^A-Za-z0-9]/g, "");
+  return (letters.slice(0, 2) || "?").toLocaleUpperCase("tr-TR");
+}
+
+export function holdingQuoteSuffix(assetClass: string, currency: string): string {
+  if (assetClass === "CRYPTO") return "/USDT";
+  if (assetClass === "US_EQUITY" || currency === "USD") return "/USD";
+  if (currency === "EUR") return "/EUR";
+  return "/TRY";
+}
+
+export function tryToUsd(valueTry: string, usdTryRate: string): string {
+  const fx = money(usdTryRate);
+  if (!fx.gt(0)) return "0.00";
+  return money(valueTry).div(fx).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+}
