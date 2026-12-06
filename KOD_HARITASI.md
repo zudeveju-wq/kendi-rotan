@@ -5,6 +5,7 @@
 ## Route Haritasi
 
 - `API /api/health` -> `src/app/api/health/route.ts`
+- `API /api/market-prices/daily-changes` -> `src/app/api/market-prices/daily-changes/route.ts`
 - `API /api/market-prices/fx-rate` -> `src/app/api/market-prices/fx-rate/route.ts`
 - `API /api/market-prices/history` -> `src/app/api/market-prices/history/route.ts`
 - `API /api/market-prices/lookup` -> `src/app/api/market-prices/lookup/route.ts`
@@ -22,6 +23,7 @@
 - `src/app/.well-known/assetlinks.json/route.ts` (19 satir): `dynamic`, `GET`
 - `src/app/api/health/healthService.ts` (121 satir): `HealthStatus`, `DatabaseHealthState`, `MarketCacheSummary`, `HealthPayload`, `buildHealthPayload`
 - `src/app/api/health/route.ts` (17 satir): `dynamic`, `GET`
+- `src/app/api/market-prices/daily-changes/route.ts` (37 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/fx-rate/route.ts` (66 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/history/route.ts` (56 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/lookup/route.ts` (47 satir): `dynamic`, `GET`
@@ -95,7 +97,7 @@
 - `src/components/portfolio/HoldingDetailSheet.tsx` (298 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
 - `src/components/portfolio/HoldingsMarketList.tsx` (147 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
-- `src/components/portfolio/PortfolioCategoryGroup.tsx` (302 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
+- `src/components/portfolio/PortfolioCategoryGroup.tsx` (331 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
 - `src/components/portfolio/PortfolioManagerCard.tsx` (321 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/PortfolioViewSwitch.tsx` (61 satir): `PortfolioViewSwitch`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
@@ -109,7 +111,7 @@
 - `src/components/portfolio/besFundPrice.ts` (174 satir): `BesFundPriceRow`, `CachedQuote`, `quoteUnitPrice`, `priceFromQuoteCache`, `loadMarketPriceCache`, `resolveBefasUnitPrice`, `useBesFundPriceAutofill`
 - `src/components/portfolio/besUiHelpers.ts` (174 satir): `BesContractsActions`, `pickBesActions`, `getTodayIso`, `formatIsoToTrDate`, `startDateFromTenureMonths`, `parsePositiveAmount`, `summarizeContractBalances`, `collectAnnualBesContributions`, `collectUnitPricesForSymbols`
 - `src/components/portfolio/portfolioPresentation.ts` (152 satir): `PortfolioViewMode`, `DONUT_VISIBLE_LIMIT`, `DONUT_OTHER_KEY`, `DONUT_OTHER_LABEL`, `DonutSliceSource`, `DonutSlice`, `portfolioHoldingTitle`, `unitPriceTry`, `unrealizedPnl`, `buildDonutSlices`, `holdingDisplaySymbol`, `holdingQuoteSuffix`, `tryToUsd`, `MetricTone`, `metricTone`, `signedPctLabel`
-- `src/components/portfolio/useDailyMarketChanges.ts` (184 satir): `DailyMarketQuote`, `DailyChangeIndex`, `HoldingDailyChange`, `GroupDailySummary`, `DailyHoldingLike`, `EMPTY_DAILY_CHANGE_INDEX`, `extractQuoteChangePct`, `indexDailyChangeQuotes`, `resolveHoldingDailyChange`, `summarizeGroupDailyChange`, `useDailyMarketChanges`
+- `src/components/portfolio/useDailyMarketChanges.ts` (249 satir): `DailyMarketQuote`, `DailyChangeIndex`, `HoldingDailyChange`, `GroupDailySummary`, `DailyHoldingLike`, `EMPTY_DAILY_CHANGE_INDEX`, `extractQuoteChangePct`, `indexDailyChangeQuotes`, `resolveHoldingDailyChange`, `summarizeGroupDailyChange`, `buildDailyChangeQueryItems`, `useDailyMarketChanges`
 - `src/components/portfolio/useHoldingsSparklines.ts` (101 satir): `useHoldingsSparklines`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
 - `src/components/privacy/PrivacyAndBackupSheet.tsx` (267 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
@@ -189,6 +191,7 @@
 - `src/core/finance/trValidation.ts` (68 satir): `formatScale`, `requirePositiveDecimal`, `requireNonNegativeDecimal`, `requireUnitRate`, `requireSymbolOrId`, `requireCurrency`, `requireIsoDate`
 - `src/core/finance/types.ts` (125 satir): `NumericString`, `MoneyDecimal`, `AssetMarket`, `CurrencyCode`, `TradeSide`, `CostMethod`, `Asset`, `FxRate`, `Trade`, `BuySealInput`, `CostLot`, `PositionBook`, `PortfolioPosition`, `ReleasedCost`, `MarketQuote`, `Valuation`, `BuyResult`, `SellResult`, `TradeResult`, `AnonymousDeviceSession`
 - `src/core/finance/usdCostEngine.ts` (387 satir): `QUANTITY_SCALE`, `MONEY_SCALE`, `FX_SCALE`, `PERCENT_SCALE`, `sealBuyCost`, `createPositionBook`, `recordBuy`, `recordSell`, `summarizePosition`, `markToMarket`, `postTrade`
+- `src/core/market/dailyChangesService.ts` (325 satir): `DailyChangeItem`, `DailyChangeQuote`, `parseDailyChangeItems`, `fetchDailyChangesBatch`
 - `src/core/market/historicalFxService.ts` (231 satir): `HistoricalFxSource`, `HistoricalFxLookupResult`, `HistoricalFxDeps`, `USD_TRY_FALLBACK_RATE`, `parseTcmbUsdTryXml`, `lookupHistoricalUsdTryRate`
 - `src/core/market/historicalKlinesService.ts` (377 satir): `HistoricalKlinesResult`, `normalizeHistoryParams`, `fetchHistoricalKlines`
 - `src/core/market/liveQuoteFetcher.ts` (294 satir): `LOOKUP_MARKETS`, `LiveQuoteAsset`, `LookupQuoteResult`, `isValidLookupMarket`, `normalizeLookupInput`, `normalizeSymbolForMarket`, `lookupAndCacheAssetQuote`
@@ -258,6 +261,7 @@
 - `tests/kasa-senkron-stabilite.test.ts` (289 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
 - `tests/portfoy-bugun-ve-buton-hiyerarsisi.test.ts` (335 satir): _sembol yok_
+- `tests/portfoy-gunluk-degisim-canli-veri.test.ts` (215 satir): _sembol yok_
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_
 - `tests/v2-anayasa-kilidi.test.ts` (134 satir): _sembol yok_
 - `tests/varlik-siniflari.test.ts` (265 satir): _sembol yok_

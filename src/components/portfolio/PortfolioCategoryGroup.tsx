@@ -164,17 +164,30 @@ export function PortfolioCategoryGroup({
               </span>
             </>
           ) : (
-            <span
-              data-testid={`category-group-pnl-${group.assetClass}`}
-              className="kr-tabular rounded px-1.5 py-0.5 text-xs font-semibold"
-              style={{
-                color: isGroupPositive ? "var(--positive-text)" : "var(--negative-text)",
-                backgroundColor: isGroupPositive ? "var(--positive-soft)" : "var(--negative-soft)",
-              }}
-            >
-              Net K/Z <MaskedAmount amount={group.pnlTry} currency="TRY" /> (
-              <MaskedMetric value={group.pnlPct} isPercentage maskWhenPrivate={false} />)
-            </span>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <span
+                data-testid={`category-group-pnl-${group.assetClass}`}
+                className="kr-tabular rounded px-1.5 py-0.5 text-xs font-semibold"
+                style={{
+                  color: isGroupPositive ? "var(--positive-text)" : "var(--negative-text)",
+                  backgroundColor: isGroupPositive ? "var(--positive-soft)" : "var(--negative-soft)",
+                }}
+              >
+                Net K/Z <MaskedAmount amount={group.pnlTry} currency="TRY" /> (
+                <MaskedMetric value={group.pnlPct} isPercentage maskWhenPrivate={false} />)
+              </span>
+              {groupDaily ? (
+                <span
+                  data-testid={`category-group-daily-${group.assetClass}`}
+                  className="kr-tabular text-xs font-semibold"
+                  style={{ color: toneTextColor(groupDailyTone) }}
+                >
+                  {tr.portfolio.todayLabel} {groupDailyPositivePrefix}
+                  <MaskedAmount amount={groupDaily.changeTry} currency="TRY" /> (
+                  {signedPctLabel(groupDaily.changePct)})
+                </span>
+              ) : null}
+            </div>
           )}
         </div>
       </button>
@@ -192,7 +205,7 @@ export function PortfolioCategoryGroup({
           <ul className="kr-holding-list">
             {displayedHoldings.map((holding) => {
             const pnl = unrealizedPnl(String(holding.marketValueTry), String(holding.costTry));
-            const holdingDaily = valueMode ? resolveHoldingDailyChange(holding, dailyChanges) : null;
+            const holdingDaily = resolveHoldingDailyChange(holding, dailyChanges);
             const unit = unitPriceTry(String(holding.marketValueTry), String(holding.quantity));
             const title = portfolioHoldingTitle(holding.symbol, holding.name);
             const pnlTone = metricTone(pnl.pnlPct);
@@ -227,6 +240,11 @@ export function PortfolioCategoryGroup({
                         <span className="kr-tabular">
                           {isPrivacyMode ? PRIVACY_MASK : formatQty(holding.quantity)} adet
                         </span>
+                        {valueMode && toDecimal(unit).gt(0) ? (
+                          <span className="kr-tabular ml-1.5 text-[11px] opacity-80">
+                            · {unit.replace(".", ",")} TL
+                          </span>
+                        ) : null}
                         {isBefasStateContributionFund(holding) ? (
                           <span
                             data-testid={`holding-bes-state-badge-${holding.id}`}
@@ -287,6 +305,17 @@ export function PortfolioCategoryGroup({
                         >
                           <MaskedAmount amount={pnl.pnlTry} currency="TRY" className="kr-tabular" />
                         </span>
+                        {holdingDaily ? (
+                          <span
+                            data-testid={`holding-pnl-daily-${holding.id}`}
+                            className="kr-tabular text-[11px] font-medium"
+                            style={{ color: toneTextColor(dailyTone) }}
+                          >
+                            {tr.portfolio.todayLabel} {dailyPositivePrefix}
+                            <MaskedAmount amount={holdingDaily.changeTry} currency="TRY" className="kr-tabular" />{" "}
+                            ({signedPctLabel(holdingDaily.changePct)})
+                          </span>
+                        ) : null}
                       </>
                     )}
                   </span>

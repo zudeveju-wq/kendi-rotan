@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Decimal from "decimal.js";
 import {
   mapAssetClassToLookupMarket,
@@ -166,19 +166,84 @@ export function summarizeGroupDailyChange(
   };
 }
 
-export function useDailyMarketChanges(refreshKey?: string | null): DailyChangeIndex {
+const DAILY_BATCH_CHUNK_SIZE = 50;
+
+/**
+ * Portfoydeki TL_CASH disi varliklardan anonim `MARKET:SYMBOL` listesi uretir.
+ * Hicbir kullanici verisi, adet veya tutar icermez.
+ */
+export function buildDailyChangeQueryItems(holdings: readonly DailyHoldingLike[]): string[] {
+  const seen = new Set<string>();
+  for (const holding of holdings) {
+    if (holding.assetClass === "TL_CASH") continue;
+    const market = mapAssetClassToLookupMarket(holding.assetClass, holding.subType);
+    const symbol = normalizeMatchSymbol(holding.symbol, holding.assetClass, holding.subType);
+    if (!market || !symbol) continue;
+    seen.add(`${market}:${symbol}`);
+  }
+  return Array.from(seen).sort();
+}
+
+async function fetchMissingDailyChanges(
+  missingItems: readonly string[],
+  fetchImpl: typeof fetch = fetch,
+): Promise<DailyMarketQuote[]> {
+  if (missingItems.length === 0) return [];
+  const chunks: string[][] = [];
+  for (let i = 0; i < missingItems.length; i += DAILY_BATCH_CHUNK_SIZE) {
+    chunks.push(missingItems.slice(i, i + DAILY_BATCH_CHUNK_SIZE));
+  }
+  const settled = await Promise.allSettled(
+    chunks.map(async (chunk) => {
+      const res = await fetchImpl(
+        `/api/market-prices/daily-changes?items=${encodeURIComponent(chunk.join(","))}`,
+        { cache: "no-store" },
+      );
+      if (!res.ok) return [] as DailyMarketQuote[];
+      const body = (await res.json()) as { assets?: DailyMarketQuote[] };
+      return Array.isArray(body.assets) ? body.assets : [];
+    }),
+  );
+  const out: DailyMarketQuote[] = [];
+  for (const res of settled) {
+    if (res.status === "fulfilled") out.push(...res.value);
+  }
+  return out;
+}
+
+export function useDailyMarketChanges(
+  holdings: readonly DailyHoldingLike[] = [],
+  refreshKey?: string | null,
+): DailyChangeIndex {
   const [index, setIndex] = useState<DailyChangeIndex>(EMPTY_DAILY_CHANGE_INDEX);
+  const itemsKey = useMemo(() => buildDailyChangeQueryItems(holdings).join(","), [holdings]);
 
   useEffect(() => {
     let active = true;
-    void loadMarketPriceCache().then((rows) => {
+    void (async () => {
+      const cacheRows = (await loadMarketPriceCache()) as readonly DailyMarketQuote[];
       if (!active) return;
-      setIndex(indexDailyChangeQuotes(rows as readonly DailyMarketQuote[]));
-    });
+      const baseIndex = indexDailyChangeQuotes(cacheRows);
+      setIndex(baseIndex);
+
+      const allItems = itemsKey ? itemsKey.split(",") : [];
+      const missing = allItems.filter((token) => {
+        const sep = token.indexOf(":");
+        if (sep <= 0) return false;
+        const market = token.slice(0, sep);
+        const symbol = token.slice(sep + 1);
+        return !baseIndex.byMarketSymbol.has(`${market}::${symbol}`) && !baseIndex.bySymbol.has(symbol);
+      });
+      if (missing.length === 0) return;
+
+      const liveRows = await fetchMissingDailyChanges(missing);
+      if (!active || liveRows.length === 0) return;
+      setIndex(indexDailyChangeQuotes([...cacheRows, ...liveRows]));
+    })();
     return () => {
       active = false;
     };
-  }, [refreshKey]);
+  }, [itemsKey, refreshKey]);
 
   return index;
 }
