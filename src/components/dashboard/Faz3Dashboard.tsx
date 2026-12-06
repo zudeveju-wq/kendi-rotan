@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { QuickEntryPanel } from "@/components/entry/QuickEntryPanel";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
 import { DashboardHydratingSkeleton } from "@/components/dashboard/DashboardHydratingSkeleton";
+import { HowToUseLauncher } from "@/components/help/HowToUseModal";
 import { SupportFooter } from "@/components/dashboard/SupportFooter";
 import {
   convertTryToDisplay,
@@ -197,9 +198,10 @@ function DashboardContent() {
       <main className="mx-auto max-w-5xl space-y-4 p-4 pb-28 md:pb-6">
         <header className="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold text-slate-900">Kendi Rotan</h1>
               <span className="kr-badge-emerald">$0/ay Anonim</span>
+              <HowToUseLauncher />
             </div>
             <p className="text-xs text-slate-600">Portföy, Nakit Akışı ve FIRE</p>
           </div>
