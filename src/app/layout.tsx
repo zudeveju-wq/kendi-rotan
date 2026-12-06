@@ -5,9 +5,9 @@ import { THEME_BOOT_SCRIPT, THEME_TOKENS } from "@/components/theme/themeTokens"
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kendi Rotan — Portföy ve FIRE",
+  title: "Kendi Rotan — Portföy Takibi & Nakit Akışı",
   description:
-    "Anonim, sıfır takipçili ve $0/ay maliyetli portföy, gelir-gider ve FIRE takip uygulaması.",
+    "Anonim, $0/ay maliyetli portföy, gelir-gider ve FIRE takip uygulaması.",
   applicationName: "Kendi Rotan",
   appleWebApp: {
     capable: true,
