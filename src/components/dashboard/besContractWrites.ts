@@ -184,13 +184,14 @@ function upsertContractSlice(
 export function applyBesContractContributionToState(
   state: StoredAppState,
   plan: BesContractContributionPlan,
+  mode: "ADD" | "REPLACE" = "ADD",
 ): StoredAppState {
   const slices = plan.stateContributionLine
     ? [...plan.lines, plan.stateContributionLine]
     : plan.lines;
   let holdings = state.holdings.slice();
   slices.forEach((slice, index) => {
-    holdings = upsertContractSlice(holdings, slice, plan.contributionDate, index, "ADD");
+    holdings = upsertContractSlice(holdings, slice, plan.contributionDate, index, mode);
   });
   return { ...state, holdings };
 }
@@ -214,32 +215,30 @@ export function applyBesContractOpeningBalanceToState(
     fundNamesBySymbol: input.fundNamesBySymbol,
     includeStateContribution: false,
   });
-  let nextState = applyBesContractContributionToState(state, participantPlan);
+  let nextState = applyBesContractContributionToState(state, participantPlan, "REPLACE");
   if (input.stateContributionBalanceTry !== undefined) {
     const stateAmount = requirePositiveDecimal(
       input.stateContributionBalanceTry,
       "Başlangıç devlet katkısı bakiyesi",
     ).toDecimalPlaces(BES_MONEY_SCALE, Decimal.ROUND_HALF_UP);
-    const stateSymbol = input.contract.stateSymbol?.trim().toUpperCase() || "BES-DK";
-    const rawPrice = input.unitPricesBySymbol?.[stateSymbol];
+    const requestedSymbol = input.contract.stateSymbol?.trim().toUpperCase() || "BES-DK";
+    const rawPrice = input.unitPricesBySymbol?.[requestedSymbol];
     const hasPrice =
       input.contract.stateContributionMode === "FUND_UNIT" &&
       rawPrice !== undefined &&
       rawPrice !== null &&
       String(rawPrice).trim().length > 0;
     const unitPrice = hasPrice
-      ? requirePositiveDecimal(rawPrice as DecimalInput, `${stateSymbol} birim fiyatı`).toDecimalPlaces(
-          BES_SHARE_SCALE,
-          Decimal.ROUND_HALF_UP,
-        )
+      ? requirePositiveDecimal(rawPrice as DecimalInput, `${requestedSymbol} birim fiyatı`).toDecimalPlaces(BES_SHARE_SCALE, Decimal.ROUND_HALF_UP)
       : stateAmount;
+    const effectiveSymbol = hasPrice ? requestedSymbol : "BES-DK";
     const shareQuantity = hasPrice
       ? stateAmount.div(unitPrice).toDecimalPlaces(BES_SHARE_SCALE, Decimal.ROUND_HALF_UP).toFixed(BES_SHARE_SCALE)
       : "1.000000";
     const stateSlice: BesContractSlice = {
       contractId: input.contract.id,
-      symbol: stateSymbol,
-      name: input.fundNamesBySymbol?.[stateSymbol]?.trim() || `${input.contract.label} Devlet Katkısı`,
+      symbol: effectiveSymbol,
+      name: input.fundNamesBySymbol?.[effectiveSymbol]?.trim() || `${input.contract.label} Devlet Katkısı`,
       weightPercent: "100.00",
       amountTry: stateAmount.toFixed(BES_MONEY_SCALE),
       unitPrice: unitPrice.toFixed(BES_SHARE_SCALE),
@@ -247,9 +246,12 @@ export function applyBesContractOpeningBalanceToState(
       isStateContribution: true,
       valuationMode: hasPrice ? "UNIT_PRICE" : "AMOUNT_FALLBACK",
     };
+    const baseHoldings = nextState.holdings.filter(
+      (h) => !(h.besContractId === input.contract.id && isBesHolding(h) && h.isBesStateContribution && !sameSymbol(h.symbol, effectiveSymbol)),
+    );
     nextState = {
       ...nextState,
-      holdings: upsertContractSlice(nextState.holdings, stateSlice, input.asOfDate, 99, "ADD"),
+      holdings: upsertContractSlice(baseHoldings, stateSlice, input.asOfDate, 99, "REPLACE"),
     };
   }
   return nextState;

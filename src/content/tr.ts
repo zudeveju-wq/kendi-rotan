@@ -216,6 +216,7 @@ export const tr = {
     openingStateAmountLabel: "Devlet Katkısı Bakiyesi (TL)",
     openingStateSymbolLabel: "Devlet Katkısı Fon Kodu (İsteğe bağlı)",
     openingStateSymbolPlaceholder: "Boş bırakılırsa tutar bazlı kaydedilir",
+    openingStatePriceLabel: "Devlet Katkısı Birim Fiyatı (BEFAS)",
     openingPriceHint: "BEFAS birim fiyatı otomatik aranır; bulunamazsa tutar bazlı kayıtla devam edilir.",
     saveOpeningBtn: "Mevcut Bakiyeyi Kaydet",
     extraContractLabel: "BES Sözleşmesi",
