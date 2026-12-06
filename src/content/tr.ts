@@ -298,6 +298,8 @@ export const tr = {
     yieldOnCostLabel: "Maliyet Verimi:",
     besMatchLabel: "BES %30 Devlet Katkısı",
     besVestingLabel: "Hak Ediş:",
+    besContractVestingNote:
+      "Hak ediş oranları, kayıtlı BES sözleşmelerinin ay bazlı sürelerinden otomatik hesaplanır.",
     cpiRealReturnLabel: "TÜFE Reel Getiri",
     realValueLabel: "Reel Değer:",
     supportAria: "Proje bilgisi ve gönüllü destek",

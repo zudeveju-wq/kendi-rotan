@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import type { AssetClass, AssetSubType } from "./assetClasses";
+import { calculateContractVesting, type BesContract } from "./besContractEngine";
 import { getBesVestingRate } from "./besEngine";
 import type { DecimalInput } from "./index";
 import { formatScale, requireNonNegativeDecimal } from "./trValidation";
@@ -46,6 +47,7 @@ export interface BesHoldingLike {
   marketValueTry: DecimalInput;
   costTry?: DecimalInput;
   isBesStateContribution?: boolean;
+  besContractId?: string;
 }
 
 export interface BesStateFundBreakdownItem {
@@ -119,25 +121,78 @@ export function isBefasStateContributionFund(
   );
 }
 
+function todayIsoDate(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function resolveStateVestingRate(
+  holding: BesHoldingLike,
+  contracts: readonly BesContract[],
+  asOfDate: string,
+  fallbackRate: Decimal,
+): Decimal {
+  const contractId = holding.besContractId?.trim();
+  if (!contractId) {
+    return fallbackRate;
+  }
+  const contract = contracts.find((item) => item.id === contractId);
+  if (!contract) {
+    return fallbackRate;
+  }
+  const vesting = calculateContractVesting({
+    startDate: contract.startDate,
+    asOfDate,
+    retirementEligible: contract.retirementEligible,
+  });
+  return new Decimal(vesting.vestingRate);
+}
+
+function headlineVestingRate(
+  rates: ReadonlyArray<Decimal>,
+  fallbackRate: Decimal,
+  gross: Decimal,
+  vested: Decimal,
+): Decimal {
+  const first = rates[0];
+  if (!first) {
+    return fallbackRate;
+  }
+  if (rates.every((rate) => rate.eq(first))) {
+    return first;
+  }
+  return gross.gt(ZERO) ? vested.div(gross) : first;
+}
+
 /**
  * Portfoydeki BEFAS devlet katkisi fonlarini hak edis (vesting) oranina gore ayristirir.
- * Brut portfoy, hak edilmis net varlik ve hak edilmemis devlet katkisi tutarlarini Decimal ile hesaplar.
+ * Eslesen BES sozlesmesi varsa oran ay bazli sozlesme suresinden, yoksa yearsInSystem varsayilanindan gelir.
  */
 export function calculateBesNetWorthBreakdown(
   holdings: ReadonlyArray<BesHoldingLike>,
   options: {
     tenureYears?: DecimalInput;
     isRetired?: boolean;
+    besContracts?: readonly BesContract[];
+    asOfDate?: string;
   } = {},
 ): BesNetWorthBreakdown {
-  const vestingRateStr = getBesVestingRate(options.tenureYears ?? "0", options.isRetired ?? false);
-  const vestingRate = new Decimal(vestingRateStr);
+  const fallbackRate = new Decimal(
+    getBesVestingRate(options.tenureYears ?? "0", options.isRetired ?? false),
+  );
+  const contracts = options.besContracts ?? [];
+  const asOfDate = options.asOfDate ?? todayIsoDate();
 
   let grossPortfolio = ZERO;
   let besPersonalFunds = ZERO;
   let besPersonalCost = ZERO;
   let stateContributionGross = ZERO;
+  let vestedState = ZERO;
+  let unvestedState = ZERO;
   let hasBesHoldings = false;
+  const appliedRates: Decimal[] = [];
 
   const stateContributionHoldings: BesStateFundBreakdownItem[] = [];
 
@@ -150,8 +205,12 @@ export function calculateBesNetWorthBreakdown(
     if (isBefasStateContributionFund(h)) {
       hasBesHoldings = true;
       stateContributionGross = stateContributionGross.plus(val);
-      const vested = val.mul(vestingRate);
+      const rate = resolveStateVestingRate(h, contracts, asOfDate, fallbackRate);
+      appliedRates.push(rate);
+      const vested = val.mul(rate);
       const unvested = val.minus(vested);
+      vestedState = vestedState.plus(vested);
+      unvestedState = unvestedState.plus(unvested);
       stateContributionHoldings.push({
         id: h.id,
         symbol: h.symbol.trim().toUpperCase(),
@@ -167,8 +226,12 @@ export function calculateBesNetWorthBreakdown(
     }
   }
 
-  const vestedState = stateContributionGross.mul(vestingRate);
-  const unvestedState = stateContributionGross.minus(vestedState);
+  const vestingRate = headlineVestingRate(
+    appliedRates,
+    fallbackRate,
+    stateContributionGross,
+    vestedState,
+  );
   const netVestedPortfolio = Decimal.max(ZERO, grossPortfolio.minus(unvestedState));
 
   return {
@@ -177,7 +240,7 @@ export function calculateBesNetWorthBreakdown(
     besPersonalFundsTry: formatScale(besPersonalFunds, 2),
     besPersonalCostTry: formatScale(besPersonalCost, 2),
     stateContributionGrossTry: formatScale(stateContributionGross, 2),
-    vestingRate: vestingRateStr,
+    vestingRate: formatScale(vestingRate, 2),
     vestingRatePct: formatScale(vestingRate.mul(HUNDRED), 2),
     vestedStateContributionTry: formatScale(vestedState, 2),
     unvestedStateContributionTry: formatScale(unvestedState, 2),

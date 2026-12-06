@@ -41,7 +41,7 @@
 - `src/components/charts/useRealPortfolioHistory.ts` (215 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
 - `src/components/dashboard/DashboardChrome.tsx` (162 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (41 satir): `DashboardHydratingSkeleton`
-- `src/components/dashboard/Faz3Dashboard.tsx` (392 satir): `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (394 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (179 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewTab.tsx` (328 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
@@ -52,7 +52,7 @@
 - `src/components/dashboard/besPortfolioWrites.ts` (251 satir): `listBesExistingPositions`, `applyBesContributionToState`, `applyBesRebalanceToState`
 - `src/components/dashboard/clientLiveMarketSync.ts` (188 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `beginRefreshClick`, `endRefreshClick`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
-- `src/components/dashboard/dashboardInsights.ts` (225 satir): `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `buildDashboardInsights`, `buildLiveDashboardInsights`
+- `src/components/dashboard/dashboardInsights.ts` (287 satir): `ActiveMonthCashflowSummary`, `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `summarizeActiveMonthCashflow`, `buildDashboardInsights`, `buildLiveDashboardInsights`
 - `src/components/dashboard/dashboardTab.ts` (14 satir): `AppTab`, `parseInitialTab`, `scrollWindowToTop`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/marketPriceSync.ts` (224 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
@@ -104,7 +104,7 @@
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (228 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
 - `src/components/portfolio/TrCalculatorsPanel.tsx` (383 satir): `TrCalculatorsPanel`
-- `src/components/portfolio/TrMarketSummaryCard.tsx` (190 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
+- `src/components/portfolio/TrMarketSummaryCard.tsx` (196 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
 - `src/components/portfolio/TradeEntryBesTab.tsx` (76 satir): `TradeEntryBesTabProps`, `TradeEntryBesTab`
 - `src/components/portfolio/TradeEntrySheet.tsx` (82 satir): `TradeEntrySheetProps`, `TradeEntrySheet`
 - `src/components/portfolio/TradeEntrySingleForm.tsx` (363 satir): `TradeEntrySingleFormProps`, `TradeEntrySingleForm`
@@ -149,7 +149,7 @@
 - `src/components/theme/themeTokens.ts` (188 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
 - `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
-- `src/content/tr.ts` (348 satir): `tr`, `TrDictionary`
+- `src/content/tr.ts` (350 satir): `tr`, `TrDictionary`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
 - `src/core/crypto/argon2id.ts` (285 satir): `Argon2idParams`, `MIN_ARGON2ID_MEMORY_KIB`, `MAX_ARGON2ID_MEMORY_KIB`, `MIN_ARGON2ID_ITERATIONS`, `MAX_ARGON2ID_ITERATIONS`, `MIN_ARGON2ID_PARALLELISM`, `MAX_ARGON2ID_PARALLELISM`, `MIN_ARGON2ID_SALT_BYTES`, `DEFAULT_ARGON2ID_PARAMS`, `validateArgon2idParams`, `argon2idRaw`, `deriveKeyArgon2id`
 - `src/core/crypto/blake2b.ts` (215 satir): `blake2b`, `blake2bLong`
@@ -169,7 +169,7 @@
 - `src/core/finance/besContractSchedule.ts` (387 satir): `requireBesPaymentMethod`, `requireBesSettlementDays`, `calculateBesSettlementDate`, `generateDueBesContributions`, `createExtraBesContribution`, `settlePendingBesContribution`, `calculateContractContributionPlan`, `calculateContractRebalancePlan`
 - `src/core/finance/besContractTypes.ts` (194 satir): `BES_PROVIDER_PRESETS`, `DEFAULT_BANK_SETTLEMENT_DAYS`, `DEFAULT_CARD_SETTLEMENT_DAYS`, `BesPaymentMethod`, `BesStateContributionMode`, `BesAllocationChangeMode`, `BesContributionKind`, `BesPendingStatus`, `BesSliceValuationMode`, `BesContractFundInput`, `BesContractFund`, `BesRecurringPlanInput`, `BesRecurringPlan`, `BesContractInput`, `BesContract`, `BesContractVesting`, `BesAnnualContributionEntry`, `BesContractAnnualContributionSummary`, `BesPersonAnnualCapInput`, `BesPersonAnnualCapSummary`, `BesPendingContribution`, `BesContractSlice`, `BesContractContributionPlan`, `BesContractExistingPosition`, `BesContractRebalanceCloseLeg`, `BesContractRebalanceUpdateLeg`, `BesContractRebalancePlan`
 - `src/core/finance/besEngine.ts` (242 satir): `BES_STATE_MATCH_RATE`, `BesContributionInput`, `BesContributionCalculation`, `BesContributionRecordInput`, `BesContributionRecord`, `BesYearSummary`, `BesPortfolioSummaryOptions`, `BesPortfolioSummary`, `getBesVestingRate`, `createBesContributionRecord`, `calculateBesContribution`, `summarizeBesPortfolio`
-- `src/core/finance/besStateContribution.ts` (188 satir): `BEFAS_STATE_CONTRIBUTION_CODES`, `BesHoldingLike`, `BesStateFundBreakdownItem`, `BesNetWorthBreakdown`, `isBesHolding`, `isBefasStateContributionFund`, `calculateBesNetWorthBreakdown`
+- `src/core/finance/besStateContribution.ts` (251 satir): `BEFAS_STATE_CONTRIBUTION_CODES`, `BesHoldingLike`, `BesStateFundBreakdownItem`, `BesNetWorthBreakdown`, `isBesHolding`, `isBefasStateContributionFund`, `calculateBesNetWorthBreakdown`
 - `src/core/finance/cashflowEngine.ts` (339 satir): `CashflowType`, `CashflowTypeInput`, `INCOME_CATEGORIES`, `EXPENSE_CATEGORIES`, `IncomeCategory`, `ExpenseCategory`, `CashflowCategory`, `CashflowEntryInput`, `CashflowEntry`, `CashflowSummaryOptions`, `CashflowSummary`, `MonthlyCashflowSummary`, `normalizeCashflowType`, `isIncomeFlowType`, `resolveCashflowCategory`, `isValidIsoDate`, `createCashflowEntry`, `summarizeCashflows`, `groupCashflowsByMonth`
 - `src/core/finance/chartSeries.ts` (260 satir): `RawSeriesPoint`, `ChartPoint`, `PreparedChartSeries`, `PortfolioSnapshotInput`, `SvgCoordinate`, `SvgLineGeometry`, `sanitizeSeriesPoints`, `buildPortfolioSeries`, `buildFireProgressSeries`, `buildCashflowComparisonSeries`, `computeSvgLineGeometry`
 - `src/core/finance/cpiRealReturnEngine.ts` (150 satir): `CpiSeriesPoint`, `RealPortfolioReturnInput`, `RealPortfolioReturnResult`, `calculateRealReturnRate`, `calculateInflationFromCpiIndex`, `compoundMonthlyInflation`, `calculateRealPortfolioReturn`
@@ -272,4 +272,5 @@
 - `tests/varlik-siniflari.test.ts` (265 satir): _sembol yok_
 - `tests/vault-access-proof-ve-rate-limit.test.ts` (184 satir): _sembol yok_
 - `tests/vault-ui-ve-api.test.ts` (108 satir): _sembol yok_
+- `tests/veri-tutarliligi-nakit-ve-bes-hakedis.test.ts` (218 satir): _sembol yok_
 - `tests/zk-e2ee-cekirdek.test.ts` (397 satir): _sembol yok_
