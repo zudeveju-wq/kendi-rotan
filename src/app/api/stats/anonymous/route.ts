@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   AnonymousStatValidationError,
@@ -19,6 +20,26 @@ export const dynamic = "force-dynamic";
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",
 } as const;
+
+const MIN_ADMIN_TOKEN_LENGTH = 16;
+
+function isAuthorizedStatsAdmin(request: Request): boolean {
+  const configuredToken = (process.env.STATS_ADMIN_TOKEN ?? "").trim();
+  if (configuredToken.length < MIN_ADMIN_TOKEN_LENGTH) {
+    return false;
+  }
+  const authHeader = request.headers.get("authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return false;
+  }
+  const providedToken = authHeader.slice("Bearer ".length).trim();
+  const expectedBuf = Buffer.from(configuredToken, "utf8");
+  const providedBuf = Buffer.from(providedToken, "utf8");
+  if (expectedBuf.length !== providedBuf.length) {
+    return false;
+  }
+  return timingSafeEqual(expectedBuf, providedBuf);
+}
 
 function logStatsServerFault(scope: string, error: unknown): void {
   const name = error instanceof Error ? error.name : "UnknownError";
@@ -48,7 +69,7 @@ function rateLimitResponse(retryAfterSeconds: number) {
 
 /**
  * GET /api/stats/anonymous?days=30
- * Yalnızca toplu günlük anonim sayaç özetini döndürür (sıfır PII, sıfır finansal veri).
+ * Yalnızca geçerli STATS_ADMIN_TOKEN Bearer yetkilendirmesiyle toplu günlük anonim sayaç özetini döndürür.
  */
 export async function GET(request: Request) {
   const ip = extractClientIp(request);
@@ -59,6 +80,22 @@ export async function GET(request: Request) {
   });
   if (!rate.allowed) {
     return rateLimitResponse(rate.retryAfterSeconds);
+  }
+
+  if (!isAuthorizedStatsAdmin(request)) {
+    return NextResponse.json(
+      {
+        error: "UNAUTHORIZED",
+        message: "Bu istatistik özetini görüntülemek için geçerli yönetici anahtarı gereklidir.",
+      },
+      {
+        status: 401,
+        headers: {
+          ...NO_STORE_HEADERS,
+          "WWW-Authenticate": 'Bearer realm="kendi-rotan-stats"',
+        },
+      },
+    );
   }
 
   const { searchParams } = new URL(request.url);

@@ -32,7 +32,7 @@
 - `src/app/api/market-prices/lookup/route.ts` (47 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/route.ts` (40 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/search/route.ts` (29 satir): `dynamic`, `GET`
-- `src/app/api/stats/anonymous/route.ts` (190 satir): `dynamic`, `GET`, `POST`
+- `src/app/api/stats/anonymous/route.ts` (227 satir): `dynamic`, `GET`, `POST`
 - `src/app/api/vault/route.ts` (268 satir): `dynamic`, `GET`, `POST`
 - `src/app/gizlilik/page.tsx` (112 satir): `metadata`
 - `src/app/layout.tsx` (46 satir): `metadata`, `viewport`
@@ -227,7 +227,7 @@
 - `tests/bes-acilis-bakiye-fiyat.test.ts` (225 satir): _sembol yok_
 - `tests/bes-v2-arayuz.test.ts` (388 satir): _sembol yok_
 - `tests/bes-v2-sozlesme-motoru.test.ts` (299 satir): _sembol yok_
-- `tests/bildirim-ve-anonim-istatistik.test.ts` (291 satir): _sembol yok_
+- `tests/bildirim-ve-anonim-istatistik.test.ts` (326 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_

@@ -172,19 +172,54 @@ describe("/api/stats/anonymous HTTP Uc Noktasi", () => {
     expect(noDbRes.status).toBe(503);
   });
 
-  it("GET gecersiz days parametresinde 400, DB yokken 503 dondurur", async () => {
+  it("GET yonetici tokeni yoksa veya hataliysa 401 fail-closed dondurur", async () => {
+    vi.stubEnv("STATS_ADMIN_TOKEN", "");
+    const noEnvRes = await getAnonymousStats(
+      new Request("https://kendirotan.app/api/stats/anonymous?days=7", {
+        headers: { "x-forwarded-for": "10.0.0.40" },
+      }),
+    );
+    expect(noEnvRes.status).toBe(401);
+
+    vi.stubEnv("STATS_ADMIN_TOKEN", "cok-guclu-ornek-yonetici-anahtari-2026");
+    const missingAuthRes = await getAnonymousStats(
+      new Request("https://kendirotan.app/api/stats/anonymous?days=7", {
+        headers: { "x-forwarded-for": "10.0.0.41" },
+      }),
+    );
+    expect(missingAuthRes.status).toBe(401);
+
+    const wrongAuthRes = await getAnonymousStats(
+      new Request("https://kendirotan.app/api/stats/anonymous?days=7", {
+        headers: {
+          "x-forwarded-for": "10.0.0.42",
+          authorization: "Bearer yanlis-anahtar-123456",
+        },
+      }),
+    );
+    expect(wrongAuthRes.status).toBe(401);
+  });
+
+  it("GET gecerli yonetici tokeni ile gecersiz days parametresinde 400, DB yokken 503 dondurur", async () => {
     vi.stubEnv("DATABASE_URL", "");
+    vi.stubEnv("STATS_ADMIN_TOKEN", "cok-guclu-ornek-yonetici-anahtari-2026");
 
     const invalidRes = await getAnonymousStats(
       new Request("https://kendirotan.app/api/stats/anonymous?days=999", {
-        headers: { "x-forwarded-for": "10.0.0.4" },
+        headers: {
+          "x-forwarded-for": "10.0.0.4",
+          authorization: "Bearer cok-guclu-ornek-yonetici-anahtari-2026",
+        },
       }),
     );
     expect(invalidRes.status).toBe(400);
 
     const noDbRes = await getAnonymousStats(
       new Request("https://kendirotan.app/api/stats/anonymous?days=7", {
-        headers: { "x-forwarded-for": "10.0.0.5" },
+        headers: {
+          "x-forwarded-for": "10.0.0.5",
+          authorization: "Bearer cok-guclu-ornek-yonetici-anahtari-2026",
+        },
       }),
     );
     expect(noDbRes.status).toBe(503);
