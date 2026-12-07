@@ -6,11 +6,14 @@ import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
+import { tr } from "@/content/tr";
 import { ASSET_CLASS_LABELS, PRIVACY_MASK, toDecimal, type TradeSide } from "@/core/finance";
+import { formatSharePctLabel, holdingPortfolioSharePct } from "./portfolioPresentation";
 
 export interface HoldingDetailSheetProps {
   holding: HoldingRecord;
   usdTryRate: string;
+  totalPortfolioTry?: string;
   onClose: () => void;
   onAddTrade?: (side: TradeSide) => void;
   onEditHolding?: () => void;
@@ -31,6 +34,7 @@ function formatQty(raw: string): string {
 export function HoldingDetailSheet({
   holding,
   usdTryRate,
+  totalPortfolioTry,
   onClose,
   onAddTrade,
   onEditHolding,
@@ -84,6 +88,17 @@ export function HoldingDetailSheet({
                 ? "Kapanmış Pozisyon"
                 : `Açık: ${isPrivacyMode ? PRIVACY_MASK : formatQty(holding.quantity)} adet`}
             </span>
+            {!isClosed && totalPortfolioTry && toDecimal(totalPortfolioTry).gt(0) ? (
+              <span
+                data-testid="detail-portfolio-share"
+                className="kr-tabular rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700"
+              >
+                {tr.portfolio.detailSharePrefix}{" "}
+                {formatSharePctLabel(
+                  holdingPortfolioSharePct(holding.marketValueTry, totalPortfolioTry),
+                )}
+              </span>
+            ) : null}
           </div>
           {onAddTrade ? (
             <div className="flex flex-wrap items-center gap-2">
