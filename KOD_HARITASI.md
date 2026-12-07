@@ -19,6 +19,7 @@
 
 ## Moduller ve Semboller
 
+- `scripts/istatistik_sorgula.ps1` (89 satir): _sembol yok_
 - `scripts/kalite_kapisi.ps1` (23 satir): _sembol yok_
 - `scripts/kanca_koruma.py` (153 satir): `main`
 - `scripts/kod_haritasi_uret.py` (97 satir): `harita_uret`, `main`
