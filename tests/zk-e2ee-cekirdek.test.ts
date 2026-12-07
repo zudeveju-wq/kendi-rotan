@@ -23,6 +23,7 @@ import {
 } from "@/core/crypto";
 import { insertEncryptedVaultRecord, type SqlExecutor, type SqlParam } from "@/core/db";
 import { createAnonymousSession, type EntropySource } from "@/core/finance";
+import { deriveVaultAuthProof } from "@/core/finance/anonymousSession";
 import { POST as postVaultRoute } from "@/app/api/vault/route";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -276,7 +277,7 @@ describe("Faz 6 — Neon Zero-Knowledge Semasi ve Sunucu Poka-Yoke Bekcisi", () 
     // HTTP POST /api/vault rotasi duz metin finansal yukte HTTP 400 dondurmeli
     const badReq = new Request("http://localhost/api/vault", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-Vault-Proof": deriveVaultAuthProof(session.recoveryCode) },
       body: JSON.stringify({
         deviceId: session.deviceId,
         amount: "85000",

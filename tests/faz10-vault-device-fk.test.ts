@@ -12,6 +12,7 @@ import {
 
 const DEVICE_SYNC = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const DEVICE_INSERT = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const VALID_PROOF = "a".repeat(64);
 const LEAK_SENTINEL = "postgres://leak-user:leak-pass@db.internal/vault";
 
 function opaque(length: number, fill: number): string {
@@ -156,6 +157,9 @@ describe("Faz 10 — encrypted_vault_records.device_id FK (23503)", () => {
       provider: "neon-postgres",
     });
     const failing: SqlExecutor = async <T extends Record<string, unknown>>(sql: string) => {
+      if (/SELECT\s+recovery_code_hash\s+FROM\s+devices/i.test(sql)) {
+        return { rows: [] as T[], rowCount: 0 };
+      }
       if (/SELECT\s+COALESCE\(MAX\(vault_version\)/i.test(sql)) {
         return { rows: [{ current_version: 0 } as unknown as T], rowCount: 1 };
       }
@@ -167,7 +171,10 @@ describe("Faz 10 — encrypted_vault_records.device_id FK (23503)", () => {
     const res = await postVault(
       new Request("http://localhost:3000/api/vault", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Vault-Proof": VALID_PROOF,
+        },
         body: JSON.stringify({
           deviceId: DEVICE_SYNC,
           envelope: vaultEnvelope,

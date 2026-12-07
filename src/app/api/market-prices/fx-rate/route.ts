@@ -6,10 +6,17 @@ import {
   type HistoricalFxLookupResult,
 } from "@/core/market/historicalFxService";
 import { fetchTcmbFxQuote } from "@/core/market/providerQuotes";
+import {
+  buildRateLimitResponse,
+  checkSlidingWindowRateLimit,
+  extractClientIp,
+} from "@/core/security/rateLimit";
 
 export const dynamic = "force-dynamic";
 
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8" };
+const FX_RATE_LIMIT = 30;
+const FX_RATE_WINDOW_MS = 60_000;
 
 function fxPayload(result: HistoricalFxLookupResult, rate: string, effectiveDate: string, isFallback: boolean) {
   return {
@@ -25,6 +32,16 @@ function fxPayload(result: HistoricalFxLookupResult, rate: string, effectiveDate
 }
 
 export async function GET(request: Request) {
+  const ip = extractClientIp(request);
+  const rateLimit = checkSlidingWindowRateLimit({
+    key: `market:fx-rate:${ip}`,
+    limit: FX_RATE_LIMIT,
+    windowMs: FX_RATE_WINDOW_MS,
+  });
+  if (!rateLimit.allowed) {
+    return buildRateLimitResponse(rateLimit.retryAfterSeconds);
+  }
+
   const { searchParams } = new URL(request.url);
   const dateParam = searchParams.get("date")?.trim() ?? "";
 

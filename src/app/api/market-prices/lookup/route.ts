@@ -1,9 +1,27 @@
 import { NextResponse } from "next/server";
 import { lookupAndCacheAssetQuote, normalizeLookupInput } from "@/core/market/liveQuoteFetcher";
+import {
+  buildRateLimitResponse,
+  checkSlidingWindowRateLimit,
+  extractClientIp,
+} from "@/core/security/rateLimit";
 
 export const dynamic = "force-dynamic";
 
+const LOOKUP_RATE_LIMIT = 30;
+const LOOKUP_RATE_WINDOW_MS = 60_000;
+
 export async function GET(request: Request) {
+  const ip = extractClientIp(request);
+  const rate = checkSlidingWindowRateLimit({
+    key: `market:lookup:${ip}`,
+    limit: LOOKUP_RATE_LIMIT,
+    windowMs: LOOKUP_RATE_WINDOW_MS,
+  });
+  if (!rate.allowed) {
+    return buildRateLimitResponse(rate.retryAfterSeconds);
+  }
+
   const { searchParams } = new URL(request.url);
   const normalized = normalizeLookupInput(
     searchParams.get("symbol"),

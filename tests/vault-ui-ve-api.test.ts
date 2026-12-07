@@ -5,7 +5,7 @@ import {
   importEncryptedVaultBackup,
   inspectPlaintextLeakage,
 } from "@/core/crypto";
-import { createAnonymousSession } from "@/core/finance/anonymousSession";
+import { createAnonymousSession, deriveVaultAuthProof } from "@/core/finance/anonymousSession";
 
 describe("Faz 8 — Zero-Knowledge Kasa UI/API Entegrasyonu", () => {
   it("GET /api/vault gecersiz deviceId parametresini HTTP 400 ile reddeder", async () => {
@@ -22,7 +22,10 @@ describe("Faz 8 — Zero-Knowledge Kasa UI/API Entegrasyonu", () => {
     });
     const req = new Request("http://localhost:3000/api/vault", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Vault-Proof": deriveVaultAuthProof(session.recoveryCode),
+      },
       body: JSON.stringify({
         deviceId: session.deviceId,
         holdings: [{ symbol: "THYAO.IS", costTry: "1000" }],
@@ -91,7 +94,10 @@ describe("Faz 8 — Zero-Knowledge Kasa UI/API Entegrasyonu", () => {
 
     const req = new Request("http://localhost:3000/api/vault", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Vault-Proof": deriveVaultAuthProof(session.recoveryCode),
+      },
       body: JSON.stringify(apiPayload),
     });
     const res = await postVault(req);

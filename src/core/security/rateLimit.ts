@@ -67,13 +67,80 @@ export function resetRateLimitBucketsForTests(): void {
   buckets.clear();
 }
 
-export function extractClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+const IPV4_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+const IPV6_PATTERN = /^[0-9a-f:]{2,45}$/i;
+const IPV4_MAPPED_IPV6_PATTERN = /^::ffff:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/i;
+const CLIENT_IP_HEADER_ORDER = [
+  "x-vercel-forwarded-for",
+  "cf-connecting-ip",
+  "x-real-ip",
+  "x-forwarded-for",
+] as const;
+
+function isValidIpv4Octets(a: string, b: string, c: string, d: string): boolean {
+  return [a, b, c, d].every((part) => {
+    const n = Number(part);
+    return Number.isInteger(n) && n >= 0 && n <= 255;
+  });
+}
+
+function normalizeValidIp(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim().replace(/^\[|\]$/g, "");
+  if (!trimmed || trimmed.length > 45) return null;
+  const v4 = IPV4_PATTERN.exec(trimmed);
+  if (v4) {
+    return isValidIpv4Octets(v4[1]!, v4[2]!, v4[3]!, v4[4]!) ? trimmed : null;
   }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
+  const mapped = IPV4_MAPPED_IPV6_PATTERN.exec(trimmed);
+  if (mapped) {
+    return isValidIpv4Octets(mapped[1]!, mapped[2]!, mapped[3]!, mapped[4]!)
+      ? trimmed.toLowerCase()
+      : null;
+  }
+  if (trimmed.includes(":") && IPV6_PATTERN.test(trimmed)) {
+    return trimmed.toLowerCase();
+  }
+  return null;
+}
+
+function firstValidIpFromHeader(value: string | null): string | null {
+  if (!value) return null;
+  for (const part of value.split(",")) {
+    const valid = normalizeValidIp(part);
+    if (valid) return valid;
+  }
+  return null;
+}
+
+/**
+ * Vercel / Cloudflare guvenilir edge basliklarini istemcinin sahteleyebilecegi
+ * x-forwarded-for basliginin onune alarak gercek istemci IP'sini cikarir.
+ */
+export function extractClientIp(request: Request): string {
+  for (const headerName of CLIENT_IP_HEADER_ORDER) {
+    const ip = firstValidIpFromHeader(request.headers.get(headerName));
+    if (ip) return ip;
+  }
   return "local";
+}
+
+export function buildRateLimitResponse(
+  retryAfterSeconds: number,
+  message = "Çok fazla istek gönderildi. Lütfen kısa süre bekleyip tekrar deneyin.",
+): Response {
+  return new Response(
+    JSON.stringify({
+      error: "RATE_LIMIT_EXCEEDED",
+      message,
+    }),
+    {
+      status: 429,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        "Retry-After": String(retryAfterSeconds),
+      },
+    },
+  );
 }

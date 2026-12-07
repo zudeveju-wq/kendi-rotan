@@ -20,6 +20,7 @@ import { useVaultAutoLock } from "@/components/privacy/useVaultAutoLock";
 import { useVaultAutoSync } from "@/components/privacy/useVaultAutoSync";
 import { useVaultSyncStatus } from "@/components/privacy/useVaultSyncStatus";
 import { VaultAutoLockBanner } from "@/components/privacy/VaultAutoLockControls";
+import { VaultAutoSyncNoticeBanner } from "@/components/privacy/VaultAutoSyncNoticeBanner";
 import { VaultSyncStatusBadge } from "@/components/privacy/VaultSyncStatusBadge";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
@@ -234,6 +235,13 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
         />
 
         {lockBannerVisible ? <VaultAutoLockBanner onDismiss={dismissLockBanner} /> : null}
+        {autoSync.passphraseRequiredNotice ? (
+          <VaultAutoSyncNoticeBanner
+            message={autoSync.passphraseRequiredNotice}
+            onOpenVault={openVaultPanel}
+            onDismiss={autoSync.dismissPassphraseNotice}
+          />
+        ) : null}
 
         <p
           data-testid="tab-scope-banner"
