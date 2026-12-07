@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import urllib.parse
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta, timezone
 from typing import Any, Mapping, Sequence
 
 from cron.poka_yoke import (
@@ -20,6 +20,9 @@ from cron.poka_yoke import (
 FONFIYAT_ALL_FUNDS_URL = "https://fonfiyat.com.tr/v1/funds.json?tip=all"
 FONFIYAT_SINGLE_FUND_URL = "https://fonfiyat.com.tr/v1/funds/{symbol}.json"
 TEFAS_CACHE_FRESH_WINDOW = timedelta(hours=6)
+TEFAS_PUBLISH_WINDOW_FRESH = timedelta(minutes=45)
+TEFAS_PUBLISH_START_UTC = time(6, 0)
+TEFAS_PUBLISH_END_UTC = time(14, 0)
 
 
 def _extract_first_str(row: Mapping[str, Any], keys: Sequence[str]) -> str:
@@ -68,14 +71,23 @@ def parse_fonfiyat_funds_payload(payload: bytes) -> dict[str, tuple[object, str]
     return parsed
 
 
+def _resolve_tefas_fresh_window(now: datetime) -> timedelta:
+    now_utc = now.astimezone(timezone.utc) if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+    is_weekday = now_utc.weekday() < 5
+    in_publish_window = TEFAS_PUBLISH_START_UTC <= now_utc.time() <= TEFAS_PUBLISH_END_UTC
+    if is_weekday and in_publish_window:
+        return TEFAS_PUBLISH_WINDOW_FRESH
+    return TEFAS_CACHE_FRESH_WINDOW
+
+
 def is_tefas_quote_fresh(existing: AssetQuoteState | None, now: datetime) -> bool:
-    """TEFAS/BEFAS verisi gunde bir guncellendigi icin 6 saat icindeki taze kaydi korur."""
+    """TEFAS/BEFAS yayin penceresinde (hafta ici 06:00-14:00 UTC) 45 dk, disinda 6 saat korur."""
     if existing is None:
         return False
     if existing.stale_since is not None or existing.last_price is None or existing.price_as_of is None:
         return False
     age = now - existing.price_as_of
-    return timedelta(0) <= age < TEFAS_CACHE_FRESH_WINDOW
+    return timedelta(0) <= age < _resolve_tefas_fresh_window(now)
 
 
 def fetch_tefas_befas_quote(

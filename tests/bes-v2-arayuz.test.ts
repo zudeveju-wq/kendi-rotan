@@ -73,6 +73,8 @@ function BesLiveHarness({ defaultPrivate = false }: { defaultPrivate?: boolean }
 
 describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
     localStorage.clear();
     vi.stubGlobal(
       "fetch",
@@ -81,6 +83,7 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     document.body.innerHTML = "";
     localStorage.clear();
     vi.unstubAllGlobals();

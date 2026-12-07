@@ -1,10 +1,10 @@
 import Decimal from "decimal.js";
-import { fetchHistoricalKlines } from "./historicalKlinesService";
 import {
   normalizeLookupInput,
   type FetchLike,
   type LookupMarket,
 } from "./liveQuoteFetcher";
+import { fetchTefasDailyBatch } from "./tefasDailyChange";
 
 export interface DailyChangeItem {
   market: LookupMarket;
@@ -174,53 +174,147 @@ async function fetchCryptoDailyBatch(
   return Array.from(found.values());
 }
 
+interface YahooChartMeta {
+  regularMarketPrice?: unknown;
+  previousClose?: unknown;
+  chartPreviousClose?: unknown;
+  regularMarketTime?: unknown;
+  exchangeTimezoneName?: unknown;
+  timezone?: unknown;
+  gmtoffset?: unknown;
+}
+
+function isNearlyEqual(a: Decimal, b: Decimal): boolean {
+  const maxAbs = Decimal.max(a.abs(), b.abs());
+  return a.minus(b).abs().lte(maxAbs.mul("0.00001"));
+}
+
+function formatDayInTimezone(tsSec: number, timeZone: string): string | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date(tsSec * 1000));
+    const bag = new Map(parts.map((p) => [p.type, p.value]));
+    const y = bag.get("year");
+    const m = bag.get("month");
+    const d = bag.get("day");
+    return y && m && d ? `${y}-${m}-${d}` : null;
+  } catch {
+    return null;
+  }
+}
+
+function toExchangeLocalDay(tsSec: number, meta: YahooChartMeta): string {
+  const tzCandidate =
+    typeof meta.exchangeTimezoneName === "string" && meta.exchangeTimezoneName.includes("/")
+      ? meta.exchangeTimezoneName
+      : typeof meta.timezone === "string" && meta.timezone.includes("/")
+        ? meta.timezone
+        : null;
+  if (tzCandidate) {
+    const formatted = formatDayInTimezone(tsSec, tzCandidate);
+    if (formatted) return formatted;
+  }
+  const offsetSec =
+    typeof meta.gmtoffset === "number" && Number.isFinite(meta.gmtoffset) ? meta.gmtoffset : 0;
+  const shifted = new Date((tsSec + offsetSec) * 1000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(shifted.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function groupDailyCloses(
+  timestamps: readonly unknown[],
+  rawCloses: readonly unknown[],
+  meta: YahooChartMeta,
+): Array<{ day: string; close: Decimal }> {
+  const byDay = new Map<string, Decimal>();
+  const len = Math.min(timestamps.length, rawCloses.length);
+  for (let i = 0; i < len; i += 1) {
+    const ts = Number(timestamps[i]);
+    const close = toFiniteDecimal(rawCloses[i]);
+    if (!Number.isFinite(ts) || ts <= 0 || !close || !close.gt(0)) continue;
+    byDay.set(toExchangeLocalDay(ts, meta), close);
+  }
+  return Array.from(byDay.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, close]) => ({ day, close }));
+}
+
+function resolveYahooPrevClose(
+  last: Decimal,
+  metaPrev: Decimal | null,
+  dayCloses: ReadonlyArray<{ day: string; close: Decimal }>,
+  flatCloses: ReadonlyArray<Decimal>,
+  regularMarketTime: unknown,
+  meta: YahooChartMeta,
+): Decimal | null {
+  const latestDay = dayCloses[dayCloses.length - 1] ?? null;
+  const priorDay = dayCloses.length >= 2 ? dayCloses[dayCloses.length - 2]! : null;
+  const regTime = Number(regularMarketTime);
+  const regDay = Number.isFinite(regTime) && regTime > 0 ? toExchangeLocalDay(regTime, meta) : latestDay?.day ?? null;
+
+  let prevTradingDayClose: Decimal | null = null;
+  if (latestDay && regDay) {
+    prevTradingDayClose = regDay > latestDay.day ? latestDay.close : (priorDay?.close ?? null);
+  } else if (priorDay) {
+    prevTradingDayClose = priorDay.close;
+  }
+
+  if (prevTradingDayClose) {
+    const metaPrevIsSameDayClose =
+      metaPrev !== null &&
+      latestDay !== null &&
+      regDay === latestDay.day &&
+      isNearlyEqual(metaPrev, latestDay.close) &&
+      !isNearlyEqual(metaPrev, prevTradingDayClose);
+    return metaPrev && metaPrev.gt(0) && !metaPrevIsSameDayClose ? metaPrev : prevTradingDayClose;
+  }
+  if (metaPrev && metaPrev.gt(0) && !isNearlyEqual(last, metaPrev)) return metaPrev;
+  if (flatCloses.length >= 2) {
+    const latestClose = flatCloses[flatCloses.length - 1]!;
+    const prevClose = flatCloses[flatCloses.length - 2]!;
+    return isNearlyEqual(last, latestClose) ? prevClose : latestClose;
+  }
+  return metaPrev && metaPrev.gt(0) ? metaPrev : null;
+}
+
 async function fetchYahooDailyChange(
   yahooSymbol: string,
   fetchFn: FetchLike,
 ): Promise<{ changePct: string; lastPrice: string; previousClose: string } | null> {
   try {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=1d&range=5d`;
-    const res = await fetchWithTimeout(fetchFn, url, {
-      headers: { "User-Agent": "kendi-rotan-daily/1.0" },
-    });
+    const res = await fetchWithTimeout(fetchFn, url, { headers: { "User-Agent": "kendi-rotan-daily/1.0" } });
     if (!res.ok) return null;
     const json = (await res.json()) as {
-      chart?: {
-        result?: Array<{
-          meta?: { regularMarketPrice?: unknown; previousClose?: unknown; chartPreviousClose?: unknown };
-          indicators?: { quote?: Array<{ close?: unknown[] }> };
-        }>;
-      };
+      chart?: { result?: Array<{ meta?: YahooChartMeta; timestamp?: unknown[]; indicators?: { quote?: Array<{ close?: unknown[] }> } }> };
     };
     const result = json?.chart?.result?.[0];
     if (!result) return null;
 
+    const meta = result.meta ?? {};
+    const timestamps = Array.isArray(result.timestamp) ? result.timestamp : [];
     const rawCloses = result.indicators?.quote?.[0]?.close ?? [];
-    const closes = rawCloses
-      .map((val) => toFiniteDecimal(val))
-      .filter((dec): dec is Decimal => Boolean(dec && dec.gt(0)));
+    const dayCloses = timestamps.length > 0 ? groupDailyCloses(timestamps, rawCloses, meta) : [];
+    const flatCloses = rawCloses.map(toFiniteDecimal).filter((d): d is Decimal => Boolean(d && d.gt(0)));
+    const metaLast = toFiniteDecimal(meta.regularMarketPrice);
+    const metaPrev = toFiniteDecimal(meta.previousClose);
 
-    const metaLast = toFiniteDecimal(result.meta?.regularMarketPrice);
-    const metaPrev = toFiniteDecimal(result.meta?.previousClose);
+    const last =
+      metaLast && metaLast.gt(0)
+        ? metaLast
+        : dayCloses[dayCloses.length - 1]?.close ?? flatCloses[flatCloses.length - 1] ?? null;
+    if (!last) return null;
 
-    let last = metaLast && metaLast.gt(0) ? metaLast : closes[closes.length - 1] ?? null;
-    let prev: Decimal | null = null;
-
-    if (metaPrev && metaPrev.gt(0) && last && !last.eq(metaPrev)) {
-      prev = metaPrev;
-    } else if (closes.length >= 2) {
-      const latestClose = closes[closes.length - 1]!;
-      const prevClose = closes[closes.length - 2]!;
-      last = last ?? latestClose;
-      prev = last.eq(latestClose) ? prevClose : latestClose;
-    } else if (metaPrev && metaPrev.gt(0)) {
-      prev = metaPrev;
-    }
-
-    if (!last || !prev) return null;
+    const prev = resolveYahooPrevClose(last, metaPrev, dayCloses, flatCloses, meta.regularMarketTime, meta);
+    if (!prev) return null;
     const changePct = computePct(last, prev);
-    if (!changePct) return null;
-    return { changePct, lastPrice: last.toFixed(), previousClose: prev.toFixed() };
+    return changePct ? { changePct, lastPrice: last.toFixed(), previousClose: prev.toFixed() } : null;
   } catch {
     return null;
   }
@@ -245,30 +339,6 @@ function isDerivedTryCommodity(item: DailyChangeItem): boolean {
   );
 }
 
-async function fetchTefasDailyChange(
-  item: DailyChangeItem,
-  fetchFn: FetchLike,
-): Promise<DailyChangeQuote | null> {
-  try {
-    const history = await fetchHistoricalKlines(item.symbol, item.market, "1H", fetchFn);
-    if (!history.found || history.points.length < 2) return null;
-    const prev = toFiniteDecimal(history.points[history.points.length - 2]?.close);
-    const last = toFiniteDecimal(history.points[history.points.length - 1]?.close);
-    if (!prev || !last) return null;
-    const changePct = computePct(last, prev);
-    if (!changePct) return null;
-    return {
-      symbol: item.symbol,
-      market: item.market,
-      changePct,
-      lastPrice: last.toFixed(),
-      previousClose: prev.toFixed(),
-    };
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Tum piyasalardan (CRYPTO, BIST, US, TEFAS, BEFAS, COMMODITY, FX, BYF, EUROBOND)
  * anonim gunluk degisim yuzdelerini paralel ve tekil isteklerle toplar.
@@ -280,7 +350,10 @@ export async function fetchDailyChangesBatch(
   if (items.length === 0) return [];
 
   const cryptoItems = items.filter((item) => item.market === "CRYPTO");
-  const tefasItems = items.filter((item) => item.market === "TEFAS" || item.market === "BEFAS");
+  const tefasItems = items
+    .filter((item): item is { market: "TEFAS" | "BEFAS"; symbol: string } =>
+      item.market === "TEFAS" || item.market === "BEFAS",
+    );
   const yahooItems = items.filter(
     (item) => item.market !== "CRYPTO" && item.market !== "TEFAS" && item.market !== "BEFAS",
   );
@@ -290,9 +363,9 @@ export async function fetchDailyChangesBatch(
     ? fetchYahooDailyChange("USDTRY=X", fetchFn)
     : Promise.resolve(null);
 
-  const [cryptoQuotes, tefasSettled, yahooSettled] = await Promise.all([
+  const [cryptoQuotes, tefasQuotes, yahooSettled] = await Promise.all([
     fetchCryptoDailyBatch(cryptoItems.map((item) => item.symbol), fetchFn),
-    Promise.allSettled(tefasItems.map((item) => fetchTefasDailyChange(item, fetchFn))),
+    fetchTefasDailyBatch(tefasItems, fetchFn),
     Promise.allSettled(
       yahooItems.map(async (item): Promise<DailyChangeQuote | null> => {
         const [res, usdTryQuote] = await Promise.all([
@@ -315,8 +388,8 @@ export async function fetchDailyChangesBatch(
     ),
   ]);
 
-  const out: DailyChangeQuote[] = [...cryptoQuotes];
-  for (const settled of [...tefasSettled, ...yahooSettled]) {
+  const out: DailyChangeQuote[] = [...cryptoQuotes, ...tefasQuotes];
+  for (const settled of yahooSettled) {
     if (settled.status === "fulfilled" && settled.value) {
       out.push(settled.value);
     }

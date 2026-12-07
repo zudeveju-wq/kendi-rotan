@@ -30,7 +30,11 @@ from cron.runner import (
     build_union_targets,
     collect_derived_commodity_and_fx_quotes,
 )
-from cron.tefas_befas import collect_tefas_befas_quotes, fetch_tefas_befas_quote
+from cron.tefas_befas import (
+    collect_tefas_befas_quotes,
+    fetch_tefas_befas_quote,
+    is_tefas_quote_fresh,
+)
 
 T0 = datetime(2026, 3, 10, 9, 0, tzinfo=timezone.utc)
 T1 = datetime(2026, 3, 10, 9, 15, tzinfo=timezone.utc)
@@ -357,3 +361,39 @@ def test_build_union_targets_merges_default_catalog_and_existing_assets() -> Non
     for default_symbol, default_market, _default_currency in DEFAULT_TARGETS:
         assert (default_symbol, default_market) in keys
     assert len(union) == len(DEFAULT_TARGETS) + 2
+
+
+def test_tefas_publish_window_45m_and_outside_6h_guard() -> None:
+    morning = datetime(2026, 3, 10, 7, 0, tzinfo=timezone.utc)  # Sali 10:00 TRT
+    existing = AssetQuoteState(
+        symbol="AFT",
+        market="TEFAS",
+        currency="TRY",
+        price_source="tefas",
+        last_price=Decimal("0.54321000"),
+        price_as_of=morning,
+    )
+    assert is_tefas_quote_fresh(existing, datetime(2026, 3, 10, 7, 30, tzinfo=timezone.utc)) is True
+    assert is_tefas_quote_fresh(existing, datetime(2026, 3, 10, 12, 35, tzinfo=timezone.utc)) is False
+
+    evening = datetime(2026, 3, 10, 14, 30, tzinfo=timezone.utc)
+    evening_quote = AssetQuoteState(
+        symbol="AFT",
+        market="TEFAS",
+        currency="TRY",
+        price_source="tefas",
+        last_price=Decimal("0.55000000"),
+        price_as_of=evening,
+    )
+    assert is_tefas_quote_fresh(evening_quote, datetime(2026, 3, 10, 19, 0, tzinfo=timezone.utc)) is True
+
+    saturday = datetime(2026, 3, 14, 10, 0, tzinfo=timezone.utc)
+    saturday_quote = AssetQuoteState(
+        symbol="AFT",
+        market="TEFAS",
+        currency="TRY",
+        price_source="tefas",
+        last_price=Decimal("0.55000000"),
+        price_as_of=saturday,
+    )
+    assert is_tefas_quote_fresh(saturday_quote, datetime(2026, 3, 14, 14, 0, tzinfo=timezone.utc)) is True
