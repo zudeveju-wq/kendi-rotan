@@ -12,7 +12,9 @@
 - `API /api/market-prices` -> `src/app/api/market-prices/route.ts`
 - `API /api/market-prices/search` -> `src/app/api/market-prices/search/route.ts`
 - `API /api/vault` -> `src/app/api/vault/route.ts`
+- `Sayfa /gizlilik` -> `src/app/gizlilik/page.tsx`
 - `Sayfa /` -> `src/app/page.tsx`
+- `Sayfa /veri-silme` -> `src/app/veri-silme/page.tsx`
 
 ## Moduller ve Semboller
 
@@ -30,9 +32,11 @@
 - `src/app/api/market-prices/route.ts` (40 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/search/route.ts` (29 satir): `dynamic`, `GET`
 - `src/app/api/vault/route.ts` (268 satir): `dynamic`, `GET`, `POST`
+- `src/app/gizlilik/page.tsx` (92 satir): `metadata`
 - `src/app/layout.tsx` (46 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (56 satir): _sembol yok_
 - `src/app/page.tsx` (5 satir): _sembol yok_
+- `src/app/veri-silme/page.tsx` (83 satir): `metadata`
 - `src/components/charts/FinancialChartCard.tsx` (152 satir): `FinancialChartCardProps`, `FinancialChartCard`
 - `src/components/charts/LightweightMarketChart.tsx` (396 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
 - `src/components/charts/PortfolioWatchlistChart.tsx` (223 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
@@ -45,7 +49,7 @@
 - `src/components/dashboard/FinancialXRayCard.tsx` (179 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewTab.tsx` (328 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
-- `src/components/dashboard/SupportFooter.tsx` (76 satir): `SupportFooterProps`, `SupportFooter`
+- `src/components/dashboard/SupportFooter.tsx` (93 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
 - `src/components/dashboard/besContractSanitizers.ts` (127 satir): `sanitizeBesContracts`, `sanitizeBesPendingContributions`
 - `src/components/dashboard/besContractWrites.ts` (396 satir): `applyBesContractContributionToState`, `applyBesContractOpeningBalanceToState`, `applyBesContractAllocationChangeToState`, `settlePendingBesContributionToState`
@@ -150,7 +154,7 @@
 - `src/components/theme/themeTokens.ts` (188 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
 - `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
-- `src/content/tr.ts` (360 satir): `tr`, `TrDictionary`
+- `src/content/tr.ts` (372 satir): `tr`, `TrDictionary`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
 - `src/core/crypto/argon2id.ts` (285 satir): `Argon2idParams`, `MIN_ARGON2ID_MEMORY_KIB`, `MAX_ARGON2ID_MEMORY_KIB`, `MIN_ARGON2ID_ITERATIONS`, `MAX_ARGON2ID_ITERATIONS`, `MIN_ARGON2ID_PARALLELISM`, `MAX_ARGON2ID_PARALLELISM`, `MIN_ARGON2ID_SALT_BYTES`, `DEFAULT_ARGON2ID_PARAMS`, `validateArgon2idParams`, `argon2idRaw`, `deriveKeyArgon2id`
 - `src/core/crypto/blake2b.ts` (215 satir): `blake2b`, `blake2bLong`
@@ -269,6 +273,7 @@
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (250 satir): _sembol yok_
 - `tests/piyasa-canli-fiyat-tazelik.test.ts` (231 satir): _sembol yok_
+- `tests/play-store-uyumluluk.test.ts` (75 satir): _sembol yok_
 - `tests/portfoy-bugun-ve-buton-hiyerarsisi.test.ts` (335 satir): _sembol yok_
 - `tests/portfoy-gunluk-degisim-canli-veri.test.ts` (219 satir): _sembol yok_
 - `tests/tasarim-ux-cilasi.test.ts` (287 satir): _sembol yok_

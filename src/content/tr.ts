@@ -355,6 +355,18 @@ export const tr = {
     stepGuideAction: "Rehberi Aç",
     completedLabel: "Tamamlandı",
   },
+  legal: {
+    privacyLinkLabel: "Gizlilik Politikası",
+    dataDeletionLinkLabel: "Veri Silme",
+    backToAppLabel: "← Uygulamaya Dön",
+    privacyTitle: "Gizlilik Politikası",
+    privacySubtitle:
+      "Kendi Rotan, sıfır bilgi (Zero-Knowledge) mimarisiyle çalışan, reklamsız ve izleyicisiz bir portföy takip uygulamasıdır.",
+    dataDeletionTitle: "Veri Silme Politikası",
+    dataDeletionSubtitle:
+      "Cihazınızdaki yerel verileri ve şifreli bulut kasası kaydını kalıcı olarak nasıl sileceğinizi adım adım inceleyin.",
+    lastUpdatedLabel: "Son güncelleme: 2026",
+  },
 } as const;
 
 export type TrDictionary = typeof tr;

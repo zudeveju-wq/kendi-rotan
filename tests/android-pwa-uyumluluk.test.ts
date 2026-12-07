@@ -13,7 +13,7 @@ describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
     expect(data.id).toBe("/");
     expect(data.start_url).toBe("/");
     expect(data.display).toBe("standalone");
-    expect(data.orientation).not.toBe("portrait");
+    expect(data.orientation).toBe("portrait");
     expect(data.lang).toBe("tr");
     expect(data.prefer_related_applications).toBe(false);
     expect(data.icons?.some((i) => i.sizes === "192x192" && i.purpose === "any")).toBe(true);
