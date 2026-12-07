@@ -11,6 +11,7 @@
 - `API /api/market-prices/lookup` -> `src/app/api/market-prices/lookup/route.ts`
 - `API /api/market-prices` -> `src/app/api/market-prices/route.ts`
 - `API /api/market-prices/search` -> `src/app/api/market-prices/search/route.ts`
+- `API /api/stats/anonymous` -> `src/app/api/stats/anonymous/route.ts`
 - `API /api/vault` -> `src/app/api/vault/route.ts`
 - `Sayfa /gizlilik` -> `src/app/gizlilik/page.tsx`
 - `Sayfa /` -> `src/app/page.tsx`
@@ -31,11 +32,12 @@
 - `src/app/api/market-prices/lookup/route.ts` (47 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/route.ts` (40 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/search/route.ts` (29 satir): `dynamic`, `GET`
+- `src/app/api/stats/anonymous/route.ts` (190 satir): `dynamic`, `GET`, `POST`
 - `src/app/api/vault/route.ts` (268 satir): `dynamic`, `GET`, `POST`
-- `src/app/gizlilik/page.tsx` (92 satir): `metadata`
+- `src/app/gizlilik/page.tsx` (112 satir): `metadata`
 - `src/app/layout.tsx` (46 satir): `metadata`, `viewport`
-- `src/app/manifest.ts` (56 satir): _sembol yok_
-- `src/app/page.tsx` (5 satir): _sembol yok_
+- `src/app/manifest.ts` (68 satir): _sembol yok_
+- `src/app/page.tsx` (10 satir): _sembol yok_
 - `src/app/veri-silme/page.tsx` (83 satir): `metadata`
 - `src/components/charts/FinancialChartCard.tsx` (152 satir): `FinancialChartCardProps`, `FinancialChartCard`
 - `src/components/charts/LightweightMarketChart.tsx` (396 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
@@ -45,11 +47,14 @@
 - `src/components/charts/useRealPortfolioHistory.ts` (215 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
 - `src/components/dashboard/DashboardChrome.tsx` (227 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (41 satir): `DashboardHydratingSkeleton`
-- `src/components/dashboard/Faz3Dashboard.tsx` (394 satir): `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (387 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (179 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewTab.tsx` (328 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
-- `src/components/dashboard/SupportFooter.tsx` (93 satir): `SupportFooterProps`, `SupportFooter`
+- `src/components/dashboard/SupportFooter.tsx` (119 satir): `SupportFooterProps`, `SupportFooter`
+- `src/components/dashboard/ToolsTab.tsx` (59 satir): `ToolsTabProps`, `ToolsTab`
+- `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
+- `src/components/dashboard/androidCashflowBridge.ts` (106 satir): `AndroidCashflowSummaryPayload`, `buildAndroidCashflowSummaryPayload`, `publishAndroidCashflowSummary`, `useAndroidCashflowWidgetBridge`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
 - `src/components/dashboard/besContractSanitizers.ts` (127 satir): `sanitizeBesContracts`, `sanitizeBesPendingContributions`
 - `src/components/dashboard/besContractWrites.ts` (396 satir): `applyBesContractContributionToState`, `applyBesContractOpeningBalanceToState`, `applyBesContractAllocationChangeToState`, `settlePendingBesContributionToState`
@@ -57,7 +62,7 @@
 - `src/components/dashboard/clientLiveMarketSync.ts` (188 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `beginRefreshClick`, `endRefreshClick`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
 - `src/components/dashboard/dashboardInsights.ts` (287 satir): `ActiveMonthCashflowSummary`, `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `summarizeActiveMonthCashflow`, `buildDashboardInsights`, `buildLiveDashboardInsights`
-- `src/components/dashboard/dashboardTab.ts` (14 satir): `AppTab`, `parseInitialTab`, `scrollWindowToTop`
+- `src/components/dashboard/dashboardTab.ts` (24 satir): `AppTab`, `QuickActionKind`, `parseInitialQuickAction`, `parseInitialTab`, `scrollWindowToTop`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/marketPriceSync.ts` (318 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
 - `src/components/dashboard/portfolioStoreDefaults.ts` (261 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `BesBasketFundTemplate`, `BesBasketTemplate`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`, `derivePortfolioMetrics`
@@ -78,7 +83,7 @@
 - `src/components/entry/QuickEntryPanel.tsx` (188 satir): `QuickEntryPanelProps`, `QuickEntryPanel`
 - `src/components/entry/QuickRecordEditor.tsx` (92 satir): `SnapshotEditSheet`, `QuickEntryEditSheet`
 - `src/components/entry/localImportVault.ts` (54 satir): `sealVaultImportPlan`
-- `src/components/fire/CashflowAddSheet.tsx` (197 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
+- `src/components/fire/CashflowAddSheet.tsx` (201 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
 - `src/components/fire/CashflowBarAndCategoryCard.tsx` (270 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
 - `src/components/fire/FireAndCashflowPanel.tsx` (314 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
@@ -87,6 +92,9 @@
 - `src/components/fire/cashflowLabels.ts` (149 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
 - `src/components/help/HowToUseModal.tsx` (201 satir): `HowToUseModal`, `HowToUseLauncher`
 - `src/components/help/OnboardingGuideCard.tsx` (160 satir): `OnboardingGuideCardProps`, `OnboardingGuideCard`
+- `src/components/notifications/NotificationPreferencesCard.tsx` (329 satir): `NotificationPreferencesCardProps`, `NotificationPreferencesCard`
+- `src/components/notifications/androidNotificationBridge.ts` (163 satir): `ANDROID_NOTIFICATION_PERMISSION_EVENT`, `NotificationPermissionState`, `AndroidNotificationPreferencesPayload`, `hasAndroidNotificationBridge`, `buildAndroidNotificationPayload`, `publishAndroidNotificationPreferences`, `normalizePermissionState`, `readPlatformNotificationPermissionStatus`, `requestPlatformNotificationPermission`, `detectAnonymousPlatform`, `reportAnonymousStat`
+- `src/components/notifications/notificationPreferences.ts` (113 satir): `NOTIFICATION_PREFS_STORAGE_KEY`, `NotificationPreferences`, `DEFAULT_NOTIFICATION_PREFERENCES`, `isValidClockTime`, `sanitizeNotificationPreferences`, `loadNotificationPreferences`, `saveNotificationPreferences`
 - `src/components/portfolio/AllocationDonutChart.tsx` (160 satir): `ALLOCATION_SEGMENT_COLORS`, `allocationSegmentColor`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
 - `src/components/portfolio/AssetAllocationCard.tsx` (272 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/BesAllocationChangeForm.tsx` (210 satir): `BesAllocationChangeFormProps`, `BesAllocationChangeForm`
@@ -165,7 +173,8 @@
 - `src/core/crypto/index.ts` (69 satir): _sembol yok_
 - `src/core/crypto/recoveryBackup.ts` (182 satir): `RECOVERY_SCHEMA_V1`, `EncryptedRecoveryBackup`, `ExportEncryptedBackupInput`, `ImportEncryptedBackupResult`, `ImportEncryptedBackupOptions`, `exportEncryptedVaultBackup`, `importEncryptedVaultBackup`
 - `src/core/crypto/zeroKnowledgeGuard.ts` (272 satir): `ZeroKnowledgeVaultRequest`, `assertZeroKnowledgeVaultPayload`, `inspectPlaintextLeakage`
-- `src/core/db/index.ts` (336 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
+- `src/core/db/anonymousStatsRepository.ts` (182 satir): `ANONYMOUS_STAT_EVENTS`, `AnonymousStatEventType`, `ANONYMOUS_STAT_PLATFORMS`, `AnonymousStatPlatform`, `AnonymousStatPayload`, `AnonymousDailyStatRow`, `RecordAnonymousStatResult`, `AnonymousStatsSummary`, `AnonymousStatValidationError`, `validateAnonymousStatPayload`, `recordAnonymousStatEvent`, `listAnonymousDailyStats`
+- `src/core/db/index.ts` (351 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
 - `src/core/db/vaultRepository.ts` (290 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `VaultUnauthorizedError`, `SyncVaultRecordResult`, `assertDeviceVaultAccess`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`
 - `src/core/finance/anonymousSession.ts` (243 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `deriveVaultDeviceId`, `verifyRecoveryCode`, `deriveVaultAuthProof`, `isValidVaultAuthProof`, `hashVaultAuthProof`, `verifyVaultAuthProof`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (390 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
@@ -214,10 +223,11 @@
 - `src/core/security/csp.ts` (67 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `isHttpsOrigin`, `buildContentSecurityPolicy`
 - `src/core/security/rateLimit.ts` (79 satir): `RateLimitResult`, `checkSlidingWindowRateLimit`, `resetRateLimitBucketsForTests`, `extractClientIp`
 - `src/middleware.ts` (56 satir): `middleware`, `config`
-- `tests/android-pwa-uyumluluk.test.ts` (68 satir): _sembol yok_
+- `tests/android-pwa-uyumluluk.test.ts` (120 satir): _sembol yok_
 - `tests/bes-acilis-bakiye-fiyat.test.ts` (225 satir): _sembol yok_
 - `tests/bes-v2-arayuz.test.ts` (388 satir): _sembol yok_
 - `tests/bes-v2-sozlesme-motoru.test.ts` (299 satir): _sembol yok_
+- `tests/bildirim-ve-anonim-istatistik.test.ts` (291 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
@@ -273,7 +283,7 @@
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (250 satir): _sembol yok_
 - `tests/piyasa-canli-fiyat-tazelik.test.ts` (231 satir): _sembol yok_
-- `tests/play-store-uyumluluk.test.ts` (75 satir): _sembol yok_
+- `tests/play-store-uyumluluk.test.ts` (117 satir): _sembol yok_
 - `tests/portfoy-bugun-ve-buton-hiyerarsisi.test.ts` (335 satir): _sembol yok_
 - `tests/portfoy-gunluk-degisim-canli-veri.test.ts` (219 satir): _sembol yok_
 - `tests/tasarim-ux-cilasi.test.ts` (287 satir): _sembol yok_

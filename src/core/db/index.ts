@@ -334,3 +334,18 @@ export {
   type EncryptedVaultRecordRow,
   type SyncVaultRecordResult,
 } from "./vaultRepository";
+
+export {
+  ANONYMOUS_STAT_EVENTS,
+  ANONYMOUS_STAT_PLATFORMS,
+  AnonymousStatValidationError,
+  listAnonymousDailyStats,
+  recordAnonymousStatEvent,
+  validateAnonymousStatPayload,
+  type AnonymousDailyStatRow,
+  type AnonymousStatEventType,
+  type AnonymousStatPayload,
+  type AnonymousStatPlatform,
+  type AnonymousStatsSummary,
+  type RecordAnonymousStatResult,
+} from "./anonymousStatsRepository";

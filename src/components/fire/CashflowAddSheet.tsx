@@ -15,6 +15,7 @@ import { CASHFLOW_TYPE_OPTIONS, CATEGORY_LABELS, cashflowCategoryLabel } from ".
 
 export interface CashflowAddSheetProps {
   defaultDate: string;
+  initialFlowType?: CashflowType;
   onClose: () => void;
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
   onAddRecurringTemplate?: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
@@ -26,13 +27,16 @@ export interface CashflowAddSheetProps {
  */
 export function CashflowAddSheet({
   defaultDate,
+  initialFlowType = "VARIABLE_EXPENSE",
   onClose,
   onAddCashflow,
   onAddRecurringTemplate,
   onAddedMonth,
 }: CashflowAddSheetProps) {
-  const [flowType, setFlowType] = useState<CashflowType>("VARIABLE_EXPENSE");
-  const [category, setCategory] = useState<CashflowCategory>("FOOD");
+  const [flowType, setFlowType] = useState<CashflowType>(initialFlowType);
+  const [category, setCategory] = useState<CashflowCategory>(
+    isIncomeFlowType(initialFlowType) ? "SALARY" : "FOOD",
+  );
   const [amount, setAmount] = useState("2500");
   const [flowDate, setFlowDate] = useState<string>(defaultDate);
   const [note, setNote] = useState("");

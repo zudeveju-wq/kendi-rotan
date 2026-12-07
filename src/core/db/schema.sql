@@ -149,3 +149,26 @@ CREATE TABLE IF NOT EXISTS encrypted_vault_records (
 
 CREATE INDEX IF NOT EXISTS idx_encrypted_vault_device_type
     ON encrypted_vault_records (device_id, record_type, vault_version DESC, updated_at DESC);
+
+-- 9. Anonim gunluk urun istatistikleri (sifir PII, sifir cihaz ID, sifir finansal tutar; yalnizca toplu sayac)
+CREATE TABLE IF NOT EXISTS anonymous_daily_stats (
+    stat_date DATE NOT NULL,
+    event_type TEXT NOT NULL CHECK (
+        event_type IN (
+            'app_open',
+            'trade_added',
+            'cashflow_added',
+            'vault_sync',
+            'notification_opt_in',
+            'notification_opt_out',
+            'android_widget_refresh'
+        )
+    ),
+    platform TEXT NOT NULL DEFAULT 'web' CHECK (platform IN ('web', 'android', 'pwa')),
+    event_count INTEGER NOT NULL DEFAULT 1 CHECK (event_count >= 1),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (stat_date, event_type, platform)
+);
+
+CREATE INDEX IF NOT EXISTS idx_anonymous_daily_stats_date
+    ON anonymous_daily_stats (stat_date DESC);

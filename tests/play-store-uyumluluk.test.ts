@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import GizlilikPolitikasiPage, { metadata as gizlilikMetadata } from "@/app/gizlilik/page";
 import manifest from "@/app/manifest";
 import VeriSilmePolitikasiPage, { metadata as veriSilmeMetadata } from "@/app/veri-silme/page";
+import { isKendiRotanAndroidUserAgent } from "@/components/dashboard/androidAppUa";
 import { SupportFooter } from "@/components/dashboard/SupportFooter";
 
 describe("Google Play Store TWA & Yasal Sayfa Uyumlulugu", () => {
@@ -71,5 +72,46 @@ describe("Google Play Store TWA & Yasal Sayfa Uyumlulugu", () => {
     expect(html).toContain("Veri Silme");
 
     expect(html).toContain("min-h-[44px]");
+  });
+
+  it("KendiRotanAndroid User-Agent tespitini dogru yapar ve Android uygulamasinda bagis alanini gizler", () => {
+    expect(isKendiRotanAndroidUserAgent("KendiRotanAndroid/1.0")).toBe(true);
+    expect(
+      isKendiRotanAndroidUserAgent(
+        "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 KendiRotanAndroid/1.0",
+      ),
+    ).toBe(true);
+    expect(isKendiRotanAndroidUserAgent("KendiRotanAndroid/2.1")).toBe(true);
+
+    expect(isKendiRotanAndroidUserAgent(null)).toBe(false);
+    expect(isKendiRotanAndroidUserAgent(undefined)).toBe(false);
+    expect(isKendiRotanAndroidUserAgent("")).toBe(false);
+    expect(
+      isKendiRotanAndroidUserAgent(
+        "Mozilla/5.0 (Linux; Android 15) Chrome/130.0.0.0 Mobile Safari/537.36",
+      ),
+    ).toBe(false);
+    expect(isKendiRotanAndroidUserAgent("FakeKendiRotanAndroid/1.0")).toBe(false);
+
+    const webHtml = renderToStaticMarkup(
+      createElement(SupportFooter, { donationUrl: "https://buymeacoffee.com/kendirotan" }),
+    );
+    expect(webHtml).toContain('data-testid="support-project-button"');
+
+    const androidHtml = renderToStaticMarkup(
+      createElement(SupportFooter, {
+        donationUrl: "https://buymeacoffee.com/kendirotan",
+        hideSupport: true,
+      }),
+    );
+    expect(androidHtml).not.toContain('data-testid="support-project-button"');
+    expect(androidHtml).not.toContain('data-testid="support-project-details"');
+    expect(androidHtml).not.toContain('data-testid="support-donation-link"');
+    expect(androidHtml).not.toContain("Destekle");
+    expect(androidHtml).not.toContain("Ücret duvarı");
+    expect(androidHtml).toContain('data-testid="support-privacy-link"');
+    expect(androidHtml).toContain('href="/gizlilik"');
+    expect(androidHtml).toContain('data-testid="support-data-deletion-link"');
+    expect(androidHtml).toContain('href="/veri-silme"');
   });
 });

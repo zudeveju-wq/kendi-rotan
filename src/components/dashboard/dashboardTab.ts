@@ -1,9 +1,19 @@
 export type AppTab = "ozet" | "portfoy" | "fire" | "araclar";
+export type QuickActionKind = "expense" | "income";
+
+export function parseInitialQuickAction(): QuickActionKind | null {
+  if (typeof window === "undefined") return null;
+  const param = new URLSearchParams(window.location.search).get("quick");
+  if (param === "expense" || param === "income") return param;
+  return null;
+}
 
 export function parseInitialTab(): AppTab {
   if (typeof window === "undefined") return "ozet";
-  const param = new URLSearchParams(window.location.search).get("tab");
+  const params = new URLSearchParams(window.location.search);
+  const param = params.get("tab");
   if (param === "portfoy" || param === "fire" || param === "araclar") return param;
+  if (parseInitialQuickAction() !== null) return "fire";
   return "ozet";
 }
 

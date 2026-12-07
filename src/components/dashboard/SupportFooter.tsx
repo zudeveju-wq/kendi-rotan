@@ -7,14 +7,53 @@ import { validateDonationUrl } from "./donationUrl";
 
 export interface SupportFooterProps {
   donationUrl?: string;
+  hideSupport?: boolean;
+}
+
+function LegalLinks() {
+  return (
+    <>
+      <Link
+        href="/gizlilik"
+        data-testid="support-privacy-link"
+        className="kr-touch-target min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
+      >
+        {tr.legal.privacyLinkLabel}
+      </Link>
+      <Link
+        href="/veri-silme"
+        data-testid="support-data-deletion-link"
+        className="kr-touch-target min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
+      >
+        {tr.legal.dataDeletionLinkLabel}
+      </Link>
+    </>
+  );
 }
 
 /**
  * Deneyimi bozmayan, reklamsiz ve ucretsiz gonullu destek alani.
  * Yalnizca "Projeyi Yasat / Destekle" baglantisi ve seffaf bilgi sunar.
+ * Play Store ticari satis disi uygulama kurallari geregi Android uygulamasinda
+ * (hideSupport=true) bagis/destek alani gizlenir, yalnizca yasal baglantilar kalir.
  */
-export function SupportFooter({ donationUrl }: SupportFooterProps) {
+export function SupportFooter({ donationUrl, hideSupport = false }: SupportFooterProps) {
   const [expanded, setExpanded] = useState(false);
+
+  if (hideSupport) {
+    return (
+      <footer
+        aria-label={tr.legal.privacyLinkLabel}
+        data-testid="support-project-card"
+        className="kr-card mt-6 p-4"
+      >
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <LegalLinks />
+        </div>
+      </footer>
+    );
+  }
+
   const safeDonationUrl = validateDonationUrl(
     donationUrl !== undefined ? donationUrl : process.env.NEXT_PUBLIC_DONATION_URL,
   );
@@ -36,20 +75,7 @@ export function SupportFooter({ donationUrl }: SupportFooterProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/gizlilik"
-            data-testid="support-privacy-link"
-            className="kr-touch-target min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
-          >
-            {tr.legal.privacyLinkLabel}
-          </Link>
-          <Link
-            href="/veri-silme"
-            data-testid="support-data-deletion-link"
-            className="kr-touch-target min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
-          >
-            {tr.legal.dataDeletionLinkLabel}
-          </Link>
+          <LegalLinks />
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}

@@ -63,9 +63,29 @@ export default function GizlilikPolitikasiPage() {
         </p>
       </section>
 
+      <section className="kr-card p-6 space-y-3" aria-labelledby="local-notifications">
+        <h2 id="local-notifications" className="text-lg font-semibold text-slate-900">
+          3. Yerel Bildirimler ve İsteğe Bağlı Anonim İstatistikler
+        </h2>
+        <p className="text-sm text-slate-700">
+          Günlük nakit akışı, ay sonu bütçe özeti ve BES hatırlatma tercihleri yalnızca
+          cihazınızda saklanır. Android uygulamasında bildirimler yerel zamanlayıcı
+          (WorkManager) ile cihaz içinde planlanır; bildirim içeriklerine veya sunucuya
+          asla finansal tutar, portföy bakiyesi ya da kişisel bilgi gönderilmez.
+        </p>
+        <p className="text-sm text-slate-700">
+          <strong>Anonim Günlük Kullanım Sayaçları (İsteğe Bağlı):</strong> Varsayılan
+          olarak kapalıdır. <strong>TR &amp; Gizlilik → Bildirim Tercihleri</strong>{" "}
+          bölümünden açıkça onay vermeniz halinde yalnızca kimliksiz günlük toplam
+          sayaçlar (platform türü ve genel özellik kullanım sayısı) kaydedilir. Bu
+          sayaçlarda cihaz kimliği, IP adresi, konum, portföy sembolü veya finansal tutar
+          kesinlikle yer almaz ve üçüncü taraflarla paylaşılmaz.
+        </p>
+      </section>
+
       <section className="kr-card p-6 space-y-3" aria-labelledby="user-rights">
         <h2 id="user-rights" className="text-lg font-semibold text-slate-900">
-          3. Kullanıcı Hakları ve Kalıcı Veri Silme
+          4. Kullanıcı Hakları ve Kalıcı Veri Silme
         </h2>
         <p className="text-sm text-slate-700">
           Verilerinizin tek sahibi sizsiniz. İstediğiniz zaman cihazınızdaki tüm yerel
