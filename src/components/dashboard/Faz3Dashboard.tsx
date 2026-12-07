@@ -14,8 +14,7 @@ import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { pickBesActions } from "@/components/portfolio/besUiHelpers";
 import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
-import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
-import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
+import { ToolsTab } from "@/components/dashboard/ToolsTab";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { useVaultAutoLock } from "@/components/privacy/useVaultAutoLock";
 import { useVaultAutoSync } from "@/components/privacy/useVaultAutoSync";
@@ -23,7 +22,6 @@ import { useVaultSyncStatus } from "@/components/privacy/useVaultSyncStatus";
 import { VaultAutoLockBanner } from "@/components/privacy/VaultAutoLockControls";
 import { VaultSyncStatusBadge } from "@/components/privacy/VaultSyncStatusBadge";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupSheet";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
 import {
   buildFireProgressSeries,
@@ -36,19 +34,20 @@ import {
 } from "@/core/finance";
 import { tr } from "@/content/tr";
 import { DashboardChrome } from "./DashboardChrome";
+import { useAndroidCashflowWidgetBridge } from "./androidCashflowBridge";
 import { buildLiveDashboardInsights } from "./dashboardInsights";
-import { parseInitialTab, scrollWindowToTop, type AppTab } from "./dashboardTab";
+import { parseInitialQuickAction, parseInitialTab, scrollWindowToTop, type AppTab } from "./dashboardTab";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
 
 export type { AppTab };
 
-function DashboardContent() {
+function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) {
   const [activeTab, setActiveTab] = useState<AppTab>("ozet");
   const selectTab = (tabId: AppTab) => {
     setActiveTab(tabId);
     scrollWindowToTop();
   };
-  const [overviewSheet, setOverviewSheet] = useState<"trade" | "cashflow" | null>(null);
+  const [overviewSheet, setOverviewSheet] = useState<"trade" | "cashflow" | "cashflow_income" | null>(null);
   const [portfolioTimeframe, setPortfolioTimeframe] = useState<ChartTimeframe>("1A");
   const [focusedChartSymbol, setFocusedChartSymbol] = useState<string | null>(null);
   const store = usePortfolioStore();
@@ -99,6 +98,8 @@ function DashboardContent() {
 
   useEffect(() => {
     setActiveTab(parseInitialTab());
+    const quick = parseInitialQuickAction();
+    if (quick) setOverviewSheet(quick === "income" ? "cashflow_income" : "cashflow");
   }, []);
 
   const besSyncTriggeredRef = useRef(false);
@@ -137,6 +138,7 @@ function DashboardContent() {
 
   const vestedPortfolioTry = insights.besBreakdown?.netVestedPortfolioTry ?? netVestedPortfolioTry;
   const monthFlow = insights.activeMonthCashflow;
+  useAndroidCashflowWidgetBridge({ hydrated, isVaultLocked, monthFlow, displayCurrency, usdTryRate: state.usdTryRate });
   const fireInputForMonth = useMemo(
     () => ({
       ...fireInput,
@@ -330,32 +332,22 @@ function DashboardContent() {
             ) : null}
 
             {activeTab === "araclar" ? (
-              <div className="space-y-4">
-                <TrMarketSummaryCard
-                  dividendSummary={insights.dividendSummary}
-                  besSummary={insights.besSummary}
-                  realReturn={insights.realReturn}
-                  ipoScenario={insights.ipoScenario}
-                  isLiveData={insights.isLiveData}
-                  besBreakdown={insights.besBreakdown}
-                  besContracts={state.besContracts ?? []}
-                  besSettings={besSettings}
-                  onUpdateBesSettings={store.updateBesSettings}
-                />
-                <TrCalculatorsPanel deviceId={state.deviceId} />
-                <PrivacyAndBackupSheet
-                  state={state}
-                  onResetToDemo={store.resetToDemo}
-                  onClearAll={store.clearAllData}
-                  onRestoreState={store.restoreState}
-                  onVaultVersionChange={store.setVaultVersion}
-                />
-              </div>
+              <ToolsTab
+                state={state}
+                insights={insights}
+                besSettings={besSettings}
+                isAndroidApp={isAndroidApp}
+                onUpdateBesSettings={store.updateBesSettings}
+                onResetToDemo={store.resetToDemo}
+                onClearAll={store.clearAllData}
+                onRestoreState={store.restoreState}
+                onVaultVersionChange={store.setVaultVersion}
+              />
             ) : null}
           </>
         )}
 
-        <SupportFooter />
+        <SupportFooter hideSupport={isAndroidApp} />
       </main>
 
       <UndoDeleteBanner undo={store.lastUndo} onUndo={store.undoLastDelete} onDismiss={store.dismissUndo} />
@@ -371,9 +363,10 @@ function DashboardContent() {
         />
       ) : null}
 
-      {overviewSheet === "cashflow" ? (
+      {overviewSheet === "cashflow" || overviewSheet === "cashflow_income" ? (
         <CashflowAddSheet
           defaultDate={getTodayIsoDate()}
+          initialFlowType={overviewSheet === "cashflow_income" ? "INCOME" : "VARIABLE_EXPENSE"}
           onClose={() => setOverviewSheet(null)}
           onAddCashflow={store.addCashflow}
           onAddRecurringTemplate={store.addRecurringTemplate}
@@ -383,11 +376,11 @@ function DashboardContent() {
   );
 }
 
-export function Faz3Dashboard() {
+export function Faz3Dashboard({ isAndroidApp = false }: { isAndroidApp?: boolean } = {}) {
   return (
     <ThemeProvider>
       <PrivacyProvider defaultPrivate={false}>
-        <DashboardContent />
+        <DashboardContent isAndroidApp={isAndroidApp} />
       </PrivacyProvider>
     </ThemeProvider>
   );

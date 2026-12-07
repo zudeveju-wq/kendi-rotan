@@ -51,6 +51,18 @@ export default function manifest(): MetadataRoute.Manifest {
         url: "/?tab=fire",
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
       },
+      {
+        name: "Hızlı Gider Ekle",
+        short_name: "Gider Ekle",
+        url: "/?quick=expense",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      },
+      {
+        name: "Hızlı Gelir Ekle",
+        short_name: "Gelir Ekle",
+        url: "/?quick=income",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      },
     ],
   };
 }

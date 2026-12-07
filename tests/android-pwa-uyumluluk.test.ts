@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildAssetLinksPayload } from "@/app/.well-known/assetlinks.json/assetLinksService";
 import manifest from "@/app/manifest";
+import { buildAndroidCashflowSummaryPayload } from "@/components/dashboard/androidCashflowBridge";
 import { convertTryToDisplay } from "@/components/dashboard/usePortfolioStore";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -64,5 +65,56 @@ describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
     expect(convertTryToDisplay("360000", "TRY", "36.00")).toBe("360000.00");
     expect(convertTryToDisplay("360000", "USD", "36.00")).toBe("10000.00");
     expect(convertTryToDisplay("360000", "USD", "0")).toBe("360000.00");
+  });
+
+  it("manifest tek dokunusla hizli gider/gelir kisayollarini ve Android widget ozet payloadunu uretir", () => {
+    const data = manifest();
+    const shortcuts = data.shortcuts ?? [];
+    expect(shortcuts.some((s) => s.url === "/?quick=expense")).toBe(true);
+    expect(shortcuts.some((s) => s.url === "/?quick=income")).toBe(true);
+
+    const unmasked = buildAndroidCashflowSummaryPayload({
+      monthFlow: {
+        activeMonth: "2026-12",
+        totalIncome: "50000.00",
+        netCashflow: "15000.00",
+        savingsRatePct: "30.00",
+        monthlySavingsTry: "15000.00",
+      },
+      displayCurrency: "TRY",
+      usdTryRate: "35.00",
+      masked: false,
+    });
+    expect(unmasked).toEqual({
+      month: "2026-12",
+      currency: "TRY",
+      masked: false,
+      totalIncome: "50000.00",
+      totalExpense: "35000.00",
+      netCashflow: "15000.00",
+      savingsRatePct: "30.00",
+    });
+
+    const masked = buildAndroidCashflowSummaryPayload({
+      monthFlow: {
+        activeMonth: "2026-12",
+        totalIncome: "50000.00",
+        netCashflow: "15000.00",
+        savingsRatePct: "30.00",
+        monthlySavingsTry: "15000.00",
+      },
+      displayCurrency: "TRY",
+      usdTryRate: "35.00",
+      masked: true,
+    });
+    expect(masked).toEqual({
+      month: "2026-12",
+      currency: "TRY",
+      masked: true,
+      totalIncome: null,
+      totalExpense: null,
+      netCashflow: null,
+      savingsRatePct: null,
+    });
   });
 });
