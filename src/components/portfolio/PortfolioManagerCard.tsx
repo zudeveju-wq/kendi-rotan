@@ -95,19 +95,18 @@ export function PortfolioManagerCard({
     [holdings, sortBy],
   );
 
-  const selectedGroup = useMemo(
-    () =>
-      categoryFilter === "ALL"
-        ? null
-        : allGroups.find((g) => g.assetClass === categoryFilter) ?? null,
-    [allGroups, categoryFilter],
-  );
-
   const visibleGroups = useMemo(() => {
     if (categoryFilter === "ALL") return allGroups;
     const filtered = allGroups.filter((g) => g.assetClass === categoryFilter);
     return filtered.length > 0 ? filtered : allGroups;
   }, [allGroups, categoryFilter]);
+
+  const handleCategoryFilter = (next: AssetClass | "ALL") => {
+    setCategoryFilter(next);
+    if (next !== "ALL") {
+      setExpandedMap((prev) => ({ ...prev, [next]: true }));
+    }
+  };
 
   const openCount = useMemo(
     () => allGroups.reduce((acc, g) => acc + g.holdingCount, 0),
@@ -206,19 +205,18 @@ export function PortfolioManagerCard({
             type="button"
             data-testid="open-trade-entry-button"
             onClick={() => setTradeSheetState({ open: true, side: "buy" })}
-            className="kr-btn-primary min-h-[48px] min-w-[48px] items-center justify-center hidden md:inline-flex"
+            className="kr-btn-primary kr-desktop-only min-h-[48px] min-w-[48px] items-center justify-center hidden md:inline-flex"
           >
             {tr.portfolio.addTradeBtn}
           </button>
         </div>
       </div>
 
-      {allocation ? (
+      {allocation && categoryFilter === "ALL" ? (
         <PortfolioAllocationStrip
           summary={allocation}
-          selectedAssetClass={categoryFilter === "ALL" ? null : categoryFilter}
-          selectedGroup={selectedGroup}
-          onSelectAssetClass={(assetClass) => setCategoryFilter(assetClass ?? "ALL")}
+          selectedAssetClass={null}
+          onSelectAssetClass={(assetClass) => handleCategoryFilter(assetClass ?? "ALL")}
         />
       ) : null}
 
@@ -252,7 +250,7 @@ export function PortfolioManagerCard({
           visibleGroups={visibleGroups}
           openCount={openCount}
           categoryFilter={categoryFilter}
-          onCategoryFilter={setCategoryFilter}
+          onCategoryFilter={handleCategoryFilter}
           sortBy={sortBy}
           onSort={setSortBy}
           isExpanded={(assetClass) => Boolean(expandedMap[assetClass])}

@@ -157,7 +157,9 @@ describe("Faz 16K — üst dağılım ve Binance liste", () => {
 
     await click(host, "portfolio-sort-symbol");
     expect(host.querySelector('[data-testid="portfolio-sort-symbol"]')?.getAttribute("aria-pressed")).toBe("true");
-    await click(host, "category-group-toggle-BIST");
+    expect(
+      host.querySelector('[data-testid="category-group-toggle-BIST"]')?.getAttribute("aria-expanded"),
+    ).toBe("true");
     expect(host.querySelector('[data-testid="holding-row-b1"]')?.getAttribute("data-symbol")).toBe("THYAO.IS");
 
     await click(host, "holding-detail-trigger-b1");

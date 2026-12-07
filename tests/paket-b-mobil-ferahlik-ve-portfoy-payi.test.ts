@@ -104,21 +104,24 @@ describe("Paket B — Mobil ferahlık, kompakt dağılım ve ürün bazlı portf
     expect(strip?.textContent).toContain("%41,4");
     expect(strip?.textContent).toContain("%16,9");
 
-    // Mobilde ikinci + İşlem Ekle gizli (hidden md:inline-flex)
+    // Mobilde ikinci + İşlem Ekle gizli (kr-desktop-only + hidden md:inline-flex)
     const addBtn = host.querySelector('[data-testid="open-trade-entry-button"]');
+    expect(addBtn?.className).toContain("kr-desktop-only");
     expect(addBtn?.className).toContain("hidden");
     expect(addBtn?.className).toContain("md:inline-flex");
 
-    // Kategori etiketine tıklayınca ilgili kategori filtrelenir
+    // Kategori etiketine tıklayınca ilgili kategori filtrelenir, şerit gizlenir ve akordeon otomatik açılır
     await click(host, "allocation-strip-item-CRYPTO");
-    expect(
-      host.querySelector('[data-testid="allocation-strip-item-CRYPTO"]')?.getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(host.querySelector('[data-testid="portfolio-allocation-strip"]')).toBeNull();
     expect(host.querySelector('[data-testid="category-group-CRYPTO"]')).toBeTruthy();
+    expect(
+      host.querySelector('[data-testid="category-group-toggle-CRYPTO"]')?.getAttribute("aria-expanded"),
+    ).toBe("true");
     expect(host.querySelector('[data-testid="category-group-BIST"]')).toBeNull();
 
-    // Tekrar tıklayınca filtre kalkar
-    await click(host, "allocation-strip-item-CRYPTO");
+    // Tümü seçilince filtre kalkar ve dağılım şeridi geri gelir
+    await click(host, "category-filter-ALL");
+    expect(host.querySelector('[data-testid="portfolio-allocation-strip"]')).toBeTruthy();
     expect(host.querySelector('[data-testid="category-group-BIST"]')).toBeTruthy();
 
     await act(async () => {
