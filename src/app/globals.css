@@ -451,6 +451,12 @@ select:focus-visible {
   filter: brightness(0.94);
 }
 
+@media (max-width: 767px) {
+  .kr-desktop-only {
+    display: none !important;
+  }
+}
+
 .kr-btn-emerald,
 .kr-btn-positive {
   min-width: 48px;

@@ -75,18 +75,8 @@ const HOLDINGS = [
     assetClass: "CRYPTO",
     currency: "USD",
     quantity: "5",
-    marketValueTry: "200.00",
-    costTry: "180.00",
-  }),
-  createAssetHolding({
-    id: "crypto-dot",
-    symbol: "DOTUSDT",
-    name: "Polkadot",
-    assetClass: "CRYPTO",
-    currency: "USD",
-    quantity: "10",
-    marketValueTry: "100.00",
-    costTry: "90.00",
+    marketValueTry: "300.00",
+    costTry: "270.00",
   }),
 ];
 
@@ -108,7 +98,7 @@ async function click(host: HTMLElement, testId: string): Promise<void> {
   });
 }
 
-describe("Kategori içi ürün dağılımı ve ağırlık çubuğu", () => {
+describe("Portföy tek buton, sade kategori görünümü ve ağırlık çubuğu", () => {
   afterEach(() => {
     document.body.innerHTML = "";
     window.localStorage.clear();
@@ -123,7 +113,7 @@ describe("Kategori içi ürün dağılımı ve ağırlık çubuğu", () => {
     expect(holdingPortfolioSharePct("-50", "1000")).toBe("0.00");
   });
 
-  it("Tümü seçiliyken makro kategorileri, Kripto seçilince ilk 4 ürün + Diğer kırılımını gösterir ve sıfırlanabilir", async () => {
+  it("Tümü görünümünde şerit gösterilir; kategori seçilince şerit gizlenir, akordeon otomatik açılır ve üst + İşlem Ekle kr-desktop-only taşır", async () => {
     const { root, host } = await render(
       createElement(
         PrivacyProvider,
@@ -138,28 +128,26 @@ describe("Kategori içi ürün dağılımı ve ağırlık çubuğu", () => {
       ),
     );
 
+    const addBtn = host.querySelector('[data-testid="open-trade-entry-button"]');
+    expect(addBtn?.className).toContain("kr-desktop-only");
+
     const strip = () => host.querySelector('[data-testid="portfolio-allocation-strip"]');
-    expect(strip()?.getAttribute("data-mode")).toBe("portfolio");
+    expect(strip()).toBeTruthy();
     expect(strip()?.textContent).toContain("BIST");
     expect(strip()?.textContent).toContain("Kripto");
     expect(strip()?.textContent).toContain("%50,0");
 
-    // Kripto seçilince üst şerit ürün bazlı kırılıma (ilk 4 + Diğer) döner
-    await click(host, "allocation-strip-item-CRYPTO");
-    expect(strip()?.getAttribute("data-mode")).toBe("category");
-    expect(strip()?.textContent).toContain("Kripto Dağılımı");
-    expect(host.querySelector('[data-testid="allocation-strip-product-item-crypto-btc"]')?.textContent).toContain("BTC");
-    expect(host.querySelector('[data-testid="allocation-strip-product-item-crypto-btc"]')?.textContent).toContain("%44,5");
-    expect(host.querySelector('[data-testid="allocation-strip-product-item-crypto-eth"]')?.textContent).toContain("%26,0");
-    expect(host.querySelector('[data-testid="allocation-strip-product-item-crypto-sol"]')?.textContent).toContain("%14,0");
-    expect(host.querySelector('[data-testid="allocation-strip-product-item-crypto-avax"]')?.textContent).toContain("%9,5");
-    expect(host.querySelector('[data-testid="allocation-strip-product-item-OTHER"]')?.textContent).toContain("Diğer");
-    expect(host.querySelector('[data-testid="allocation-strip-product-item-OTHER"]')?.textContent).toContain("%6,0");
-    expect(host.querySelector('[data-testid="allocation-strip-product-item-crypto-link"]')).toBeNull();
+    // Kategori filtresinden Kripto seçilince şerit gizlenir ve Kripto akordeonu otomatik açılır
+    await click(host, "category-filter-CRYPTO");
+    expect(strip()).toBeNull();
+    expect(
+      host.querySelector('[data-testid="category-group-toggle-CRYPTO"]')?.getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(host.querySelector('[data-testid="holding-row-crypto-btc"]')).toBeTruthy();
 
-    // Sağdaki Tümü sıfırlama etiketi ile makro görünüme geri döner
-    await click(host, "allocation-strip-reset");
-    expect(strip()?.getAttribute("data-mode")).toBe("portfolio");
+    // Tümü seçilince dağılım şeridi tekrar görünür
+    await click(host, "category-filter-ALL");
+    expect(strip()).toBeTruthy();
     expect(host.querySelector('[data-testid="category-group-BIST"]')).toBeTruthy();
 
     await act(async () => {
@@ -182,7 +170,7 @@ describe("Kategori içi ürün dağılımı ve ağırlık çubuğu", () => {
       ),
     );
 
-    await click(host, "category-group-toggle-CRYPTO");
+    await click(host, "category-filter-CRYPTO");
 
     const btcShare = host.querySelector('[data-testid="holding-portfolio-share-crypto-btc"]');
     expect(btcShare?.textContent).toContain("Portföy %22,3");
@@ -215,14 +203,13 @@ describe("Kategori içi ürün dağılımı ve ağırlık çubuğu", () => {
       ),
     );
 
-    await click(host, "allocation-strip-item-CRYPTO");
     const strip = host.querySelector('[data-testid="portfolio-allocation-strip"]');
     expect(strip?.textContent).toContain(PRIVACY_MASK);
-    expect(strip?.textContent).not.toContain("5.000");
-    expect(strip?.textContent).toContain("BTC");
-    expect(strip?.textContent).toContain("%44,5");
+    expect(strip?.textContent).not.toContain("10.000");
 
-    await click(host, "category-group-toggle-CRYPTO");
+    await click(host, "category-filter-CRYPTO");
+    expect(host.querySelector('[data-testid="portfolio-allocation-strip"]')).toBeNull();
+
     const btcShare = host.querySelector('[data-testid="holding-portfolio-share-crypto-btc"]');
     expect(btcShare?.textContent).toContain("Portföy %22,3");
     expect(btcShare?.textContent).toContain("Kripto %44,5");
