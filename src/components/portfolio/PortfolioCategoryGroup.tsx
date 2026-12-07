@@ -18,7 +18,9 @@ import {
   type FundFilterKey,
 } from "./FundContractFilterBar";
 import {
+  formatCompactPct,
   formatSharePctLabel,
+  holdingCategorySharePct,
   holdingDisplaySymbol,
   holdingPortfolioSharePct,
   holdingQuoteSuffix,
@@ -233,6 +235,14 @@ export function PortfolioCategoryGroup({
             const secondary = usdTryRate
               ? { amount: tryToUsd(String(holding.marketValueTry), usdTryRate), currency: "USD" as const }
               : { amount: unit, currency: "TRY" as const };
+            const hasPositiveVal = toDecimal(holding.marketValueTry).gt(0);
+            const portfolioShare = hasPositiveVal && totalPortfolioTry && toDecimal(totalPortfolioTry).gt(0)
+              ? holdingPortfolioSharePct(String(holding.marketValueTry), totalPortfolioTry)
+              : null;
+            const categoryShare = hasPositiveVal && toDecimal(group.totalValueTry).gt(0)
+              ? holdingCategorySharePct(String(holding.marketValueTry), group.totalValueTry)
+              : null;
+            const isSingleInCategory = group.holdings.length === 1;
             return (
               <li
                 key={holding.id}
@@ -263,19 +273,18 @@ export function PortfolioCategoryGroup({
                             · {unit.replace(".", ",")} TL
                           </span>
                         ) : null}
-                        {totalPortfolioTry &&
-                        toDecimal(totalPortfolioTry).gt(0) &&
-                        toDecimal(holding.marketValueTry).gt(0) ? (
+                        {portfolioShare || categoryShare ? (
                           <span
                             data-testid={`holding-portfolio-share-${holding.id}`}
                             className="kr-tabular ml-1.5 text-[11px] font-medium opacity-85"
                           >
-                            · {tr.portfolio.holdingSharePrefix}{" "}
-                            {formatSharePctLabel(
-                              holdingPortfolioSharePct(
-                                String(holding.marketValueTry),
-                                totalPortfolioTry,
-                              ),
+                            {isSingleInCategory && portfolioShare ? (
+                              <>· {tr.portfolio.holdingSharePrefix} {formatSharePctLabel(portfolioShare)}</>
+                            ) : (
+                              <>
+                                {portfolioShare ? `· ${tr.portfolio.holdingPortfolioShareLabel} %${formatCompactPct(portfolioShare)}` : ""}
+                                {categoryShare ? ` · ${group.label} %${formatCompactPct(categoryShare)}` : ""}
+                              </>
                             )}
                           </span>
                         ) : null}
@@ -353,6 +362,23 @@ export function PortfolioCategoryGroup({
                       </>
                     )}
                   </span>
+                  {categoryShare !== null ? (
+                    <span
+                      role="progressbar"
+                      aria-label={`${holdingDisplaySymbol(title.symbol)} ${tr.portfolio.holdingCategoryWeightAria}`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={toDecimal(categoryShare).toNumber()}
+                      data-testid={`holding-weight-bar-${holding.id}`}
+                      className="col-span-full mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+                    >
+                      <span
+                        data-testid={`holding-weight-fill-${holding.id}`}
+                        className="block h-full rounded-full transition-all"
+                        style={{ width: `${categoryShare}%`, backgroundColor: "var(--accent-primary)" }}
+                      />
+                    </span>
+                  ) : null}
                 </button>
               </li>
             );

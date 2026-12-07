@@ -151,22 +151,37 @@ export function signedPctLabel(raw: string): string {
   return `${dec.gt(0) ? "+" : "-"}${body}%`;
 }
 
+function sharePct(partTry: string, totalTry: string): string {
+  const part = money(partTry);
+  const total = money(totalTry);
+  if (part.lte(0) || total.lte(0)) return "0.00";
+  const pct = part.div(total).mul(HUNDRED);
+  const clamped = pct.gt(HUNDRED) ? HUNDRED : pct;
+  return clamped.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+}
+
 /** Tek bir varlığın toplam portföy içindeki ağırlığını (%) decimal.js ile hesaplar. */
 export function holdingPortfolioSharePct(
-  marketValueTry: string,
-  totalPortfolioTry: string,
+  holdingValueTry: string,
+  totalPortfolioValueTry: string,
 ): string {
-  const value = money(marketValueTry);
-  const total = money(totalPortfolioTry);
-  if (value.lte(0) || total.lte(0)) return "0.00";
-  return value
-    .div(total)
-    .mul(HUNDRED)
-    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-    .toFixed(2);
+  return sharePct(holdingValueTry, totalPortfolioValueTry);
+}
+
+/** Tek bir varlığın ait olduğu kategori içindeki ağırlığını (%) decimal.js ile hesaplar. */
+export function holdingCategorySharePct(
+  holdingValueTry: string,
+  categoryTotalValueTry: string,
+): string {
+  return sharePct(holdingValueTry, categoryTotalValueTry);
 }
 
 /** Yüzde payını Türkçe ondalık biçiminde döndürür (`%25,00`). */
 export function formatSharePctLabel(pct: string): string {
   return `%${money(pct).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2).replace(".", ",")}`;
+}
+
+/** Yüzde payını tek ondalıklı kompakt Türkçe biçimde döndürür (`25,0`). */
+export function formatCompactPct(rawPct: string): string {
+  return money(rawPct).toDecimalPlaces(1, Decimal.ROUND_HALF_UP).toFixed(1).replace(".", ",");
 }
