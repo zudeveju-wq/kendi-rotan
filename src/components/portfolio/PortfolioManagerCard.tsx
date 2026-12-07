@@ -95,6 +95,14 @@ export function PortfolioManagerCard({
     [holdings, sortBy],
   );
 
+  const selectedGroup = useMemo(
+    () =>
+      categoryFilter === "ALL"
+        ? null
+        : allGroups.find((g) => g.assetClass === categoryFilter) ?? null,
+    [allGroups, categoryFilter],
+  );
+
   const visibleGroups = useMemo(() => {
     if (categoryFilter === "ALL") return allGroups;
     const filtered = allGroups.filter((g) => g.assetClass === categoryFilter);
@@ -209,6 +217,7 @@ export function PortfolioManagerCard({
         <PortfolioAllocationStrip
           summary={allocation}
           selectedAssetClass={categoryFilter === "ALL" ? null : categoryFilter}
+          selectedGroup={selectedGroup}
           onSelectAssetClass={(assetClass) => setCategoryFilter(assetClass ?? "ALL")}
         />
       ) : null}
