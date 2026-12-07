@@ -1,0 +1,92 @@
+import React from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { tr } from "@/content/tr";
+
+export const metadata: Metadata = {
+  title: "Gizlilik Politikası — Kendi Rotan",
+  description:
+    "Kendi Rotan Zero-Knowledge (Sıfır Bilgi) gizlilik politikası: Argon2id + AES-256-GCM istemci tarafı şifreleme, sıfır izleyici ve veri güvenliği ilkeleri.",
+};
+
+export default function GizlilikPolitikasiPage() {
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/"
+          className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+        >
+          {tr.legal.backToAppLabel}
+        </Link>
+        <span className="text-xs text-slate-600">{tr.legal.lastUpdatedLabel}</span>
+      </div>
+
+      <header className="kr-card p-6 space-y-2">
+        <h1 className="text-2xl font-bold text-slate-900">{tr.legal.privacyTitle}</h1>
+        <p className="text-sm text-slate-600">{tr.legal.privacySubtitle}</p>
+      </header>
+
+      <section className="kr-card p-6 space-y-3" aria-labelledby="zk-architecture">
+        <h2 id="zk-architecture" className="text-lg font-semibold text-slate-900">
+          1. Zero-Knowledge (Sıfır Bilgi) Mimarisi
+        </h2>
+        <p className="text-sm text-slate-700">
+          Kendi Rotan, finansal mahremiyetinizi korumak için uçtan uca sıfır bilgi
+          (Zero-Knowledge) mimarisiyle tasarlanmıştır. Portföy varlıklarınız, alım-satım
+          işlemleriniz, nakit akışı kayıtlarınız ve BES sözleşme verileriniz yalnızca
+          kendi cihazınızda <strong>Argon2id + AES-256-GCM</strong> algoritmalarıyla
+          şifrelenir.
+        </p>
+        <p className="text-sm text-slate-700">
+          Bulut senkronizasyonu kullanmayı seçtiğinizde dahi sunuculara yalnızca cihazınızda
+          şifrelenmiş kasa verisi (ciphertext) iletilir. Sunucuya ve geliştiriciye asla
+          düz metin finansal veri, kimlik numarası, ad-soyad, telefon numarası veya
+          e-posta adresi gönderilmez.
+        </p>
+      </section>
+
+      <section className="kr-card p-6 space-y-3" aria-labelledby="third-parties">
+        <h2 id="third-parties" className="text-lg font-semibold text-slate-900">
+          2. Veri İşleme ve Üçüncü Taraflar
+        </h2>
+        <p className="text-sm text-slate-700">
+          Uygulama içerisinde hiçbir reklam ağı, davranışsal analitik aracı veya üçüncü
+          taraf izleyici SDK bulunmaz. Kullanıcı profillemesi yapılmaz, çerez tabanlı
+          reklam takibi uygulanmaz ve hiçbir veri üçüncü taraflarla paylaşılmaz veya
+          satılmaz.
+        </p>
+        <p className="text-sm text-slate-700">
+          Güncel piyasa fiyatlarının görüntülenmesi için sunucu tarafında yalnızca anonim
+          sembol sorguları yapılır; bu sorgular kullanıcı kimliği veya portföy miktarıyla
+          ilişkilendirilmez.
+        </p>
+      </section>
+
+      <section className="kr-card p-6 space-y-3" aria-labelledby="user-rights">
+        <h2 id="user-rights" className="text-lg font-semibold text-slate-900">
+          3. Kullanıcı Hakları ve Kalıcı Veri Silme
+        </h2>
+        <p className="text-sm text-slate-700">
+          Verilerinizin tek sahibi sizsiniz. İstediğiniz zaman cihazınızdaki tüm yerel
+          verileri ve varsa sunucudaki şifreli bulut kasası kaydınızı kalıcı olarak
+          silebilirsiniz.
+        </p>
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <Link
+            href="/veri-silme"
+            className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
+          >
+            Veri Silme Adımlarını İncele
+          </Link>
+          <Link
+            href="/"
+            className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+          >
+            {tr.legal.backToAppLabel}
+          </Link>
+        </div>
+      </section>
+    </main>
+  );
+}

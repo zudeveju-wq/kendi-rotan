@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { tr } from "@/content/tr";
 import { validateDonationUrl } from "./donationUrl";
 
@@ -34,15 +35,31 @@ export function SupportFooter({ donationUrl }: SupportFooterProps) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setExpanded((prev) => !prev)}
-          aria-expanded={expanded}
-          data-testid="support-project-button"
-          className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
-        >
-          {tr.settings.supportButton}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/gizlilik"
+            data-testid="support-privacy-link"
+            className="kr-touch-target min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            {tr.legal.privacyLinkLabel}
+          </Link>
+          <Link
+            href="/veri-silme"
+            data-testid="support-data-deletion-link"
+            className="kr-touch-target min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            {tr.legal.dataDeletionLinkLabel}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setExpanded((prev) => !prev)}
+            aria-expanded={expanded}
+            data-testid="support-project-button"
+            className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+          >
+            {tr.settings.supportButton}
+          </button>
+        </div>
       </div>
 
       {expanded ? (

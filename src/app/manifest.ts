@@ -11,13 +11,13 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    orientation: "any",
+    orientation: "portrait",
     background_color: THEME_TOKENS.dark.bgCanvas,
     theme_color: THEME_TOKENS.dark.bgCanvas,
     lang: "tr",
     dir: "ltr",
     prefer_related_applications: false,
-    categories: ["finance", "productivity"],
+    categories: ["finance"],
     icons: [
       {
         src: "/icons/icon-192.png",
