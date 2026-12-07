@@ -3,11 +3,12 @@
 import React from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { tr } from "@/content/tr";
-import type {
-  AssetClass,
-  BesContract,
-  PortfolioHoldingGroup,
-  PortfolioSortKey,
+import {
+  toDecimal,
+  type AssetClass,
+  type BesContract,
+  type PortfolioHoldingGroup,
+  type PortfolioSortKey,
 } from "@/core/finance";
 import { PortfolioCategoryGroup } from "./PortfolioCategoryGroup";
 import { PortfolioViewSwitch } from "./PortfolioViewSwitch";
@@ -35,6 +36,7 @@ export interface HoldingsMarketListProps {
   viewMode?: PortfolioViewMode;
   onViewModeChange?: (mode: PortfolioViewMode) => void;
   usdTryRate?: string;
+  totalPortfolioTry?: string;
   besContracts?: readonly BesContract[];
   dailyChanges?: DailyChangeIndex;
 }
@@ -53,10 +55,17 @@ export function HoldingsMarketList({
   viewMode = "value",
   onViewModeChange,
   usdTryRate,
+  totalPortfolioTry,
   besContracts = [],
   dailyChanges,
 }: HoldingsMarketListProps) {
   if (openCount === 0) return null;
+
+  const resolvedTotalPortfolioTry =
+    totalPortfolioTry ??
+    allGroups
+      .reduce((acc, item) => acc.plus(toDecimal(item.totalValueTry)), toDecimal("0"))
+      .toFixed(2);
 
   const columnSorts: ReadonlyArray<{ key: PortfolioSortKey; label: string; testId: string }> = [
     { key: "symbol_asc", label: "Varlık / Adet", testId: "portfolio-sort-symbol" },
@@ -145,6 +154,7 @@ export function HoldingsMarketList({
             onSelectDetail={onSelectDetail}
             viewMode={viewMode}
             usdTryRate={usdTryRate}
+            totalPortfolioTry={resolvedTotalPortfolioTry}
             besContracts={besContracts}
             dailyChanges={dailyChanges}
           />

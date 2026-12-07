@@ -109,7 +109,7 @@ describe("Faz 16K — üst dağılım ve Binance liste", () => {
     expect(html).not.toContain('data-testid="overview-holdings"');
   });
 
-  it("portföy kartında dağılım, varlık listesi ve kategori gruplarından önce render edilir", () => {
+  it("portföy kartında kompakt dağılım çubuğu, varlık listesi ve kategori gruplarından önce render edilir", () => {
     const html = renderToStaticMarkup(
       createElement(
         PrivacyProvider,
@@ -123,7 +123,7 @@ describe("Faz 16K — üst dağılım ve Binance liste", () => {
         }),
       ),
     );
-    const allocationAt = html.indexOf('data-testid="asset-allocation-card"');
+    const allocationAt = html.indexOf('data-testid="portfolio-allocation-strip"');
     const marketListAt = html.indexOf('data-testid="holdings-market-list"');
     const listAt = html.indexOf('data-testid="category-group-');
     expect(allocationAt).toBeGreaterThanOrEqual(0);

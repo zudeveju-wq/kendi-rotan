@@ -23,13 +23,13 @@ import {
   type TradeSide,
 } from "@/core/finance";
 import type { BesSettings } from "@/components/dashboard/portfolioStoreDefaults";
-import { AssetAllocationCard, type AllocationDonutFocus } from "./AssetAllocationCard";
 import { BesContractsSection } from "./BesContractsSection";
 import { ClosedHoldingsList } from "./ClosedHoldingsList";
 import { HoldingDetailSheet } from "./HoldingDetailSheet";
 import { HoldingsMarketList } from "./HoldingsMarketList";
+import { PortfolioAllocationStrip } from "./PortfolioAllocationStrip";
 import { TradeEntrySheet } from "./TradeEntrySheet";
-import { buildDonutSlices, type PortfolioViewMode } from "./portfolioPresentation";
+import type { PortfolioViewMode } from "./portfolioPresentation";
 import type { BesContractsActions } from "./besUiHelpers";
 import { useDailyMarketChanges } from "./useDailyMarketChanges";
 
@@ -85,7 +85,6 @@ export function PortfolioManagerCard({
   const [sortBy, setSortBy] = useState<PortfolioSortKey>("value_desc");
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
   const [viewMode, setViewMode] = useState<PortfolioViewMode>("value");
-  const [focusedClass, setFocusedClass] = useState<AssetClass | null>(null);
   const dailyChanges = useDailyMarketChanges(
     holdings,
     marketSyncInfo?.lastUpdatedAt ?? marketSyncInfo?.statusMessage ?? null,
@@ -107,29 +106,17 @@ export function PortfolioManagerCard({
     [allGroups],
   );
 
-  const donutFocus = useMemo<AllocationDonutFocus | null>(() => {
-    if (!focusedClass || !expandedMap[focusedClass]) return null;
-    const group = visibleGroups.find((item) => item.assetClass === focusedClass);
-    if (!group) return null;
-    return {
-      label: group.label,
-      amountTry: viewMode === "pnl" ? group.pnlTry : group.totalValueTry,
-      slices: buildDonutSlices(
-        group.holdings.map((holding) => ({
-          key: holding.id,
-          label: holding.symbol,
-          valueTry: String(holding.marketValueTry),
-        })),
-      ),
-    };
-  }, [expandedMap, focusedClass, viewMode, visibleGroups]);
+  const totalPortfolioTry = useMemo(
+    () =>
+      allocation?.totalValueTry ??
+      allGroups
+        .reduce((acc, g) => acc.plus(toDecimal(g.totalValueTry)), toDecimal("0"))
+        .toFixed(2),
+    [allGroups, allocation?.totalValueTry],
+  );
 
   const toggleGroup = (assetClass: AssetClass) => {
-    const currentlyExpanded = Boolean(expandedMap[assetClass]);
-    setExpandedMap((prev) => ({ ...prev, [assetClass]: !currentlyExpanded }));
-    setFocusedClass((current) =>
-      currentlyExpanded ? (current === assetClass ? null : current) : assetClass,
-    );
+    setExpandedMap((prev) => ({ ...prev, [assetClass]: !Boolean(prev[assetClass]) }));
   };
 
   const closedHoldings = useMemo(
@@ -211,14 +198,20 @@ export function PortfolioManagerCard({
             type="button"
             data-testid="open-trade-entry-button"
             onClick={() => setTradeSheetState({ open: true, side: "buy" })}
-            className="kr-btn-primary kr-touch-btn"
+            className="kr-btn-primary min-h-[48px] min-w-[48px] items-center justify-center hidden md:inline-flex"
           >
             {tr.portfolio.addTradeBtn}
           </button>
         </div>
       </div>
 
-      {allocation ? <AssetAllocationCard summary={allocation} donutFocus={donutFocus} /> : null}
+      {allocation ? (
+        <PortfolioAllocationStrip
+          summary={allocation}
+          selectedAssetClass={categoryFilter === "ALL" ? null : categoryFilter}
+          onSelectAssetClass={(assetClass) => setCategoryFilter(assetClass ?? "ALL")}
+        />
+      ) : null}
 
       {actionError ? <p className="kr-alert-error">{actionError}</p> : null}
 
@@ -259,6 +252,7 @@ export function PortfolioManagerCard({
           viewMode={viewMode}
           onViewModeChange={setViewMode}
           usdTryRate={usdTryRate}
+          totalPortfolioTry={totalPortfolioTry}
           besContracts={besContracts}
           dailyChanges={dailyChanges}
         />
@@ -274,6 +268,7 @@ export function PortfolioManagerCard({
         <HoldingDetailSheet
           holding={detailHolding}
           usdTryRate={usdTryRate}
+          totalPortfolioTry={totalPortfolioTry}
           onClose={() => setDetailId(null)}
           onAddTrade={(side) => {
             const targetId = detailHolding.id;

@@ -150,3 +150,23 @@ export function signedPctLabel(raw: string): string {
   if (dec.isZero()) return `${body}%`;
   return `${dec.gt(0) ? "+" : "-"}${body}%`;
 }
+
+/** Tek bir varlığın toplam portföy içindeki ağırlığını (%) decimal.js ile hesaplar. */
+export function holdingPortfolioSharePct(
+  marketValueTry: string,
+  totalPortfolioTry: string,
+): string {
+  const value = money(marketValueTry);
+  const total = money(totalPortfolioTry);
+  if (value.lte(0) || total.lte(0)) return "0.00";
+  return value
+    .div(total)
+    .mul(HUNDRED)
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+    .toFixed(2);
+}
+
+/** Yüzde payını Türkçe ondalık biçiminde döndürür (`%25,00`). */
+export function formatSharePctLabel(pct: string): string {
+  return `%${money(pct).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2).replace(".", ",")}`;
+}

@@ -4,7 +4,8 @@ import React from "react";
 import { HowToUseLauncher } from "@/components/help/HowToUseModal";
 import { PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
 import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
-import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
+import { useTheme } from "@/components/theme/ThemeProvider";
+import type { ThemePreference } from "@/components/theme/themeTokens";
 import { tr } from "@/content/tr";
 import type { AppTab } from "./dashboardTab";
 import type { DisplayCurrency } from "./portfolioStoreDefaults";
@@ -83,6 +84,70 @@ function AddTradeButton({ testId, className, blocked, onAddTrade }: AddTradeButt
   );
 }
 
+const THEME_CYCLE: ReadonlyArray<{ id: ThemePreference; label: string }> = [
+  { id: "dark", label: "Koyu" },
+  { id: "light", label: "Açık" },
+  { id: "system", label: "Sistem" },
+];
+
+function ThemeIcon({ preference }: { preference: ThemePreference }) {
+  const common = {
+    width: 16,
+    height: 16,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.9,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true as const,
+    className: "shrink-0",
+  };
+  if (preference === "light") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+      </svg>
+    );
+  }
+  if (preference === "system") {
+    return (
+      <svg {...common}>
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+        <path d="M8 21h8M12 17v4" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+    </svg>
+  );
+}
+
+function CompactThemeButton() {
+  const { preference, setPreference } = useTheme();
+  const currentIdx = THEME_CYCLE.findIndex((item) => item.id === preference);
+  const current = THEME_CYCLE[currentIdx >= 0 ? currentIdx : 0] ?? THEME_CYCLE[0];
+  const next = THEME_CYCLE[(currentIdx + 1) % THEME_CYCLE.length] ?? THEME_CYCLE[0];
+
+  return (
+    <button
+      type="button"
+      data-testid="theme-cycle-button"
+      data-theme-preference={current.id}
+      data-theme-choice={next.id}
+      aria-label={`Tema: ${current.label}. Sonraki tema: ${next.label}`}
+      onClick={() => setPreference(next.id)}
+      className="kr-btn-secondary kr-touch-btn shrink-0 whitespace-nowrap px-2.5 text-xs font-semibold"
+    >
+      <ThemeIcon preference={current.id} />
+      <span>{current.label}</span>
+    </button>
+  );
+}
+
 export interface DashboardChromeProps {
   activeTab: AppTab;
   onSelectTab: (tabId: AppTab) => void;
@@ -114,24 +179,24 @@ export function DashboardChrome({
           <p className="text-xs text-slate-600">{tr.brand.tagline}</p>
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto scrollbar-none sm:flex-wrap sm:gap-2">
           <AddTradeButton
             testId="persistent-add-trade-header"
             className="kr-btn-primary kr-persistent-add kr-persistent-add-header"
             blocked={tradeEntryBlocked}
             onAddTrade={onAddTrade}
           />
-          {syncBadge}
-          <ThemeSwitcher />
+          <div className="shrink-0">{syncBadge}</div>
+          <CompactThemeButton />
           <button
             type="button"
             onClick={onToggleCurrency}
             data-testid="currency-toggle-button"
-            className="kr-btn-secondary kr-touch-btn text-sm"
+            className="kr-btn-secondary kr-touch-btn shrink-0 whitespace-nowrap px-2.5 text-xs font-semibold sm:text-sm"
           >
             {displayCurrency === "TRY" ? tr.nav.currencyToggleTry : tr.nav.currencyToggleUsd}
           </button>
-          <PrivacyToggleButton />
+          <PrivacyToggleButton className="kr-btn-secondary kr-touch-btn shrink-0 whitespace-nowrap px-2.5 text-xs font-semibold sm:text-sm" />
           <PwaInstallBar />
         </div>
       </header>

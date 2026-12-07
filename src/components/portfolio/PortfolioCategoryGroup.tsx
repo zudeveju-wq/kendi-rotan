@@ -18,7 +18,9 @@ import {
   type FundFilterKey,
 } from "./FundContractFilterBar";
 import {
+  formatSharePctLabel,
   holdingDisplaySymbol,
+  holdingPortfolioSharePct,
   holdingQuoteSuffix,
   metricTone,
   portfolioHoldingTitle,
@@ -47,6 +49,7 @@ export interface PortfolioCategoryGroupProps {
   onOpenChart?: (symbol: string) => void;
   viewMode?: PortfolioViewMode;
   usdTryRate?: string;
+  totalPortfolioTry?: string;
   besContracts?: readonly BesContract[];
   dailyChanges?: DailyChangeIndex;
 }
@@ -72,6 +75,7 @@ export function PortfolioCategoryGroup({
   onSelectDetail,
   viewMode = "value",
   usdTryRate,
+  totalPortfolioTry,
   besContracts = [],
   dailyChanges = EMPTY_DAILY_CHANGE_INDEX,
 }: PortfolioCategoryGroupProps) {
@@ -257,6 +261,22 @@ export function PortfolioCategoryGroup({
                         {valueMode && toDecimal(unit).gt(0) ? (
                           <span className="kr-tabular ml-1.5 text-[11px] opacity-80">
                             · {unit.replace(".", ",")} TL
+                          </span>
+                        ) : null}
+                        {totalPortfolioTry &&
+                        toDecimal(totalPortfolioTry).gt(0) &&
+                        toDecimal(holding.marketValueTry).gt(0) ? (
+                          <span
+                            data-testid={`holding-portfolio-share-${holding.id}`}
+                            className="kr-tabular ml-1.5 text-[11px] font-medium opacity-85"
+                          >
+                            · {tr.portfolio.holdingSharePrefix}{" "}
+                            {formatSharePctLabel(
+                              holdingPortfolioSharePct(
+                                String(holding.marketValueTry),
+                                totalPortfolioTry,
+                              ),
+                            )}
                           </span>
                         ) : null}
                         {isBefasStateContributionFund(holding) ? (
