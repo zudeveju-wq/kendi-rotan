@@ -8,6 +8,7 @@ import {
   VaultVersionConflictError,
   assertDeviceVaultAccess,
   createNeonHttpExecutor,
+  deleteEncryptedVaultByDevice,
   getDatabaseStatus,
   listEncryptedVaultRecords,
   syncEncryptedVaultRecord,
@@ -47,6 +48,14 @@ function parseOptionalVaultProofHeader(request: Request): { valid: true; proof?:
     return { valid: false };
   }
   return { valid: true, proof: trimmed };
+}
+
+function parseRequiredVaultProofHeader(request: Request): { valid: true; proof: string } | { valid: false } {
+  const parsed = parseOptionalVaultProofHeader(request);
+  if (!parsed.valid || !parsed.proof) {
+    return { valid: false };
+  }
+  return { valid: true, proof: parsed.proof };
 }
 
 function rateLimitResponse(retryAfterSeconds: number) {
@@ -157,12 +166,12 @@ export async function POST(request: Request) {
     return rateLimitResponse(rate.retryAfterSeconds);
   }
 
-  const parsedProof = parseOptionalVaultProofHeader(request);
+  const parsedProof = parseRequiredVaultProofHeader(request);
   if (!parsedProof.valid) {
     return NextResponse.json(
       {
         error: "UNAUTHORIZED_VAULT_ACCESS",
-        message: "Geçersiz kasa erişim kanıtı biçimi.",
+        message: "Kasa yazma isteği için geçerli X-Vault-Proof erişim kanıtı zorunludur.",
       },
       { status: 401, headers: NO_STORE_HEADERS },
     );
@@ -261,6 +270,81 @@ export async function POST(request: Request) {
       {
         error: "VAULT_PERSISTENCE_FAILED",
         message: "Sifreli kasa kaydi veritabanina yazilamadi.",
+      },
+      { status: 500, headers: NO_STORE_HEADERS },
+    );
+  }
+}
+
+/**
+ * DELETE /api/vault?deviceId=<uuid>
+ * Cihaza ait sifreli kasa kayitlarini ve cihaz satirini kalici olarak siler.
+ * Gecerli X-Vault-Proof basligi zorunludur (fail-closed HTTP 401).
+ */
+export async function DELETE(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const deviceId = searchParams.get("deviceId") ?? "";
+  if (!UUID_PATTERN.test(deviceId)) {
+    return NextResponse.json(
+      {
+        error: "INVALID_DEVICE_ID",
+        message: "Gecerli bir UUID deviceId sorgu parametresi gereklidir.",
+      },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const ip = extractClientIp(request);
+  const rate = checkSlidingWindowRateLimit({
+    key: `vault:delete:${ip}:${deviceId.toLowerCase()}`,
+    limit: VAULT_RATE_LIMIT,
+    windowMs: VAULT_RATE_WINDOW_MS,
+  });
+  if (!rate.allowed) {
+    return rateLimitResponse(rate.retryAfterSeconds);
+  }
+
+  const parsedProof = parseRequiredVaultProofHeader(request);
+  if (!parsedProof.valid) {
+    return NextResponse.json(
+      {
+        error: "UNAUTHORIZED_VAULT_ACCESS",
+        message: "Bulut kasasını silmek için geçerli X-Vault-Proof erişim kanıtı zorunludur.",
+      },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const dbStatus = getDatabaseStatus();
+  if (!dbStatus.configured) {
+    return NextResponse.json(
+      {
+        error: "DATABASE_NOT_CONFIGURED",
+        message: "Veritabani yapilandirilmadigi icin bulut kasasi silinemedi.",
+      },
+      { status: 503, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  try {
+    const executor = createNeonHttpExecutor();
+    const result = await deleteEncryptedVaultByDevice(executor, deviceId, parsedProof.proof);
+    return NextResponse.json(result, { status: 200, headers: NO_STORE_HEADERS });
+  } catch (error) {
+    if (error instanceof VaultUnauthorizedError) {
+      return NextResponse.json(
+        {
+          error: error.code,
+          message: error.message,
+        },
+        { status: 401, headers: NO_STORE_HEADERS },
+      );
+    }
+    logVaultServerFault("VAULT_DELETE_FAILED", error);
+    return NextResponse.json(
+      {
+        error: "VAULT_DELETE_FAILED",
+        message: "Sifreli kasa kayitlari veritabanindan silinemedi.",
       },
       { status: 500, headers: NO_STORE_HEADERS },
     );

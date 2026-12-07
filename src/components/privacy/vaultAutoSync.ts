@@ -13,6 +13,7 @@ import {
   type StorageLike,
 } from "@/components/privacy/vaultOfflineQueue";
 import {
+  VAULT_AUTH_REFRESH_MESSAGE,
   decryptRemoteVaultRow,
   fetchRemoteVaultRow,
 } from "@/components/privacy/vaultRemoteEnvelope";
@@ -53,6 +54,10 @@ export type AutoPushVaultResult =
       message: string;
     }
   | {
+      status: "auth_required";
+      message: string;
+    }
+  | {
       status: "deferred";
       message: string;
     };
@@ -74,6 +79,10 @@ export type AutoPullVaultResult =
   | {
       status: "passphrase_required";
       serverVersion: number;
+      message: string;
+    }
+  | {
+      status: "auth_required";
       message: string;
     }
   | {
@@ -127,7 +136,6 @@ export async function autoPushVaultWithDeviceKey(params: {
           deviceId: keyRecord.vaultId,
           envelope,
           expectedVersion,
-          authProof: keyRecord.authProof,
         },
         params.storage,
       );
@@ -178,6 +186,14 @@ export async function autoPushVaultWithDeviceKey(params: {
       };
     }
 
+    if (response.status === 401 || data.error === "UNAUTHORIZED_VAULT_ACCESS") {
+      clearVaultOutbox(keyRecord.vaultId, params.storage);
+      return {
+        status: "auth_required",
+        message: VAULT_AUTH_REFRESH_MESSAGE,
+      };
+    }
+
     if (response.status === 409 || data.error === "VAULT_VERSION_CONFLICT") {
       const conflict: VaultConflictInfo = {
         currentVersion: typeof data.currentVersion === "number" ? data.currentVersion : expectedVersion + 1,
@@ -195,7 +211,14 @@ export async function autoPushVaultWithDeviceKey(params: {
         return recordAndReturnConflict();
       }
       const fetched = await fetchRemoteVaultRow(keyRecord.vaultId, fetcher, keyRecord.authProof);
-      if (!fetched.ok || !fetched.latest) return recordAndReturnConflict();
+      if (!fetched.ok) {
+        if (fetched.unauthorized) {
+          clearVaultOutbox(keyRecord.vaultId, params.storage);
+          return { status: "auth_required", message: VAULT_AUTH_REFRESH_MESSAGE };
+        }
+        return recordAndReturnConflict();
+      }
+      if (!fetched.latest) return recordAndReturnConflict();
 
       const decryptedRemote = await decryptRemoteVaultRow(fetched.latest, keyRecord);
       if (!decryptedRemote.ok) {
@@ -265,7 +288,12 @@ export async function autoPullVaultWithDeviceKey(params: {
 
   const fetcher = params.fetchImpl ?? fetch;
   const fetched = await fetchRemoteVaultRow(keyRecord.vaultId, fetcher, keyRecord.authProof);
-  if (!fetched.ok) return { status: "error", message: fetched.message };
+  if (!fetched.ok) {
+    if (fetched.unauthorized) {
+      return { status: "auth_required", message: VAULT_AUTH_REFRESH_MESSAGE };
+    }
+    return { status: "error", message: fetched.message };
+  }
   if (!fetched.latest) return { status: "up_to_date", serverVersion: 0 };
 
   const serverVersion =
@@ -347,6 +375,7 @@ export async function autoPullVaultWithDeviceKey(params: {
     };
   }
   if (pushResult.status === "passphrase_required") return pushResult;
+  if (pushResult.status === "auth_required") return pushResult;
   if (pushResult.status === "conflict") return pushResult;
   return {
     status: "pulled",

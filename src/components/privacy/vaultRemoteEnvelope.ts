@@ -59,11 +59,17 @@ export function parseServerVaultEnvelope(latest: VaultRecordRowResponse): Encryp
   }
 }
 
+export const VAULT_AUTH_REFRESH_MESSAGE =
+  "Kasa erişim kanıtı güncellenmeli — TR & Gizlilik sekmesinden kasa anahtarınızla bir kez yeniden doğrulayın.";
+
 export async function fetchRemoteVaultRow(
   vaultId: string,
   fetcher: typeof fetch,
   authProof?: string,
-): Promise<{ ok: true; latest: VaultRecordRowResponse | null } | { ok: false; message: string }> {
+): Promise<
+  | { ok: true; latest: VaultRecordRowResponse | null }
+  | { ok: false; unauthorized?: boolean; message: string }
+> {
   let response: Response;
   try {
     const headers: Record<string, string> = {};
@@ -78,6 +84,14 @@ export async function fetchRemoteVaultRow(
     return { ok: false, message: "Sunucuya erişilemedi." };
   }
   if (!response.ok) {
+    const errData = (await response.json().catch(() => ({}))) as { error?: string };
+    if (response.status === 401 || errData.error === "UNAUTHORIZED_VAULT_ACCESS") {
+      return {
+        ok: false,
+        unauthorized: true,
+        message: VAULT_AUTH_REFRESH_MESSAGE,
+      };
+    }
     return { ok: false, message: "Kasa sürüm kontrolü başarısız oldu." };
   }
   const data = (await response.json().catch(() => ({}))) as {

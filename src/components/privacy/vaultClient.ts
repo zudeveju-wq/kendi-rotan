@@ -176,7 +176,7 @@ export async function encryptAndSyncVault(params: {
 
   const authProof = deriveVaultAuthProof(recoveryCode);
   const queueOffline = (expectedVersion: number): VaultSyncResult => {
-    enqueueVaultSyncItem({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion, authProof });
+    enqueueVaultSyncItem({ deviceId: targetDeviceId, envelope: backup.envelope, expectedVersion });
     return {
       synced: false, queued: true, dbConfigured: true, vaultVersion: expectedVersion,
       vaultDeviceId: targetDeviceId, envelope: backup.envelope, message: OFFLINE_QUEUED_MESSAGE,

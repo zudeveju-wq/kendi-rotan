@@ -5,6 +5,7 @@ import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import { VaultAutoLockSection } from "@/components/privacy/VaultAutoLockControls";
 import { VaultAutoSyncToggle } from "@/components/privacy/VaultAutoSyncToggle";
 import { VAULT_LOCKED_EVENT } from "@/components/privacy/vaultAutoLock";
+import { deleteCloudVault, resolveCloudVaultDeleteCredentials } from "@/components/privacy/vaultDeleteClient";
 import { clearDeviceVaultKey } from "@/components/privacy/vaultDeviceKeyStore";
 import {
   VaultConflictBanner,
@@ -25,6 +26,7 @@ import {
 } from "@/components/privacy/vaultRecoveryCard";
 import {
   clearSessionVaultKey,
+  formatCalmVaultError,
   readSessionVaultKey,
   resolveVaultFingerprint,
 } from "@/components/privacy/vaultRecoveryHelpers";
@@ -240,6 +242,9 @@ export function PrivacyAndBackupSheet({
       ) : null}
 
       <VaultDeviceResetBar
+        busy={busyAction !== null}
+        deletingCloudVault={busyAction === "delete_cloud_vault"}
+        onDeleteCloudVault={actions.handleDeleteCloudVault}
         onResetToDemo={() => {
           onResetToDemo();
           setErrorMsg(null);
@@ -248,16 +253,53 @@ export function PrivacyAndBackupSheet({
           setStatusMsg("Örnek başlangıç portföyü geri yüklendi.");
         }}
         onClearAll={() => {
-          onClearAll();
-          clearSessionVaultKey();
-          void clearDeviceVaultKey();
-          clearVaultOutbox();
-          recordVaultConflict(null);
-          setRecoveryCode("");
-          setPassphrase("");
-          setErrorMsg(null);
-          setConflict(null);
-          setStatusMsg("Tüm portföy, snapshot ve nakit akışı kayıtları cihazdan silindi.");
+          void (async () => {
+            const trimmedCode = recoveryCode.trim();
+            const targetDeviceId = trimmedCode
+              ? (restoreDeviceId.trim() || undefined)
+              : (restoreDeviceId.trim() || state.syncedVaultDeviceId);
+            let cloudDeleted = false;
+            let cloudFailureMsg: string | null = null;
+            try {
+              const creds = await resolveCloudVaultDeleteCredentials({
+                deviceId: targetDeviceId,
+                recoveryCode: trimmedCode || undefined,
+              });
+              if (creds) {
+                await deleteCloudVault({
+                  deviceId: creds.deviceId,
+                  authProof: creds.authProof,
+                });
+                cloudDeleted = true;
+              }
+            } catch (err) {
+              cloudFailureMsg = formatCalmVaultError(err, "Bulut kasası sunucudan silinemedi.");
+            }
+            onClearAll();
+            clearSessionVaultKey();
+            void clearDeviceVaultKey();
+            clearVaultOutbox();
+            recordVaultConflict(null);
+            setQueuedItem(null);
+            setRecoveryCode("");
+            setPassphrase("");
+            setRecoveryCard(null);
+            setErrorMsg(null);
+            setConflict(null);
+            if (cloudDeleted) {
+              setStatusMsg(
+                "Yerel cihaz verileriniz ve sunucudaki şifreli bulut kasası kaydınız kalıcı olarak silindi.",
+              );
+            } else if (cloudFailureMsg) {
+              setStatusMsg(
+                `Yerel verileriniz cihazdan silindi ancak bulut kasası silinemedi (${cloudFailureMsg}). Bulut kasasını kasa anahtarınızla 'Bulut Kasasını Sil' seçeneğinden ayrıca silebilirsiniz.`,
+              );
+            } else {
+              setStatusMsg(
+                "Tüm portföy, snapshot ve nakit akışı kayıtları cihazdan silindi. Şifreli bir bulut kasanız varsa kasa anahtarınızla 'Bulut Kasasını Sil' seçeneğinden ayrıca silebilirsiniz.",
+              );
+            }
+          })();
         }}
       />
 

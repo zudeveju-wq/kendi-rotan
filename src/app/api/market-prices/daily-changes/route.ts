@@ -3,10 +3,17 @@ import {
   fetchDailyChangesBatch,
   parseDailyChangeItems,
 } from "@/core/market/dailyChangesService";
+import {
+  buildRateLimitResponse,
+  checkSlidingWindowRateLimit,
+  extractClientIp,
+} from "@/core/security/rateLimit";
 
 export const dynamic = "force-dynamic";
 
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8" };
+const DAILY_CHANGES_RATE_LIMIT = 20;
+const DAILY_CHANGES_RATE_WINDOW_MS = 60_000;
 
 /**
  * GET /api/market-prices/daily-changes?items=CRYPTO:ARBUSDT,BIST:THYAO.IS,US:VOO,TEFAS:AFT
@@ -14,6 +21,16 @@ const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8" };
  * Hicbir kullanici verisi, cihaz kimligi veya tutar almaz.
  */
 export async function GET(request: Request) {
+  const ip = extractClientIp(request);
+  const rate = checkSlidingWindowRateLimit({
+    key: `market:daily-changes:${ip}`,
+    limit: DAILY_CHANGES_RATE_LIMIT,
+    windowMs: DAILY_CHANGES_RATE_WINDOW_MS,
+  });
+  if (!rate.allowed) {
+    return buildRateLimitResponse(rate.retryAfterSeconds);
+  }
+
   const { searchParams } = new URL(request.url);
   const items = parseDailyChangeItems(searchParams.get("items"));
   if (items.length === 0) {

@@ -11,16 +11,19 @@ import {
   generateClientRecoveryCode,
 } from "@/components/privacy/vaultClient";
 import { autoPullVaultWithDeviceKey, autoPushVaultWithDeviceKey } from "@/components/privacy/vaultAutoSync";
+import { deleteCloudVault } from "@/components/privacy/vaultDeleteClient";
 import { getDeviceVaultKey } from "@/components/privacy/vaultDeviceKeyStore";
-import { clearVaultOutbox, flushQueuedVaultSync } from "@/components/privacy/vaultOfflineQueue";
+import { clearVaultOutbox, flushQueuedVaultSync, recordVaultConflict } from "@/components/privacy/vaultOfflineQueue";
 import { buildRecoveryCardData, type VaultRecoveryCardData } from "@/components/privacy/vaultRecoveryCard";
 import {
+  clearSessionVaultKey,
   formatCalmVaultError,
   mergeVaultStates,
   saveVaultCredentialsToPasswordManager,
   triggerJsonDownload,
   writeSessionVaultKey,
 } from "@/components/privacy/vaultRecoveryHelpers";
+import { deriveVaultAuthProof, isValidRecoveryCode } from "@/core/finance/anonymousSession";
 import {
   deviceLacksPersonalData,
   reduceVaultSheetUi,
@@ -35,6 +38,7 @@ export type BusyAction =
   | "restore_file"
   | "conflict_merge"
   | "flush_queue"
+  | "delete_cloud_vault"
   | null;
 
 export interface VaultSheetActionContext {
@@ -210,6 +214,10 @@ export function createVaultSheetActions(ctx: VaultSheetActionContext) {
               );
               return;
             }
+            if (pulled.status === "auth_required") {
+              ctx.setErrorMsg(pulled.message);
+              return;
+            }
           }
         }
         const decrypted = await fetchAndDecryptVault({
@@ -247,6 +255,10 @@ export function createVaultSheetActions(ctx: VaultSheetActionContext) {
               ctx.setConflict(pushed.conflict);
               return;
             }
+            if (pushed.status === "auth_required") {
+              ctx.setErrorMsg(pushed.message);
+              return;
+            }
           }
         }
         await runSyncVault(serverVersion);
@@ -278,7 +290,10 @@ export function createVaultSheetActions(ctx: VaultSheetActionContext) {
       }),
     handleFlushQueueNow: () =>
       void runBusy("flush_queue", "Kuyruktaki kasa gönderilemedi.", async () => {
-        const result = await flushQueuedVaultSync();
+        const trimmedCode = ctx.recoveryCode.trim();
+        const result = await flushQueuedVaultSync({
+          authProof: isValidRecoveryCode(trimmedCode) ? deriveVaultAuthProof(trimmedCode) : undefined,
+        });
         if (result.status === "synced") {
           ctx.onVaultVersionChange?.(result.vaultVersion, result.vaultDeviceId);
           ctx.setConflict(null);
@@ -291,6 +306,22 @@ export function createVaultSheetActions(ctx: VaultSheetActionContext) {
           ctx.setStatusMsg(result.message);
         }
       }),
+    handleDeleteCloudVault: () =>
+      void runBusy("delete_cloud_vault", "Bulut kasası silinemedi.", async () => {
+        const trimmedCode = ctx.recoveryCode.trim();
+        const targetDeviceId = trimmedCode ? legacyDeviceId : (legacyDeviceId ?? ctx.state.syncedVaultDeviceId);
+        const result = await deleteCloudVault({
+          deviceId: targetDeviceId,
+          recoveryCode: trimmedCode || undefined,
+        });
+        clearSessionVaultKey();
+        recordVaultConflict(null);
+        ctx.onVaultVersionChange?.(0);
+        ctx.setQueuedItem(null);
+        ctx.setRecoveryCard(null);
+        ctx.setConflict(null);
+        ctx.setStatusMsg(result.message);
+      }, true),
     handleClearQueue: () => {
       clearVaultOutbox();
       ctx.setQueuedItem(null);

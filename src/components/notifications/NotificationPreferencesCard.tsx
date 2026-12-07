@@ -49,7 +49,13 @@ export function NotificationPreferencesCard({
 
     const handleAndroidPermissionEvent = (event: Event) => {
       const detail = (event as CustomEvent<{ status?: string }>).detail;
-      setPermission(normalizePermissionState(detail?.status));
+      const nextStatus = normalizePermissionState(detail?.status);
+      setPermission(nextStatus);
+      if (nextStatus === "granted") {
+        setStatusMsg("Bildirim izni verildi. Hatırlatmalar cihazınızda yerel olarak planlanacak.");
+      } else if (nextStatus === "denied") {
+        setStatusMsg("Bildirim izni reddedildi. Cihaz ayarlarından istediğiniz zaman açabilirsiniz.");
+      }
     };
     window.addEventListener(ANDROID_NOTIFICATION_PERMISSION_EVENT, handleAndroidPermissionEvent);
     return () => {

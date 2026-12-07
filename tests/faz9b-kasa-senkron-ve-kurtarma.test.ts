@@ -28,6 +28,7 @@ import {
   createNetWorthSnapshot,
   type EntropySource,
 } from "@/core/finance";
+import { deriveVaultAuthProof } from "@/core/finance/anonymousSession";
 
 const TEST_KDF_PARAMS: Argon2idParams = {
   memoryKiB: 16_384,
@@ -164,10 +165,11 @@ describe("Faz 9B — a) Plaintext Guard (/api/vault)", () => {
       },
     ];
 
+    const proof = deriveVaultAuthProof(session.recoveryCode);
     for (const testCase of leakPayloads) {
       const req = new Request("http://localhost:3000/api/vault", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Vault-Proof": proof },
         body: JSON.stringify(testCase.body),
       });
       const res = await postVault(req);
@@ -348,7 +350,10 @@ describe("Faz 9B — d) Iyimser Kilitleme (Version Conflict) ve Kayipsiz Birlest
 
     const conflictReq = new Request("http://localhost:3000/api/vault", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Vault-Proof": deriveVaultAuthProof(session.recoveryCode),
+      },
       body: JSON.stringify({
         deviceId: session.deviceId,
         envelope: backupV1.envelope,

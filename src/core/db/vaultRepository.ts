@@ -70,6 +70,12 @@ export interface SyncVaultRecordResult {
   vaultVersion: number;
 }
 
+export interface DeleteVaultResult {
+  deleted: true;
+  deviceId: string;
+  deletedRecords: number;
+}
+
 function anonymousDevicePlaceholder(deviceId: string): string {
   return `zk-device:${deviceId}`;
 }
@@ -194,8 +200,13 @@ export async function syncEncryptedVaultRecord(
   const verified = assertZeroKnowledgeVaultPayload(rawPayload);
   const { deviceId, envelope, expectedVersion } = verified;
 
-  if (options?.enforceAccessCheck || options?.vaultProof !== undefined) {
-    await assertDeviceVaultAccess(executor, deviceId, options?.vaultProof);
+  if (options?.enforceAccessCheck) {
+    if (!buildStoredProofValue(options.vaultProof)) {
+      throw new VaultUnauthorizedError();
+    }
+    await assertDeviceVaultAccess(executor, deviceId, options.vaultProof);
+  } else if (options?.vaultProof !== undefined) {
+    await assertDeviceVaultAccess(executor, deviceId, options.vaultProof);
   }
 
   const latestRes = await executor<{ current_version: number | string | null } & Record<string, unknown>>(
@@ -287,4 +298,39 @@ export async function listEncryptedVaultRecords(
     [deviceId],
   );
   return res.rows;
+}
+
+/**
+ * Cihaza ait tum sifreli kasa kayitlarini ve cihaz satirini kalici olarak siler.
+ * Yetkisiz veya kanitsiz silme istekleri fail-closed olarak VaultUnauthorizedError ile reddedilir.
+ */
+export async function deleteEncryptedVaultByDevice(
+  executor: SqlExecutor,
+  deviceId: string,
+  vaultProof?: string,
+): Promise<DeleteVaultResult> {
+  if (!vaultProof || !isValidVaultAuthProof(vaultProof)) {
+    throw new VaultUnauthorizedError();
+  }
+  await assertDeviceVaultAccess(executor, deviceId, vaultProof);
+
+  const deletedRes = await executor(
+    `DELETE FROM encrypted_vault_records WHERE device_id = $1::uuid`,
+    [deviceId],
+  );
+  await executor(
+    `DELETE FROM devices WHERE id = $1::uuid`,
+    [deviceId],
+  );
+
+  const deletedRecords =
+    typeof deletedRes.rowCount === "number" && Number.isFinite(deletedRes.rowCount) && deletedRes.rowCount > 0
+      ? Math.trunc(deletedRes.rowCount)
+      : 0;
+
+  return {
+    deleted: true,
+    deviceId,
+    deletedRecords,
+  };
 }

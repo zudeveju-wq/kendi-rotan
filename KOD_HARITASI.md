@@ -27,19 +27,19 @@
 - `src/app/.well-known/assetlinks.json/route.ts` (19 satir): `dynamic`, `GET`
 - `src/app/api/health/healthService.ts` (121 satir): `HealthStatus`, `DatabaseHealthState`, `MarketCacheSummary`, `HealthPayload`, `buildHealthPayload`
 - `src/app/api/health/route.ts` (17 satir): `dynamic`, `GET`
-- `src/app/api/market-prices/daily-changes/route.ts` (37 satir): `dynamic`, `GET`
-- `src/app/api/market-prices/fx-rate/route.ts` (66 satir): `dynamic`, `GET`
-- `src/app/api/market-prices/history/route.ts` (56 satir): `dynamic`, `GET`
-- `src/app/api/market-prices/lookup/route.ts` (47 satir): `dynamic`, `GET`
-- `src/app/api/market-prices/route.ts` (40 satir): `dynamic`, `GET`
-- `src/app/api/market-prices/search/route.ts` (29 satir): `dynamic`, `GET`
+- `src/app/api/market-prices/daily-changes/route.ts` (54 satir): `dynamic`, `GET`
+- `src/app/api/market-prices/fx-rate/route.ts` (83 satir): `dynamic`, `GET`
+- `src/app/api/market-prices/history/route.ts` (74 satir): `dynamic`, `GET`
+- `src/app/api/market-prices/lookup/route.ts` (65 satir): `dynamic`, `GET`
+- `src/app/api/market-prices/route.ts` (68 satir): `dynamic`, `GET`
+- `src/app/api/market-prices/search/route.ts` (47 satir): `dynamic`, `GET`
 - `src/app/api/stats/anonymous/route.ts` (227 satir): `dynamic`, `GET`, `POST`
-- `src/app/api/vault/route.ts` (268 satir): `dynamic`, `GET`, `POST`
+- `src/app/api/vault/route.ts` (352 satir): `dynamic`, `GET`, `POST`, `DELETE`
 - `src/app/gizlilik/page.tsx` (112 satir): `metadata`
 - `src/app/layout.tsx` (46 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (68 satir): _sembol yok_
 - `src/app/page.tsx` (10 satir): _sembol yok_
-- `src/app/veri-silme/page.tsx` (83 satir): `metadata`
+- `src/app/veri-silme/page.tsx` (86 satir): `metadata`
 - `src/components/charts/FinancialChartCard.tsx` (152 satir): `FinancialChartCardProps`, `FinancialChartCard`
 - `src/components/charts/LightweightMarketChart.tsx` (396 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
 - `src/components/charts/PortfolioWatchlistChart.tsx` (223 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
@@ -48,7 +48,7 @@
 - `src/components/charts/useRealPortfolioHistory.ts` (215 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
 - `src/components/dashboard/DashboardChrome.tsx` (227 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (41 satir): `DashboardHydratingSkeleton`
-- `src/components/dashboard/Faz3Dashboard.tsx` (387 satir): `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (395 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (179 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewTab.tsx` (328 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
@@ -93,7 +93,7 @@
 - `src/components/fire/cashflowLabels.ts` (149 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
 - `src/components/help/HowToUseModal.tsx` (201 satir): `HowToUseModal`, `HowToUseLauncher`
 - `src/components/help/OnboardingGuideCard.tsx` (160 satir): `OnboardingGuideCardProps`, `OnboardingGuideCard`
-- `src/components/notifications/NotificationPreferencesCard.tsx` (329 satir): `NotificationPreferencesCardProps`, `NotificationPreferencesCard`
+- `src/components/notifications/NotificationPreferencesCard.tsx` (335 satir): `NotificationPreferencesCardProps`, `NotificationPreferencesCard`
 - `src/components/notifications/androidNotificationBridge.ts` (163 satir): `ANDROID_NOTIFICATION_PERMISSION_EVENT`, `NotificationPermissionState`, `AndroidNotificationPreferencesPayload`, `hasAndroidNotificationBridge`, `buildAndroidNotificationPayload`, `publishAndroidNotificationPreferences`, `normalizePermissionState`, `readPlatformNotificationPermissionStatus`, `requestPlatformNotificationPermission`, `detectAnonymousPlatform`, `reportAnonymousStat`
 - `src/components/notifications/notificationPreferences.ts` (113 satir): `NOTIFICATION_PREFS_STORAGE_KEY`, `NotificationPreferences`, `DEFAULT_NOTIFICATION_PREFERENCES`, `isValidClockTime`, `sanitizeNotificationPreferences`, `loadNotificationPreferences`, `saveNotificationPreferences`
 - `src/components/portfolio/AllocationDonutChart.tsx` (160 satir): `ALLOCATION_SEGMENT_COLORS`, `allocationSegmentColor`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
@@ -129,31 +129,34 @@
 - `src/components/portfolio/useDailyMarketChanges.ts` (249 satir): `DailyMarketQuote`, `DailyChangeIndex`, `HoldingDailyChange`, `GroupDailySummary`, `DailyHoldingLike`, `EMPTY_DAILY_CHANGE_INDEX`, `extractQuoteChangePct`, `indexDailyChangeQuotes`, `resolveHoldingDailyChange`, `summarizeGroupDailyChange`, `buildDailyChangeQueryItems`, `useDailyMarketChanges`
 - `src/components/portfolio/useHoldingsSparklines.ts` (101 satir): `useHoldingsSparklines`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
-- `src/components/privacy/PrivacyAndBackupSheet.tsx` (267 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
+- `src/components/privacy/PrivacyAndBackupSheet.tsx` (309 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
 - `src/components/privacy/PrivacyProvider.tsx` (136 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
 - `src/components/privacy/VaultAutoLockControls.tsx` (160 satir): `VaultAutoLockBannerProps`, `VaultAutoLockBanner`, `VaultAutoLockSectionProps`, `VaultAutoLockSection`
+- `src/components/privacy/VaultAutoSyncNoticeBanner.tsx` (47 satir): `VaultAutoSyncNoticeBannerProps`, `VaultAutoSyncNoticeBanner`
 - `src/components/privacy/VaultAutoSyncToggle.tsx` (72 satir): `VaultAutoSyncToggle`
 - `src/components/privacy/VaultConflictBanner.tsx` (130 satir): `VaultConflictInfo`, `VaultConflictBannerProps`, `VaultConflictBanner`
 - `src/components/privacy/VaultCredentialsForm.tsx` (250 satir): `VaultCredentialsFormProps`, `VaultCredentialsForm`
-- `src/components/privacy/VaultDeviceResetBar.tsx` (53 satir): `VaultDeviceResetBarProps`, `VaultDeviceResetBar`
+- `src/components/privacy/VaultDeviceResetBar.tsx` (76 satir): `VaultDeviceResetBarProps`, `VaultDeviceResetBar`
 - `src/components/privacy/VaultOfflineQueueBanner.tsx` (103 satir): `useVaultSheetSyncMeta`, `VaultOfflineQueueBannerProps`, `VaultOfflineQueueBanner`
 - `src/components/privacy/VaultRecoveryCardPreview.tsx` (93 satir): `VaultRecoveryCardPreviewProps`, `VaultRecoveryCardPreview`
 - `src/components/privacy/VaultRestoreSection.tsx` (103 satir): `VaultRestoreSectionProps`, `VaultRestoreSection`
 - `src/components/privacy/VaultSheetPanels.tsx` (142 satir): `VaultEmptySyncWarningProps`, `VaultEmptySyncWarning`, `VaultSheetPanelsProps`, `VaultSheetPanels`
 - `src/components/privacy/VaultSyncStatusBadge.tsx` (132 satir): `VaultSyncBadgeStatus`, `VaultSyncBadgeStateInput`, `ResolvedVaultSyncBadge`, `resolveVaultSyncBadgeState`, `VaultSyncStatusBadgeProps`, `VaultSyncStatusBadge`
 - `src/components/privacy/useVaultAutoLock.ts` (224 satir): `UseVaultAutoLockResult`, `useVaultAutoLock`
-- `src/components/privacy/useVaultAutoSync.ts` (272 satir): `UseVaultAutoSyncOptions`, `UseVaultAutoSyncResult`, `useVaultAutoSync`
+- `src/components/privacy/useVaultAutoSync.ts` (281 satir): `UseVaultAutoSyncOptions`, `UseVaultAutoSyncResult`, `useVaultAutoSync`
 - `src/components/privacy/useVaultSyncStatus.ts` (130 satir): `UseVaultSyncStatusOptions`, `UseVaultSyncStatusResult`, `useVaultSyncStatus`
 - `src/components/privacy/vaultAutoLock.ts` (137 satir): `VAULT_AUTOLOCK_STORAGE_KEY`, `VAULT_LOCKED_EVENT`, `VAULT_AUTOLOCK_PREF_EVENT`, `VAULT_AUTOLOCK_OPTIONS`, `VaultAutoLockMinutes`, `DEFAULT_VAULT_AUTOLOCK_MINUTES`, `VaultLockReason`, `VaultLockedEventDetail`, `isVaultAutoLockMinutes`, `parseVaultAutoLockMinutes`, `readVaultAutoLockMinutes`, `writeVaultAutoLockMinutes`, `getVaultAutoLockDurationMs`, `isAutoLockExpired`, `shouldLockOnVisibilityReturn`, `getRemainingAutoLockMs`, `dispatchVaultLockedEvent`, `dispatchVaultAutoLockPrefEvent`
-- `src/components/privacy/vaultAutoSync.ts` (358 satir): `AUTO_PUSH_DEBOUNCE_MS`, `AUTO_PULL_THROTTLE_MS`, `AutoSyncResolutionKind`, `AutoPushVaultResult`, `AutoPullVaultResult`, `autoPushVaultWithDeviceKey`, `autoPullVaultWithDeviceKey`
+- `src/components/privacy/vaultAutoSync.ts` (387 satir): `AUTO_PUSH_DEBOUNCE_MS`, `AUTO_PULL_THROTTLE_MS`, `AutoSyncResolutionKind`, `AutoPushVaultResult`, `AutoPullVaultResult`, `autoPushVaultWithDeviceKey`, `autoPullVaultWithDeviceKey`
 - `src/components/privacy/vaultClient.ts` (396 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
+- `src/components/privacy/vaultDeleteClient.ts` (135 satir): `DeleteCloudVaultParams`, `DeleteCloudVaultResult`, `resolveCloudVaultDeleteCredentials`, `deleteCloudVault`
 - `src/components/privacy/vaultDeviceKeyStore.ts` (341 satir): `VAULT_KEY_DB_NAME`, `VAULT_KEY_STORE_NAME`, `VAULT_KEY_DB_VERSION`, `VAULT_AUTOSYNC_PREF_KEY`, `VAULT_DEVICE_KEY_CHANGED_EVENT`, `DeviceVaultKeyRecord`, `StoragePrefLike`, `isAutoSyncEnabled`, `setAutoSyncEnabled`, `saveDeviceVaultKey`, `getDeviceVaultKey`, `clearDeviceVaultKey`, `hasActiveDeviceVaultKey`, `buildVaultDeviceKdfSecret`, `provisionDeviceVaultKeyFromCredentials`, `syncDeviceKeyFromEnvelopeIfEnabled`
-- `src/components/privacy/vaultOfflineQueue.ts` (392 satir): `VAULT_OUTBOX_STORAGE_KEY`, `VAULT_SYNC_META_STORAGE_KEY`, `VAULT_SYNC_META_EVENT`, `StorageLike`, `QueuedVaultSyncItem`, `VaultSyncMeta`, `FlushQueuedVaultSyncResult`, `dispatchVaultSyncMetaEvent`, `readVaultOutbox`, `enqueueVaultSyncItem`, `clearVaultOutbox`, `readVaultSyncMeta`, `writeVaultSyncMeta`, `markVaultDirty`, `markVaultClean`, `recordVaultConflict`, `flushQueuedVaultSync`
+- `src/components/privacy/vaultOfflineQueue.ts` (356 satir): `VAULT_OUTBOX_STORAGE_KEY`, `QueuedVaultSyncItem`, `FlushQueuedVaultSyncResult`, `readVaultOutbox`, `enqueueVaultSyncItem`, `clearVaultOutbox`, `flushQueuedVaultSync`
 - `src/components/privacy/vaultRecoveryCard.ts` (260 satir): `VaultRecoveryCardData`, `buildRecoveryCardData`, `renderRecoveryCardHtml`, `downloadRecoveryCardHtml`, `printRecoveryCard`
 - `src/components/privacy/vaultRecoveryHelpers.ts` (159 satir): `SESSION_VAULT_KEY_STORAGE`, `resolveVaultFingerprint`, `readSessionVaultKey`, `writeSessionVaultKey`, `clearSessionVaultKey`, `triggerJsonDownload`, `formatCalmVaultError`, `mergeVaultStates`, `saveVaultCredentialsToPasswordManager`
-- `src/components/privacy/vaultRemoteEnvelope.ts` (133 satir): `VaultRecordRowResponse`, `RemoteVaultDecryptOutcome`, `parseServerVaultEnvelope`, `fetchRemoteVaultRow`, `decryptRemoteVaultRow`
-- `src/components/privacy/vaultSheetActions.ts` (314 satir): `BusyAction`, `VaultSheetActionContext`, `createVaultSheetActions`
+- `src/components/privacy/vaultRemoteEnvelope.ts` (147 satir): `VaultRecordRowResponse`, `RemoteVaultDecryptOutcome`, `parseServerVaultEnvelope`, `VAULT_AUTH_REFRESH_MESSAGE`, `fetchRemoteVaultRow`, `decryptRemoteVaultRow`
+- `src/components/privacy/vaultSheetActions.ts` (345 satir): `BusyAction`, `VaultSheetActionContext`, `createVaultSheetActions`
 - `src/components/privacy/vaultSheetUi.ts` (73 satir): `VaultSheetTab`, `VaultSheetUiState`, `EMPTY_SYNC_WARNING_TEXT`, `VAULT_RESTORE_LEAD`, `PersonalDataProbe`, `deviceLacksPersonalData`, `shouldWarnBeforeVaultSync`, `reduceVaultSheetUi`
+- `src/components/privacy/vaultSyncMeta.ts` (121 satir): `VAULT_SYNC_META_STORAGE_KEY`, `VAULT_SYNC_META_EVENT`, `StorageLike`, `VaultSyncMeta`, `resolveVaultStorage`, `dispatchVaultSyncMetaEvent`, `notifyVaultMetaChanged`, `readVaultSyncMeta`, `writeVaultSyncMeta`, `markVaultDirty`, `markVaultClean`, `recordVaultConflict`
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
 - `src/components/records/CashflowEditSheet.tsx` (106 satir): `CashflowEditSheet`
 - `src/components/records/HoldingEditSheet.tsx` (276 satir): `HoldingEditSheet`
@@ -175,8 +178,8 @@
 - `src/core/crypto/recoveryBackup.ts` (182 satir): `RECOVERY_SCHEMA_V1`, `EncryptedRecoveryBackup`, `ExportEncryptedBackupInput`, `ImportEncryptedBackupResult`, `ImportEncryptedBackupOptions`, `exportEncryptedVaultBackup`, `importEncryptedVaultBackup`
 - `src/core/crypto/zeroKnowledgeGuard.ts` (272 satir): `ZeroKnowledgeVaultRequest`, `assertZeroKnowledgeVaultPayload`, `inspectPlaintextLeakage`
 - `src/core/db/anonymousStatsRepository.ts` (182 satir): `ANONYMOUS_STAT_EVENTS`, `AnonymousStatEventType`, `ANONYMOUS_STAT_PLATFORMS`, `AnonymousStatPlatform`, `AnonymousStatPayload`, `AnonymousDailyStatRow`, `RecordAnonymousStatResult`, `AnonymousStatsSummary`, `AnonymousStatValidationError`, `validateAnonymousStatPayload`, `recordAnonymousStatEvent`, `listAnonymousDailyStats`
-- `src/core/db/index.ts` (351 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
-- `src/core/db/vaultRepository.ts` (290 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `VaultUnauthorizedError`, `SyncVaultRecordResult`, `assertDeviceVaultAccess`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`
+- `src/core/db/index.ts` (353 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
+- `src/core/db/vaultRepository.ts` (336 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `VaultUnauthorizedError`, `SyncVaultRecordResult`, `DeleteVaultResult`, `assertDeviceVaultAccess`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`, `deleteEncryptedVaultByDevice`
 - `src/core/finance/anonymousSession.ts` (243 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `deriveVaultDeviceId`, `verifyRecoveryCode`, `deriveVaultAuthProof`, `isValidVaultAuthProof`, `hashVaultAuthProof`, `verifyVaultAuthProof`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (390 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
 - `src/core/finance/besAllocationBasket.ts` (391 satir): `BES_MONEY_SCALE`, `BES_SHARE_SCALE`, `BesAllocationFundInput`, `BesStateContributionInput`, `BesMonthlyContributionInput`, `BesAllocationSlice`, `BesMonthlyContributionPlan`, `BesExistingFundPosition`, `BesRebalanceInput`, `BesRebalanceCloseLeg`, `BesRebalanceUpdateLeg`, `BesRebalancePlan`, `BesSuggestedTrade`, `BesWeightSummary`, `summarizeBesWeights`, `calculateShareQuantityFromTryAmount`, `calculateMonthlyBesContribution`, `buildBesContributionBuys`, `calculateBesRebalance`
@@ -222,7 +225,7 @@
 - `src/core/market/tefasDailyChange.ts` (281 satir): `TefasDailyChangeQuote`, `fetchTefasDailyBatch`
 - `src/core/market/worldSymbols.ts` (92 satir): `WorldListing`, `resolveWorldListing`
 - `src/core/security/csp.ts` (67 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `isHttpsOrigin`, `buildContentSecurityPolicy`
-- `src/core/security/rateLimit.ts` (79 satir): `RateLimitResult`, `checkSlidingWindowRateLimit`, `resetRateLimitBucketsForTests`, `extractClientIp`
+- `src/core/security/rateLimit.ts` (146 satir): `RateLimitResult`, `checkSlidingWindowRateLimit`, `resetRateLimitBucketsForTests`, `extractClientIp`, `buildRateLimitResponse`
 - `src/middleware.ts` (56 satir): `middleware`, `config`
 - `tests/android-pwa-uyumluluk.test.ts` (120 satir): _sembol yok_
 - `tests/bes-acilis-bakiye-fiyat.test.ts` (225 satir): _sembol yok_
@@ -233,7 +236,7 @@
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
 - `tests/faz10-tek-kasa-anahtari.test.ts` (219 satir): _sembol yok_
-- `tests/faz10-vault-device-fk.test.ts` (191 satir): _sembol yok_
+- `tests/faz10-vault-device-fk.test.ts` (198 satir): _sembol yok_
 - `tests/faz11a-ui-ux-cilasi.test.ts` (288 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
 - `tests/faz12a-tefas-altin-arama.test.ts` (240 satir): _sembol yok_
@@ -266,7 +269,7 @@
 - `tests/faz16k-binance-liste.test.ts` (206 satir): _sembol yok_
 - `tests/faz17a-hizli-ux.test.ts` (144 satir): _sembol yok_
 - `tests/faz2-sozluk-ve-sekme-sinirlari.test.ts` (115 satir): _sembol yok_
-- `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (378 satir): _sembol yok_
+- `tests/faz9b-kasa-senkron-ve-kurtarma.test.ts` (383 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (205 satir): _sembol yok_
 - `tests/faz9d-tema-ve-grafik.test.ts` (127 satir): _sembol yok_
 - `tests/finans-motoru.test.ts` (297 satir): _sembol yok_
@@ -276,10 +279,12 @@
 - `tests/grafik-para-birimi-ve-sembol.test.ts` (171 satir): _sembol yok_
 - `tests/grafik-ve-gizlilik.test.ts` (121 satir): _sembol yok_
 - `tests/guncelle-bat-guvenlik.test.ts` (71 satir): _sembol yok_
+- `tests/guvenlik-ui-ve-autosync-401.test.ts` (345 satir): _sembol yok_
+- `tests/guvenlik-veri-silme-ve-hiz-siniri.test.ts` (357 satir): _sembol yok_
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
 - `tests/kalici-islem-ekle.test.ts` (212 satir): _sembol yok_
 - `tests/kasa-otomatik-senkron-birlesme.test.ts` (384 satir): _sembol yok_
-- `tests/kasa-senkron-stabilite.test.ts` (289 satir): _sembol yok_
+- `tests/kasa-senkron-stabilite.test.ts` (293 satir): _sembol yok_
 - `tests/kategori-ici-urun-agirlik-bari.test.ts` (224 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (250 satir): _sembol yok_
@@ -292,6 +297,6 @@
 - `tests/v2-anayasa-kilidi.test.ts` (134 satir): _sembol yok_
 - `tests/varlik-siniflari.test.ts` (265 satir): _sembol yok_
 - `tests/vault-access-proof-ve-rate-limit.test.ts` (184 satir): _sembol yok_
-- `tests/vault-ui-ve-api.test.ts` (108 satir): _sembol yok_
+- `tests/vault-ui-ve-api.test.ts` (114 satir): _sembol yok_
 - `tests/veri-tutarliligi-nakit-ve-bes-hakedis.test.ts` (218 satir): _sembol yok_
-- `tests/zk-e2ee-cekirdek.test.ts` (397 satir): _sembol yok_
+- `tests/zk-e2ee-cekirdek.test.ts` (398 satir): _sembol yok_

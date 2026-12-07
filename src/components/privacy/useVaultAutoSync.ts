@@ -75,6 +75,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
   const lastPullCheckAtRef = useRef<number>(0);
   const inFlightRef = useRef(false);
   const initialPullDoneRef = useRef(false);
+  const authPausedRef = useRef(false);
 
   const cancelPendingPush = useCallback(() => {
     if (pushTimerRef.current !== null) {
@@ -100,7 +101,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
 
   const triggerPullCheck = useCallback(
     async (force = false) => {
-      if (!hydrated || isLockedRef.current || !isAutoSyncEnabled() || inFlightRef.current) {
+      if (!hydrated || isLockedRef.current || !isAutoSyncEnabled() || inFlightRef.current || authPausedRef.current) {
         return;
       }
       const now = Date.now();
@@ -132,13 +133,17 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
           setPassphraseRequiredNotice(null);
         } else if (result.status === "passphrase_required") {
           setPassphraseRequiredNotice(result.message);
+        } else if (result.status === "auth_required") {
+          authPausedRef.current = true;
+          cancelPendingPush();
+          setPassphraseRequiredNotice(result.message);
         }
       } finally {
         inFlightRef.current = false;
         setIsAutoSyncing(false);
       }
     },
-    [fetchImpl, hydrated, pullThrottleMs, refreshDeviceKey],
+    [cancelPendingPush, fetchImpl, hydrated, pullThrottleMs, refreshDeviceKey],
   );
 
   // Kilit ve cihaz anahtari olaylarini dinle
@@ -147,6 +152,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
     void refreshDeviceKey();
 
     const handleKeyChanged = () => {
+      authPausedRef.current = false;
       void refreshDeviceKey();
     };
     const handleVaultLocked = () => {
@@ -183,7 +189,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
     }
     lastHandledMutationRef.current = userMutationSeq;
 
-    if (isLockedRef.current || !isAutoSyncEnabled()) {
+    if (isLockedRef.current || !isAutoSyncEnabled() || authPausedRef.current) {
       return;
     }
     if (readVaultSyncMeta().lastConflict !== null) {
@@ -194,7 +200,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
     pushTimerRef.current = setTimeout(() => {
       pushTimerRef.current = null;
       void (async () => {
-        if (isLockedRef.current || !isAutoSyncEnabled()) return;
+        if (isLockedRef.current || !isAutoSyncEnabled() || authPausedRef.current) return;
         const keyRecord = deviceKeyRef.current ?? (await refreshDeviceKey());
         if (!keyRecord) return;
         if (readVaultSyncMeta().lastConflict !== null) return;
@@ -215,6 +221,9 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
             }
             setPassphraseRequiredNotice(null);
           } else if (result.status === "passphrase_required") {
+            setPassphraseRequiredNotice(result.message);
+          } else if (result.status === "auth_required") {
+            authPausedRef.current = true;
             setPassphraseRequiredNotice(result.message);
           }
         } catch {

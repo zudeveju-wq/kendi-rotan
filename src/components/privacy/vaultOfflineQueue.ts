@@ -1,23 +1,43 @@
 "use client";
 
-import { publishCrossTabMessage } from "@/components/dashboard/crossTabSync";
 import type { VaultConflictInfo } from "@/components/privacy/VaultConflictBanner";
+import { getDeviceVaultKey } from "@/components/privacy/vaultDeviceKeyStore";
+import { VAULT_AUTH_REFRESH_MESSAGE } from "@/components/privacy/vaultRemoteEnvelope";
+import {
+  VAULT_SYNC_META_EVENT,
+  VAULT_SYNC_META_STORAGE_KEY,
+  dispatchVaultSyncMetaEvent,
+  markVaultClean,
+  markVaultDirty,
+  notifyVaultMetaChanged,
+  readVaultSyncMeta,
+  recordVaultConflict,
+  resolveVaultStorage,
+  writeVaultSyncMeta,
+  type StorageLike,
+  type VaultSyncMeta,
+} from "@/components/privacy/vaultSyncMeta";
 import {
   inspectPlaintextLeakage,
   validateEncryptedEnvelope,
   type EncryptedEnvelopeV2,
 } from "@/core/crypto";
-import { isValidDeviceId } from "@/core/finance/anonymousSession";
+import { isValidDeviceId, isValidVaultAuthProof } from "@/core/finance/anonymousSession";
 
 export const VAULT_OUTBOX_STORAGE_KEY = "kendi_rotan_vault_outbox_v1";
-export const VAULT_SYNC_META_STORAGE_KEY = "kendi_rotan_vault_sync_meta_v1";
-export const VAULT_SYNC_META_EVENT = "kendi-rotan:vault-sync-meta";
 
-export interface StorageLike {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
-  removeItem: (key: string) => void;
-}
+export {
+  VAULT_SYNC_META_EVENT,
+  VAULT_SYNC_META_STORAGE_KEY,
+  dispatchVaultSyncMetaEvent,
+  markVaultClean,
+  markVaultDirty,
+  readVaultSyncMeta,
+  recordVaultConflict,
+  writeVaultSyncMeta,
+  type StorageLike,
+  type VaultSyncMeta,
+};
 
 export interface QueuedVaultSyncItem {
   id: string;
@@ -26,13 +46,6 @@ export interface QueuedVaultSyncItem {
   expectedVersion: number;
   queuedAtIso: string;
   vaultTag: string;
-  authProof?: string;
-}
-
-export interface VaultSyncMeta {
-  dirty: boolean;
-  lastSyncedAtIso: string | null;
-  lastConflict: VaultConflictInfo | null;
 }
 
 export type FlushQueuedVaultSyncResult =
@@ -47,47 +60,6 @@ export type FlushQueuedVaultSyncResult =
     }
   | { status: "conflict"; conflict: VaultConflictInfo; item: QueuedVaultSyncItem }
   | { status: "deferred"; item: QueuedVaultSyncItem; message: string };
-
-const DEFAULT_SYNC_META: VaultSyncMeta = {
-  dirty: false,
-  lastSyncedAtIso: null,
-  lastConflict: null,
-};
-
-function resolveStorage(override?: StorageLike): StorageLike | null {
-  if (override) return override;
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
-export function dispatchVaultSyncMetaEvent(): void {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent(VAULT_SYNC_META_EVENT));
-  }
-}
-
-function notifyVaultMetaChanged(shouldBroadcast: boolean): void {
-  dispatchVaultSyncMetaEvent();
-  if (shouldBroadcast) publishCrossTabMessage("VAULT_META_UPDATED");
-}
-
-function isValidConflict(raw: unknown): raw is VaultConflictInfo {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
-  const obj = raw as Record<string, unknown>;
-  return (
-    typeof obj.currentVersion === "number" &&
-    Number.isInteger(obj.currentVersion) &&
-    obj.currentVersion >= 0 &&
-    typeof obj.expectedVersion === "number" &&
-    Number.isInteger(obj.expectedVersion) &&
-    obj.expectedVersion >= 0 &&
-    typeof obj.message === "string"
-  );
-}
 
 function parseQueuedItem(raw: unknown): QueuedVaultSyncItem | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -126,16 +98,35 @@ function parseQueuedItem(raw: unknown): QueuedVaultSyncItem | null {
 }
 
 export function readVaultOutbox(storageOverride?: StorageLike): QueuedVaultSyncItem[] {
-  const storage = resolveStorage(storageOverride);
+  const storage = resolveVaultStorage(storageOverride);
   if (!storage) return [];
   try {
     const raw = storage.getItem(VAULT_OUTBOX_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((entry) => parseQueuedItem(entry))
+    let hadLegacyProof = false;
+    const items = parsed
+      .map((entry) => {
+        if (entry && typeof entry === "object" && "authProof" in entry) {
+          hadLegacyProof = true;
+        }
+        return parseQueuedItem(entry);
+      })
       .filter((entry): entry is QueuedVaultSyncItem => entry !== null);
+
+    if (hadLegacyProof) {
+      try {
+        if (items.length === 0) {
+          storage.removeItem(VAULT_OUTBOX_STORAGE_KEY);
+        } else {
+          storage.setItem(VAULT_OUTBOX_STORAGE_KEY, JSON.stringify(items));
+        }
+      } catch {
+        // Sessizce devam et.
+      }
+    }
+    return items;
   } catch {
     return [];
   }
@@ -144,6 +135,7 @@ export function readVaultOutbox(storageOverride?: StorageLike): QueuedVaultSyncI
 /**
  * Zero-Knowledge Poka-Yoke: Yalnizca plaintext sizintisi olmayan dogrulanmis
  * sifreli zarflari kuyruga alir. Ayni deviceId icin yalnizca en guncel tek zarf tutulur.
+ * authProof degeri ASLA localStorage'a yazilmaz.
  */
 export function enqueueVaultSyncItem(
   input: {
@@ -182,10 +174,9 @@ export function enqueueVaultSyncItem(
     expectedVersion: input.expectedVersion,
     queuedAtIso: input.queuedAtIso ?? new Date().toISOString(),
     vaultTag: `#${normalizedDeviceId.slice(0, 4).toUpperCase()}`,
-    ...(input.authProof ? { authProof: input.authProof } : {}),
   };
 
-  const storage = resolveStorage(storageOverride);
+  const storage = resolveVaultStorage(storageOverride);
   if (storage) {
     const existing = readVaultOutbox(storage).filter(
       (entry) => entry.deviceId !== normalizedDeviceId,
@@ -203,7 +194,7 @@ export function enqueueVaultSyncItem(
 }
 
 export function clearVaultOutbox(deviceId?: string, storageOverride?: StorageLike): void {
-  const storage = resolveStorage(storageOverride);
+  const storage = resolveVaultStorage(storageOverride);
   if (!storage) {
     return;
   }
@@ -225,75 +216,39 @@ export function clearVaultOutbox(deviceId?: string, storageOverride?: StorageLik
   notifyVaultMetaChanged(!storageOverride);
 }
 
-export function readVaultSyncMeta(storageOverride?: StorageLike): VaultSyncMeta {
-  const storage = resolveStorage(storageOverride);
-  if (!storage) return { ...DEFAULT_SYNC_META };
-  try {
-    const raw = storage.getItem(VAULT_SYNC_META_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_SYNC_META };
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    return {
-      dirty: parsed.dirty === true,
-      lastSyncedAtIso: typeof parsed.lastSyncedAtIso === "string" ? parsed.lastSyncedAtIso : null,
-      lastConflict: isValidConflict(parsed.lastConflict) ? parsed.lastConflict : null,
-    };
-  } catch {
-    return { ...DEFAULT_SYNC_META };
+async function resolveFlushAuthProof(
+  deviceId: string,
+  options?: {
+    authProof?: string;
+    resolveAuthProof?: (deviceId: string) => Promise<string | undefined> | string | undefined;
+  },
+): Promise<string | undefined> {
+  const explicit = options?.authProof?.trim().toLowerCase();
+  if (explicit && isValidVaultAuthProof(explicit)) {
+    return explicit;
   }
-}
-
-export function writeVaultSyncMeta(meta: VaultSyncMeta, storageOverride?: StorageLike): void {
-  const storage = resolveStorage(storageOverride);
-  if (!storage) return;
-  const sanitized: VaultSyncMeta = {
-    dirty: Boolean(meta.dirty),
-    lastSyncedAtIso: typeof meta.lastSyncedAtIso === "string" ? meta.lastSyncedAtIso : null,
-    lastConflict: isValidConflict(meta.lastConflict) ? meta.lastConflict : null,
-  };
-  try {
-    storage.setItem(VAULT_SYNC_META_STORAGE_KEY, JSON.stringify(sanitized));
-  } catch {
-    // Sessizce devam et.
+  if (options?.resolveAuthProof) {
+    const dynamicProof = (await options.resolveAuthProof(deviceId))?.trim().toLowerCase();
+    if (dynamicProof && isValidVaultAuthProof(dynamicProof)) {
+      return dynamicProof;
+    }
   }
-  notifyVaultMetaChanged(!storageOverride);
-}
-
-export function markVaultDirty(storageOverride?: StorageLike): void {
-  const current = readVaultSyncMeta(storageOverride);
-  if (!current.dirty) writeVaultSyncMeta({ ...current, dirty: true }, storageOverride);
-}
-
-export function markVaultClean(
-  options?: { syncedAtIso?: string | null; clearConflict?: boolean },
-  storageOverride?: StorageLike,
-): void {
-  const current = readVaultSyncMeta(storageOverride);
-  writeVaultSyncMeta(
-    {
-      dirty: false,
-      lastSyncedAtIso: options?.syncedAtIso !== undefined ? options.syncedAtIso : current.lastSyncedAtIso,
-      lastConflict: options?.clearConflict === false ? current.lastConflict : null,
-    },
-    storageOverride,
-  );
-}
-
-export function recordVaultConflict(
-  conflict: VaultConflictInfo | null,
-  storageOverride?: StorageLike,
-): void {
-  const current = readVaultSyncMeta(storageOverride);
-  writeVaultSyncMeta({ ...current, lastConflict: conflict }, storageOverride);
+  const keyRecord = await getDeviceVaultKey(deviceId).catch(() => null);
+  const storedProof = keyRecord?.authProof?.trim().toLowerCase();
+  return storedProof && isValidVaultAuthProof(storedProof) ? storedProof : undefined;
 }
 
 /**
  * Kuyruktaki en guncel sifreli zarfi POST /api/vault ucuna gonderir.
+ * X-Vault-Proof degerini yalnizca bellek/cagirandan veya IndexedDB cihaz anahtarindan okur.
  * 409 Conflict durumunda sunucuyu asla ezmez; kuyrugu temizleyip cakismayi kaydeder.
  */
 export async function flushQueuedVaultSync(options?: {
   storage?: StorageLike;
   isOnline?: boolean;
   fetchImpl?: typeof fetch;
+  authProof?: string;
+  resolveAuthProof?: (deviceId: string) => Promise<string | undefined> | string | undefined;
 }): Promise<FlushQueuedVaultSyncResult> {
   const items = readVaultOutbox(options?.storage);
   if (items.length === 0) {
@@ -320,6 +275,7 @@ export async function flushQueuedVaultSync(options?: {
     );
   }
 
+  const authProof = await resolveFlushAuthProof(item.deviceId, options);
   const fetcher = options?.fetchImpl ?? fetch;
   let response: Response;
   try {
@@ -327,8 +283,8 @@ export async function flushQueuedVaultSync(options?: {
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
     };
-    if (item.authProof) {
-      headers["X-Vault-Proof"] = item.authProof;
+    if (authProof) {
+      headers["X-Vault-Proof"] = authProof;
     }
     response = await fetcher("/api/vault", {
       method: "POST",
@@ -364,6 +320,14 @@ export async function flushQueuedVaultSync(options?: {
       vaultDeviceId: item.deviceId,
       item,
       message: `Çevrimdışı kuyruktaki şifreli kasa Zero-Knowledge olarak sunucuya senkronize edildi (Sürüm v${nextVersion}).`,
+    };
+  }
+
+  if (response.status === 401 || data.error === "UNAUTHORIZED_VAULT_ACCESS") {
+    return {
+      status: "deferred",
+      item,
+      message: VAULT_AUTH_REFRESH_MESSAGE,
     };
   }
 

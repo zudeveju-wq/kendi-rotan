@@ -328,9 +328,11 @@ export {
   VaultUnauthorizedError,
   VaultVersionConflictError,
   assertDeviceVaultAccess,
+  deleteEncryptedVaultByDevice,
   insertEncryptedVaultRecord,
   listEncryptedVaultRecords,
   syncEncryptedVaultRecord,
+  type DeleteVaultResult,
   type EncryptedVaultRecordRow,
   type SyncVaultRecordResult,
 } from "./vaultRepository";
