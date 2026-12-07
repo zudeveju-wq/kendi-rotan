@@ -86,7 +86,10 @@ export function PortfolioManagerCard({
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
   const [viewMode, setViewMode] = useState<PortfolioViewMode>("value");
   const [focusedClass, setFocusedClass] = useState<AssetClass | null>(null);
-  const dailyChanges = useDailyMarketChanges(holdings, marketSyncInfo?.statusMessage ?? null);
+  const dailyChanges = useDailyMarketChanges(
+    holdings,
+    marketSyncInfo?.lastUpdatedAt ?? marketSyncInfo?.statusMessage ?? null,
+  );
 
   const allGroups = useMemo(
     () => groupPortfolioHoldings(holdings, { sortBy, categoryFilter: "ALL" }),

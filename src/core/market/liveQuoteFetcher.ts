@@ -20,6 +20,7 @@ import {
   type LookupMarket,
 } from "./providerQuotes";
 import { isExtremePriceDeviation } from "./quoteGuard";
+import { isBistSessionOpen, isListedSessionOpen } from "./sessionCalendar";
 
 export type { FetchLike, LookupMarket };
 
@@ -38,6 +39,36 @@ export const LOOKUP_MARKETS: readonly LookupMarket[] = [
 const LOOKUP_MARKET_SET = new Set<string>(LOOKUP_MARKETS);
 const SYMBOL_REGEX = /^[A-Z0-9.=^/-]{1,20}$/;
 const CACHE_TTL_MS = 15 * 60 * 1000;
+const OPEN_SESSION_TTL_MS = 10 * 60 * 1000;
+const TEFAS_PUBLISH_TTL_MS = 45 * 60 * 1000;
+const CLOSED_SESSION_TTL_MS = 6 * 60 * 60 * 1000;
+const ISTANBUL_WEEKDAYS = new Set(["Mon", "Tue", "Wed", "Thu", "Fri"]);
+
+function istanbulDateParts(date: Date): { weekday: string; dateKey: string; minutes: number } | null {
+  if (Number.isNaN(date.getTime())) return null;
+  const bag = new Map(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Istanbul",
+      weekday: "short",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value]),
+  );
+  const weekday = bag.get("weekday") ?? "";
+  const year = bag.get("year");
+  const month = bag.get("month");
+  const day = bag.get("day");
+  const hour = Number(bag.get("hour"));
+  const minute = Number(bag.get("minute"));
+  if (!year || !month || !day || !Number.isInteger(hour) || !Number.isInteger(minute)) return null;
+  return { weekday, dateKey: `${year}-${month}-${day}`, minutes: hour * 60 + minute };
+}
 
 export interface LiveQuoteAsset {
   symbol: string;
@@ -151,7 +182,32 @@ function isFreshCacheRow(row: AssetLookupRow, nowMs: number): boolean {
     return false;
   }
   const asOfMs = new Date(row.price_as_of).getTime();
-  return !Number.isNaN(asOfMs) && nowMs - asOfMs < CACHE_TTL_MS;
+  if (Number.isNaN(asOfMs) || nowMs < asOfMs) {
+    return false;
+  }
+  const ageMs = nowMs - asOfMs;
+  const now = new Date(nowMs);
+  const market = row.market;
+
+  if (market === "BIST" || market === "BYF") {
+    return ageMs <= (isBistSessionOpen(now) ? OPEN_SESSION_TTL_MS : CLOSED_SESSION_TTL_MS);
+  }
+  if (market === "US") {
+    const sym = typeof row.symbol === "string" ? row.symbol : "";
+    const open = sym ? isListedSessionOpen(sym, now) : false;
+    return ageMs <= (open ? OPEN_SESSION_TTL_MS : CLOSED_SESSION_TTL_MS);
+  }
+  if (market === "TEFAS" || market === "BEFAS") {
+    const nowTr = istanbulDateParts(now);
+    const asOfTr = istanbulDateParts(new Date(asOfMs));
+    if (nowTr && ISTANBUL_WEEKDAYS.has(nowTr.weekday)) {
+      if (!asOfTr || asOfTr.dateKey !== nowTr.dateKey) return false;
+      const inPublishWindow = nowTr.minutes >= 9 * 60 && nowTr.minutes <= 17 * 60;
+      return ageMs <= (inPublishWindow ? TEFAS_PUBLISH_TTL_MS : CLOSED_SESSION_TTL_MS);
+    }
+    return ageMs <= CLOSED_SESSION_TTL_MS;
+  }
+  return ageMs < CACHE_TTL_MS;
 }
 
 /**
