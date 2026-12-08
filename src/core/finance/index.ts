@@ -392,3 +392,4 @@ export type { GroupableHoldingLike, PortfolioHoldingGroup, PortfolioSortKey } fr
 export { groupPortfolioHoldings } from "./portfolioGrouping";
 export * from "./portfolioHistoryEngine";
 export * from "./besContractEngine";
+export * from "./dailyPerformanceEngine";

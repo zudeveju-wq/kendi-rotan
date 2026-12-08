@@ -23,6 +23,7 @@ import {
   type FinancialXRayResult,
   type OhlcPoint,
   type PortfolioAllocationSummary,
+  type PortfolioDailyPerformanceSummary,
   type PreparedChartSeries,
 } from "@/core/finance";
 import {
@@ -59,6 +60,7 @@ export interface OverviewTabProps {
   marketSyncInfo?: MarketSyncInfo;
   onRefreshMarketPrices?: () => void | Promise<void>;
   hasCashflows?: boolean;
+  dailySummary?: PortfolioDailyPerformanceSummary | null;
 }
 
 const curveChipClass = (active: boolean) =>
@@ -123,6 +125,7 @@ export function OverviewTab({
   marketSyncInfo,
   onRefreshMarketPrices,
   hasCashflows = false,
+  dailySummary = null,
 }: OverviewTabProps) {
   const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
   const [quickEntryOpen, setQuickEntryOpen] = useState(false);
@@ -216,6 +219,7 @@ export function OverviewTab({
         usdTryRate={usdTryRate}
         netCashflowDisplay={displayNetCashflow}
         savingsRatePct={savingsRatePct}
+        dailySummary={dailySummary}
       />
       <AssetAllocationCard
         summary={allocation}

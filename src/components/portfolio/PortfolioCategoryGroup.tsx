@@ -7,9 +7,12 @@ import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { tr } from "@/content/tr";
 import {
   PRIVACY_MASK,
+  calculatePortfolioDailyPerformance,
   isBefasStateContributionFund,
   toDecimal,
   type BesContract,
+  type DailyDisplayCurrency,
+  type PortfolioDailyPerformanceReport,
   type PortfolioHoldingGroup,
 } from "@/core/finance";
 import {
@@ -18,27 +21,12 @@ import {
   type FundFilterKey,
 } from "./FundContractFilterBar";
 import {
-  formatCompactPct,
-  formatSharePctLabel,
-  holdingCategorySharePct,
-  holdingDisplaySymbol,
-  holdingPortfolioSharePct,
-  holdingQuoteSuffix,
-  metricTone,
-  portfolioHoldingTitle,
-  signedPctLabel,
-  tryToUsd,
-  unitPriceTry,
-  unrealizedPnl,
-  type MetricTone,
-  type PortfolioViewMode,
+  formatCompactPct, formatSharePctLabel, holdingCategorySharePct, holdingDisplaySymbol,
+  holdingPortfolioSharePct, holdingQuoteSuffix, metricTone, portfolioHoldingTitle,
+  signedPctLabel, tryToUsd, unitPriceTry, unrealizedPnl,
+  type MetricTone, type PortfolioViewMode,
 } from "./portfolioPresentation";
-import {
-  EMPTY_DAILY_CHANGE_INDEX,
-  resolveHoldingDailyChange,
-  summarizeGroupDailyChange,
-  type DailyChangeIndex,
-} from "./useDailyMarketChanges";
+import { EMPTY_DAILY_CHANGE_INDEX, type DailyChangeIndex } from "./useDailyMarketChanges";
 
 export interface PortfolioCategoryGroupProps {
   group: PortfolioHoldingGroup<HoldingRecord>;
@@ -54,6 +42,8 @@ export interface PortfolioCategoryGroupProps {
   totalPortfolioTry?: string;
   besContracts?: readonly BesContract[];
   dailyChanges?: DailyChangeIndex;
+  displayCurrency?: DailyDisplayCurrency;
+  dailyPerformance?: PortfolioDailyPerformanceReport;
 }
 
 function formatQty(raw: string): string {
@@ -80,6 +70,8 @@ export function PortfolioCategoryGroup({
   totalPortfolioTry,
   besContracts = [],
   dailyChanges = EMPTY_DAILY_CHANGE_INDEX,
+  displayCurrency = "TRY",
+  dailyPerformance,
 }: PortfolioCategoryGroupProps) {
   const { isPrivacyMode } = usePrivacy();
   const [fundFilter, setFundFilter] = useState<FundFilterKey>("ALL");
@@ -87,13 +79,17 @@ export function PortfolioCategoryGroup({
   const isGroupPositive = groupPnlDec.gte(0);
   const valueMode = viewMode === "value";
 
-  const groupDaily = useMemo(
-    () => summarizeGroupDailyChange(group.holdings, dailyChanges),
-    [dailyChanges, group.holdings],
+  const localDailyReport = useMemo(
+    () =>
+      dailyPerformance ??
+      calculatePortfolioDailyPerformance(group.holdings, dailyChanges, { displayCurrency, usdTryRate }),
+    [dailyChanges, dailyPerformance, displayCurrency, group.holdings, usdTryRate],
   );
-  const groupDailyTone: MetricTone = groupDaily ? metricTone(groupDaily.changePct) : "flat";
+  const dailyCurrency = localDailyReport.currency;
+  const groupDaily = localDailyReport.byAssetClass.get(group.assetClass) ?? null;
+  const groupDailyTone: MetricTone = groupDaily ? metricTone(groupDaily.dailyChangePct) : "flat";
   const groupDailyPositivePrefix =
-    groupDaily && !isPrivacyMode && toDecimal(groupDaily.changeTry).gt(0) ? "+" : "";
+    groupDaily && !isPrivacyMode && toDecimal(groupDaily.dailyDelta).gt(0) ? "+" : "";
 
   const fundBuckets = useMemo(
     () => (group.assetClass === "FUND" ? buildFundFilterBuckets(group.holdings, besContracts) : []),
@@ -152,9 +148,9 @@ export function PortfolioCategoryGroup({
                 {tr.portfolio.todayLabel}{" "}
                 {groupDaily ? (
                   <>
-                    {signedPctLabel(groupDaily.changePct)} (
+                    {signedPctLabel(groupDaily.dailyChangePct)} (
                     {groupDailyPositivePrefix}
-                    <MaskedAmount amount={groupDaily.changeTry} currency="TRY" />)
+                    <MaskedAmount amount={groupDaily.dailyDelta} currency={dailyCurrency} />)
                   </>
                 ) : (
                   tr.portfolio.dailyUnavailable
@@ -181,8 +177,8 @@ export function PortfolioCategoryGroup({
                   style={{ color: toneTextColor(groupDailyTone) }}
                 >
                   {tr.portfolio.todayLabel} {groupDailyPositivePrefix}
-                  <MaskedAmount amount={groupDaily.changeTry} currency="TRY" /> (
-                  {signedPctLabel(groupDaily.changePct)})
+                  <MaskedAmount amount={groupDaily.dailyDelta} currency={dailyCurrency} /> (
+                  {signedPctLabel(groupDaily.dailyChangePct)})
                 </span>
               ) : null}
             </div>
@@ -225,13 +221,13 @@ export function PortfolioCategoryGroup({
           <ul className="kr-holding-list">
             {displayedHoldings.map((holding) => {
             const pnl = unrealizedPnl(String(holding.marketValueTry), String(holding.costTry));
-            const holdingDaily = resolveHoldingDailyChange(holding, dailyChanges);
+            const holdingDaily = localDailyReport.byHoldingId.get(holding.id) ?? null;
             const unit = unitPriceTry(String(holding.marketValueTry), String(holding.quantity));
             const title = portfolioHoldingTitle(holding.symbol, holding.name);
             const pnlTone = metricTone(pnl.pnlPct);
-            const dailyTone: MetricTone = holdingDaily ? metricTone(holdingDaily.changePct) : "flat";
+            const dailyTone: MetricTone = holdingDaily ? metricTone(holdingDaily.dailyChangePct) : "flat";
             const dailyPositivePrefix =
-              holdingDaily && !isPrivacyMode && toDecimal(holdingDaily.changeTry).gt(0) ? "+" : "";
+              holdingDaily && !isPrivacyMode && toDecimal(holdingDaily.dailyDelta).gt(0) ? "+" : "";
             const secondary = usdTryRate
               ? { amount: tryToUsd(String(holding.marketValueTry), usdTryRate), currency: "USD" as const }
               : { amount: unit, currency: "TRY" as const };
@@ -315,7 +311,7 @@ export function PortfolioCategoryGroup({
                           data-tone={dailyTone}
                           className="kr-pnl-pill"
                         >
-                          {holdingDaily ? signedPctLabel(holdingDaily.changePct) : tr.portfolio.dailyUnavailable}
+                          {holdingDaily ? signedPctLabel(holdingDaily.dailyChangePct) : tr.portfolio.dailyUnavailable}
                         </span>
                         <span
                           data-testid={`holding-daily-amt-${holding.id}`}
@@ -325,7 +321,7 @@ export function PortfolioCategoryGroup({
                           {holdingDaily ? (
                             <>
                               {dailyPositivePrefix}
-                              <MaskedAmount amount={holdingDaily.changeTry} currency="TRY" className="kr-tabular" />
+                              <MaskedAmount amount={holdingDaily.dailyDelta} currency={dailyCurrency} className="kr-tabular" />
                             </>
                           ) : (
                             tr.portfolio.dailyUnavailable
@@ -355,8 +351,8 @@ export function PortfolioCategoryGroup({
                             style={{ color: toneTextColor(dailyTone) }}
                           >
                             {tr.portfolio.todayLabel} {dailyPositivePrefix}
-                            <MaskedAmount amount={holdingDaily.changeTry} currency="TRY" className="kr-tabular" />{" "}
-                            ({signedPctLabel(holdingDaily.changePct)})
+                            <MaskedAmount amount={holdingDaily.dailyDelta} currency={dailyCurrency} className="kr-tabular" />{" "}
+                            ({signedPctLabel(holdingDaily.dailyChangePct)})
                           </span>
                         ) : null}
                       </>

@@ -12,13 +12,16 @@ import type {
 import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import {
+  calculatePortfolioDailyPerformance,
   groupPortfolioHoldings,
   toDecimal,
   type AssetClass,
   type AssetHoldingInput,
   type BesContract,
   type BesPendingContribution,
+  type DailyDisplayCurrency,
   type PortfolioAllocationSummary,
+  type PortfolioDailyPerformanceReport,
   type PortfolioSortKey,
   type TradeSide,
 } from "@/core/finance";
@@ -31,7 +34,7 @@ import { PortfolioAllocationStrip } from "./PortfolioAllocationStrip";
 import { TradeEntrySheet } from "./TradeEntrySheet";
 import type { PortfolioViewMode } from "./portfolioPresentation";
 import type { BesContractsActions } from "./besUiHelpers";
-import { useDailyMarketChanges } from "./useDailyMarketChanges";
+import { useDailyMarketChanges, type DailyChangeIndex } from "./useDailyMarketChanges";
 
 export interface PortfolioManagerCardProps {
   holdings: HoldingRecord[];
@@ -49,6 +52,9 @@ export interface PortfolioManagerCardProps {
   besPendingContributions?: readonly BesPendingContribution[];
   besSettings?: BesSettings;
   besActions?: BesContractsActions;
+  displayCurrency?: DailyDisplayCurrency;
+  dailyChanges?: DailyChangeIndex;
+  dailyPerformance?: PortfolioDailyPerformanceReport;
 }
 
 /**
@@ -72,6 +78,9 @@ export function PortfolioManagerCard({
   besPendingContributions = [],
   besSettings,
   besActions,
+  displayCurrency = "TRY",
+  dailyChanges: externalDailyChanges,
+  dailyPerformance: externalDailyPerformance,
 }: PortfolioManagerCardProps) {
   const [tradeSheetState, setTradeSheetState] = useState<{
     open: boolean;
@@ -88,6 +97,13 @@ export function PortfolioManagerCard({
   const dailyChanges = useDailyMarketChanges(
     holdings,
     marketSyncInfo?.lastUpdatedAt ?? marketSyncInfo?.statusMessage ?? null,
+    externalDailyChanges,
+  );
+  const dailyPerformance = useMemo(
+    () =>
+      externalDailyPerformance ??
+      calculatePortfolioDailyPerformance(holdings, dailyChanges, { displayCurrency, usdTryRate }),
+    [dailyChanges, displayCurrency, externalDailyPerformance, holdings, usdTryRate],
   );
 
   const allGroups = useMemo(
@@ -262,6 +278,8 @@ export function PortfolioManagerCard({
           totalPortfolioTry={totalPortfolioTry}
           besContracts={besContracts}
           dailyChanges={dailyChanges}
+          displayCurrency={displayCurrency}
+          dailyPerformance={dailyPerformance}
         />
       )}
 
