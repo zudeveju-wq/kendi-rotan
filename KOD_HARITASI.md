@@ -66,7 +66,7 @@
 - `src/components/dashboard/besContractSanitizers.ts` (127 satir): `sanitizeBesContracts`, `sanitizeBesPendingContributions`
 - `src/components/dashboard/besContractWrites.ts` (396 satir): `applyBesContractContributionToState`, `applyBesContractOpeningBalanceToState`, `applyBesContractAllocationChangeToState`, `settlePendingBesContributionToState`
 - `src/components/dashboard/besPortfolioWrites.ts` (251 satir): `listBesExistingPositions`, `applyBesContributionToState`, `applyBesRebalanceToState`
-- `src/components/dashboard/bulkAssetCommit.ts` (171 satir): `BulkHoldingCommitInput`, `BulkCommitResult`, `bulkDraftToCommitInput`, `importedTxToCommitInput`, `commitBulkAssetsToState`
+- `src/components/dashboard/bulkAssetCommit.ts` (175 satir): `BulkHoldingCommitInput`, `BulkCommitResult`, `bulkDraftToCommitInput`, `importedTxToCommitInput`, `commitBulkAssetsToState`
 - `src/components/dashboard/clientLiveMarketSync.ts` (188 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `beginRefreshClick`, `endRefreshClick`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
 - `src/components/dashboard/dashboardInsights.ts` (340 satir): `ActiveMonthCashflowSummary`, `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `summarizeActiveMonthCashflow`, `buildDashboardInsights`, `buildLiveDashboardInsights`, `HumanOverviewSummaryInput`, `buildHumanOverviewSummary`
@@ -77,21 +77,21 @@
 - `src/components/dashboard/portfolioStoreDefaults.ts` (275 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `BesBasketFundTemplate`, `BesBasketTemplate`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`, `derivePortfolioMetrics`
 - `src/components/dashboard/portfolioStoreStorage.ts` (96 satir): `generateDeviceId`, `parseStoredAppState`
 - `src/components/dashboard/recordCost.ts` (140 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
-- `src/components/dashboard/recordCrud.ts` (374 satir): `sumMarketValueTry`, `sumSnapshotNetWorth`, `applyHoldingUpdate`, `applyCashflowUpdate`, `applySnapshotUpdate`, `applyQuickEntryUpdate`, `appendQuickEntry`
-- `src/components/dashboard/recordLifecycle.ts` (376 satir): `normalizeVaultVersion`, `sanitizeSnapshots`, `sanitizeQuickEntries`, `deleteHoldingRecord`, `deleteCashflowRecord`, `deleteSnapshotRecord`, `deleteQuickEntryRecord`, `restoreUndo`, `restoreStoredRecords`
+- `src/components/dashboard/recordCrud.ts` (382 satir): `sumMarketValueTry`, `sumSnapshotNetWorth`, `applyHoldingUpdate`, `applyCashflowUpdate`, `applySnapshotUpdate`, `applyQuickEntryUpdate`, `appendQuickEntry`
+- `src/components/dashboard/recordLifecycle.ts` (386 satir): `normalizeVaultVersion`, `sanitizeSnapshots`, `sanitizeQuickEntries`, `deleteHoldingRecord`, `deleteCashflowRecord`, `deleteSnapshotRecord`, `deleteQuickEntryRecord`, `restoreUndo`, `restoreStoredRecords`
 - `src/components/dashboard/recordList.ts` (10 satir): `cloneRecord`, `insertAt`
 - `src/components/dashboard/recordSanitizers.ts` (289 satir): `normalizeLocaleNumber`, `parseLocaleDecimal`, `canonicalLocaleDecimal`, `sanitizeRecurringTemplates`, `sanitizeDividends`, `sanitizeBesSettings`, `sanitizeBesBasketTemplate`, `sameBesBasketTemplate`
 - `src/components/dashboard/recordTombstones.ts` (116 satir): `TombstoneKind`, `TombstoneEntry`, `tombstoneKey`, `sanitizeDeletedRecords`, `markDeletedRecords`, `unmarkDeletedRecords`, `mergeDeletedRecords`, `isDeletedRecord`, `holdingTombstoneEntries`
-- `src/components/dashboard/recordTrade.ts` (382 satir): `applyPortfolioTrade`, `deleteTradeFromHolding`, `updateTradeInHolding`
-- `src/components/dashboard/recordTypes.ts` (153 satir): `HoldingRecord`, `PortfolioTradeSubmitInput`, `PortfolioTradeEditPatch`, `QuickEntryRecord`, `HoldingEditPatch`, `CashflowEditPatch`, `SnapshotEditPatch`, `QuickEntryEditPatch`, `UndoEntry`, `undoAmount`
+- `src/components/dashboard/recordTrade.ts` (390 satir): `applyPortfolioTrade`, `deleteTradeFromHolding`, `updateTradeInHolding`
+- `src/components/dashboard/recordTypes.ts` (155 satir): `HoldingRecord`, `PortfolioTradeSubmitInput`, `PortfolioTradeEditPatch`, `QuickEntryRecord`, `HoldingEditPatch`, `CashflowEditPatch`, `SnapshotEditPatch`, `QuickEntryEditPatch`, `UndoEntry`, `undoAmount`
 - `src/components/dashboard/useBesContractActions.ts` (247 satir): `useBesContractActions`
 - `src/components/dashboard/useBudgetAndTrActions.ts` (152 satir): `useBudgetAndTrActions`
-- `src/components/dashboard/useCustomPortfolioActions.ts` (103 satir): `useCustomPortfolioActions`
+- `src/components/dashboard/useCustomPortfolioActions.ts` (153 satir): `useCustomPortfolioActions`
 - `src/components/dashboard/useDashboardFeedbackActions.ts` (240 satir): `useDashboardFeedbackActions`
-- `src/components/dashboard/usePortfolioStore.ts` (372 satir): `usePortfolioStore`
+- `src/components/dashboard/usePortfolioStore.ts` (381 satir): `usePortfolioStore`
 - `src/components/dashboard/useRecordActions.ts` (178 satir): `useRecordActions`
 - `src/components/dashboard/useTradeActions.ts` (90 satir): `useTradeActions`
-- `src/components/dashboard/vaultConflictMerge.ts` (357 satir): `VaultMergeStrategy`, `VaultMergeOutcome`, `hasPersonalVaultData`, `mergeVaultStatesDeterministically`
+- `src/components/dashboard/vaultConflictMerge.ts` (386 satir): `VaultMergeStrategy`, `VaultMergeOutcome`, `hasPersonalVaultData`, `mergeVaultStatesDeterministically`
 - `src/components/entry/BulkAssetEntryForm.tsx` (360 satir): `BulkEntryMode`, `BulkAssetEntryFormProps`, `BulkAssetEntryForm`
 - `src/components/entry/BulkDraftListSection.tsx` (96 satir): `BulkDraftListSectionProps`, `BulkDraftListSection`
 - `src/components/entry/BulkPasteSection.tsx` (96 satir): `BulkPasteSectionProps`, `BulkPasteSection`
@@ -164,7 +164,7 @@
 - `src/components/privacy/VaultSheetPanels.tsx` (142 satir): `VaultEmptySyncWarningProps`, `VaultEmptySyncWarning`, `VaultSheetPanelsProps`, `VaultSheetPanels`
 - `src/components/privacy/VaultSyncStatusBadge.tsx` (132 satir): `VaultSyncBadgeStatus`, `VaultSyncBadgeStateInput`, `ResolvedVaultSyncBadge`, `resolveVaultSyncBadgeState`, `VaultSyncStatusBadgeProps`, `VaultSyncStatusBadge`
 - `src/components/privacy/useVaultAutoLock.ts` (233 satir): `UseVaultAutoLockResult`, `useVaultAutoLock`
-- `src/components/privacy/useVaultAutoSync.ts` (342 satir): `UseVaultAutoSyncOptions`, `UseVaultAutoSyncResult`, `useVaultAutoSync`
+- `src/components/privacy/useVaultAutoSync.ts` (350 satir): `UseVaultAutoSyncOptions`, `UseVaultAutoSyncResult`, `useVaultAutoSync`
 - `src/components/privacy/useVaultSyncStatus.ts` (130 satir): `UseVaultSyncStatusOptions`, `UseVaultSyncStatusResult`, `useVaultSyncStatus`
 - `src/components/privacy/vaultAutoLock.ts` (137 satir): `VAULT_AUTOLOCK_STORAGE_KEY`, `VAULT_LOCKED_EVENT`, `VAULT_AUTOLOCK_PREF_EVENT`, `VAULT_AUTOLOCK_OPTIONS`, `VaultAutoLockMinutes`, `DEFAULT_VAULT_AUTOLOCK_MINUTES`, `VaultLockReason`, `VaultLockedEventDetail`, `isVaultAutoLockMinutes`, `parseVaultAutoLockMinutes`, `readVaultAutoLockMinutes`, `writeVaultAutoLockMinutes`, `getVaultAutoLockDurationMs`, `isAutoLockExpired`, `shouldLockOnVisibilityReturn`, `getRemainingAutoLockMs`, `dispatchVaultLockedEvent`, `dispatchVaultAutoLockPrefEvent`
 - `src/components/privacy/vaultAutoSync.ts` (387 satir): `AUTO_PUSH_DEBOUNCE_MS`, `AUTO_PULL_THROTTLE_MS`, `AutoSyncResolutionKind`, `AutoPushVaultResult`, `AutoPullVaultResult`, `autoPushVaultWithDeviceKey`, `autoPullVaultWithDeviceKey`
@@ -214,11 +214,11 @@
 - `src/core/finance/besEngine.ts` (242 satir): `BES_STATE_MATCH_RATE`, `BesContributionInput`, `BesContributionCalculation`, `BesContributionRecordInput`, `BesContributionRecord`, `BesYearSummary`, `BesPortfolioSummaryOptions`, `BesPortfolioSummary`, `getBesVestingRate`, `createBesContributionRecord`, `calculateBesContribution`, `summarizeBesPortfolio`
 - `src/core/finance/besStateContribution.ts` (251 satir): `BEFAS_STATE_CONTRIBUTION_CODES`, `BesHoldingLike`, `BesStateFundBreakdownItem`, `BesNetWorthBreakdown`, `isBesHolding`, `isBefasStateContributionFund`, `calculateBesNetWorthBreakdown`
 - `src/core/finance/bulkAssetPaste.ts` (301 satir): `BulkAssetDraftInput`, `BulkAssetDraftItem`, `BulkAssetDraftOptions`, `BulkPasteParseResult`, `createBulkAssetDraft`, `parseBulkAssetPaste`
-- `src/core/finance/cashflowEngine.ts` (339 satir): `CashflowType`, `CashflowTypeInput`, `INCOME_CATEGORIES`, `EXPENSE_CATEGORIES`, `IncomeCategory`, `ExpenseCategory`, `CashflowCategory`, `CashflowEntryInput`, `CashflowEntry`, `CashflowSummaryOptions`, `CashflowSummary`, `MonthlyCashflowSummary`, `normalizeCashflowType`, `isIncomeFlowType`, `resolveCashflowCategory`, `isValidIsoDate`, `createCashflowEntry`, `summarizeCashflows`, `groupCashflowsByMonth`
+- `src/core/finance/cashflowEngine.ts` (347 satir): `CashflowType`, `CashflowTypeInput`, `INCOME_CATEGORIES`, `EXPENSE_CATEGORIES`, `IncomeCategory`, `ExpenseCategory`, `CashflowCategory`, `CashflowEntryInput`, `CashflowEntry`, `CashflowSummaryOptions`, `CashflowSummary`, `MonthlyCashflowSummary`, `normalizeCashflowType`, `isIncomeFlowType`, `resolveCashflowCategory`, `isValidIsoDate`, `createCashflowEntry`, `summarizeCashflows`, `groupCashflowsByMonth`
 - `src/core/finance/chartSeries.ts` (260 satir): `RawSeriesPoint`, `ChartPoint`, `PreparedChartSeries`, `PortfolioSnapshotInput`, `SvgCoordinate`, `SvgLineGeometry`, `sanitizeSeriesPoints`, `buildPortfolioSeries`, `buildFireProgressSeries`, `buildCashflowComparisonSeries`, `computeSvgLineGeometry`
 - `src/core/finance/cpiRealReturnEngine.ts` (150 satir): `CpiSeriesPoint`, `RealPortfolioReturnInput`, `RealPortfolioReturnResult`, `calculateRealReturnRate`, `calculateInflationFromCpiIndex`, `compoundMonthlyInflation`, `calculateRealPortfolioReturn`
 - `src/core/finance/csvParser.ts` (240 satir): `CellProvenance`, `ImportRawRow`, `SAMPLE_CSV_FILENAME`, `buildSampleSimpleCsv`, `normalizeHeaderKey`, `normalizeImportNumber`, `parseCsvToImportRows`
-- `src/core/finance/customPortfolios.ts` (323 satir): `DEFAULT_PORTFOLIO_ID`, `DEFAULT_PORTFOLIO_NAME`, `PORTFOLIO_FILTER_ALL`, `PortfolioFilterId`, `CustomPortfolio`, `PortfolioTaggedHolding`, `CustomPortfolioSummary`, `createDefaultPortfolio`, `normalizePortfolioName`, `sanitizeCustomPortfolios`, `resolveFallbackPortfolioId`, `migrateHoldingsToCustomPortfolios`, `createCustomPortfolio`, `renameCustomPortfolio`, `deleteCustomPortfolio`, `moveHoldingToPortfolio`, `filterHoldingsByPortfolio`, `summarizeCustomPortfolios`
+- `src/core/finance/customPortfolios.ts` (336 satir): `DEFAULT_PORTFOLIO_ID`, `DEFAULT_PORTFOLIO_NAME`, `PORTFOLIO_FILTER_ALL`, `PortfolioFilterId`, `CustomPortfolio`, `PortfolioTaggedHolding`, `CustomPortfolioSummary`, `createDefaultPortfolio`, `normalizePortfolioName`, `sanitizeCustomPortfolios`, `resolveFallbackPortfolioId`, `migrateHoldingsToCustomPortfolios`, `createCustomPortfolio`, `renameCustomPortfolio`, `deleteCustomPortfolio`, `moveHoldingToPortfolio`, `filterHoldingsByPortfolio`, `summarizeCustomPortfolios`
 - `src/core/finance/dailyPerformanceEngine.ts` (378 satir): `DailyDisplayCurrency`, `DailyChangeMapLike`, `DailyPerformanceHoldingInput`, `DailyPerformanceOptions`, `EffectiveDailyRateResult`, `HoldingDailyPerformance`, `GroupDailyPerformance`, `PortfolioDailyPerformanceSummary`, `PortfolioDailyPerformanceReport`, `resolveAssetNativeDailyCurrency`, `extractUsdTryChangePct`, `calculateEffectiveDailyRate`, `calculatePortfolioDailyPerformance`
 - `src/core/finance/dividendEngine.ts` (238 satir): `DividendRecordInput`, `DividendRecord`, `DividendSymbolBreakdown`, `DividendMonthBreakdown`, `DividendSummaryOptions`, `DividendSummary`, `createDividendRecord`, `calculateDividendYield`, `summarizeDividends`
 - `src/core/finance/financialXRay.ts` (141 satir): `FinancialXRayInput`, `FinancialXRayResult`, `calculateFinancialXRay`
@@ -234,7 +234,7 @@
 - `src/core/finance/marketValuation.ts` (329 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `lockedQuoteCurrency`, `stripCryptoUsdtSuffix`, `displayAssetCode`, `applyMarketPricesToHoldings`
 - `src/core/finance/portfolioGrouping.ts` (217 satir): `PortfolioSortKey`, `GroupableHoldingLike`, `PortfolioHoldingGroup`, `groupPortfolioHoldings`, `CategoryValuationSummary`, `listOpenCategoryValuations`
 - `src/core/finance/portfolioHistoryEngine.ts` (393 satir): `HistoricalPortfolioTradeInput`, `HistoricalPortfolioHoldingInput`, `BuildRealPortfolioHistoryInput`, `portfolioHistoryAssetKey`, `resolveHoldingHistoryTarget`, `computeHoldingQuantityAtDate`, `buildRealPortfolioHistory`
-- `src/core/finance/portfolioTradeEngine.ts` (396 satir): `PortfolioTradeInput`, `PortfolioTradeRecord`, `PortfolioTradeReplayResult`, `LegacyHoldingSeedInput`, `replayHoldingTrades`, `buildOpeningSeedTrade`, `reconcileOpenCost`, `previewTradeImpact`
+- `src/core/finance/portfolioTradeEngine.ts` (384 satir): `PortfolioTradeInput`, `PortfolioTradeRecord`, `PortfolioTradeReplayResult`, `LegacyHoldingSeedInput`, `replayHoldingTrades`, `buildOpeningSeedTrade`, `reconcileOpenCost`, `previewTradeImpact`
 - `src/core/finance/privacyMask.ts` (196 satir): `PRIVACY_MASK`, `formatMoney`, `quoteFractionDigits`, `formatQuotePrice`, `formatAxisQuote`, `formatApproxTry`, `formatApproxUsd`, `maskSensitiveValue`, `formatPercentageMetric`
 - `src/core/finance/quickEntry.ts` (108 satir): `QUICK_ENTRY_PRESETS`, `QuickEntryKind`, `QuickHoldingDraft`, `NetWorthSnapshot`, `buildQuickHolding`, `createNetWorthSnapshot`, `mergeNetWorthSnapshot`
 - `src/core/finance/recurringCashflowEngine.ts` (365 satir): `RecurringAmountRevisionInput`, `RecurringAmountRevision`, `RecurringCashflowTemplateInput`, `RecurringCashflowTemplate`, `CategoryBreakdownItem`, `isValidYearMonth`, `getDaysInMonth`, `shiftYearMonth`, `enumerateYearMonths`, `createRecurringTemplate`, `applyRecurringTemplateRevision`, `resolveTemplateAmountForMonth`, `materializeRecurringForMonth`, `mergeManualAndRecurringCashflows`, `buildCategoryBreakdown`
@@ -303,7 +303,7 @@
 - `tests/faz15d-gercek-portfoy-egrisi.test.ts` (395 satir): _sembol yok_
 - `tests/faz15g-sheet-ve-sabit-gelir.test.ts` (207 satir): _sembol yok_
 - `tests/faz15h-kategori-degerleme-ve-rozet.test.ts` (244 satir): _sembol yok_
-- `tests/faz16a-otomatik-e2ee-senkron.test.ts` (399 satir): _sembol yok_
+- `tests/faz16a-otomatik-e2ee-senkron.test.ts` (394 satir): _sembol yok_
 - `tests/faz16b-portfoy-gorunum.test.ts` (235 satir): _sembol yok_
 - `tests/faz16c-fire-kilometre-taslari.test.ts` (185 satir): _sembol yok_
 - `tests/faz16d-bes-rebalance-ve-tutar-girisi.test.ts` (245 satir): _sembol yok_
@@ -338,7 +338,8 @@
 - `tests/kasa-silme-kaydi-tombstone.test.ts` (158 satir): _sembol yok_
 - `tests/kategori-ici-urun-agirlik-bari.test.ts` (224 satir): _sembol yok_
 - `tests/kayit-kaliciligi-ve-senkron-yarisi.test.ts` (377 satir): _sembol yok_
-- `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
+- `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_
+- `tests/mimari-kurallar.test.ts` (196 satir): _sembol yok_
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
 - `tests/overview-and-transparency.test.ts` (259 satir): _sembol yok_
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (250 satir): _sembol yok_
@@ -350,6 +351,7 @@
 - `tests/privacy-auto-lock.test.ts` (141 satir): _sembol yok_
 - `tests/quick-add-drawer.test.ts` (184 satir): _sembol yok_
 - `tests/quick-cashflow-tags.test.ts` (151 satir): _sembol yok_
+- `tests/senkron-catisma-ve-kilit-guvenligi.test.ts` (301 satir): _sembol yok_
 - `tests/simple-csv-import.test.ts` (273 satir): _sembol yok_
 - `tests/tasarim-ux-cilasi.test.ts` (287 satir): _sembol yok_
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_
@@ -358,6 +360,7 @@
 - `tests/varlik-siniflari.test.ts` (265 satir): _sembol yok_
 - `tests/vault-access-proof-ve-rate-limit.test.ts` (184 satir): _sembol yok_
 - `tests/vault-ui-ve-api.test.ts` (114 satir): _sembol yok_
+- `tests/veri-butunlugu-ve-matematik-degismezleri.test.ts` (376 satir): _sembol yok_
 - `tests/veri-tutarliligi-nakit-ve-bes-hakedis.test.ts` (218 satir): _sembol yok_
 - `tests/wac-birim-usd-maliyet.test.ts` (92 satir): _sembol yok_
 - `tests/zk-e2ee-cekirdek.test.ts` (398 satir): _sembol yok_

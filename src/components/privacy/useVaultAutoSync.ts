@@ -11,7 +11,6 @@ import {
 } from "@/components/privacy/vaultAutoSync";
 import {
   VAULT_DEVICE_KEY_CHANGED_EVENT,
-  clearDeviceVaultKey,
   getDeviceVaultKey,
   isAutoSyncEnabled,
   type DeviceVaultKeyRecord,
@@ -264,7 +263,6 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
       pendingPushAfterFlightRef.current = false;
       deviceKeyRef.current = null;
       setHasDeviceKey(false);
-      void clearDeviceVaultKey();
     };
 
     window.addEventListener(VAULT_DEVICE_KEY_CHANGED_EVENT, handleKeyChanged);
@@ -276,7 +274,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
     };
   }, [cancelPendingPush, refreshDeviceKey]);
 
-  // isLocked true oldugunda bekleyen zamanlayiciyi durdur
+  // isLocked true oldugunda bekleyen zamanlayiciyi durdur; acildiginda anahtari yeniden yukleyip devam et
   useEffect(() => {
     if (isLocked) {
       cancelPendingPush();
@@ -284,9 +282,19 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
       deviceKeyRef.current = null;
       setHasDeviceKey(false);
     } else {
-      void refreshDeviceKey();
+      void refreshDeviceKey().then((keyRecord) => {
+        if (
+          keyRecord &&
+          hydrated &&
+          !isLockedRef.current &&
+          readVaultSyncMeta().dirty &&
+          readVaultSyncMeta().lastConflict === null
+        ) {
+          scheduleDebouncedPush();
+        }
+      });
     }
-  }, [cancelPendingPush, isLocked, refreshDeviceKey]);
+  }, [cancelPendingPush, hydrated, isLocked, refreshDeviceKey, scheduleDebouncedPush]);
 
   // Auto-Push: kullanici verisi degistiginde 1500ms debounce ile tekil gonderim
   useEffect(() => {

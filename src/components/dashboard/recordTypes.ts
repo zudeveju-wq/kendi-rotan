@@ -38,6 +38,7 @@ export interface HoldingRecord {
   isBesStateContribution?: boolean;
   besContractId?: string;
   portfolioId?: string;
+  updatedAt?: string;
 }
 
 export interface PortfolioTradeSubmitInput {
@@ -80,6 +81,7 @@ export interface QuickEntryRecord {
   fxAtTradeDate: string;
   costTry: string;
   costUsdHistorical: string;
+  updatedAt?: string;
 }
 
 export interface HoldingEditPatch {

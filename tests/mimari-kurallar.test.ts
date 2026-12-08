@@ -98,6 +98,79 @@ describe("Mimari Anayasa Kurallari", () => {
     const lineCount = fs.readFileSync(agentsPath, "utf8").split(/\r?\n/).length;
     expect(lineCount).toBeLessThan(150);
   });
+
+  it("store ve action hook'larinda stale-closure ile dogrudan obje yazan state guncellemesi yasaktir", () => {
+    const stripComments = (src: string) =>
+      src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+
+    const extractCallArg = (src: string, openParenIdx: number): string => {
+      let depth = 0;
+      for (let i = openParenIdx; i < src.length; i += 1) {
+        const ch = src[i];
+        if (ch === "(") depth += 1;
+        else if (ch === ")") {
+          depth -= 1;
+          if (depth === 0) return src.slice(openParenIdx + 1, i).trim();
+        }
+      }
+      return src.slice(openParenIdx + 1).trim();
+    };
+
+    const findNonFunctionalUpdates = (src: string, allowUpdaterPassthrough: boolean): string[] => {
+      const clean = stripComments(src);
+      const violations: string[] = [];
+      const callRe = /(^|[^\w.$])(setState|setUserState|setStateAtomic)\s*\(/g;
+      const fnArrowRe = /^(\(\s*[A-Za-z_$][\w$]*\s*(?::[^)]*)?\)\s*=>|[A-Za-z_$][\w$]*\s*=>)/;
+      let match: RegExpExecArray | null;
+      while ((match = callRe.exec(clean)) !== null) {
+        const fnName = match[2];
+        const openParenIdx = match.index + match[0].length - 1;
+        const arg = extractCallArg(clean, openParenIdx);
+        if (fnArrowRe.test(arg)) continue;
+        if (allowUpdaterPassthrough && fnName === "setStateAtomic" && arg === "updater") continue;
+        violations.push(`${fnName}(${arg.slice(0, 60)})`);
+      }
+      return violations;
+    };
+
+    // Bekcinin kendi kendini dogrulamasi: fonksiyonel olmayan cagrilar yakalanmali
+    expect(
+      findNonFunctionalUpdates(
+        "setState(applyHoldingUpdate(state, id, patch)); setUserState(result.state);",
+        false,
+      ),
+    ).toHaveLength(2);
+    expect(
+      findNonFunctionalUpdates("setState((prev) => applyHoldingUpdate(prev, id, patch));", false),
+    ).toHaveLength(0);
+
+    const storeHookFiles = [
+      "src/components/dashboard/usePortfolioStore.ts",
+      "src/components/dashboard/useRecordActions.ts",
+      "src/components/dashboard/useTradeActions.ts",
+      "src/components/dashboard/useCustomPortfolioActions.ts",
+      "src/components/dashboard/useBudgetAndTrActions.ts",
+      "src/components/dashboard/useBesContractActions.ts",
+    ];
+
+    for (const relPath of storeHookFiles) {
+      const fullPath = path.join(ROOT, relPath);
+      expect(fs.existsSync(fullPath), `${relPath} bulunamadi`).toBe(true);
+      const content = fs.readFileSync(fullPath, "utf8");
+      const isStoreRoot = relPath.endsWith("usePortfolioStore.ts");
+      const violations = findNonFunctionalUpdates(content, isStoreRoot);
+      expect(
+        violations,
+        `${relPath} icinde stale-closure riskli fonksiyonel olmayan state guncellemesi: ${violations.join(", ")}`,
+      ).toEqual([]);
+      if (!isStoreRoot) {
+        expect(
+          /\(\s*state\s*:\s*StoredAppState\b/.test(stripComments(content)),
+          `${relPath} parametre olarak ham state (StoredAppState) almamalidir; stateRef veya fonksiyonel updater kullanin`,
+        ).toBe(false);
+      }
+    }
+  });
 });
 
 describe("Finans Cekirdegi Birim Testleri (Decimal)", () => {

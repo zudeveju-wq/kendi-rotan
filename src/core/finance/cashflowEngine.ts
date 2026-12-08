@@ -51,6 +51,7 @@ export interface CashflowEntryInput {
   flowDate: string;
   isRecurring?: boolean;
   note?: string;
+  updatedAt?: string;
 }
 
 export interface CashflowEntry {
@@ -62,6 +63,7 @@ export interface CashflowEntry {
   flowDate: string;
   isRecurring: boolean;
   note: string;
+  updatedAt?: string;
 }
 
 export interface CashflowSummaryOptions {
@@ -205,6 +207,11 @@ export function createCashflowEntry(input: CashflowEntryInput): CashflowEntry {
     throw new Error("Tutar sifirdan buyuk olmalidir.");
   }
 
+  const cleanUpdatedAt =
+    typeof input.updatedAt === "string" && input.updatedAt.trim()
+      ? input.updatedAt.trim()
+      : undefined;
+
   return {
     id,
     flowType,
@@ -214,6 +221,7 @@ export function createCashflowEntry(input: CashflowEntryInput): CashflowEntry {
     flowDate: input.flowDate,
     isRecurring: Boolean(input.isRecurring),
     note: typeof input.note === "string" ? input.note.trim() : "",
+    ...(cleanUpdatedAt ? { updatedAt: cleanUpdatedAt } : {}),
   };
 }
 

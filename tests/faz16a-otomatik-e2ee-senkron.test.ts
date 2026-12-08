@@ -348,7 +348,7 @@ describe("Faz 16A — Otomatik E2EE Senkronizasyon", () => {
     expect(readVaultOutbox()).toHaveLength(0);
   });
 
-  it("f) kilitleme / cihaz sifirlama sonrasi CryptoKey silinir ve localStorage'da parola/ham anahtar bulunmaz", async () => {
+  it("f) gizlilik kilidi cihaz anahtarini korur; acik sifirlama CryptoKey'i siler ve localStorage'da parola bulunmaz", async () => {
     await provisionDeviceVaultKeyFromCredentials({
       vaultId: TEST_VAULT_ID,
       recoveryCode: TEST_RECOVERY_CODE,
@@ -383,15 +383,10 @@ describe("Faz 16A — Otomatik E2EE Senkronizasyon", () => {
       dispatchVaultLockedEvent("manual");
       await Promise.resolve();
     });
-    expect(await getDeviceVaultKey(TEST_VAULT_ID)).toBeNull();
+    // Faz 3A: gizlilik kilidi yalnizca tutarlari gizler; cihaz anahtarini silmez
+    expect(await getDeviceVaultKey(TEST_VAULT_ID)).not.toBeNull();
     await act(async () => root.unmount());
 
-    await provisionDeviceVaultKeyFromCredentials({
-      vaultId: TEST_VAULT_ID,
-      recoveryCode: TEST_RECOVERY_CODE,
-      kdfParams: FAST_KDF,
-    });
-    expect(await getDeviceVaultKey(TEST_VAULT_ID)).not.toBeNull();
     setAutoSyncEnabled(false);
     await clearDeviceVaultKey();
     expect(await getDeviceVaultKey(TEST_VAULT_ID)).toBeNull();
