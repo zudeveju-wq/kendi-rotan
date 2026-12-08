@@ -98,7 +98,7 @@ describe("FAZ 12A - TEFAS fonfiyat.com.tr, Gram Altin/Gumus/Doviz ve Canli Sembo
     const expectedCeyrek = new Decimal("2650")
       .mul("36")
       .div("31.1034768")
-      .mul("1.6054")
+      .mul("1.6065")
       .toDecimalPlaces(8, Decimal.ROUND_HALF_UP)
       .toFixed(8);
 

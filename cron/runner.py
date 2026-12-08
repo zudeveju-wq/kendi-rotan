@@ -12,6 +12,15 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Mapping, Sequence
 
+from cron.altin_yedek import (
+    DERIVED_COMMODITY_SYMBOLS,
+    PHYSICAL_GOLD_MULTIPLIERS,
+    QUARTER_GOLD_PURE_GRAMS,
+    TROY_OUNCE_GRAMS,
+    build_cron_health_summary,
+    fetch_paxg_gram_gold_try,
+    write_github_step_summary,
+)
 from cron.bist_us_yahoo import collect_bist_us_quotes, fetch_yahoo_quote
 from cron.kripto_tcmb import collect_crypto_quotes, fetch_tcmb_today_rates
 from cron.poka_yoke import (
@@ -25,12 +34,11 @@ from cron.poka_yoke import (
 )
 from cron.tefas_befas import collect_tefas_befas_quotes
 
-TROY_OUNCE_GRAMS = Decimal("31.1034768")
-QUARTER_GOLD_PURE_GRAMS = Decimal("1.6054")
-DERIVED_COMMODITY_SYMBOLS = frozenset({"GRAM-ALTIN", "CEYREK-ALTIN", "GRAM-GUMUS"})
-
 DEFAULT_TARGETS: tuple[tuple[str, str, str], ...] = (
-    # BIST (TRY)
+    # BIST & BIST BYF (TRY)
+    ("GLDTR.IS", "BYF", "TRY"),
+    ("GMSTR.IS", "BYF", "TRY"),
+    ("ZPX30.IS", "BYF", "TRY"),
     ("THYAO.IS", "BIST", "TRY"),
     ("ASELS.IS", "BIST", "TRY"),
     ("GARAN.IS", "BIST", "TRY"),
@@ -44,9 +52,14 @@ DEFAULT_TARGETS: tuple[tuple[str, str, str], ...] = (
     ("TCELL.IS", "BIST", "TRY"),
     ("FROTO.IS", "BIST", "TRY"),
     ("MOGAN.IS", "BIST", "TRY"),
-    # US (USD)
+    # US & Populer ABD ETF'leri
     ("VOO", "US", "USD"),
     ("QQQ", "US", "USD"),
+    ("SCHD", "US", "USD"),
+    ("SPY", "US", "USD"),
+    ("TLT", "US", "USD"),
+    ("GLD", "US", "USD"),
+    ("SGOV", "US", "USD"),
     ("AAPL", "US", "USD"),
     ("MSFT", "US", "USD"),
     ("NVDA", "US", "USD"),
@@ -65,9 +78,13 @@ DEFAULT_TARGETS: tuple[tuple[str, str, str], ...] = (
     ("BTCUSDT", "CRYPTO", "USD"),
     ("ETHUSDT", "CRYPTO", "USD"),
     ("SOLUSDT", "CRYPTO", "USD"),
-    # EMTIA (TRY)
+    # EMTIA — 6 Fiziki Altin + Gram Gumus (TRY)
     ("GRAM-ALTIN", "COMMODITY", "TRY"),
     ("CEYREK-ALTIN", "COMMODITY", "TRY"),
+    ("YARIM-ALTIN", "COMMODITY", "TRY"),
+    ("TAM-ALTIN", "COMMODITY", "TRY"),
+    ("CUMHURIYET-ALTIN", "COMMODITY", "TRY"),
+    ("ALTIN-22-AYAR", "COMMODITY", "TRY"),
     ("GRAM-GUMUS", "COMMODITY", "TRY"),
     # DOVIZ (TRY)
     ("USD", "FX", "TRY"),
@@ -243,7 +260,7 @@ def collect_derived_commodity_and_fx_quotes(
     fetcher: HttpFetcher = default_http_fetch,
     now: datetime | None = None,
 ) -> list[AssetQuoteState]:
-    """Yahoo ons + TCMB USD/TRY ile GRAM-ALTIN, CEYREK-ALTIN, GRAM-GUMUS ve FX varliklarini uretir."""
+    """Yahoo ons + TCMB USD/TRY (veya PAXGUSDT*USDTTRY yedegi) ile 6 fiziki altin, gumus ve FX uretir."""
     timestamp = now or utc_now()
     fx_by_code = {fx.base_currency: fx for fx in fx_results}
     usd_fx = fx_by_code.get("USD")
@@ -253,35 +270,34 @@ def collect_derived_commodity_and_fx_quotes(
 
     gc_quote = fetch_yahoo_quote("GC=F", "COMMODITY", "USD", fetcher=fetcher, now=timestamp)
     gram_altin_price: Decimal | None = None
+    gold_source = "yahoo"
+    gold_error: str | None = None
+
     if gc_quote.stale_since is None and gc_quote.last_price is not None and usd_try is not None:
         gram_altin_price = gc_quote.last_price * usd_try / TROY_OUNCE_GRAMS
+    else:
+        primary_err = gc_quote.last_error or "missing_usd_try"
+        paxg_gram, paxg_err = fetch_paxg_gram_gold_try(fetcher=fetcher)
+        if paxg_gram is not None:
+            gram_altin_price = paxg_gram
+            gold_source = "binance"
+        else:
+            gold_error = f"{primary_err}|{paxg_err or 'paxg_unavailable'}"
 
-    results.append(
-        apply_asset_poka_yoke(
-            existing_assets.get(("GRAM-ALTIN", "COMMODITY")),
-            symbol="GRAM-ALTIN",
-            market="COMMODITY",
-            currency="TRY",
-            price_source="yahoo",
-            raw_price=gram_altin_price,
-            now=timestamp,
-            error_reason=None if gram_altin_price is not None else (gc_quote.last_error or "missing_usd_try"),
+    for gold_symbol, multiplier in PHYSICAL_GOLD_MULTIPLIERS.items():
+        derived_price = (gram_altin_price * multiplier) if gram_altin_price is not None else None
+        results.append(
+            apply_asset_poka_yoke(
+                existing_assets.get((gold_symbol, "COMMODITY")),
+                symbol=gold_symbol,
+                market="COMMODITY",
+                currency="TRY",
+                price_source=gold_source,
+                raw_price=derived_price,
+                now=timestamp,
+                error_reason=None if derived_price is not None else gold_error,
+            )
         )
-    )
-
-    ceyreK_price = (gram_altin_price * QUARTER_GOLD_PURE_GRAMS) if gram_altin_price is not None else None
-    results.append(
-        apply_asset_poka_yoke(
-            existing_assets.get(("CEYREK-ALTIN", "COMMODITY")),
-            symbol="CEYREK-ALTIN",
-            market="COMMODITY",
-            currency="TRY",
-            price_source="yahoo",
-            raw_price=ceyreK_price,
-            now=timestamp,
-            error_reason=None if ceyreK_price is not None else (gc_quote.last_error or "missing_usd_try"),
-        )
-    )
 
     si_quote = fetch_yahoo_quote("SI=F", "COMMODITY", "USD", fetcher=fetcher, now=timestamp)
     gram_gumus_price: Decimal | None = None
@@ -320,7 +336,7 @@ def collect_derived_commodity_and_fx_quotes(
     return results
 
 
-def run_pipeline(*, dry_run: bool = False) -> dict[str, int]:
+def run_pipeline(*, dry_run: bool = False) -> dict[str, Any]:
     """Tum toplayicilari calistirir ve sonuclari (dry_run degilse) Neon DB'ye yazar."""
     now = utc_now()
     db_url = os.environ.get("DATABASE_URL", "").strip()
@@ -346,14 +362,9 @@ def run_pipeline(*, dry_run: bool = False) -> dict[str, int]:
         for fx in fx_results:
             persist_fx_rate(client, fx, now)
 
-    return {
-        "assets_total": len(asset_results),
-        "assets_fresh": sum(1 for q in asset_results if q.stale_since is None and isinstance(q.last_price, Decimal)),
-        "assets_stale": sum(1 for q in asset_results if q.stale_since is not None),
-        "fx_total": len(fx_results),
-        "fx_fresh": sum(1 for r in fx_results if r.stale_since is None and isinstance(r.rate, Decimal)),
-        "fx_stale": sum(1 for r in fx_results if r.stale_since is not None),
-    }
+    summary = build_cron_health_summary(asset_results, fx_results)
+    write_github_step_summary(summary)
+    return summary
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -362,6 +373,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     summary = run_pipeline(dry_run=args.dry_run)
     print(json.dumps(summary, ensure_ascii=True))
+    alerts = summary.get("alerts") or []
+    if alerts:
+        for alert in alerts:
+            print(f"::error::{alert}", file=sys.stderr)
+        return 1
     return 0
 
 

@@ -1,4 +1,18 @@
 import Decimal from "decimal.js";
+import { isDerivedTryCommoditySymbol, isPhysicalGoldSymbol } from "./commodityCatalog";
+import {
+  combinePcts,
+  computePct,
+  formatDayInTimezone,
+  groupDailyCloses,
+  isNearlyEqual,
+  latestValidDayFromTimestamps,
+  resolveExchangeTimezone,
+  toFiniteDecimal,
+  toOkxInstId,
+  toPositiveDecimal,
+  toValidEpochSec,
+} from "./dailyChangeMath";
 import { normalizeLookupInput, type FetchLike, type LookupMarket } from "./liveQuoteFetcher";
 import { fetchTefasDailyBatch } from "./tefasDailyChange";
 
@@ -33,50 +47,6 @@ export interface YahooChartResult {
 
 const FETCH_TIMEOUT_MS = 7_500;
 const MAX_BATCH_ITEMS = 60;
-const MAX_VALID_EPOCH_SEC = 4_102_444_800;
-const HUNDRED = new Decimal(100);
-const ONE = new Decimal(1);
-
-function toFiniteDecimal(raw: unknown): Decimal | null {
-  if (raw === null || raw === undefined || typeof raw === "boolean") return null;
-  const text = typeof raw === "number" && Number.isFinite(raw) ? String(raw) : raw;
-  if (typeof text !== "string") return null;
-  const normalized = text.trim().replace(/\s/g, "").replace(",", ".");
-  if (!normalized) return null;
-  try {
-    const dec = new Decimal(normalized);
-    return dec.isFinite() ? dec : null;
-  } catch {
-    return null;
-  }
-}
-
-function toPositiveDecimal(raw: unknown): Decimal | null {
-  const dec = toFiniteDecimal(raw);
-  return dec && dec.gt(0) ? dec : null;
-}
-
-function toValidEpochSec(raw: unknown): number | null {
-  const ts = typeof raw === "number" ? raw : Number(raw);
-  return Number.isFinite(ts) && ts > 0 && ts <= MAX_VALID_EPOCH_SEC ? ts : null;
-}
-
-function computePct(last: Decimal, prev: Decimal): string | null {
-  if (!last.gt(0) || !prev.gt(0)) return null;
-  return last.minus(prev).div(prev).mul(HUNDRED).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4);
-}
-
-function combinePcts(pctA: string, pctB: string): string | null {
-  const a = toFiniteDecimal(pctA);
-  const b = toFiniteDecimal(pctB);
-  if (!a || !b) return null;
-  return ONE.plus(a.div(HUNDRED))
-    .mul(ONE.plus(b.div(HUNDRED)))
-    .minus(ONE)
-    .mul(HUNDRED)
-    .toDecimalPlaces(4, Decimal.ROUND_HALF_UP)
-    .toFixed(4);
-}
 
 async function fetchWithTimeout(fetchFn: FetchLike, url: string, init?: RequestInit): Promise<Response> {
   const controller = new AbortController();
@@ -106,14 +76,6 @@ export function parseDailyChangeItems(raw: string | null): DailyChangeItem[] {
     out.push(normalized);
   }
   return out;
-}
-
-function toOkxInstId(pair: string): string | null {
-  if (pair.endsWith("USDT") && pair.length > 4) return `${pair.slice(0, -4)}-USDT`;
-  if (pair.endsWith("TRY") && pair.length > 3) return `${pair.slice(0, -3)}-TRY`;
-  if (pair.endsWith("EUR") && pair.length > 3) return `${pair.slice(0, -3)}-EUR`;
-  if (pair.endsWith("USD") && pair.length > 3) return `${pair.slice(0, -3)}-USD`;
-  return null;
 }
 
 async function fetchCryptoDailyBatch(symbols: readonly string[], fetchFn: FetchLike): Promise<DailyChangeQuote[]> {
@@ -173,76 +135,6 @@ async function fetchCryptoDailyBatch(symbols: readonly string[], fetchFn: FetchL
     }
   }
   return Array.from(found.values());
-}
-
-function isNearlyEqual(a: Decimal, b: Decimal): boolean {
-  return a.minus(b).abs().lte(Decimal.max(a.abs(), b.abs()).mul("0.00001"));
-}
-
-function resolveExchangeTimezone(yahooSymbol: string, meta: YahooChartMeta): string {
-  const upper = yahooSymbol.trim().toUpperCase();
-  if (upper.endsWith(".IS") || upper === "^XU100" || upper === "^XU030") return "Europe/Istanbul";
-  if (typeof meta.exchangeTimezoneName === "string" && meta.exchangeTimezoneName.includes("/")) {
-    return meta.exchangeTimezoneName;
-  }
-  if (typeof meta.timezone === "string" && meta.timezone.includes("/")) return meta.timezone;
-  return "America/New_York";
-}
-
-function formatDayInTimezone(tsSec: number, timeZone: string): string | null {
-  if (!Number.isFinite(tsSec) || tsSec <= 0 || tsSec > MAX_VALID_EPOCH_SEC) return null;
-  try {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(new Date(tsSec * 1000));
-    const bag = new Map(parts.map((p) => [p.type, p.value]));
-    const y = bag.get("year");
-    const m = bag.get("month");
-    const d = bag.get("day");
-    return y && m && d ? `${y}-${m}-${d}` : null;
-  } catch {
-    return null;
-  }
-}
-
-function groupDailyCloses(
-  timestamps: readonly unknown[],
-  rawCloses: readonly unknown[],
-  timeZone: string,
-  todayLocalDay: string | null,
-): Array<{ day: string; close: Decimal }> {
-  const byDay = new Map<string, Decimal>();
-  const len = Math.min(timestamps.length, rawCloses.length);
-  for (let i = 0; i < len; i += 1) {
-    const ts = toValidEpochSec(timestamps[i]);
-    const close = toPositiveDecimal(rawCloses[i]);
-    if (ts === null || !close) continue;
-    const day = formatDayInTimezone(ts, timeZone);
-    if (!day || (todayLocalDay && day > todayLocalDay)) continue;
-    byDay.set(day, close);
-  }
-  return Array.from(byDay.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([day, close]) => ({ day, close }));
-}
-
-function latestValidDayFromTimestamps(
-  timestamps: readonly unknown[],
-  timeZone: string,
-  todayLocalDay: string | null,
-): string | null {
-  let latest: string | null = null;
-  for (const rawTs of timestamps) {
-    const ts = toValidEpochSec(rawTs);
-    if (ts === null) continue;
-    const day = formatDayInTimezone(ts, timeZone);
-    if (!day || (todayLocalDay && day > todayLocalDay)) continue;
-    if (!latest || day > latest) latest = day;
-  }
-  return latest;
 }
 
 /**
@@ -343,7 +235,7 @@ async function fetchYahooDailyChange(
 function resolveYahooSymbol(item: DailyChangeItem): string {
   if (item.market === "COMMODITY") {
     if (item.symbol === "GRAM-GUMUS") return "SI=F";
-    if (item.symbol === "GRAM-ALTIN" || item.symbol === "CEYREK-ALTIN") return "GC=F";
+    if (isPhysicalGoldSymbol(item.symbol)) return "GC=F";
   }
   if (item.market === "FX") {
     const code = item.symbol.replace(/=X$/i, "").replace(/\/TRY$/i, "").replace(/TRY$/i, "");
@@ -353,7 +245,7 @@ function resolveYahooSymbol(item: DailyChangeItem): string {
 }
 
 function isDerivedTryCommodity(item: DailyChangeItem): boolean {
-  return item.market === "COMMODITY" && (item.symbol === "GRAM-ALTIN" || item.symbol === "CEYREK-ALTIN" || item.symbol === "GRAM-GUMUS");
+  return item.market === "COMMODITY" && isDerivedTryCommoditySymbol(item.symbol);
 }
 
 /** Tum piyasalardan anonim gunluk degisim yuzdelerini paralel ve tekil isteklerle toplar. */
@@ -370,6 +262,18 @@ export async function fetchDailyChangesBatch(
   const yahooItems = items.filter((item) => item.market !== "CRYPTO" && item.market !== "TEFAS" && item.market !== "BEFAS");
   const needsUsdTry = yahooItems.some((item) => isDerivedTryCommodity(item) || resolveYahooSymbol(item) === "USDTRY=X");
   const usdTryPromise = needsUsdTry ? fetchYahooDailyChange("USDTRY=X", fetchFn, now) : Promise.resolve(null);
+  const needsGold = yahooItems.some((item) => item.market === "COMMODITY" && isPhysicalGoldSymbol(item.symbol));
+  const gcPromise = needsGold ? fetchYahooDailyChange("GC=F", fetchFn, now) : Promise.resolve(null);
+
+  let paxgFallbackPromise: Promise<Map<string, DailyChangeQuote>> | null = null;
+  const getPaxgFallbackMap = (): Promise<Map<string, DailyChangeQuote>> => {
+    if (!paxgFallbackPromise) {
+      paxgFallbackPromise = fetchCryptoDailyBatch(["PAXGUSDT", "USDTTRY"], fetchFn).then(
+        (list) => new Map(list.map((q) => [q.symbol, q])),
+      );
+    }
+    return paxgFallbackPromise;
+  };
 
   const [cryptoQuotes, tefasQuotes, yahooSettled] = await Promise.all([
     fetchCryptoDailyBatch(cryptoItems.map((item) => item.symbol), fetchFn),
@@ -378,12 +282,32 @@ export async function fetchDailyChangesBatch(
       yahooItems.map(async (item): Promise<DailyChangeQuote | null> => {
         const yahooSym = resolveYahooSymbol(item);
         const [res, usdTryQuote] = await Promise.all([
-          yahooSym === "USDTRY=X" ? usdTryPromise : fetchYahooDailyChange(yahooSym, fetchFn, now),
+          yahooSym === "USDTRY=X"
+            ? usdTryPromise
+            : yahooSym === "GC=F"
+              ? gcPromise
+              : fetchYahooDailyChange(yahooSym, fetchFn, now),
           isDerivedTryCommodity(item) ? usdTryPromise : Promise.resolve(null),
         ]);
-        if (!res) return null;
-        const pct = isDerivedTryCommodity(item) && usdTryQuote ? (combinePcts(res.changePct, usdTryQuote.changePct) ?? res.changePct) : res.changePct;
-        return { symbol: item.symbol, market: item.market, changePct: pct, lastPrice: res.lastPrice, previousClose: res.previousClose };
+        if (res) {
+          const pct =
+            isDerivedTryCommodity(item) && usdTryQuote
+              ? (combinePcts(res.changePct, usdTryQuote.changePct) ?? res.changePct)
+              : res.changePct;
+          return { symbol: item.symbol, market: item.market, changePct: pct, lastPrice: res.lastPrice, previousClose: res.previousClose };
+        }
+        if (item.market === "COMMODITY" && isPhysicalGoldSymbol(item.symbol)) {
+          const fallbackMap = await getPaxgFallbackMap();
+          const paxg = fallbackMap.get("PAXGUSDT");
+          if (!paxg) return null;
+          const fxPct = usdTryQuote?.changePct ?? fallbackMap.get("USDTTRY")?.changePct ?? null;
+          if (!fxPct) return null;
+          const combined = combinePcts(paxg.changePct, fxPct);
+          return combined
+            ? { symbol: item.symbol, market: item.market, changePct: combined, lastPrice: paxg.lastPrice, previousClose: paxg.previousClose }
+            : null;
+        }
+        return null;
       }),
     ),
   ]);

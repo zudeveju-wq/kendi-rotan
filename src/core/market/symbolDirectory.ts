@@ -7,6 +7,8 @@ import {
   type SqlExecutor,
 } from "@/core/db";
 import { ASSET_CLASSES, type AssetClass, type AssetSubType } from "@/core/finance";
+import { COMMODITY_AND_FX_CATALOG } from "./commodityCatalog";
+import { BIST_ETF_CATALOG, US_ETF_CATALOG } from "./etfCatalog";
 import type { FetchLike, LookupMarket } from "./providerQuotes";
 import { resolveWorldListing } from "./worldSymbols";
 
@@ -35,12 +37,9 @@ export function clearFonfiyatDirectoryCacheForTests(): void {
 
 export const CORE_SYMBOL_DIRECTORY: readonly SymbolSearchItem[] = [
   // Emtia & Doviz
-  { symbol: "GRAM-ALTIN", name: "Gram Altın (24 Ayar)", assetClass: "COMMODITY", market: "COMMODITY", currency: "TRY" },
-  { symbol: "CEYREK-ALTIN", name: "Çeyrek Altın", assetClass: "COMMODITY", market: "COMMODITY", currency: "TRY" },
-  { symbol: "GRAM-GUMUS", name: "Gram Gümüş", assetClass: "COMMODITY", market: "COMMODITY", currency: "TRY" },
-  { symbol: "USD", name: "Amerikan Doları (USD/TRY)", assetClass: "FX", market: "FX", currency: "TRY" },
-  { symbol: "EUR", name: "Euro (EUR/TRY)", assetClass: "FX", market: "FX", currency: "TRY" },
-  // BIST
+  ...COMMODITY_AND_FX_CATALOG,
+  // BIST & BIST BYF
+  ...BIST_ETF_CATALOG,
   { symbol: "THYAO.IS", name: "Türk Hava Yolları", assetClass: "BIST", market: "BIST", currency: "TRY" },
   { symbol: "ASELS.IS", name: "Aselsan", assetClass: "BIST", market: "BIST", currency: "TRY" },
   { symbol: "GARAN.IS", name: "Garanti BBVA", assetClass: "BIST", market: "BIST", currency: "TRY" },
@@ -54,9 +53,8 @@ export const CORE_SYMBOL_DIRECTORY: readonly SymbolSearchItem[] = [
   { symbol: "TCELL.IS", name: "Turkcell", assetClass: "BIST", market: "BIST", currency: "TRY" },
   { symbol: "FROTO.IS", name: "Ford Otosan", assetClass: "BIST", market: "BIST", currency: "TRY" },
   { symbol: "MOGAN.IS", name: "Mogan Enerji", assetClass: "BIST", market: "BIST", currency: "TRY" },
-  // ABD Borsalari
-  { symbol: "VOO", name: "Vanguard S&P 500 ETF", assetClass: "US_EQUITY", market: "US", currency: "USD" },
-  { symbol: "QQQ", name: "Invesco QQQ Trust (Nasdaq-100)", assetClass: "US_EQUITY", market: "US", currency: "USD" },
+  // ABD Borsalari & Populer ETF'ler
+  ...US_ETF_CATALOG,
   { symbol: "AAPL", name: "Apple Inc.", assetClass: "US_EQUITY", market: "US", currency: "USD" },
   { symbol: "MSFT", name: "Microsoft Corp.", assetClass: "US_EQUITY", market: "US", currency: "USD" },
   { symbol: "NVDA", name: "NVIDIA Corp.", assetClass: "US_EQUITY", market: "US", currency: "USD" },
@@ -270,7 +268,11 @@ async function queryNeonAssetsDirectory(
 function scoreMatch(item: SymbolSearchItem, foldedQuery: string): number {
   const sym = foldSearchText(item.symbol);
   const name = foldSearchText(item.name);
-  if (sym === foldedQuery || sym === `${foldedQuery}.is` || sym === `${foldedQuery}usdt`) {
+  if (
+    sym === foldedQuery ||
+    sym === `${foldedQuery}.is` ||
+    sym === `${foldedQuery}usdt`
+  ) {
     return 100;
   }
   if (sym.startsWith(foldedQuery)) {
@@ -342,7 +344,12 @@ export async function searchSymbolDirectory(
       !world.symbol.includes(".") &&
       !world.symbol.startsWith("^") &&
       !world.symbol.includes("=") &&
-      CORE_SYMBOL_DIRECTORY.some((item) => item.symbol === world.symbol || item.symbol === `${world.symbol}.IS`);
+      CORE_SYMBOL_DIRECTORY.some(
+        (item) =>
+          item.symbol === world.symbol ||
+          item.symbol === `${world.symbol}.IS` ||
+          scoreMatch(item, foldedQuery) >= 60,
+      );
     if (!bareBlocked) {
       upsert({
         symbol: world.symbol,

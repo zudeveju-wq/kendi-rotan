@@ -4,9 +4,13 @@ import {
   type CurrencyCode,
   type PriceSource,
 } from "@/core/db";
+import {
+  getPhysicalGoldMultiplier,
+  QUARTER_GOLD_PURE_GRAMS,
+  TROY_OUNCE_GRAMS,
+} from "./commodityCatalog";
 
-export const TROY_OUNCE_GRAMS = new Decimal("31.1034768");
-export const QUARTER_GOLD_PURE_GRAMS = new Decimal("1.6054");
+export { QUARTER_GOLD_PURE_GRAMS, TROY_OUNCE_GRAMS };
 
 export type LookupMarket =
   | "BIST"
@@ -224,28 +228,85 @@ export async function fetchTefasQuote(
   return null;
 }
 
+async function fetchPaxgGramGoldTry(
+  fetchFn: FetchLike,
+): Promise<{ gramGoldTry: Decimal; priceSource: PriceSource } | null> {
+  const [paxgUsdt, usdtTry] = await Promise.all([
+    fetchCryptoQuote("PAXGUSDT", fetchFn).catch(() => null),
+    fetchCryptoQuote("USDTTRY", fetchFn).catch(() => null),
+  ]);
+  if (!paxgUsdt || !usdtTry) {
+    return null;
+  }
+  const gramGoldTry = new Decimal(paxgUsdt.price)
+    .mul(new Decimal(usdtTry.price))
+    .div(TROY_OUNCE_GRAMS);
+  if (!gramGoldTry.isFinite() || gramGoldTry.lte(0)) {
+    return null;
+  }
+  return { gramGoldTry, priceSource: "binance" };
+}
+
 export async function fetchDerivedCommodityQuote(
   symbol: string,
   fetchFn: FetchLike,
 ): Promise<{ price: string; currency: CurrencyCode; priceSource: PriceSource } | null> {
   const clean = symbol.trim().toUpperCase();
-  const yahooSymbol = clean === "GRAM-GUMUS" ? "SI=F" : "GC=F";
-  const [ounceQuote, usdTry] = await Promise.all([
-    fetchYahooQuote(yahooSymbol, "COMMODITY", fetchFn),
-    fetchTcmbFxQuote("USD", fetchFn),
-  ]);
-  if (!ounceQuote || !usdTry) {
+  if (clean === "GRAM-GUMUS") {
+    const [ounceQuote, usdTry] = await Promise.all([
+      fetchYahooQuote("SI=F", "COMMODITY", fetchFn).catch(() => null),
+      fetchTcmbFxQuote("USD", fetchFn).catch(() => null),
+    ]);
+    if (!ounceQuote || !usdTry) {
+      return null;
+    }
+    const priceDec = new Decimal(ounceQuote.price)
+      .mul(new Decimal(usdTry.price))
+      .div(TROY_OUNCE_GRAMS);
+    const formatted = parsePositiveNumeric(
+      priceDec.toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toFixed(8),
+      8,
+    );
+    return formatted ? { price: formatted, currency: "TRY", priceSource: "yahoo" } : null;
+  }
+
+  const multiplier = getPhysicalGoldMultiplier(clean);
+  if (!multiplier) {
     return null;
   }
-  let priceDec = new Decimal(ounceQuote.price).mul(new Decimal(usdTry.price)).div(TROY_OUNCE_GRAMS);
-  if (clean === "CEYREK-ALTIN") {
-    priceDec = priceDec.mul(QUARTER_GOLD_PURE_GRAMS);
+
+  let gramGoldTry: Decimal | null = null;
+  let priceSource: PriceSource = "yahoo";
+
+  const [ounceQuote, usdTry] = await Promise.all([
+    fetchYahooQuote("GC=F", "COMMODITY", fetchFn).catch(() => null),
+    fetchTcmbFxQuote("USD", fetchFn).catch(() => null),
+  ]);
+  if (ounceQuote && usdTry) {
+    gramGoldTry = new Decimal(ounceQuote.price)
+      .mul(new Decimal(usdTry.price))
+      .div(TROY_OUNCE_GRAMS);
+  } else {
+    const paxgFallback = await fetchPaxgGramGoldTry(fetchFn);
+    if (paxgFallback) {
+      gramGoldTry = paxgFallback.gramGoldTry;
+      priceSource = paxgFallback.priceSource;
+    }
   }
-  const formatted = parsePositiveNumeric(priceDec.toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toFixed(8), 8);
+
+  if (!gramGoldTry || !gramGoldTry.isFinite() || gramGoldTry.lte(0)) {
+    return null;
+  }
+
+  const priceDec = gramGoldTry.mul(multiplier);
+  const formatted = parsePositiveNumeric(
+    priceDec.toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toFixed(8),
+    8,
+  );
   if (!formatted) {
     return null;
   }
-  return { price: formatted, currency: "TRY", priceSource: "yahoo" };
+  return { price: formatted, currency: "TRY", priceSource };
 }
 
 export async function fetchCryptoQuote(
