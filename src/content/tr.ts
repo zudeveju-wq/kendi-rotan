@@ -1,4 +1,4 @@
-import { trCustomPortfolios, trQuickAdd } from "./trPortfolios";
+import { trBulkAsset, trCustomPortfolios, trQuickAdd, trSimpleCsv } from "./trPortfolios";
 
 /**
  * Merkezi Türkçe UI Sözlüğü (Calm Fintech tonu).
@@ -371,6 +371,8 @@ export const tr = {
   },
   customPortfolios: trCustomPortfolios,
   quickAdd: trQuickAdd,
+  bulkAsset: trBulkAsset,
+  simpleCsv: trSimpleCsv,
 } as const;
 
 export type TrDictionary = typeof tr;

@@ -1,17 +1,16 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import type { BulkHoldingCommitInput } from "@/components/dashboard/bulkAssetCommit";
+import { SimpleCsvImportPanel } from "@/components/entry/SimpleCsvImportPanel";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
-import { ImportIssuePanel } from "@/components/entry/ImportIssuePanel";
-import { sealVaultImportPlan } from "@/components/entry/localImportVault";
 import { tr } from "@/content/tr";
 import {
-  buildVaultImportPlan,
   calculateBesContribution,
   calculateIpoCeilingScenarios,
   calculateRealPortfolioReturn,
   getBesVestingRate,
-  importTransactionsFromCsv,
+  type CustomPortfolio,
 } from "@/core/finance";
 
 type CalcTab = "IPO" | "BES" | "CPI" | "CSV";
@@ -26,9 +25,15 @@ const SAMPLE_CSV = [
 export function TrCalculatorsPanel({
   initialTab = "IPO",
   deviceId = "local-device",
+  portfolios,
+  defaultPortfolioId,
+  onCommitBulkAssets,
 }: {
   initialTab?: CalcTab;
   deviceId?: string;
+  portfolios?: readonly CustomPortfolio[];
+  defaultPortfolioId?: string;
+  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
 }) {
   const [tab, setTab] = useState<CalcTab>(initialTab);
 
@@ -49,12 +54,6 @@ export function TrCalculatorsPanel({
   const [cpiInitial, setCpiInitial] = useState("100000");
   const [cpiEnding, setCpiEnding] = useState("155000");
   const [cpiInflation, setCpiInflation] = useState("44.00");
-
-  // CSV Idempotent Import state
-  const [csvText, setCsvText] = useState(SAMPLE_CSV);
-  const [committedFingerprints, setCommittedFingerprints] = useState<string[]>([]);
-  const [committedFiles, setCommittedFiles] = useState<string[]>([]);
-  const [vaultStatus, setVaultStatus] = useState<string | null>(null);
 
   const ipoState = useMemo(() => {
     try {
@@ -101,43 +100,6 @@ export function TrCalculatorsPanel({
       return { ok: false as const, error: (err as Error).message };
     }
   }, [cpiInitial, cpiEnding, cpiInflation]);
-
-  const csvPreview = useMemo(
-    () =>
-      importTransactionsFromCsv(csvText, {
-        existingFingerprints: committedFingerprints,
-        existingFileFingerprints: committedFiles,
-      }),
-    [csvText, committedFingerprints, committedFiles],
-  );
-
-  const handleCsvFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const text = await file.text();
-    setCsvText(text);
-  };
-
-  const handleCommitCsv = () => {
-    const plan = buildVaultImportPlan(csvPreview);
-    if (plan.acceptedCount === 0) {
-      return;
-    }
-    void sealVaultImportPlan(plan, deviceId)
-      .then(() => {
-        const next = plan.transactions.map((tx) => tx.fingerprint);
-        setCommittedFingerprints((prev) => Array.from(new Set([...prev, ...next])));
-        if (plan.fileFingerprint) {
-          setCommittedFiles((prev) => Array.from(new Set([...prev, plan.fileFingerprint as string])));
-        }
-        setVaultStatus(
-          `${plan.acceptedCount} geçerli satır şifreli kasaya alındı. ${plan.skippedCount} satır atlandı.`,
-        );
-      })
-      .catch(() => {
-        setVaultStatus("Geçerli satırlar kasaya yazılamadı. Geçersiz satırlar aktarılmadı.");
-      });
-  };
 
   const tabButton = (id: CalcTab, label: string) => (
     <button
@@ -336,46 +298,14 @@ export function TrCalculatorsPanel({
       )}
 
       {tab === "CSV" && (
-        <div className="mt-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <input type="file" accept=".csv,.txt" onChange={handleCsvFileChange} className="text-xs text-slate-600" />
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={handleCommitCsv}
-                disabled={csvPreview.summary.importedCount === 0}
-                data-testid="csv-commit-button"
-                className="kr-touch-target rounded-md border border-slate-900 bg-slate-900 px-3 text-xs font-medium text-white disabled:opacity-50"
-              >
-                Aktarımı Onayla ({csvPreview.summary.importedCount} yeni)
-              </button>
-              <button
-                type="button"
-                onClick={() => setCommittedFingerprints([])}
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
-              >
-                Belleği Sıfırla ({committedFingerprints.length})
-              </button>
-            </div>
-          </div>
-          <textarea
-            rows={4}
-            value={csvText}
-            onChange={(e) => setCsvText(e.target.value)}
-            className="input-field font-mono text-xs"
+        <div className="mt-4">
+          <SimpleCsvImportPanel
+            deviceId={deviceId}
+            initialCsvText={SAMPLE_CSV}
+            portfolios={portfolios}
+            defaultPortfolioId={defaultPortfolioId}
+            onCommitImportedTransactions={(_txs, items) => onCommitBulkAssets?.(items)}
           />
-          <div className="kr-tabular flex flex-wrap gap-4 text-xs text-slate-700">
-            <span>Toplam Satır: <strong>{csvPreview.summary.totalRows}</strong></span>
-            <span>Yeni Aktarılacak: <strong>{csvPreview.summary.importedCount}</strong></span>
-            <span>Tekrar (Atlanan): <strong>{csvPreview.summary.duplicateCount}</strong></span>
-            <span>Geçersiz Satır: <strong>{csvPreview.summary.invalidCount}</strong></span>
-          </div>
-          {vaultStatus ? (
-            <p className="text-xs text-slate-600" data-testid="csv-vault-status">
-              {vaultStatus}
-            </p>
-          ) : null}
-          <ImportIssuePanel result={csvPreview} />
         </div>
       )}
     </section>

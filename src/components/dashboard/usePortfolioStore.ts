@@ -22,6 +22,7 @@ import { syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync"
 import { applyPortfolioTrade, deleteTradeFromHolding } from "./recordTrade";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
 import { listBesExistingPositions } from "./besPortfolioWrites";
+import { commitBulkAssetsToState, type BulkHoldingCommitInput } from "./bulkAssetCommit";
 import { useBesContractActions } from "./useBesContractActions";
 import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
 import { useCustomPortfolioActions } from "./useCustomPortfolioActions";
@@ -170,11 +171,18 @@ export function usePortfolioStore() {
   const besContractsActions = useBesContractActions(setUserState);
   const customPortfolios = useCustomPortfolioActions(state, setUserState);
 
+  const addBulkAssets = useCallback((items: readonly BulkHoldingCommitInput[]) => {
+    if (items.length === 0) return;
+    const base = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
+    setUserState((prev) => {
+      const res = commitBulkAssetsToState(prev, items, (prefix, idx) => `${prefix}-${base}-${idx}`);
+      if (res.createdHoldings.length > 0) void refreshMarketPrices(res.createdHoldings);
+      return res.state;
+    });
+  }, [refreshMarketPrices, setUserState]);
+
   const toggleCurrency = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      displayCurrency: prev.displayCurrency === "TRY" ? "USD" : "TRY",
-    }));
+    setState((prev) => ({ ...prev, displayCurrency: prev.displayCurrency === "TRY" ? "USD" : "TRY" }));
   }, []);
 
   const addHolding = useCallback(
@@ -354,6 +362,7 @@ export function usePortfolioStore() {
     refreshMarketPrices,
     toggleCurrency,
     addHolding,
+    addBulkAssets,
     recordTrade,
     deleteTrade,
     removeHolding: records.deleteHolding,

@@ -1,11 +1,27 @@
 import Decimal from "decimal.js";
-import { type CellProvenance, type ImportRawRow, parseCsvToImportRows } from "./csvParser";
+import {
+  SAMPLE_CSV_FILENAME,
+  buildSampleSimpleCsv,
+  type CellProvenance,
+  type ImportRawRow,
+  parseCsvToImportRows,
+} from "./csvParser";
+import type { CustomPortfolio } from "./customPortfolios";
 import { validateImportRow } from "./importRowValidation";
-import type { ProvenanceIssue, ProvenanceIssueCode } from "./importProvenance";
+import {
+  formatProvenanceCoordinate,
+  type ProvenanceIssue,
+  type ProvenanceIssueCode,
+} from "./importProvenance";
 import type { CurrencyCode, NumericString } from "./types";
 
 export type { CellProvenance, ImportRawRow, ProvenanceIssue, ProvenanceIssueCode };
-export { parseCsvToImportRows };
+export {
+  SAMPLE_CSV_FILENAME,
+  buildSampleSimpleCsv,
+  formatProvenanceCoordinate,
+  parseCsvToImportRows,
+};
 
 export type ImportTxType =
   | "BUY"
@@ -26,6 +42,8 @@ export type ImportMarket =
   | "EUROBOND"
   | "BYF";
 
+export type ImportPriceStatus = "explicit" | "market_price" | "market_pending";
+
 export interface ImportedTransaction {
   rowNumber: number;
   fileRowNumber: number;
@@ -35,13 +53,17 @@ export interface ImportedTransaction {
   market: ImportMarket;
   txType: ImportTxType;
   quantity: NumericString;
-  unitPrice: NumericString;
+  unitPrice: NumericString | null;
+  priceStatus: ImportPriceStatus;
   feeAmount: NumericString;
-  notional: NumericString;
+  notional: NumericString | null;
   currency: CurrencyCode;
   fxRateUsdTry: NumericString;
   notes: string;
   externalId: string | null;
+  portfolioId: string | null;
+  portfolioName: string;
+  willCreatePortfolio: boolean;
   warnings: ProvenanceIssue[];
 }
 
@@ -66,12 +88,18 @@ export interface ImportBatchOptions {
   defaultMarket?: ImportMarket;
   defaultCurrency?: CurrencyCode;
   defaultFxRateUsdTry?: NumericString;
+  defaultTxDate?: string;
+  simpleMode?: boolean;
+  portfolios?: readonly CustomPortfolio[];
+  defaultPortfolioId?: string;
+  marketPricesBySymbol?: Readonly<Record<string, NumericString>>;
 }
 
 export interface ImportBatchResult {
   imported: ImportedTransaction[];
   skippedDuplicates: SkippedDuplicateRow[];
   invalidRows: InvalidImportRow[];
+  newPortfolioNames: string[];
   summary: {
     totalRows: number;
     importedCount: number;
@@ -107,7 +135,7 @@ export function buildImportFingerprint(tx: {
   market: string;
   txType: string;
   quantity: string;
-  unitPrice: string;
+  unitPrice: string | null;
   feeAmount: string;
   currency: string;
   externalId?: string | null;
@@ -118,7 +146,7 @@ export function buildImportFingerprint(tx: {
     tx.market.toUpperCase(),
     tx.txType,
     new Decimal(tx.quantity).toFixed(8),
-    new Decimal(tx.unitPrice).toFixed(8),
+    tx.unitPrice === null ? "MARKET_PENDING" : new Decimal(tx.unitPrice).toFixed(8),
     new Decimal(tx.feeAmount).toFixed(8),
     tx.currency,
     tx.externalId ? tx.externalId.trim() : "",
@@ -198,10 +226,21 @@ export function importTransactionsFromRows(
     imported.push(result.value);
   });
 
+  const newPortfolioMap = new Map<string, string>();
+  for (const item of imported) {
+    if (item.willCreatePortfolio) {
+      const key = item.portfolioName.toLocaleLowerCase("tr");
+      if (!newPortfolioMap.has(key)) {
+        newPortfolioMap.set(key, item.portfolioName);
+      }
+    }
+  }
+
   return {
     imported,
     skippedDuplicates,
     invalidRows,
+    newPortfolioNames: Array.from(newPortfolioMap.values()),
     fileFingerprint: options.fileFingerprint ?? null,
     summary: {
       totalRows: rows.length,

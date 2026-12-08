@@ -13,6 +13,7 @@ import type {
   NetWorthSnapshot,
   RecurringCashflowTemplateInput,
 } from "@/core/finance";
+import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import { QuickAddDrawer, type QuickAddOptionKind } from "./QuickAddDrawer";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
 import type {
@@ -52,6 +53,7 @@ export interface DashboardOverlaysProps {
   onAddQuickEntry: (kind: "CASH_ADD" | "ASSET_BUY", amount: string, portfolioId?: string) => void;
   onUpdateQuickEntry: (id: string, patch: QuickEntryEditPatch) => void;
   onDeleteQuickEntry: (id: string) => void;
+  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
 }
 
 export function DashboardOverlays({
@@ -80,6 +82,7 @@ export function DashboardOverlays({
   onAddQuickEntry,
   onUpdateQuickEntry,
   onDeleteQuickEntry,
+  onCommitBulkAssets,
 }: DashboardOverlaysProps) {
   return (
     <>
@@ -104,6 +107,7 @@ export function DashboardOverlays({
           onAddQuickEntry={onAddQuickEntry}
           onUpdateQuickEntry={onUpdateQuickEntry}
           onDeleteQuickEntry={onDeleteQuickEntry}
+          onCommitBulkAssets={onCommitBulkAssets}
         />
       ) : null}
 

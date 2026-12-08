@@ -36,3 +36,39 @@ export const trQuickAdd = {
   quickAssetSheetTitle: "Varlık Ekle (Hızlı)",
   quickAssetPortfolioLabel: "Hedef Portföy",
 } as const;
+
+export const trBulkAsset = {
+  tabSerial: "Tekli / Seri Ekle",
+  tabPaste: "Listeden Yapıştır",
+  tabQuickPresets: "2 Dokunuş",
+  symbolLabel: "Sembol",
+  symbolPlaceholder: "Örn: THYAO, AAPL, TCD, GRAM-ALTIN",
+  quantityLabel: "Adet",
+  quantityPlaceholder: "Örn: 100 veya 12,5",
+  unitPriceLabel: "Birim Fiyat / Maliyet (opsiyonel)",
+  unitPricePlaceholder: "Boş bırakılırsa piyasa fiyatı ile izlenir",
+  tradeDateLabel: "Tarih (opsiyonel)",
+  saveSingleBtn: "Kaydet",
+  addToListBtn: "+ Listeye Ekle",
+  saveAllPrefix: "Tümünü Kaydet",
+  removeRowBtn: "Çıkar",
+  draftListTitle: "Eklenecek Taslak Liste",
+  pricePendingLabel: "Fiyat belirtilmedi — piyasa fiyatı ile izlenecek",
+  pasteLabel: "Excel, Google Sheets veya Not Defterinden Yapıştır",
+  pastePlaceholder:
+    "THYAO 100\nAAPL; 5; 210.50\nGRAM-ALTIN, 12.5, 3150, Evdeki Altınlar",
+  pasteHint:
+    "Her satıra Sembol ve Adet yazın; opsiyonel olarak Birim Fiyat, Tarih (YYYY-AA-GG) ve Portföy adı ekleyebilirsiniz.",
+  pastePreviewTitle: "Yapıştırılan Liste Önizlemesi",
+} as const;
+
+export const trSimpleCsv = {
+  downloadSampleBtn: "Örnek CSV İndir",
+  targetPortfolioLabel: "Varsayılan Hedef Portföy",
+  previewTitle: "Canlı Aktarım Önizlemesi",
+  newPortfolioBadge: "Yeni portföy oluşturulacak",
+  pricePendingBadge: "Fiyat belirtilmedi — piyasa fiyatı ile izlenecek",
+  confirmCommitPrefix: "Aktarımı Onayla",
+  resetMemoryBtn: "Belleği Sıfırla",
+  emptyPreviewHint: "Önizleme için bir CSV dosyası seçin veya aşağıya satır yapıştırın.",
+} as const;
