@@ -267,10 +267,13 @@ describe("Faz 16A — Otomatik E2EE Senkronizasyon", () => {
           }) as unknown as typeof fetch,
         }),
       );
-      await Promise.resolve();
     });
-    expect(getCalls).toBe(1);
-    expect(onPulled).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.waitFor(() => {
+        expect(getCalls).toBe(1);
+        expect(onPulled).toHaveBeenCalledTimes(1);
+      }, { timeout: 15_000 });
+    });
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5_000);
@@ -288,7 +291,7 @@ describe("Faz 16A — Otomatik E2EE Senkronizasyon", () => {
     expect(getCalls).toBe(2);
 
     await act(async () => root.unmount());
-  });
+  }, 30_000);
 
   it("d) 409 Conflict durumunda veri ezilmeden cakisma durumuna gecilir", async () => {
     const keyRecord = await provisionDeviceVaultKeyFromCredentials({

@@ -31,3 +31,8 @@ Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve 
 - **Bağlam:** Donut merkez etiketi halka altına taşıyor, `lightweight-charts` dar ekranda yatay taşıyordu.
 - **Kök Neden:** `globals.css` Tailwind derlemesi değil; `relative` / `absolute` / `sticky` tanımlı değildi. Grafik kabına piksel `width` yazılınca `ResizeObserver` kendi kutusunu izlediği için daralmıyordu.
 - **Kalıcı Önlem:** Eksik konum sınıfları ve `kr-chart-host` (`width: 100% !important`) eklendi; gözlemci `contentRect.width` ile `chart.resize` çağırıyor.
+
+### [2026-12-08] Otomatik E2EE pull testi Linux CI'da `onPulled` 0
+- **Bağlam:** `tests/faz16a-otomatik-e2ee-senkron.test.ts` açılış pull iddiası (`serverVersion > localVersion`).
+- **Kök Neden:** `act` yalnızca mikro görevleri boşaltır. `decryptWithKey` tamamlanması Linux runner'da makrotask olduğu için tek `Promise.resolve()` fetch'ten sonra, `onPulled` öncesinde biter. `vi.waitFor` aynı `act` callback'inin içindeyse efekt henüz flush olmadığı için sayaç 0 kalır.
+- **Kalıcı Önlem:** Render `act`'i bittikten sonra ayrı `act` içinde `vi.waitFor` ile fetch sayısı ve `onPulled` beklenir.

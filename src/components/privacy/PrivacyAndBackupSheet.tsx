@@ -99,9 +99,10 @@ export function PrivacyAndBackupSheet({
       clearInMemorySecrets("Güvenlik için kasa oturumu kilitlendi ve tutarlar gizlendi.");
     };
     window.addEventListener(VAULT_LOCKED_EVENT, handleVaultLocked);
+    const copyTimer = copyTimerRef;
     return () => {
       window.removeEventListener(VAULT_LOCKED_EVENT, handleVaultLocked);
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
     };
   }, []);
 
