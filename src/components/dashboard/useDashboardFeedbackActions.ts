@@ -15,6 +15,7 @@ import type { StoredAppState, usePortfolioStore } from "./usePortfolioStore";
 import type {
   CashflowEditPatch,
   HoldingEditPatch,
+  PortfolioTradeEditPatch,
   PortfolioTradeSubmitInput,
   QuickEntryEditPatch,
   SnapshotEditPatch,
@@ -115,6 +116,11 @@ export function useDashboardFeedbackActions(
         }
         const result = store.recordTrade(input);
         showToast(msg, "success");
+        return result;
+      },
+      updateTrade: (holdingId: string, tradeId: string, patch: PortfolioTradeEditPatch) => {
+        const result = store.updateTrade(holdingId, tradeId, patch);
+        showToast("İşlem kaydı güncellendi.", "success");
         return result;
       },
       deleteTrade: (holdingId: string, tradeId: string) => {

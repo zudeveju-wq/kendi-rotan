@@ -70,7 +70,9 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
   const vaultSync = useVaultSyncStatus({ onSyncedVersion: store.setVaultVersion });
   const autoSync = useVaultAutoSync({
     state, hydrated, userMutationSeq: store.userMutationSeq, isLocked: isVaultLocked,
-    onSyncedVersion: store.setVaultVersion, onRemotePulled: store.restoreState,
+    onSyncedVersion: store.setVaultVersion,
+    onRemotePulled: store.restoreState,
+    onRemoteMerged: store.mergeRemoteVaultState,
   });
 
   const openVaultPanel = () => {
@@ -291,6 +293,7 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
                   onRefreshMarketPrices={() => store.refreshMarketPrices()}
                   onAddHolding={feedback.addHolding}
                   onRecordTrade={feedback.recordTrade}
+                  onUpdateTrade={feedback.updateTrade}
                   onDeleteTrade={feedback.deleteTrade}
                   onRemoveHolding={feedback.removeHolding}
                   onUpdateHolding={feedback.updateHolding}

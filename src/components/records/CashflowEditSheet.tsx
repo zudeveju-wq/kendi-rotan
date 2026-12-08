@@ -84,7 +84,13 @@ export function CashflowEditSheet({
         <PrivateNumberInput label="Tutar (TL)" value={amount} masked={isPrivacyMode} testId="cashflow-edit-amount" onChange={setAmount} />
         <label className="block text-xs text-slate-600">
           Tarih
-          <input className="input-field kr-tabular mt-1 w-full" type="date" value={flowDate} onChange={(event) => setFlowDate(event.target.value)} />
+          <input
+            className="input-field kr-tabular mt-1 w-full"
+            type="date"
+            data-testid="cashflow-edit-date"
+            value={flowDate}
+            onChange={(event) => setFlowDate(event.target.value)}
+          />
         </label>
         <label className="block text-xs text-slate-600 sm:col-span-2">
           Kısa Not

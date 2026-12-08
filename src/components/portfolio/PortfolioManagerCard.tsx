@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { tr } from "@/content/tr";
 import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
 import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
-import type { HoldingEditPatch, HoldingRecord, PortfolioTradeSubmitInput } from "@/components/dashboard/recordTypes";
+import type { HoldingEditPatch, HoldingRecord, PortfolioTradeEditPatch, PortfolioTradeSubmitInput } from "@/components/dashboard/recordTypes";
 import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import {
@@ -34,6 +34,7 @@ export interface PortfolioManagerCardProps {
   onRefreshMarketPrices?: () => void | Promise<void>;
   onAddHolding?: (input: Omit<AssetHoldingInput, "id"> & { portfolioId?: string }) => void;
   onRecordTrade?: (input: PortfolioTradeSubmitInput) => void;
+  onUpdateTrade?: (holdingId: string, tradeId: string, patch: PortfolioTradeEditPatch) => void;
   onDeleteTrade?: (holdingId: string, tradeId: string) => void;
   onRemoveHolding: (id: string) => void;
   onUpdateHolding: (id: string, patch: HoldingEditPatch) => void;
@@ -67,6 +68,7 @@ export function PortfolioManagerCard({
   onRefreshMarketPrices,
   onAddHolding,
   onRecordTrade,
+  onUpdateTrade,
   onDeleteTrade,
   onRemoveHolding,
   onUpdateHolding,
@@ -345,9 +347,8 @@ export function PortfolioManagerCard({
             setEditingId(targetId);
           }}
           onDeleteHolding={() => onRemoveHolding(detailHolding.id)}
-          onDeleteTrade={
-            onDeleteTrade ? (tradeId) => handleDeleteTrade(detailHolding.id, tradeId) : undefined
-          }
+          onUpdateTrade={onUpdateTrade ? (tradeId, patch) => onUpdateTrade(detailHolding.id, tradeId, patch) : undefined}
+          onDeleteTrade={onDeleteTrade ? (tradeId) => handleDeleteTrade(detailHolding.id, tradeId) : undefined}
           onOpenChart={
             onOpenChart
               ? (symbol) => {

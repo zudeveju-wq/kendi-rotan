@@ -3,13 +3,17 @@ import {
   createAssetHolding,
   createCashflowEntry,
   createNetWorthSnapshot,
+  replayHoldingTrades,
   resolveFallbackPortfolioId,
   sanitizeCustomPortfolios,
   toDecimal,
+  type CurrencyCode,
+  type PortfolioTradeInput,
 } from "@/core/finance";
 import type { StoredAppState } from "./portfolioStoreDefaults";
-import { assertPositive, assertTradeDate, resolveHoldingCost } from "./recordCost";
+import { assertPositive, assertTradeDate, resolveHoldingCost, suggestUnitPrice } from "./recordCost";
 import { insertAt } from "./recordList";
+import { parseLocaleDecimal } from "./recordSanitizers";
 import type {
   CashflowEditPatch,
   HoldingEditPatch,
@@ -39,8 +43,103 @@ export function sumSnapshotNetWorth(snapshots: readonly { netWorth: string }[]):
   return snapshots.reduce((acc, item) => acc.plus(toDecimal(item.netWorth)), toDecimal("0")).toFixed(2);
 }
 
+function sameNumber(left: string, right: string): boolean {
+  const leftDec = parseLocaleDecimal(left);
+  const rightDec = parseLocaleDecimal(right);
+  return Boolean(leftDec && rightDec && leftDec.eq(rightDec));
+}
+
+function storeSingleTradeHolding(
+  current: HoldingRecord,
+  patch: HoldingEditPatch,
+  marketValueTry: string,
+  usdTryRate: string,
+): HoldingRecord {
+  const onlyTrade = current.trades![0];
+  const nextCurrency: CurrencyCode = patch.currency ?? onlyTrade.currency;
+  const tradeDate = assertTradeDate(patch.tradeDate ?? current.tradeDate ?? onlyTrade.tradeDate);
+  const fxAtTradeDate = assertPositive(
+    String(patch.fxAtTradeDate ?? onlyTrade.fxAtTradeDate ?? current.fxAtTradeDate ?? usdTryRate),
+    "USD/TRY kuru",
+    6,
+  );
+  const quantity = assertPositive(String(patch.quantity ?? onlyTrade.quantity), "Adet", 8);
+  const costChanged =
+    patch.costTry !== undefined && !sameNumber(String(patch.costTry), String(current.costTry));
+  const unitChanged =
+    patch.unitPrice !== undefined && !sameNumber(String(patch.unitPrice), String(onlyTrade.unitPrice));
+  const currencyChanged = patch.currency !== undefined && patch.currency !== onlyTrade.currency;
+
+  let unitPrice = onlyTrade.unitPrice;
+  let feeAmount = onlyTrade.feeAmount;
+  if (unitChanged) {
+    unitPrice = assertPositive(String(patch.unitPrice), "Birim fiyat", 8);
+    if (currencyChanged) feeAmount = "0";
+  } else if (costChanged) {
+    const explicitCost = assertPositive(String(patch.costTry), "Maliyet", 2);
+    unitPrice = suggestUnitPrice(explicitCost, quantity, nextCurrency, fxAtTradeDate);
+    feeAmount = "0";
+  } else if (currencyChanged) {
+    if (patch.unitPrice !== undefined) {
+      unitPrice = assertPositive(String(patch.unitPrice), "Birim fiyat", 8);
+    } else {
+      unitPrice = suggestUnitPrice(String(current.costTry), quantity, nextCurrency, fxAtTradeDate);
+    }
+    feeAmount = "0";
+  }
+
+  const updatedTrade: PortfolioTradeInput = {
+    id: onlyTrade.id,
+    side: onlyTrade.side,
+    tradeDate,
+    quantity,
+    unitPrice,
+    feeAmount,
+    currency: nextCurrency,
+    fxAtTradeDate,
+    ...(onlyTrade.note ? { note: onlyTrade.note } : {}),
+  };
+  const replay = replayHoldingTrades(current.id, [updatedTrade]);
+  const model = createAssetHolding({
+    ...current,
+    symbol: patch.symbol ?? current.symbol,
+    name: patch.name ?? current.name,
+    assetClass: patch.assetClass ?? current.assetClass,
+    subType: patch.subType ?? current.subType,
+    currency: nextCurrency,
+    quantity: replay.openQuantity,
+    marketValueTry,
+    costTry: replay.openCostTry,
+  });
+  return {
+    ...current,
+    id: model.id,
+    symbol: model.symbol,
+    name: model.name,
+    assetClass: model.assetClass,
+    subType: model.subType,
+    currency: model.currency,
+    quantity: replay.openQuantity,
+    marketValueTry: model.marketValueTry,
+    costTry: replay.openCostTry,
+    costUsdHistorical: replay.openCostUsdHistorical,
+    averageCostTry: replay.averageCostTry,
+    averageCostUsdHistorical: replay.averageCostUsdHistorical,
+    realizedPnlTry: replay.totalRealizedPnlTry,
+    realizedPnlUsd: replay.totalRealizedPnlUsd,
+    tradeDate: replay.lastTradeDate,
+    unitPrice: replay.lastUnitPrice,
+    fxAtTradeDate: replay.lastFxAtTradeDate,
+    trades: replay.trades,
+    ...(patch.portfolioId ? { portfolioId: patch.portfolioId } : {}),
+  };
+}
+
 function storeHolding(current: HoldingRecord, patch: HoldingEditPatch, usdTryRate: string): HoldingRecord {
   const marketValueTry = assertPositive(String(patch.marketValueTry ?? current.marketValueTry), "Piyasa değeri", 2);
+  if (Array.isArray(current.trades) && current.trades.length === 1) {
+    return storeSingleTradeHolding(current, patch, marketValueTry, usdTryRate);
+  }
   const cost = resolveHoldingCost(current, patch, usdTryRate);
   const model = createAssetHolding({
     ...current,

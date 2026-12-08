@@ -316,3 +316,38 @@ export async function syncMarketPricesFromApi(
     updatedAt,
   };
 }
+
+/**
+ * Canli piyasa degerlemesini guncel kullanici kaydinin uzerine yalnizca fiyat alanlariyla uygular.
+ * Ag istegi havadayken yapilan tarih, maliyet, islem gecmisi veya portfoy degisikliklerini asla ezmez.
+ */
+export function mergePricedHolding(current: HoldingRecord, priced: HoldingRecord): HoldingRecord {
+  if (current.symbol !== priced.symbol || current.assetClass !== priced.assetClass) {
+    return current;
+  }
+  let nextMarketValueTry = priced.marketValueTry;
+  if (current.quantity !== priced.quantity) {
+    try {
+      const oldQty = toDecimal(priced.quantity);
+      const curQty = toDecimal(current.quantity);
+      const pricedVal = toDecimal(priced.marketValueTry);
+      if (curQty.lte(0)) {
+        nextMarketValueTry = "0.00";
+      } else if (oldQty.gt(0) && pricedVal.gt(0)) {
+        nextMarketValueTry = pricedVal.div(oldQty).mul(curQty).toFixed(2);
+      } else {
+        nextMarketValueTry = current.marketValueTry;
+      }
+    } catch {
+      nextMarketValueTry = current.marketValueTry;
+    }
+  }
+  return {
+    ...current,
+    marketValueTry: nextMarketValueTry,
+    priceSource: priced.priceSource,
+    priceAsOf: priced.priceAsOf ?? current.priceAsOf ?? null,
+    staleSince: priced.staleSince ?? null,
+    lastError: priced.lastError ?? null,
+  };
+}
