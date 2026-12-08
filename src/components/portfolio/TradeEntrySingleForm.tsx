@@ -317,7 +317,7 @@ export function TradeEntrySingleForm({
         <div className="block text-xs text-slate-600">
           <span className="mb-1 grid grid-cols-2 gap-2" role="group" aria-label="Miktar girişi">
             <button type="button" data-testid="trade-entry-mode-qty" onClick={() => setEntryMode("quantity")} className="kr-touch-btn rounded-md border px-2 text-xs font-semibold" style={{ borderColor: entryMode === "quantity" ? "var(--accent-primary)" : "var(--border-subtle)", color: entryMode === "quantity" ? "var(--accent-primary)" : "var(--text-secondary)" }}>Adet ile</button>
-            <button type="button" data-testid="trade-entry-mode-amount" onClick={() => setEntryMode("amount")} className="kr-touch-btn rounded-md border px-2 text-xs font-semibold" style={{ borderColor: entryMode === "amount" ? "var(--accent-primary)" : "var(--border-subtle)", color: entryMode === "amount" ? "var(--accent-primary)" : "var(--text-secondary)" }}>Tutar (TL) ile</button>
+            <button type="button" data-testid="trade-entry-mode-amount" onClick={() => setEntryMode("amount")} className="kr-touch-btn rounded-md border px-2 text-xs font-semibold" style={{ borderColor: entryMode === "amount" ? "var(--accent-primary)" : "var(--border-subtle)", color: entryMode === "amount" ? "var(--accent-primary)" : "var(--text-secondary)" }}>Tutar ({currency === "USD" ? "USD" : "TL"}) ile</button>
           </span>
           {entryMode === "quantity" ? (
             <input type="text" inputMode="decimal" placeholder="Örn: 100" value={quantity} onChange={(e) => setQuantity(e.target.value)} data-testid="trade-entry-qty" className="input-field kr-tabular mt-1 w-full" />
@@ -331,10 +331,16 @@ export function TradeEntrySingleForm({
           ) : null}
         </div>
 
-        <label className="block text-xs text-slate-600">
-          Birim Fiyat ({currency})
-          <input type="text" inputMode="decimal" placeholder={currency === "USD" ? "Örn: 520.50" : "Örn: 285.40"} value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} data-testid="trade-entry-price" className="input-field kr-tabular mt-1 w-full" />
-        </label>
+        <div className="block text-xs text-slate-600">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="trade-entry-price-input">Birim Fiyat ({currency})</label>
+            <span className="inline-flex gap-1" role="group" aria-label="İşlem para birimi">
+              <button type="button" data-testid="trade-entry-currency-try" aria-pressed={currency === "TRY"} onClick={() => setCurrency("TRY")} className="kr-touch-btn rounded border px-2 text-[11px] font-semibold" style={{ borderColor: currency === "TRY" ? "var(--accent-primary)" : "var(--border-subtle)", color: currency === "TRY" ? "var(--accent-primary)" : "var(--text-secondary)" }}>TRY</button>
+              <button type="button" data-testid="trade-entry-currency-usd" aria-pressed={currency === "USD"} onClick={() => setCurrency("USD")} className="kr-touch-btn rounded border px-2 text-[11px] font-semibold" style={{ borderColor: currency === "USD" ? "var(--accent-primary)" : "var(--border-subtle)", color: currency === "USD" ? "var(--accent-primary)" : "var(--text-secondary)" }}>USD</button>
+            </span>
+          </div>
+          <input id="trade-entry-price-input" type="text" inputMode="decimal" placeholder={currency === "USD" ? "Örn: 520.50" : "Örn: 285.40"} value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} data-testid="trade-entry-price" className="input-field kr-tabular mt-1 w-full" />
+        </div>
 
         <label className="block text-xs text-slate-600">
           Komisyon ({currency}, isteğe bağlı)

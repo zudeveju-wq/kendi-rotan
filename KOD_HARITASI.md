@@ -137,7 +137,7 @@
 - `src/components/portfolio/TrMarketSummaryCard.tsx` (196 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
 - `src/components/portfolio/TradeEntryBesTab.tsx` (76 satir): `TradeEntryBesTabProps`, `TradeEntryBesTab`
 - `src/components/portfolio/TradeEntrySheet.tsx` (88 satir): `TradeEntrySheetProps`, `TradeEntrySheet`
-- `src/components/portfolio/TradeEntrySingleForm.tsx` (390 satir): `TradeEntrySingleFormProps`, `TradeEntrySingleForm`
+- `src/components/portfolio/TradeEntrySingleForm.tsx` (396 satir): `TradeEntrySingleFormProps`, `TradeEntrySingleForm`
 - `src/components/portfolio/TradeImpactPreview.tsx` (146 satir): `useHistoricalFxLookup`, `TradeImpactPreview`
 - `src/components/portfolio/besFundPrice.ts` (174 satir): `BesFundPriceRow`, `CachedQuote`, `quoteUnitPrice`, `priceFromQuoteCache`, `loadMarketPriceCache`, `resolveBefasUnitPrice`, `useBesFundPriceAutofill`
 - `src/components/portfolio/besUiHelpers.ts` (174 satir): `BesContractsActions`, `pickBesActions`, `getTodayIso`, `formatIsoToTrDate`, `startDateFromTenureMonths`, `parsePositiveAmount`, `summarizeContractBalances`, `collectAnnualBesContributions`, `collectUnitPricesForSymbols`
@@ -175,7 +175,7 @@
 - `src/components/privacy/vaultSyncMeta.ts` (121 satir): `VAULT_SYNC_META_STORAGE_KEY`, `VAULT_SYNC_META_EVENT`, `StorageLike`, `VaultSyncMeta`, `resolveVaultStorage`, `dispatchVaultSyncMetaEvent`, `notifyVaultMetaChanged`, `readVaultSyncMeta`, `writeVaultSyncMeta`, `markVaultDirty`, `markVaultClean`, `recordVaultConflict`
 - `src/components/pwa/PwaInstallBar.tsx` (77 satir): `PwaInstallBar`
 - `src/components/records/CashflowEditSheet.tsx` (106 satir): `CashflowEditSheet`
-- `src/components/records/HoldingEditSheet.tsx` (276 satir): `HoldingEditSheet`
+- `src/components/records/HoldingEditSheet.tsx` (301 satir): `HoldingEditSheet`
 - `src/components/records/holdingEditFx.ts` (90 satir): `FX_LOADING_LABEL`, `FX_KEEP_NOTE`, `UNIT_COST_GAP_NOTE`, `TradeDateFxResult`, `fetchTradeDateFx`, `liveUnitPrice`, `isUnitCostFarFromMarket`
 - `src/components/records/recordUi.tsx` (236 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
 - `src/components/theme/ThemeProvider.tsx` (173 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
@@ -324,6 +324,7 @@
 - `tests/guvenlik-ui-ve-autosync-401.test.ts` (345 satir): _sembol yok_
 - `tests/guvenlik-veri-silme-ve-hiz-siniri.test.ts` (357 satir): _sembol yok_
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
+- `tests/islem-ve-duzenleme-para-birimi-secici.test.ts` (139 satir): _sembol yok_
 - `tests/kalici-islem-ekle.test.ts` (210 satir): _sembol yok_
 - `tests/kasa-otomatik-senkron-birlesme.test.ts` (384 satir): _sembol yok_
 - `tests/kasa-salt-koruma-ve-senkron-mesaji.test.ts` (180 satir): _sembol yok_
