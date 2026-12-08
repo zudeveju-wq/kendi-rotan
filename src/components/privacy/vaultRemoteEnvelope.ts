@@ -139,7 +139,7 @@ export async function decryptRemoteVaultRow(
         kind: "passphrase_required",
         serverVersion,
         message:
-          "Sunucudaki yeni kasa sürümü farklı bir salt ile şifrelenmiş. Otomatik senkronun sürmesi için kasa anahtarınızı bir kez girin.",
+          "Kasanız başka bir cihazdan güncellenmiş. Otomatik eşitlemenin sürmesi için kasa anahtarınızı bir kez doğrulayın.",
       };
     }
     return { ok: false, kind: "error", message: "Sunucudaki kasa çözülemedi." };

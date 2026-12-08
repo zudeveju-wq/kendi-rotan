@@ -206,7 +206,8 @@ export async function encryptAndSyncVault(params: {
   if (response.status === 409 || data.error === "VAULT_VERSION_CONFLICT") {
     if (params.expectedVersion === undefined && data.currentVersion !== 0) {
       try {
-        const remote = await fetchAndDecryptVault({ deviceId: targetDeviceId, recoveryCode, passphrase });
+        let remoteSalt: string | undefined;
+        const remote = await fetchAndDecryptVault({ deviceId: targetDeviceId, recoveryCode, passphrase, onRemoteSalt: (s) => { remoteSalt = s; } });
         const merged = mergeVaultStatesDeterministically(state, remote, { isLocalDirty: true });
         if (merged.strategy === "remote_adopted") {
           clearVaultOutbox(targetDeviceId);
@@ -219,7 +220,7 @@ export async function encryptAndSyncVault(params: {
         }
         const { backup: mergedBackup } = await exportEncryptedVaultBackup<StoredAppState>({
           deviceId: targetDeviceId, recoveryCode, passphrase: passphrase?.trim() || undefined,
-          payload: merged.state, salt: existingKey ? base64ToBytes(existingKey.kdfSalt) : undefined,
+          payload: merged.state, salt: (remoteSalt ?? existingKey?.kdfSalt) ? base64ToBytes((remoteSalt ?? existingKey?.kdfSalt)!) : undefined,
         });
         const retry = await postVaultEnvelope({
           deviceId: targetDeviceId, envelope: mergedBackup.envelope, expectedVersion: remote.vaultVersion, authProof,
@@ -308,6 +309,7 @@ export async function fetchAndDecryptVault(params: {
   deviceId?: string;
   recoveryCode: string;
   passphrase?: string;
+  onRemoteSalt?: (kdfSalt: string) => void;
 }): Promise<StoredAppState> {
   if (!isValidRecoveryCode(params.recoveryCode)) {
     throw new Error("Kurtarma anahtarı XXXX-XXXX-XXXX-XXXX biçiminde olmalıdır.");
@@ -365,6 +367,7 @@ export async function fetchAndDecryptVault(params: {
       ? latest.vault_version
       : decrypted.vaultVersion ?? 1;
 
+  params.onRemoteSalt?.(envelope.salt);
   await syncDeviceKeyFromEnvelopeIfEnabled({ vaultId: targetDeviceId, recoveryCode: params.recoveryCode, passphrase: params.passphrase, envelope });
   return {
     ...decrypted,
