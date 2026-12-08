@@ -1,0 +1,305 @@
+import Decimal from "decimal.js";
+import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+
+/**
+ * Tasinabilir yedek zarfi (kendi-rotan/backup/v2).
+ * Saf mantik: DOM/depolama erisimi yoktur; yalnizca Web Crypto SHA-256 kullanir.
+ * Tutarlar JSON icinde metin (string) olarak kalir; decimal.js hassasiyeti asla number'a inmez.
+ */
+
+export const BACKUP_FORMAT = "kendi-rotan/backup/v2" as const;
+export const BACKUP_SCHEMA_VERSION = 2 as const;
+/** Dosya ve Drive yedekleri icin ortak boyut siniri (10 MB). */
+export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
+
+export type BackupPayload = StoredAppState;
+
+export interface BackupEnvelope {
+  schemaVersion: typeof BACKUP_SCHEMA_VERSION;
+  format: typeof BACKUP_FORMAT;
+  exportedAt: string;
+  appVersion: string;
+  checksumSha256: string;
+  payload: BackupPayload;
+}
+
+export interface BackupSummary {
+  portfolioCount: number;
+  assetCount: number;
+  /** Varlik alim/satim islemleri (holdings[].trades) toplami. */
+  tradeCount: number;
+  /** Gelir/gider kayitlari. */
+  cashflowCount: number;
+  exportedAt: string;
+}
+
+export type BackupErrorCode =
+  | "INVALID_JSON"
+  | "INVALID_STRUCTURE"
+  | "MISSING_FIELD"
+  | "UNSUPPORTED_VERSION"
+  | "CHECKSUM_MISMATCH"
+  | "TOO_LARGE"
+  | "CRYPTO_UNAVAILABLE";
+
+export class BackupError extends Error {
+  readonly code: BackupErrorCode;
+  constructor(code: BackupErrorCode, message: string) {
+    super(message);
+    this.name = "BackupError";
+    this.code = code;
+  }
+}
+
+export interface CreateBackupOptions {
+  appVersion?: string;
+  now?: Date;
+}
+
+const MONEY_HOLDING_FIELDS = [
+  "quantity",
+  "marketValueTry",
+  "costTry",
+  "unitPrice",
+  "fxAtTradeDate",
+  "costUsdHistorical",
+  "averageCostTry",
+  "averageCostUsdHistorical",
+  "realizedPnlTry",
+  "realizedPnlUsd",
+] as const;
+
+const OPTIONAL_ARRAY_FIELDS = [
+  "portfolios",
+  "recurringTemplates",
+  "dividends",
+  "besContracts",
+  "besPendingContributions",
+  "quickEntries",
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isDecimalString(value: unknown): boolean {
+  if (typeof value !== "string" || value.trim() === "") {
+    return false;
+  }
+  try {
+    return new Decimal(value).isFinite();
+  } catch {
+    return false;
+  }
+}
+
+function assertMoneyString(value: unknown, label: string): void {
+  if (!isDecimalString(value)) {
+    throw new BackupError(
+      "INVALID_STRUCTURE",
+      `Yedek bozuk: ${label} alanı geçerli bir metin (string) tutar olmalıdır.`,
+    );
+  }
+}
+
+function assertArray(value: unknown, label: string): unknown[] {
+  if (!Array.isArray(value)) {
+    throw new BackupError("MISSING_FIELD", `Yedek eksik veya bozuk: "${label}" listesi bulunamadı.`);
+  }
+  return value;
+}
+
+/** Yedek icerigini (payload) yapisal olarak dogrular; mevcut state'e hicbir sekilde dokunmaz. */
+export function validateBackupPayload(payload: unknown): asserts payload is BackupPayload {
+  if (!isRecord(payload)) {
+    throw new BackupError("MISSING_FIELD", 'Yedek eksik: "payload" alanı bulunamadı.');
+  }
+  if (payload.version !== 1) {
+    throw new BackupError(
+      "UNSUPPORTED_VERSION",
+      "Yedek içindeki veri sürümü desteklenmiyor. Uygulamayı güncelleyip tekrar deneyin.",
+    );
+  }
+  if (typeof payload.deviceId !== "string" || payload.deviceId === "") {
+    throw new BackupError("MISSING_FIELD", 'Yedek eksik: "deviceId" alanı bulunamadı.');
+  }
+  if (payload.displayCurrency !== "TRY" && payload.displayCurrency !== "USD") {
+    throw new BackupError("INVALID_STRUCTURE", "Yedek bozuk: görüntüleme para birimi geçersiz.");
+  }
+  assertMoneyString(payload.usdTryRate, "usdTryRate");
+
+  const holdings = assertArray(payload.holdings, "holdings");
+  holdings.forEach((holding, index) => {
+    if (!isRecord(holding) || typeof holding.id !== "string" || typeof holding.symbol !== "string") {
+      throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: ${index + 1}. varlık kaydı okunamadı.`);
+    }
+    for (const field of MONEY_HOLDING_FIELDS) {
+      if (holding[field] !== undefined) {
+        assertMoneyString(holding[field], `holdings[${index}].${field}`);
+      }
+    }
+    if (holding.trades !== undefined && !Array.isArray(holding.trades)) {
+      throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: ${index + 1}. varlığın işlem listesi okunamadı.`);
+    }
+  });
+
+  const cashflows = assertArray(payload.cashflows, "cashflows");
+  cashflows.forEach((entry, index) => {
+    if (!isRecord(entry) || typeof entry.id !== "string") {
+      throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: ${index + 1}. gelir/gider kaydı okunamadı.`);
+    }
+    assertMoneyString(entry.amount, `cashflows[${index}].amount`);
+  });
+
+  assertArray(payload.netWorthSnapshots, "netWorthSnapshots");
+  for (const field of OPTIONAL_ARRAY_FIELDS) {
+    if (payload[field] !== undefined && !Array.isArray(payload[field])) {
+      throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: "${field}" listesi okunamadı.`);
+    }
+  }
+
+  const fire = payload.fireSettings;
+  if (!isRecord(fire)) {
+    throw new BackupError("MISSING_FIELD", 'Yedek eksik: "fireSettings" alanı bulunamadı.');
+  }
+  for (const key of ["annualExpense", "withdrawalRate", "expectedRealReturn"] as const) {
+    assertMoneyString(fire[key], `fireSettings.${key}`);
+  }
+  if (payload.besSettings !== undefined && !isRecord(payload.besSettings)) {
+    throw new BackupError("INVALID_STRUCTURE", "Yedek bozuk: BES ayarları okunamadı.");
+  }
+}
+
+/** Anahtarlari siralayan kanonik JSON; checksum her ortamda ayni sonucu verir. */
+export function canonicalStringify(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => (item === undefined ? "null" : canonicalStringify(item))).join(",")}]`;
+  }
+  if (isRecord(value)) {
+    const parts = Object.keys(value)
+      .filter((key) => value[key] !== undefined)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalStringify(value[key])}`);
+    return `{${parts.join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+export async function computePayloadChecksum(payload: unknown): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) {
+    throw new BackupError(
+      "CRYPTO_UNAVAILABLE",
+      "Bu ortamda güvenli şifreleme (Web Crypto) desteklenmiyor; yedek doğrulanamadı.",
+    );
+  }
+  const bytes = new TextEncoder().encode(canonicalStringify(payload));
+  const digest = await subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function resolveAppVersion(explicit?: string): string {
+  return explicit ?? process.env.NEXT_PUBLIC_APP_VERSION ?? "0.1.0";
+}
+
+export async function createBackupEnvelope(
+  payload: BackupPayload,
+  options: CreateBackupOptions = {},
+): Promise<BackupEnvelope> {
+  validateBackupPayload(payload);
+  // Derin kopya: sonradan state degisse bile zarf ve checksum tutarli kalir.
+  const frozen = JSON.parse(JSON.stringify(payload)) as BackupPayload;
+  return {
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+    format: BACKUP_FORMAT,
+    exportedAt: (options.now ?? new Date()).toISOString(),
+    appVersion: resolveAppVersion(options.appVersion),
+    checksumSha256: await computePayloadChecksum(frozen),
+    payload: frozen,
+  };
+}
+
+export function serializeBackupEnvelope(envelope: BackupEnvelope): string {
+  return JSON.stringify(envelope);
+}
+
+function byteLength(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
+/** Ham JSON metnini (veya ayristirilmis nesneyi) dogrulayip BackupEnvelope dondurur; hata durumunda BackupError firlatir. */
+export async function parseAndValidateBackupEnvelope(raw: string | unknown): Promise<BackupEnvelope> {
+  let parsed: unknown = raw;
+  if (typeof raw === "string") {
+    if (byteLength(raw) > MAX_BACKUP_BYTES) {
+      throw new BackupError("TOO_LARGE", "Yedek dosyası 10 MB sınırını aşıyor.");
+    }
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new BackupError("INVALID_JSON", "Yedek dosyası bozuk: geçerli bir JSON değil.");
+    }
+  }
+  if (!isRecord(parsed)) {
+    throw new BackupError("INVALID_STRUCTURE", "Yedek dosyası bozuk: beklenen yedek zarfı bulunamadı.");
+  }
+
+  for (const field of ["schemaVersion", "format", "exportedAt", "appVersion", "checksumSha256", "payload"]) {
+    if (parsed[field] === undefined || parsed[field] === null) {
+      throw new BackupError("MISSING_FIELD", `Yedek eksik: "${field}" alanı bulunamadı.`);
+    }
+  }
+  if (parsed.format !== BACKUP_FORMAT || parsed.schemaVersion !== BACKUP_SCHEMA_VERSION) {
+    throw new BackupError(
+      "UNSUPPORTED_VERSION",
+      "Bu yedek sürümü desteklenmiyor. Uygulamayı güncelleyip tekrar deneyin.",
+    );
+  }
+  if (
+    typeof parsed.exportedAt !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}T/.test(parsed.exportedAt) ||
+    Number.isNaN(Date.parse(parsed.exportedAt))
+  ) {
+    throw new BackupError("INVALID_STRUCTURE", "Yedek bozuk: yedek tarihi geçersiz.");
+  }
+  if (typeof parsed.appVersion !== "string") {
+    throw new BackupError("INVALID_STRUCTURE", "Yedek bozuk: uygulama sürümü geçersiz.");
+  }
+  if (typeof parsed.checksumSha256 !== "string" || !/^[0-9a-f]{64}$/.test(parsed.checksumSha256)) {
+    throw new BackupError("INVALID_STRUCTURE", "Yedek bozuk: bütünlük özeti (SHA-256) geçersiz.");
+  }
+
+  const actual = await computePayloadChecksum(parsed.payload);
+  if (actual !== parsed.checksumSha256) {
+    throw new BackupError(
+      "CHECKSUM_MISMATCH",
+      "Yedek bütünlük doğrulaması başarısız: dosya değiştirilmiş veya bozulmuş. Mevcut verileriniz korundu.",
+    );
+  }
+  validateBackupPayload(parsed.payload);
+
+  return {
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+    format: BACKUP_FORMAT,
+    exportedAt: parsed.exportedAt,
+    appVersion: parsed.appVersion,
+    checksumSha256: parsed.checksumSha256,
+    payload: parsed.payload,
+  };
+}
+
+/** Geri yukleme onizlemesi icin saf ozet. */
+export function summarizeBackupEnvelope(envelope: BackupEnvelope): BackupSummary {
+  const { payload } = envelope;
+  const tradeCount = payload.holdings.reduce(
+    (total, holding) => total + (Array.isArray(holding.trades) ? holding.trades.length : 0),
+    0,
+  );
+  return {
+    portfolioCount: Array.isArray(payload.portfolios) ? payload.portfolios.length : 0,
+    assetCount: payload.holdings.length,
+    tradeCount,
+    cashflowCount: payload.cashflows.length,
+    exportedAt: envelope.exportedAt,
+  };
+}

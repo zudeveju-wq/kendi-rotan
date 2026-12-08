@@ -251,6 +251,14 @@
 - `src/core/market/worldSymbols.ts` (97 satir): `WorldListing`, `resolveWorldListing`
 - `src/core/security/csp.ts` (67 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `isHttpsOrigin`, `buildContentSecurityPolicy`
 - `src/core/security/rateLimit.ts` (146 satir): `RateLimitResult`, `checkSlidingWindowRateLimit`, `resetRateLimitBucketsForTests`, `extractClientIp`, `buildRateLimitResponse`
+- `src/lib/backup/__tests__/backupEnvelope.test.ts` (111 satir): _sembol yok_
+- `src/lib/backup/__tests__/backupFixtures.ts` (48 satir): `makePayload`
+- `src/lib/backup/__tests__/fileBackup.test.ts` (75 satir): _sembol yok_
+- `src/lib/backup/__tests__/googleDriveBackup.test.ts` (298 satir): _sembol yok_
+- `src/lib/backup/backupEnvelope.ts` (305 satir): `BACKUP_FORMAT`, `BACKUP_SCHEMA_VERSION`, `MAX_BACKUP_BYTES`, `BackupPayload`, `BackupEnvelope`, `BackupSummary`, `BackupErrorCode`, `BackupError`, `CreateBackupOptions`, `validateBackupPayload`, `canonicalStringify`, `computePayloadChecksum`, `createBackupEnvelope`, `serializeBackupEnvelope`, `parseAndValidateBackupEnvelope`, `summarizeBackupEnvelope`
+- `src/lib/backup/fileBackup.ts` (74 satir): `BACKUP_FILE_PREFIX`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
+- `src/lib/backup/googleDriveAuth.ts` (381 satir): `DRIVE_APPDATA_SCOPE`, `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `isEmbeddedWebView`, `shouldUseRedirectAuth`, `clearGoogleDriveToken`, `getCachedAccessToken`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `generateOAuthState`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`, `authorizeGoogleDrive`
+- `src/lib/backup/googleDriveBackup.ts` (151 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `downloadBackupFromDrive`
 - `src/middleware.ts` (56 satir): `middleware`, `config`
 - `tests/action-feedback-toast.test.ts` (240 satir): _sembol yok_
 - `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_

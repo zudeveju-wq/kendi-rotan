@@ -1,0 +1,298 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createBackupEnvelope, serializeBackupEnvelope, type BackupEnvelope } from "../backupEnvelope";
+import {
+  DRIVE_APPDATA_SCOPE,
+  authorizeGoogleDrive,
+  clearGoogleDriveToken,
+  downloadBackupFromDrive,
+  getCachedAccessToken,
+  getDriveBackupMetadata,
+  handleRedirectAuthCallback,
+  isEmbeddedWebView,
+  isGoogleDriveConfigured,
+  requestAccessTokenWithPopup,
+  requireGoogleClientId,
+  shouldUseRedirectAuth,
+  startRedirectAuth,
+  uploadBackupToDrive,
+} from "../googleDriveBackup";
+import { makePayload } from "./backupFixtures";
+
+const NOW = new Date("2026-12-08T15:00:00.000Z");
+const TOKEN = "ya29.test-token-secret";
+const FILE_ID = "file_id_12345";
+type Call = { url: string; init: RequestInit };
+
+let calls: Call[];
+let fetchMock: ReturnType<typeof vi.fn>;
+let envelope: BackupEnvelope;
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}
+
+function mockFetch(handler: (call: Call) => Response): void {
+  fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
+    const call = { url: String(url), init };
+    calls.push(call);
+    return handler(call);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+}
+
+beforeEach(async () => {
+  calls = [];
+  clearGoogleDriveToken();
+  vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "client-id.apps.googleusercontent.com");
+  envelope = await createBackupEnvelope(makePayload(), { now: NOW });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  sessionStorage.clear();
+  localStorage.clear();
+  delete (globalThis as { google?: unknown }).google;
+});
+
+describe("Drive yapilandirma ve scope kilidi", () => {
+  it("scope tek ve sabit: yalnizca drive.appdata", () => {
+    expect(DRIVE_APPDATA_SCOPE).toBe("https://www.googleapis.com/auth/drive.appdata");
+  });
+
+  it("Client ID yoksa false doner, net Turkce hata firlatir, cokmez", async () => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "");
+    expect(isGoogleDriveConfigured()).toBe(false);
+    expect(() => requireGoogleClientId()).toThrow(/Google Client ID eksik/);
+    await expect(authorizeGoogleDrive()).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
+    await expect(requestAccessTokenWithPopup()).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
+  });
+
+  it("Client ID varsa true doner", () => {
+    expect(isGoogleDriveConfigured()).toBe(true);
+  });
+});
+
+describe("GIS popup akisi ve token guvenligi", () => {
+  function installGis(response: Record<string, unknown>) {
+    const initTokenClient = vi.fn((config: { callback: (r: Record<string, unknown>) => void }) => ({
+      requestAccessToken: () => config.callback(response),
+    }));
+    (globalThis as { google?: unknown }).google = { accounts: { oauth2: { initTokenClient } } };
+    return initTokenClient;
+  }
+
+  it("yalnizca drive.appdata scope'u ile initTokenClient cagrilir", async () => {
+    const init = installGis({ access_token: TOKEN, expires_in: 3600, scope: DRIVE_APPDATA_SCOPE });
+    await expect(requestAccessTokenWithPopup()).resolves.toBe(TOKEN);
+    expect(init).toHaveBeenCalledTimes(1);
+    expect((init.mock.calls[0] as unknown as [{ scope: string }])[0].scope).toBe(DRIVE_APPDATA_SCOPE);
+  });
+
+  it("access token localStorage/sessionStorage'a yazilmaz, yalnizca bellekte durur", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    installGis({ access_token: TOKEN, expires_in: 3600, scope: DRIVE_APPDATA_SCOPE });
+    await requestAccessTokenWithPopup({ now: 1_000 });
+    expect(setItem).not.toHaveBeenCalled();
+    expect(JSON.stringify({ ...localStorage })).not.toContain(TOKEN);
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain(TOKEN);
+    expect(getCachedAccessToken(2_000)).toBe(TOKEN);
+  });
+
+  it("suresi dolan token bellekten dusurulur (yenileme gerekir)", async () => {
+    installGis({ access_token: TOKEN, expires_in: 3600, scope: DRIVE_APPDATA_SCOPE });
+    await requestAccessTokenWithPopup({ now: 0 });
+    expect(getCachedAccessToken(3_600_000 - 61_000)).toBe(TOKEN);
+    expect(getCachedAccessToken(3_600_000 - 30_000)).toBeNull();
+    expect(getCachedAccessToken(0)).toBeNull();
+  });
+
+  it("eksik scope veya hata yanitini reddeder ve token saklamaz", async () => {
+    installGis({ access_token: TOKEN, expires_in: 3600, scope: "https://www.googleapis.com/auth/drive" });
+    await expect(requestAccessTokenWithPopup()).rejects.toMatchObject({ code: "AUTH_FAILED" });
+    installGis({ error: "access_denied" });
+    await expect(requestAccessTokenWithPopup()).rejects.toMatchObject({ code: "AUTH_FAILED" });
+    expect(getCachedAccessToken()).toBeNull();
+  });
+});
+
+describe("platform tespiti", () => {
+  const IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+  const IOS_WEBVIEW = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300";
+  const ANDROID_WV = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36";
+  const ANDROID_CHROME = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
+  const DESKTOP = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+  it("iOS standalone PWA yonlendirmeli akisi secer; tarayici sekmesi ve masaustu secmez", () => {
+    expect(shouldUseRedirectAuth({ userAgent: IOS, standalone: true })).toBe(true);
+    expect(shouldUseRedirectAuth({ userAgent: IOS, displayModeStandalone: true })).toBe(true);
+    expect(shouldUseRedirectAuth({ userAgent: IOS, standalone: false })).toBe(false);
+    expect(shouldUseRedirectAuth({ userAgent: DESKTOP, displayModeStandalone: true })).toBe(false);
+  });
+
+  it("Android WebView ve uygulama ici tarayicilari tespit eder", () => {
+    expect(isEmbeddedWebView({ userAgent: ANDROID_WV })).toBe(true);
+    expect(isEmbeddedWebView({ userAgent: IOS_WEBVIEW })).toBe(true);
+    expect(isEmbeddedWebView({ userAgent: ANDROID_CHROME })).toBe(false);
+    expect(isEmbeddedWebView({ userAgent: IOS })).toBe(false);
+    expect(isEmbeddedWebView({ userAgent: DESKTOP })).toBe(false);
+  });
+});
+
+describe("redirect akisi ve CSRF state korumasi", () => {
+  beforeEach(() => {
+    (window as unknown as { happyDOM: { setURL(u: string): void } }).happyDOM.setURL("https://rotan.test/ayarlar");
+  });
+
+  function begin(now = 1_000): { state: string; url: URL } {
+    const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
+    startRedirectAuth(now);
+    const url = new URL(String(assign.mock.calls[0][0]));
+    return { state: url.searchParams.get("state") as string, url };
+  }
+
+  it("ayni origin /ayarlar donusu, tek scope ve rastgele state ile yonlendirir", () => {
+    const first = begin();
+    expect(first.url.origin + first.url.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
+    expect(first.url.searchParams.get("redirect_uri")).toBe("https://rotan.test/ayarlar");
+    expect(first.url.searchParams.get("scope")).toBe(DRIVE_APPDATA_SCOPE);
+    expect(first.state).toMatch(/^[0-9a-f]{64}$/);
+    expect(begin().state).not.toBe(first.state);
+  });
+
+  it("dogru state ile token bellege alinir, state silinir, token depoya yazilmaz", () => {
+    const { state } = begin(1_000);
+    const hash = `#access_token=${TOKEN}&expires_in=3600&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${state}`;
+    expect(handleRedirectAuthCallback(hash, 2_000)).toBe(TOKEN);
+    expect(sessionStorage.length).toBe(0);
+    expect(JSON.stringify({ ...localStorage })).not.toContain(TOKEN);
+    expect(getCachedAccessToken(3_000)).toBe(TOKEN);
+  });
+
+  it("state uyusmazligini reddeder, token saklamaz ve state'i yine de siler", () => {
+    begin(1_000);
+    const hash = `#access_token=${TOKEN}&expires_in=3600&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${"0".repeat(64)}`;
+    expect(() => handleRedirectAuthCallback(hash, 2_000)).toThrow(/Güvenlik doğrulaması başarısız/);
+    expect(getCachedAccessToken()).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("kayitli state yokken veya suresi dolmusken gelen donusu reddeder; state tekrar kullanilamaz", () => {
+    const { state } = begin(1_000);
+    const hash = `#access_token=${TOKEN}&expires_in=3600&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${state}`;
+    expect(() => handleRedirectAuthCallback(hash, 1_000 + 10 * 60 * 1000 + 1)).toThrow(/Güvenlik/);
+    expect(() => handleRedirectAuthCallback(hash, 2_000)).toThrow(/Güvenlik/);
+    expect(getCachedAccessToken()).toBeNull();
+  });
+
+  it("OAuth donusu olmayan hash'i yok sayar", () => {
+    expect(handleRedirectAuthCallback("")).toBeNull();
+    expect(handleRedirectAuthCallback("#bolum")).toBeNull();
+  });
+});
+
+describe("Drive API v3 islemleri", () => {
+  it("yedek yoksa metadata null doner ve yalnizca appDataFolder'da arar", async () => {
+    mockFetch(() => json({ files: [] }));
+    await expect(getDriveBackupMetadata(TOKEN)).resolves.toBeNull();
+    const url = new URL(calls[0].url);
+    expect(url.pathname).toBe("/drive/v3/files");
+    expect(url.searchParams.get("spaces")).toBe("appDataFolder");
+    expect(url.searchParams.get("q")).toContain("kendi-rotan-yedek.json");
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe(`Bearer ${TOKEN}`);
+  });
+
+  it("dosya yoksa multipart POST ile appDataFolder altina olusturur", async () => {
+    mockFetch(({ init }) =>
+      init.method === "POST"
+        ? json({ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" })
+        : json({ files: [] }),
+    );
+    const meta = await uploadBackupToDrive(TOKEN, envelope);
+    expect(meta).toEqual({ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" });
+    const post = calls[1];
+    const url = new URL(post.url);
+    expect(post.init.method).toBe("POST");
+    expect(url.pathname).toBe("/upload/drive/v3/files");
+    expect(url.searchParams.get("uploadType")).toBe("multipart");
+    const body = String(post.init.body);
+    expect(body).toContain('"parents":["appDataFolder"]');
+    expect(body).toContain('"name":"kendi-rotan-yedek.json"');
+    expect(body).toContain(serializeBackupEnvelope(envelope));
+  });
+
+  it("dosya varsa PATCH uploadType=media ile gunceller", async () => {
+    mockFetch(({ init }) =>
+      init.method === "PATCH"
+        ? json({ id: FILE_ID, modifiedTime: "2026-12-09T10:00:00.000Z" })
+        : json({ files: [{ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" }] }),
+    );
+    await uploadBackupToDrive(TOKEN, envelope);
+    const patch = calls[1];
+    const url = new URL(patch.url);
+    expect(patch.init.method).toBe("PATCH");
+    expect(url.pathname).toBe(`/upload/drive/v3/files/${FILE_ID}`);
+    expect(url.searchParams.get("uploadType")).toBe("media");
+    expect(patch.init.body).toBe(serializeBackupEnvelope(envelope));
+  });
+
+  it("bozulmus zarfi Drive'a yuklemeden once reddeder", async () => {
+    mockFetch(() => json({ files: [] }));
+    const broken = { ...envelope, checksumSha256: "0".repeat(64) };
+    await expect(uploadBackupToDrive(TOKEN, broken)).rejects.toMatchObject({ code: "CHECKSUM_MISMATCH" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("alt=media ile indirir ve zarfi dogrular", async () => {
+    mockFetch(({ url }) =>
+      url.includes("alt=media")
+        ? new Response(serializeBackupEnvelope(envelope), { status: 200 })
+        : json({ files: [{ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" }] }),
+    );
+    await expect(downloadBackupFromDrive(TOKEN)).resolves.toEqual(envelope);
+    const download = new URL(calls[1].url);
+    expect(download.pathname).toBe(`/drive/v3/files/${FILE_ID}`);
+    expect(download.searchParams.get("alt")).toBe("media");
+  });
+
+  it("bozuk checksum'li Drive yedegini reddeder", async () => {
+    const tampered = JSON.parse(serializeBackupEnvelope(envelope));
+    tampered.payload.holdings[0].costTry = "42";
+    mockFetch(({ url }) =>
+      url.includes("alt=media")
+        ? new Response(JSON.stringify(tampered), { status: 200 })
+        : json({ files: [{ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" }] }),
+    );
+    await expect(downloadBackupFromDrive(TOKEN)).rejects.toMatchObject({ code: "CHECKSUM_MISMATCH" });
+  });
+
+  it("yedek yoksa indirmede anlasilir hata verir; 401'de bellek token'i temizlenir", async () => {
+    mockFetch(() => json({ files: [] }));
+    await expect(downloadBackupFromDrive(TOKEN)).rejects.toThrow(/bulunamadı/);
+
+    (globalThis as { google?: unknown }).google = {
+      accounts: {
+        oauth2: {
+          initTokenClient: (c: { callback: (r: unknown) => void }) => ({
+            requestAccessToken: () =>
+              c.callback({ access_token: TOKEN, expires_in: 3600, scope: DRIVE_APPDATA_SCOPE }),
+          }),
+        },
+      },
+    };
+    await requestAccessTokenWithPopup();
+    mockFetch(() => json({}, 401));
+    await expect(getDriveBackupMetadata(TOKEN)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(getCachedAccessToken()).toBeNull();
+  });
+
+  it("ag hatasini ve gecersiz dosya kimligini Turkce hata ile yansitir", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("offline"))));
+    await expect(getDriveBackupMetadata(TOKEN)).rejects.toMatchObject({ code: "NETWORK" });
+    mockFetch(() => json({ files: [{ id: "../x", modifiedTime: "t" }] }));
+    await expect(getDriveBackupMetadata(TOKEN)).rejects.toMatchObject({ code: "BAD_RESPONSE" });
+    await expect(getDriveBackupMetadata("")).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+});
