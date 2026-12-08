@@ -15,6 +15,8 @@ export const PRIVACY_STORAGE_KEY = "kendi_rotan_privacy";
 
 export interface PrivacyContextValue {
   isPrivacyMode: boolean;
+  /** Otomatik gizlilik kilidi veya manuel maskeleme açıkken true döner. */
+  isPrivacyMasked: boolean;
   togglePrivacyMode: () => void;
   setPrivacyMode: (next: boolean) => void;
 }
@@ -84,6 +86,7 @@ export function PrivacyProvider({
   const value = useMemo<PrivacyContextValue>(
     () => ({
       isPrivacyMode,
+      isPrivacyMasked: isPrivacyMode,
       togglePrivacyMode,
       setPrivacyMode,
     }),
@@ -101,6 +104,7 @@ export function usePrivacy(): PrivacyContextValue {
   if (!ctx) {
     return {
       isPrivacyMode: false,
+      isPrivacyMasked: false,
       togglePrivacyMode: () => {},
       setPrivacyMode: () => {},
     };

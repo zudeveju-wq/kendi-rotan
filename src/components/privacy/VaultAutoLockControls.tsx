@@ -12,52 +12,69 @@ import {
   writeVaultAutoLockMinutes,
   type VaultAutoLockMinutes,
 } from "@/components/privacy/vaultAutoLock";
-import { clearDeviceVaultKey } from "@/components/privacy/vaultDeviceKeyStore";
-import { clearSessionVaultKey } from "@/components/privacy/vaultRecoveryHelpers";
+import { useActionToast } from "@/components/ui/ActionToastProvider";
+import { tr } from "@/content/tr";
 
 export interface VaultAutoLockBannerProps {
   onDismiss: () => void;
+  onUnlock?: () => void;
 }
 
 /**
- * Otomatik veya manuel kasa kilidi sonrasi gorunen sakin bildirim seridi.
+ * Otomatik veya manuel gizlilik kilidi sonrası görünen sakin bildirim şeridi.
+ * Kullanıcı tek dokunuşla tutarları tekrar gösterebilir.
  */
-export function VaultAutoLockBanner({ onDismiss }: VaultAutoLockBannerProps) {
+export function VaultAutoLockBanner({ onDismiss, onUnlock }: VaultAutoLockBannerProps) {
+  const { setPrivacyMode } = usePrivacy();
+
+  const handleShowAmounts = () => {
+    if (onUnlock) {
+      onUnlock();
+      return;
+    }
+    setPrivacyMode(false);
+    onDismiss();
+  };
+
   return (
     <div
       role="status"
       aria-live="polite"
       data-testid="vault-autolock-banner"
-      className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs font-medium"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-medium"
       style={{
         backgroundColor: "var(--bg-surface-1)",
         borderColor: "var(--accent-primary)",
         color: "var(--text-primary)",
       }}
     >
-      <span>Güvenlik için kasa oturumu kilitlendi ve tutarlar gizlendi.</span>
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label="Kilit bildirimini kapat"
-        data-testid="vault-autolock-banner-dismiss"
-        className="kr-touch-btn shrink-0 rounded-md border px-3 text-xs font-semibold"
-        style={{
-          minWidth: "48px",
-          minHeight: "48px",
-          borderColor: "var(--border-subtle)",
-          backgroundColor: "var(--bg-surface-2)",
-          color: "var(--text-primary)",
-        }}
-      >
-        Tamam
-      </button>
+      <span>{tr.privacy.lockedBanner}</span>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <button
+          type="button"
+          onClick={handleShowAmounts}
+          aria-label="Tutarları tekrar göster"
+          data-testid="vault-autolock-show-btn"
+          className="kr-btn-primary kr-touch-btn shrink-0 px-3 text-xs font-semibold"
+        >
+          {tr.privacy.unlockAmountsButton}
+        </button>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label={tr.privacy.dismissLockBannerAria}
+          data-testid="vault-autolock-banner-dismiss"
+          className="kr-btn-secondary kr-touch-btn shrink-0 px-3 text-xs font-semibold"
+        >
+          {tr.common.close}
+        </button>
+      </div>
     </div>
   );
 }
 
 export interface VaultAutoLockSectionProps {
-  onManualLock: () => void;
+  onManualLock?: () => void;
 }
 
 const OPTION_LABELS: Array<{ value: VaultAutoLockMinutes; label: string }> = [
@@ -68,10 +85,12 @@ const OPTION_LABELS: Array<{ value: VaultAutoLockMinutes; label: string }> = [
 ];
 
 /**
- * PrivacyAndBackupSheet icindeki Otomatik Kasa Kilidi suresi secici ve manuel kilitleme dugmesi.
+ * Ayarlar içindeki Otomatik Gizlilik Kilidi süresi seçici ve tek tıkla tutar gizleme düğmesi.
+ * Oturumu, yerel veriyi veya kasa anahtarını ASLA silmez.
  */
 export function VaultAutoLockSection({ onManualLock }: VaultAutoLockSectionProps) {
   const { setPrivacyMode } = usePrivacy();
+  const { showToast } = useActionToast();
   const [minutes, setMinutes] = useState<VaultAutoLockMinutes>(DEFAULT_VAULT_AUTOLOCK_MINUTES);
 
   useEffect(() => {
@@ -96,14 +115,19 @@ export function VaultAutoLockSection({ onManualLock }: VaultAutoLockSectionProps
     setMinutes(parsed);
     writeVaultAutoLockMinutes(parsed);
     dispatchVaultAutoLockPrefEvent(parsed);
+    showToast(
+      parsed === 0
+        ? "Otomatik gizlilik kilidi kapatıldı."
+        : `Otomatik gizlilik kilidi ${parsed} dakika olarak ayarlandı.`,
+      "info",
+    );
   };
 
   const handleLockNow = () => {
-    clearSessionVaultKey();
-    void clearDeviceVaultKey();
     setPrivacyMode(true);
-    onManualLock();
+    onManualLock?.();
     dispatchVaultLockedEvent("manual");
+    showToast("Tutarlar gizlendi. Oturumunuz ve verileriniz korundu.", "info");
   };
 
   return (
@@ -121,11 +145,10 @@ export function VaultAutoLockSection({ onManualLock }: VaultAutoLockSectionProps
           className="block text-xs font-semibold"
           style={{ color: "var(--text-primary)" }}
         >
-          Otomatik Kasa Kilidi
+          {tr.privacy.autoLockTitle}
         </label>
         <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
-          Belirlenen süre boyunca işlem yapılmazsa veya sekme arka planda kalırsa geçici kasa
-          anahtarı temizlenir ve tutarlar gizlenir.
+          {tr.privacy.autoLockHint}
         </p>
         <select
           id="vault-autolock-select"
@@ -153,7 +176,7 @@ export function VaultAutoLockSection({ onManualLock }: VaultAutoLockSectionProps
           color: "var(--text-primary)",
         }}
       >
-        Kasayı Şimdi Kilitle
+        {tr.privacy.lockNowButton}
       </button>
     </div>
   );

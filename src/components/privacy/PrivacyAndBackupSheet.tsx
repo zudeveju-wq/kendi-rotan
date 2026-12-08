@@ -36,6 +36,7 @@ import {
   type VaultSheetTab,
   type VaultSheetUiState,
 } from "@/components/privacy/vaultSheetUi";
+import { useActionToast } from "@/components/ui/ActionToastProvider";
 
 export interface PrivacyAndBackupSheetProps {
   state: StoredAppState;
@@ -73,9 +74,19 @@ export function PrivacyAndBackupSheet({
     tab: initialTab,
     emptySyncWarning: false,
   });
+  const { showToast } = useActionToast();
   const [copied, setCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const busyLockRef = useRef(false);
+
+  const reportStatus: React.Dispatch<React.SetStateAction<string | null>> = (next) => {
+    setStatusMsg((prev) => {
+      const resolved = typeof next === "function" ? next(prev) : next;
+      if (resolved) showToast(resolved, "success");
+      return resolved;
+    });
+  };
 
   const clearInMemorySecrets = (message: string) => {
     clearSessionVaultKey();
@@ -87,7 +98,7 @@ export function PrivacyAndBackupSheet({
     setCopied(false);
     setConflict(null);
     setErrorMsg(null);
-    setStatusMsg(message);
+    reportStatus(message);
   };
 
   useEffect(() => {
@@ -96,7 +107,7 @@ export function PrivacyAndBackupSheet({
       setRecoveryCode(savedKey);
     }
     const handleVaultLocked = () => {
-      clearInMemorySecrets("Güvenlik için kasa oturumu kilitlendi ve tutarlar gizlendi.");
+      setStatusMsg("Tutarlar gizlendi. Oturumunuz ve verileriniz korundu.");
     };
     window.addEventListener(VAULT_LOCKED_EVENT, handleVaultLocked);
     const copyTimer = copyTimerRef;
@@ -118,13 +129,14 @@ export function PrivacyAndBackupSheet({
     isFreshGeneratedKey,
     restoreDeviceId,
     busyAction,
+    busyLockRef,
     copyTimerRef,
     onRestoreState,
     onVaultVersionChange,
     setRecoveryCode,
     setIsFreshGeneratedKey,
     setBusyAction,
-    setStatusMsg,
+    setStatusMsg: reportStatus,
     setErrorMsg,
     setErrorAnchor,
     setConflict,
@@ -135,12 +147,12 @@ export function PrivacyAndBackupSheet({
   });
 
   return (
-    <section aria-label="Zero-Knowledge Kasa ve Gizlilik" data-testid="privacy-backup-sheet" className="kr-card p-4 space-y-4">
+    <section aria-label="Şifreli Yedekleme ve Gizlilik" data-testid="privacy-backup-sheet" className="kr-card p-4 space-y-4">
       <div>
-        <h2 className="text-base font-semibold text-slate-900">Zero-Knowledge Kasa, Gizlilik ve Veri Kontrolü</h2>
+        <h2 className="text-base font-semibold text-slate-900">Şifreli Yedekleme, Gizlilik ve Veri Kontrolü</h2>
         <p className="text-xs text-slate-600">
-          Portföy, hızlı girişler, aylık net varlık anlık görüntüleri, nakit akışı ve FIRE
-          hedefleriniz cihazınızda Argon2id + AES-256-GCM (ML-KEM-768 hazır) ile şifrelenir.
+          Portföy, hızlı girişler, aylık net varlık özetleri, nakit akışı ve finansal hedef
+          verileriniz cihazınızda güçlü uçtan uca şifreleme ile korunur.
         </p>
       </div>
 
@@ -152,7 +164,7 @@ export function PrivacyAndBackupSheet({
           Sürüm <span data-testid="vault-version-badge" className="font-semibold">v{state.vaultVersion}</span>
           {" · "}<span className="font-semibold">{state.holdings.length}</span> varlık
           {" · "}<span className="font-semibold">{state.cashflows.length}</span> nakit akışı
-          {" · "}Aylık Snapshot: <span className="font-semibold">{state.netWorthSnapshots.length}</span>
+          {" · "}Aylık Özet: <span className="font-semibold">{state.netWorthSnapshots.length}</span>
         </p>
       </div>
 
@@ -207,14 +219,14 @@ export function PrivacyAndBackupSheet({
       <VaultAutoSyncToggle />
 
       <VaultAutoLockSection
-        onManualLock={() => clearInMemorySecrets("Güvenlik için kasa oturumu kilitlendi ve tutarlar gizlendi.")}
+        onManualLock={() => setStatusMsg("Tutarlar gizlendi. Oturumunuz ve verileriniz korundu.")}
       />
 
       {recoveryCard ? (
         <VaultRecoveryCardPreview
           card={recoveryCard}
-          onDownload={() => { downloadRecoveryCardHtml(recoveryCard); setStatusMsg("Çevrimdışı Kasa Kurtarma Kartı (.html) cihazınıza indirildi."); }}
-          onPrint={() => setStatusMsg(printRecoveryCard(recoveryCard) === "printed" ? "Kasa Kurtarma Kartı yazdırma / PDF penceresinde açıldı." : "Açılır pencere engellendiği için Kasa Kurtarma Kartı (.html) cihazınıza indirildi.")}
+          onDownload={() => { downloadRecoveryCardHtml(recoveryCard); reportStatus("Çevrimdışı Kasa Kurtarma Kartı (.html) cihazınıza indirildi."); }}
+          onPrint={() => reportStatus(printRecoveryCard(recoveryCard) === "printed" ? "Kasa Kurtarma Kartı yazdırma / PDF penceresinde açıldı." : "Açılır pencere engellendiği için Kasa Kurtarma Kartı (.html) cihazınıza indirildi.")}
           onClose={() => setRecoveryCard(null)}
         />
       ) : null}
@@ -251,7 +263,7 @@ export function PrivacyAndBackupSheet({
           setErrorMsg(null);
           setConflict(null);
           recordVaultConflict(null);
-          setStatusMsg("Örnek başlangıç portföyü geri yüklendi.");
+          reportStatus("Örnek başlangıç portföyü geri yüklendi.");
         }}
         onClearAll={() => {
           void (async () => {
@@ -288,16 +300,16 @@ export function PrivacyAndBackupSheet({
             setErrorMsg(null);
             setConflict(null);
             if (cloudDeleted) {
-              setStatusMsg(
+              reportStatus(
                 "Yerel cihaz verileriniz ve sunucudaki şifreli bulut kasası kaydınız kalıcı olarak silindi.",
               );
             } else if (cloudFailureMsg) {
-              setStatusMsg(
+              reportStatus(
                 `Yerel verileriniz cihazdan silindi ancak bulut kasası silinemedi (${cloudFailureMsg}). Bulut kasasını kasa anahtarınızla 'Bulut Kasasını Sil' seçeneğinden ayrıca silebilirsiniz.`,
               );
             } else {
-              setStatusMsg(
-                "Tüm portföy, snapshot ve nakit akışı kayıtları cihazdan silindi. Şifreli bir bulut kasanız varsa kasa anahtarınızla 'Bulut Kasasını Sil' seçeneğinden ayrıca silebilirsiniz.",
+              reportStatus(
+                "Tüm portföy, özet ve nakit akışı kayıtları cihazdan silindi. Şifreli bir bulut kasanız varsa kasa anahtarınızla 'Bulut Kasasını Sil' seçeneğinden ayrıca silebilirsiniz.",
               );
             }
           })();

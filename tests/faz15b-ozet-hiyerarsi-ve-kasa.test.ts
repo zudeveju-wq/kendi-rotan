@@ -68,7 +68,7 @@ describe("Faz 15B — Özet hiyerarşisi", () => {
       'data-testid="overview-action-strip"',
       'data-testid="overview-secondary-block"',
       "crypto-watch-toggle",
-      "FIRE Portföy Projeksiyonu",
+      "Birikim Hedef Projeksiyonu",
     ].map((token) => html.indexOf(token));
 
     expect(order.every((index) => index >= 0)).toBe(true);

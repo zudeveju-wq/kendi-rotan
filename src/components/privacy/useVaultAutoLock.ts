@@ -18,12 +18,7 @@ import {
   type VaultAutoLockMinutes,
   type VaultLockReason,
 } from "@/components/privacy/vaultAutoLock";
-import {
-  VAULT_DEVICE_KEY_CHANGED_EVENT,
-  clearDeviceVaultKey,
-  hasActiveDeviceVaultKey,
-} from "@/components/privacy/vaultDeviceKeyStore";
-import { clearSessionVaultKey } from "@/components/privacy/vaultRecoveryHelpers";
+import { useActionToast } from "@/components/ui/ActionToastProvider";
 
 const ACTIVITY_THROTTLE_MS = 1000;
 
@@ -34,14 +29,17 @@ export interface UseVaultAutoLockResult {
   lockBannerVisible: boolean;
   dismissLockBanner: () => void;
   lockVaultNow: (reason?: VaultLockReason) => void;
+  unlockPrivacyNow: () => void;
 }
 
 /**
- * Hareketsizlik ve arka plan (visibilitychange) tabanli E2EE kasa otomatik kilit hook'u.
- * Sure doldugunda gecici kasa anahtarini siler, gizlilik modunu acar ve kilit bildirimini gosterir.
+ * Hareketsizlik ve arka plan (visibilitychange) tabanlı otomatik gizlilik kilidi hook'u.
+ * Süre dolduğunda kullanıcının oturumunu, yerel verisini veya şifreli kasa anahtarını
+ * ASLA silmez; yalnızca tüm tutarları (****) gizler ve tek dokunuşla geri açılmasını sağlar.
  */
 export function useVaultAutoLock(): UseVaultAutoLockResult {
-  const { setPrivacyMode } = usePrivacy();
+  const { isPrivacyMode, setPrivacyMode } = usePrivacy();
+  const { showToast } = useActionToast();
   const [autoLockMinutes, setAutoLockMinutesState] = useState<VaultAutoLockMinutes>(
     DEFAULT_VAULT_AUTOLOCK_MINUTES,
   );
@@ -68,8 +66,6 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
     (reason: VaultLockReason) => {
       clearTimer();
       hiddenAtRef.current = null;
-      clearSessionVaultKey();
-      void clearDeviceVaultKey();
       setIsVaultLocked(true);
       setPrivacyMode(true);
       setLockBannerVisible(true);
@@ -82,9 +78,21 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
     (reason: VaultLockReason = "manual") => {
       applyLocalLock(reason);
       publishCrossTabMessage("VAULT_LOCKED", reason);
+      showToast("Tutarlar gizlendi. Oturumunuz ve verileriniz korundu.", "info");
     },
-    [applyLocalLock],
+    [applyLocalLock, showToast],
   );
+
+  const unlockPrivacyNow = useCallback(() => {
+    const now = Date.now();
+    lastActivityRef.current = now;
+    lastThrottleRef.current = now;
+    hiddenAtRef.current = null;
+    setIsVaultLocked(false);
+    setLockBannerVisible(false);
+    setPrivacyMode(false);
+    showToast("Tutarlar tekrar gösteriliyor.", "info");
+  }, [setPrivacyMode, showToast]);
 
   const dismissLockBanner = useCallback(() => {
     setLockBannerVisible(false);
@@ -99,7 +107,15 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
     dispatchVaultAutoLockPrefEvent(next);
   }, []);
 
-  // Baska bir bilesenden gelen tercih degisimi veya manuel kilit olaylarini senkronla
+  // Kullanıcı üst bardaki Gizlilik düğmesiyle maskeyi kapatırsa kilit şeridini de temizle
+  useEffect(() => {
+    if (!isPrivacyMode && (isVaultLocked || lockBannerVisible)) {
+      setIsVaultLocked(false);
+      setLockBannerVisible(false);
+    }
+  }, [isPrivacyMode, isVaultLocked, lockBannerVisible]);
+
+  // Başka bir bileşenden gelen tercih değişimi veya manuel kilit olaylarını senkronla
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
@@ -112,18 +128,11 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
     };
     const handleLockedEvent = () => {
       setIsVaultLocked(true);
+      setPrivacyMode(true);
       setLockBannerVisible(true);
-    };
-    const handleDeviceKeyChanged = () => {
-      void hasActiveDeviceVaultKey().then((present) => {
-        if (present) {
-          setIsVaultLocked(false);
-        }
-      });
     };
     window.addEventListener(VAULT_AUTOLOCK_PREF_EVENT, handlePrefEvent);
     window.addEventListener(VAULT_LOCKED_EVENT, handleLockedEvent);
-    window.addEventListener(VAULT_DEVICE_KEY_CHANGED_EVENT, handleDeviceKeyChanged);
     const unsubscribeCrossTab = subscribeCrossTabMessages((message) => {
       if (message.type === "VAULT_LOCKED") {
         applyLocalLock(message.reason === "timeout" ? "timeout" : "manual");
@@ -132,10 +141,9 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
     return () => {
       window.removeEventListener(VAULT_AUTOLOCK_PREF_EVENT, handlePrefEvent);
       window.removeEventListener(VAULT_LOCKED_EVENT, handleLockedEvent);
-      window.removeEventListener(VAULT_DEVICE_KEY_CHANGED_EVENT, handleDeviceKeyChanged);
       unsubscribeCrossTab();
     };
-  }, [applyLocalLock]);
+  }, [applyLocalLock, setPrivacyMode]);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof document === "undefined") {
@@ -220,5 +228,6 @@ export function useVaultAutoLock(): UseVaultAutoLockResult {
     lockBannerVisible,
     dismissLockBanner,
     lockVaultNow,
+    unlockPrivacyNow,
   };
 }

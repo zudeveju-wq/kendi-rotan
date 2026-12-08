@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
 import {
   PORTFOLIO_FILTER_ALL,
@@ -35,6 +36,7 @@ export function CustomPortfolioBar({
   const [nameDraft, setNameDraft] = useState("");
   const [deleteTargetId, setDeleteTargetId] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const { isSubmitting, runGuarded } = useSubmitGuard();
 
   const summaries = useMemo(
     () => summarizeCustomPortfolios(holdings, portfolios),
@@ -69,11 +71,13 @@ export function CustomPortfolioBar({
     event.preventDefault();
     setError(null);
     try {
-      const created = onCreatePortfolio?.(nameDraft);
-      if (created && typeof created === "object" && "id" in created) {
-        onSelectPortfolio(created.id);
-      }
-      resetForm();
+      runGuarded(() => {
+        const created = onCreatePortfolio?.(nameDraft);
+        if (created && typeof created === "object" && "id" in created) {
+          onSelectPortfolio(created.id);
+        }
+        resetForm();
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Portföy oluşturulamadı.");
     }
@@ -84,8 +88,10 @@ export function CustomPortfolioBar({
     if (!activePortfolio) return;
     setError(null);
     try {
-      onRenamePortfolio?.(activePortfolio.id, nameDraft);
-      resetForm();
+      runGuarded(() => {
+        onRenamePortfolio?.(activePortfolio.id, nameDraft);
+        resetForm();
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Portföy adı değiştirilemedi.");
     }
@@ -95,13 +101,15 @@ export function CustomPortfolioBar({
     if (!activePortfolio) return;
     setError(null);
     try {
-      const target =
-        deleteTargetId && otherPortfolios.some((item) => item.id === deleteTargetId)
-          ? deleteTargetId
-          : otherPortfolios[0]?.id;
-      onDeletePortfolio?.(activePortfolio.id, target);
-      onSelectPortfolio(PORTFOLIO_FILTER_ALL);
-      resetForm();
+      runGuarded(() => {
+        const target =
+          deleteTargetId && otherPortfolios.some((item) => item.id === deleteTargetId)
+            ? deleteTargetId
+            : otherPortfolios[0]?.id;
+        onDeletePortfolio?.(activePortfolio.id, target);
+        onSelectPortfolio(PORTFOLIO_FILTER_ALL);
+        resetForm();
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Portföy silinemedi.");
     }
@@ -222,7 +230,7 @@ export function CustomPortfolioBar({
             data-testid="portfolio-create-input"
             className="input-field min-w-[200px] flex-1"
           />
-          <button type="submit" data-testid="portfolio-create-submit" className="kr-btn-primary">
+          <button type="submit" disabled={isSubmitting} data-testid="portfolio-create-submit" className="kr-btn-primary">
             {tr.customPortfolios.createSaveBtn}
           </button>
           <button type="button" onClick={resetForm} className="kr-btn-secondary">
@@ -246,7 +254,7 @@ export function CustomPortfolioBar({
             data-testid="portfolio-rename-input"
             className="input-field min-w-[200px] flex-1"
           />
-          <button type="submit" data-testid="portfolio-rename-submit" className="kr-btn-primary">
+          <button type="submit" disabled={isSubmitting} data-testid="portfolio-rename-submit" className="kr-btn-primary">
             {tr.common.save}
           </button>
           <button type="button" onClick={resetForm} className="kr-btn-secondary">
@@ -282,6 +290,7 @@ export function CustomPortfolioBar({
           ) : null}
           <button
             type="button"
+            disabled={isSubmitting}
             data-testid="portfolio-delete-confirm-btn"
             onClick={handleDeleteConfirm}
             className="kr-btn-danger-soft"
