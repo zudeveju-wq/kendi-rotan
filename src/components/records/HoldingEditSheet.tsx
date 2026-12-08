@@ -79,6 +79,9 @@ export function HoldingEditSheet({
     suggestUnitPrice(holding.costTry, holding.quantity, holding.currency, fx);
   const [symbol, setSymbol] = useState(holding.symbol);
   const [name, setName] = useState(holding.name);
+  const [currency, setCurrency] = useState<HoldingRecord["currency"]>(
+    holding.currency === "USD" ? "USD" : "TRY",
+  );
   const [tradeDate, setTradeDate] = useState(holding.tradeDate ?? "2026-01-15");
   const [quantity, setQuantity] = useState(isPrivacyMode ? "" : trimTrailingZeros(holding.quantity));
   const [unitPrice, setUnitPrice] = useState(isPrivacyMode ? "" : trimTrailingZeros(unit));
@@ -93,14 +96,26 @@ export function HoldingEditSheet({
   const fxRequest = useRef(0);
   const quantityRef = useRef(quantity);
   const unitPriceRef = useRef(unitPrice);
+  const currencyRef = useRef(currency);
   quantityRef.current = quantity;
   unitPriceRef.current = unitPrice;
+  currencyRef.current = currency;
+
+  const handleCurrencyChange = (nextCurrency: HoldingRecord["currency"]) => {
+    setCurrency(nextCurrency);
+    if (isPrivacyMode) return;
+    try {
+      setUnitPrice(trimTrailingZeros(suggestUnitPrice(costTry, quantity, nextCurrency, fxAtTradeDate)));
+    } catch {
+      // Kullanıcı yazmayı tamamlarken mevcut birim fiyat korunur
+    }
+  };
 
   const handleCostChange = (nextCost: string) => {
     setCostTry(nextCost);
     if (isPrivacyMode) return;
     try {
-      setUnitPrice(trimTrailingZeros(suggestUnitPrice(nextCost, quantity, holding.currency, fxAtTradeDate)));
+      setUnitPrice(trimTrailingZeros(suggestUnitPrice(nextCost, quantity, currency, fxAtTradeDate)));
     } catch {
       // Kullanıcı yazmayı tamamlarken mevcut birim fiyat korunur
     }
@@ -109,7 +124,7 @@ export function HoldingEditSheet({
   const handleQuantityChange = (nextQuantity: string) => {
     setQuantity(nextQuantity);
     if (isPrivacyMode) return;
-    const nextCost = computeLiveCostTry(nextQuantity, unitPrice, fxAtTradeDate, holding.currency);
+    const nextCost = computeLiveCostTry(nextQuantity, unitPrice, fxAtTradeDate, currency);
     if (nextCost) {
       setCostTry(nextCost);
     }
@@ -118,7 +133,7 @@ export function HoldingEditSheet({
   const handleUnitPriceChange = (nextUnitPrice: string) => {
     setUnitPrice(nextUnitPrice);
     if (isPrivacyMode) return;
-    const nextCost = computeLiveCostTry(quantity, nextUnitPrice, fxAtTradeDate, holding.currency);
+    const nextCost = computeLiveCostTry(quantity, nextUnitPrice, fxAtTradeDate, currency);
     if (nextCost) {
       setCostTry(nextCost);
     }
@@ -127,7 +142,7 @@ export function HoldingEditSheet({
   const handleFxChange = (nextFx: string) => {
     setFx(nextFx);
     if (isPrivacyMode) return;
-    const nextCost = computeLiveCostTry(quantity, unitPrice, nextFx, holding.currency);
+    const nextCost = computeLiveCostTry(quantity, unitPrice, nextFx, currency);
     if (nextCost) {
       setCostTry(nextCost);
     }
@@ -140,7 +155,7 @@ export function HoldingEditSheet({
       quantityRef.current,
       unitPriceRef.current,
       nextFx,
-      holding.currency,
+      currencyRef.current,
     );
     if (nextCost) {
       setCostTry(nextCost);
@@ -180,7 +195,7 @@ export function HoldingEditSheet({
     !isPrivacyMode &&
     isUnitCostFarFromMarket(
       unitPrice,
-      liveUnitPrice(holding.marketValueTry, holding.quantity, holding.currency, usdTryRate),
+      liveUnitPrice(holding.marketValueTry, holding.quantity, currency, usdTryRate),
     );
 
   const save = (event: React.FormEvent) => {
@@ -190,6 +205,7 @@ export function HoldingEditSheet({
       onSave({
         symbol,
         name,
+        currency,
         tradeDate,
         quantity: canonicalLocaleDecimal(pickDraft(quantity, holding.quantity, isPrivacyMode)),
         unitPrice: canonicalLocaleDecimal(pickDraft(unitPrice, unit, isPrivacyMode)),
@@ -219,7 +235,16 @@ export function HoldingEditSheet({
           <input className="input-field kr-tabular mt-1 w-full" type="date" value={tradeDate} onChange={(event) => handleTradeDateChange(event.target.value)} data-testid="holding-edit-date" />
         </label>
         <PrivateNumberInput label="Adet" value={quantity} masked={isPrivacyMode} testId="holding-edit-qty" onChange={handleQuantityChange} />
-        <PrivateNumberInput label={`Birim fiyat (${holding.currency})`} value={unitPrice} masked={isPrivacyMode} testId="holding-edit-price" onChange={handleUnitPriceChange} />
+        <div>
+          <div className="mb-1 flex items-center justify-between gap-2 text-xs text-slate-600">
+            <span>Para birimi</span>
+            <span className="inline-flex gap-1" role="group" aria-label="Varlık para birimi">
+              <button type="button" data-testid="holding-edit-currency-try" aria-pressed={currency === "TRY"} onClick={() => handleCurrencyChange("TRY")} className="kr-touch-btn rounded border px-2 text-[11px] font-semibold" style={{ borderColor: currency === "TRY" ? "var(--accent-primary)" : "var(--border-subtle)", color: currency === "TRY" ? "var(--accent-primary)" : "var(--text-secondary)" }}>TRY</button>
+              <button type="button" data-testid="holding-edit-currency-usd" aria-pressed={currency === "USD"} onClick={() => handleCurrencyChange("USD")} className="kr-touch-btn rounded border px-2 text-[11px] font-semibold" style={{ borderColor: currency === "USD" ? "var(--accent-primary)" : "var(--border-subtle)", color: currency === "USD" ? "var(--accent-primary)" : "var(--text-secondary)" }}>USD</button>
+            </span>
+          </div>
+          <PrivateNumberInput label={`Birim fiyat (${currency})`} value={unitPrice} masked={isPrivacyMode} testId="holding-edit-price" onChange={handleUnitPriceChange} />
+        </div>
         <PrivateNumberInput label="Maliyet (TL)" value={costTry} masked={isPrivacyMode} testId="holding-edit-cost" onChange={handleCostChange} />
         <div>
           <PrivateNumberInput label="Güncel değer (TL)" value={marketValueTry} masked={isPrivacyMode} testId="holding-edit-market" onChange={setMarket} />
