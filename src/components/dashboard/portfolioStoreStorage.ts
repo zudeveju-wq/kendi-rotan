@@ -2,6 +2,7 @@
 
 import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
 import { migrateHoldingsToCustomPortfolios } from "@/core/finance";
+import { resolveParsedDemoFlag } from "./demoDataMode";
 import {
   SSR_PLACEHOLDER_DEVICE_ID,
   type StoredAppState,
@@ -62,7 +63,7 @@ export function parseStoredAppState(
       parsed.portfolios ?? prev.portfolios,
     );
 
-    return {
+    const candidate: StoredAppState = {
       ...prev,
       ...parsed,
       deviceId: validId,
@@ -82,6 +83,10 @@ export function parseStoredAppState(
       besPendingContributions: sanitizeBesPendingContributions(parsed.besPendingContributions),
       netWorthSnapshots: sanitizeSnapshots(parsed.netWorthSnapshots),
       quickEntries: sanitizeQuickEntries(parsed.quickEntries),
+    };
+    return {
+      ...candidate,
+      isDemoData: resolveParsedDemoFlag(parsed, candidate),
     };
   } catch {
     return null;

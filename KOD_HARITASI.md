@@ -41,22 +41,25 @@
 - `src/app/manifest.ts` (68 satir): _sembol yok_
 - `src/app/page.tsx` (10 satir): _sembol yok_
 - `src/app/veri-silme/page.tsx` (86 satir): `metadata`
+- `src/components/charts/ChartRangeMinMaxBar.tsx` (89 satir): `ChartPeriodRange`, `computeChartPeriodRange`, `ChartRangeMinMaxBarProps`, `ChartRangeMinMaxBar`
 - `src/components/charts/FinancialChartCard.tsx` (152 satir): `FinancialChartCardProps`, `FinancialChartCard`
-- `src/components/charts/LightweightMarketChart.tsx` (396 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
+- `src/components/charts/LightweightMarketChart.tsx` (399 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
 - `src/components/charts/PortfolioWatchlistChart.tsx` (223 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
 - `src/components/charts/useCryptoLiveFeed.ts` (280 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `cryptoFeedStatusLabel`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `normalizeCryptoStreamPair`, `UseCryptoLiveFeedResult`, `tickerChangePct`, `useCryptoLiveFeed`
 - `src/components/charts/usePortfolioChartFeed.ts` (386 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromDailyCloses`, `changePctFromCandles`, `portfolioChartStatusBadge`, `usePortfolioChartFeed`
 - `src/components/charts/useRealPortfolioHistory.ts` (215 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
 - `src/components/dashboard/DashboardChrome.tsx` (260 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (41 satir): `DashboardHydratingSkeleton`
-- `src/components/dashboard/DashboardOverlays.tsx` (138 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
-- `src/components/dashboard/Faz3Dashboard.tsx` (380 satir): `Faz3Dashboard`
-- `src/components/dashboard/FinancialXRayCard.tsx` (213 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
+- `src/components/dashboard/DashboardOverlays.tsx` (154 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
+- `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
+- `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
+- `src/components/dashboard/Faz3Dashboard.tsx` (388 satir): `Faz3Dashboard`
+- `src/components/dashboard/FinancialXRayCard.tsx` (247 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
-- `src/components/dashboard/OverviewTab.tsx` (332 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
+- `src/components/dashboard/OverviewTab.tsx` (346 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (177 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/SupportFooter.tsx` (119 satir): `SupportFooterProps`, `SupportFooter`
-- `src/components/dashboard/ToolsTab.tsx` (66 satir): `ToolsTabProps`, `ToolsTab`
+- `src/components/dashboard/ToolsTab.tsx` (85 satir): `ToolsTabProps`, `ToolsTab`
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
 - `src/components/dashboard/androidCashflowBridge.ts` (106 satir): `AndroidCashflowSummaryPayload`, `buildAndroidCashflowSummaryPayload`, `publishAndroidCashflowSummary`, `useAndroidCashflowWidgetBridge`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
@@ -66,25 +69,26 @@
 - `src/components/dashboard/bulkAssetCommit.ts` (171 satir): `BulkHoldingCommitInput`, `BulkCommitResult`, `bulkDraftToCommitInput`, `importedTxToCommitInput`, `commitBulkAssetsToState`
 - `src/components/dashboard/clientLiveMarketSync.ts` (188 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `beginRefreshClick`, `endRefreshClick`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
-- `src/components/dashboard/dashboardInsights.ts` (287 satir): `ActiveMonthCashflowSummary`, `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `summarizeActiveMonthCashflow`, `buildDashboardInsights`, `buildLiveDashboardInsights`
+- `src/components/dashboard/dashboardInsights.ts` (340 satir): `ActiveMonthCashflowSummary`, `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `summarizeActiveMonthCashflow`, `buildDashboardInsights`, `buildLiveDashboardInsights`, `HumanOverviewSummaryInput`, `buildHumanOverviewSummary`
 - `src/components/dashboard/dashboardTab.ts` (88 satir): `AppTab`, `QuickActionKind`, `TAB_STORAGE_KEY`, `normalizeAppTab`, `readSavedTab`, `writeSavedTab`, `parseInitialQuickAction`, `parseInitialTab`, `scrollWindowToTop`
+- `src/components/dashboard/demoDataMode.ts` (57 satir): `isDemoDataActive`, `resolveParsedDemoFlag`, `clearDemoState`, `markRealDataState`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/marketPriceSync.ts` (318 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
-- `src/components/dashboard/portfolioStoreDefaults.ts` (270 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `BesBasketFundTemplate`, `BesBasketTemplate`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`, `derivePortfolioMetrics`
-- `src/components/dashboard/portfolioStoreStorage.ts` (89 satir): `generateDeviceId`, `parseStoredAppState`
+- `src/components/dashboard/portfolioStoreDefaults.ts` (273 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `BesBasketFundTemplate`, `BesBasketTemplate`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`, `derivePortfolioMetrics`
+- `src/components/dashboard/portfolioStoreStorage.ts` (94 satir): `generateDeviceId`, `parseStoredAppState`
 - `src/components/dashboard/recordCost.ts` (140 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
 - `src/components/dashboard/recordCrud.ts` (275 satir): `sumMarketValueTry`, `sumSnapshotNetWorth`, `applyHoldingUpdate`, `applyCashflowUpdate`, `applySnapshotUpdate`, `applyQuickEntryUpdate`, `appendQuickEntry`
-- `src/components/dashboard/recordLifecycle.ts` (359 satir): `normalizeVaultVersion`, `sanitizeSnapshots`, `sanitizeQuickEntries`, `deleteHoldingRecord`, `deleteCashflowRecord`, `deleteSnapshotRecord`, `deleteQuickEntryRecord`, `restoreUndo`, `restoreStoredRecords`
+- `src/components/dashboard/recordLifecycle.ts` (360 satir): `normalizeVaultVersion`, `sanitizeSnapshots`, `sanitizeQuickEntries`, `deleteHoldingRecord`, `deleteCashflowRecord`, `deleteSnapshotRecord`, `deleteQuickEntryRecord`, `restoreUndo`, `restoreStoredRecords`
 - `src/components/dashboard/recordList.ts` (10 satir): `cloneRecord`, `insertAt`
 - `src/components/dashboard/recordSanitizers.ts` (289 satir): `normalizeLocaleNumber`, `parseLocaleDecimal`, `canonicalLocaleDecimal`, `sanitizeRecurringTemplates`, `sanitizeDividends`, `sanitizeBesSettings`, `sanitizeBesBasketTemplate`, `sameBesBasketTemplate`
 - `src/components/dashboard/recordTrade.ts` (296 satir): `applyPortfolioTrade`, `deleteTradeFromHolding`
 - `src/components/dashboard/recordTypes.ts` (143 satir): `HoldingRecord`, `PortfolioTradeSubmitInput`, `QuickEntryRecord`, `HoldingEditPatch`, `CashflowEditPatch`, `SnapshotEditPatch`, `QuickEntryEditPatch`, `UndoEntry`, `undoAmount`
 - `src/components/dashboard/useBesContractActions.ts` (247 satir): `useBesContractActions`
-- `src/components/dashboard/useBudgetAndTrActions.ts` (151 satir): `useBudgetAndTrActions`
+- `src/components/dashboard/useBudgetAndTrActions.ts` (152 satir): `useBudgetAndTrActions`
 - `src/components/dashboard/useCustomPortfolioActions.ts` (103 satir): `useCustomPortfolioActions`
-- `src/components/dashboard/useDashboardFeedbackActions.ts` (140 satir): `useDashboardFeedbackActions`
-- `src/components/dashboard/usePortfolioStore.ts` (396 satir): `usePortfolioStore`
-- `src/components/dashboard/useRecordActions.ts` (143 satir): `useRecordActions`
+- `src/components/dashboard/useDashboardFeedbackActions.ts` (234 satir): `useDashboardFeedbackActions`
+- `src/components/dashboard/usePortfolioStore.ts` (395 satir): `usePortfolioStore`
+- `src/components/dashboard/useRecordActions.ts` (144 satir): `useRecordActions`
 - `src/components/dashboard/vaultConflictMerge.ts` (337 satir): `VaultMergeStrategy`, `VaultMergeOutcome`, `hasPersonalVaultData`, `mergeVaultStatesDeterministically`
 - `src/components/entry/BulkAssetEntryForm.tsx` (391 satir): `BulkEntryMode`, `BulkAssetEntryFormProps`, `BulkAssetEntryForm`
 - `src/components/entry/ImportIssuePanel.tsx` (70 satir): `ImportIssuePanelProps`, `ImportIssuePanel`
@@ -93,13 +97,13 @@
 - `src/components/entry/QuickRecordEditor.tsx` (92 satir): `SnapshotEditSheet`, `QuickEntryEditSheet`
 - `src/components/entry/SimpleCsvImportPanel.tsx` (279 satir): `SimpleCsvImportPanelProps`, `triggerSampleCsvDownload`, `SimpleCsvImportPanel`
 - `src/components/entry/localImportVault.ts` (54 satir): `sealVaultImportPlan`
-- `src/components/fire/CashflowAddSheet.tsx` (205 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
+- `src/components/fire/CashflowAddSheet.tsx` (294 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
 - `src/components/fire/CashflowBarAndCategoryCard.tsx` (270 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
 - `src/components/fire/FireAndCashflowPanel.tsx` (314 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
 - `src/components/fire/ManualCashflowSection.tsx` (131 satir): `ManualCashflowSectionProps`, `ManualCashflowSection`
 - `src/components/fire/RecurringTemplatesSection.tsx` (350 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
-- `src/components/fire/cashflowLabels.ts` (149 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
+- `src/components/fire/cashflowLabels.ts` (192 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `QuickCashflowTag`, `QUICK_EXPENSE_TAGS`, `QUICK_INCOME_TAGS`, `getQuickCashflowTags`, `resolveQuickCashflowNote`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
 - `src/components/help/HowToUseModal.tsx` (201 satir): `HowToUseModal`, `HowToUseLauncher`
 - `src/components/help/OnboardingGuideCard.tsx` (160 satir): `OnboardingGuideCardProps`, `OnboardingGuideCard`
 - `src/components/notifications/NotificationPreferencesCard.tsx` (335 satir): `NotificationPreferencesCardProps`, `NotificationPreferencesCard`
@@ -178,7 +182,8 @@
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
 - `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
-- `src/content/tr.ts` (382 satir): `tr`, `TrDictionary`
+- `src/content/tr.ts` (386 satir): `tr`, `TrDictionary`
+- `src/content/trOverviewAndPrivacy.ts` (48 satir): `trDemoMode`, `trOverviewPolish`, `trTransparency`
 - `src/content/trPortfolios.ts` (74 satir): `trCustomPortfolios`, `trQuickAdd`, `trBulkAsset`, `trSimpleCsv`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
 - `src/core/crypto/argon2id.ts` (285 satir): `Argon2idParams`, `MIN_ARGON2ID_MEMORY_KIB`, `MAX_ARGON2ID_MEMORY_KIB`, `MIN_ARGON2ID_ITERATIONS`, `MAX_ARGON2ID_ITERATIONS`, `MIN_ARGON2ID_PARALLELISM`, `MAX_ARGON2ID_PARALLELISM`, `MIN_ARGON2ID_SALT_BYTES`, `DEFAULT_ARGON2ID_PARAMS`, `validateArgon2idParams`, `argon2idRaw`, `deriveKeyArgon2id`
@@ -216,14 +221,14 @@
 - `src/core/finance/importEngine.ts` (264 satir): `ImportTxType`, `ImportMarket`, `ImportPriceStatus`, `ImportedTransaction`, `SkippedDuplicateRow`, `InvalidImportRow`, `ImportBatchOptions`, `ImportBatchResult`, `VaultImportPlan`, `buildImportFingerprint`, `buildImportFileFingerprint`, `buildVaultImportPlan`, `importTransactionsFromRows`, `importTransactionsFromCsv`
 - `src/core/finance/importProvenance.ts` (115 satir): `ProvenanceIssueCode`, `ProvenanceIssue`, `formatProvenanceCoordinate`, `formatProvenanceMessage`, `locateFieldCell`, `makeProvenanceIssue`, `findSuspiciousAmountIssue`
 - `src/core/finance/importRowValidation.ts` (377 satir): `RowValidationFailure`, `RowValidationSuccess`, `validateImportRow`
-- `src/core/finance/index.ts` (369 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
+- `src/core/finance/index.ts` (370 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
 - `src/core/finance/ipoCeilingEngine.ts` (140 satir): `IpoCeilingInput`, `IpoCeilingScenarioRow`, `IpoCeilingResult`, `calculateIpoCeilingScenarios`
 - `src/core/finance/marketChartData.ts` (277 satir): `ChartTimeframe`, `ChartViewMode`, `CHART_TIMEFRAMES`, `CHART_INTERVAL_LABELS`, `quotePeriodChangePct`, `CHART_VIEW_MODES`, `OhlcPoint`, `PortfolioSnapshotSeriesInput`, `buildPortfolioValueHistory`, `buildCryptoHistory`, `chartSeriesPriceFormat`, `updateLatestCandle`
 - `src/core/finance/marketValuation.ts` (329 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `lockedQuoteCurrency`, `stripCryptoUsdtSuffix`, `displayAssetCode`, `applyMarketPricesToHoldings`
 - `src/core/finance/portfolioGrouping.ts` (217 satir): `PortfolioSortKey`, `GroupableHoldingLike`, `PortfolioHoldingGroup`, `groupPortfolioHoldings`, `CategoryValuationSummary`, `listOpenCategoryValuations`
 - `src/core/finance/portfolioHistoryEngine.ts` (393 satir): `HistoricalPortfolioTradeInput`, `HistoricalPortfolioHoldingInput`, `BuildRealPortfolioHistoryInput`, `portfolioHistoryAssetKey`, `resolveHoldingHistoryTarget`, `computeHoldingQuantityAtDate`, `buildRealPortfolioHistory`
 - `src/core/finance/portfolioTradeEngine.ts` (396 satir): `PortfolioTradeInput`, `PortfolioTradeRecord`, `PortfolioTradeReplayResult`, `LegacyHoldingSeedInput`, `replayHoldingTrades`, `buildOpeningSeedTrade`, `reconcileOpenCost`, `previewTradeImpact`
-- `src/core/finance/privacyMask.ts` (164 satir): `PRIVACY_MASK`, `formatMoney`, `quoteFractionDigits`, `formatQuotePrice`, `formatAxisQuote`, `formatApproxTry`, `maskSensitiveValue`, `formatPercentageMetric`
+- `src/core/finance/privacyMask.ts` (196 satir): `PRIVACY_MASK`, `formatMoney`, `quoteFractionDigits`, `formatQuotePrice`, `formatAxisQuote`, `formatApproxTry`, `formatApproxUsd`, `maskSensitiveValue`, `formatPercentageMetric`
 - `src/core/finance/quickEntry.ts` (108 satir): `QUICK_ENTRY_PRESETS`, `QuickEntryKind`, `QuickHoldingDraft`, `NetWorthSnapshot`, `buildQuickHolding`, `createNetWorthSnapshot`, `mergeNetWorthSnapshot`
 - `src/core/finance/recurringCashflowEngine.ts` (365 satir): `RecurringAmountRevisionInput`, `RecurringAmountRevision`, `RecurringCashflowTemplateInput`, `RecurringCashflowTemplate`, `CategoryBreakdownItem`, `isValidYearMonth`, `getDaysInMonth`, `shiftYearMonth`, `enumerateYearMonths`, `createRecurringTemplate`, `applyRecurringTemplateRevision`, `resolveTemplateAmountForMonth`, `materializeRecurringForMonth`, `mergeManualAndRecurringCashflows`, `buildCategoryBreakdown`
 - `src/core/finance/trValidation.ts` (68 satir): `formatScale`, `requirePositiveDecimal`, `requireNonNegativeDecimal`, `requireUnitRate`, `requireSymbolOrId`, `requireCurrency`, `requireIsoDate`
@@ -259,6 +264,7 @@
 - `tests/ci-ve-guvenlik-kapisi.test.ts` (121 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
 - `tests/custom-portfolios.test.ts` (364 satir): _sembol yok_
+- `tests/demo-real-data-separation.test.ts` (230 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
 - `tests/faz10-tek-kasa-anahtari.test.ts` (219 satir): _sembol yok_
 - `tests/faz10-vault-device-fk.test.ts` (198 satir): _sembol yok_
@@ -308,12 +314,13 @@
 - `tests/guvenlik-ui-ve-autosync-401.test.ts` (345 satir): _sembol yok_
 - `tests/guvenlik-veri-silme-ve-hiz-siniri.test.ts` (357 satir): _sembol yok_
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
-- `tests/kalici-islem-ekle.test.ts` (203 satir): _sembol yok_
+- `tests/kalici-islem-ekle.test.ts` (210 satir): _sembol yok_
 - `tests/kasa-otomatik-senkron-birlesme.test.ts` (384 satir): _sembol yok_
 - `tests/kasa-senkron-stabilite.test.ts` (293 satir): _sembol yok_
 - `tests/kategori-ici-urun-agirlik-bari.test.ts` (224 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
+- `tests/overview-and-transparency.test.ts` (243 satir): _sembol yok_
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (250 satir): _sembol yok_
 - `tests/piyasa-canli-fiyat-tazelik.test.ts` (231 satir): _sembol yok_
 - `tests/piyasa-gunluk-degisim-dogrulugu.test.ts` (285 satir): _sembol yok_
@@ -322,6 +329,7 @@
 - `tests/portfoy-gunluk-degisim-canli-veri.test.ts` (219 satir): _sembol yok_
 - `tests/privacy-auto-lock.test.ts` (141 satir): _sembol yok_
 - `tests/quick-add-drawer.test.ts` (171 satir): _sembol yok_
+- `tests/quick-cashflow-tags.test.ts` (151 satir): _sembol yok_
 - `tests/simple-csv-import.test.ts` (273 satir): _sembol yok_
 - `tests/tasarim-ux-cilasi.test.ts` (287 satir): _sembol yok_
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_

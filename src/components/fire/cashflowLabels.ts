@@ -26,6 +26,49 @@ export const CASHFLOW_TYPE_OPTIONS: ReadonlyArray<{ value: CashflowType; label: 
   { value: "VARIABLE_EXPENSE", label: "Değişken Gider" },
 ];
 
+export interface QuickCashflowTag {
+  id: string;
+  label: string;
+  category: CashflowCategory;
+}
+
+export const QUICK_EXPENSE_TAGS: ReadonlyArray<QuickCashflowTag> = [
+  { id: "market", label: "Market", category: "FOOD" },
+  { id: "kira", label: "Kira", category: "HOUSING" },
+  { id: "fatura", label: "Fatura", category: "UTILITIES" },
+  { id: "ulasim", label: "Ulaşım", category: "TRANSPORT" },
+  { id: "yeme-icme", label: "Yeme-İçme", category: "ENTERTAINMENT" },
+  { id: "saglik", label: "Sağlık", category: "HEALTH" },
+  { id: "diger-gider", label: "Diğer", category: "OTHER_EXPENSE" },
+];
+
+export const QUICK_INCOME_TAGS: ReadonlyArray<QuickCashflowTag> = [
+  { id: "maas", label: "Maaş", category: "SALARY" },
+  { id: "ek-gelir", label: "Ek Gelir", category: "FREELANCE" },
+  { id: "temettu", label: "Temettü", category: "DIVIDEND" },
+  { id: "kira-geliri", label: "Kira Geliri", category: "RENTAL" },
+  { id: "diger-gelir", label: "Diğer", category: "OTHER_INCOME" },
+];
+
+export function getQuickCashflowTags(isIncome: boolean): ReadonlyArray<QuickCashflowTag> {
+  return isIncome ? QUICK_INCOME_TAGS : QUICK_EXPENSE_TAGS;
+}
+
+/**
+ * Açıklama boş bırakıldıysa seçili hızlı etiketin adını başlık/not olarak döndürür.
+ */
+export function resolveQuickCashflowNote(
+  rawNote: string,
+  selectedTag: QuickCashflowTag | null,
+  category: CashflowCategory,
+): string {
+  const trimmed = rawNote.trim();
+  if (trimmed.length > 0) {
+    return trimmed;
+  }
+  return selectedTag?.label ?? cashflowCategoryLabel(category);
+}
+
 const EXPENSE_CATEGORY_COLORS: Partial<Record<CashflowCategory, string>> = {
   LOAN_INSTALLMENT: "var(--accent-gold)",
   CREDIT_CARD: "var(--accent-primary)",

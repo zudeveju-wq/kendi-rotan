@@ -23,6 +23,7 @@ import { applyPortfolioTrade, deleteTradeFromHolding } from "./recordTrade";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
 import { listBesExistingPositions } from "./besPortfolioWrites";
 import { commitBulkAssetsToState, type BulkHoldingCommitInput } from "./bulkAssetCommit";
+import { clearDemoState, isDemoDataActive, markRealDataState } from "./demoDataMode";
 import { useBesContractActions } from "./useBesContractActions";
 import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
 import { useCustomPortfolioActions } from "./useCustomPortfolioActions";
@@ -175,9 +176,9 @@ export function usePortfolioStore() {
     if (items.length === 0) return;
     const base = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
     setUserState((prev) => {
-      const res = commitBulkAssetsToState(prev, items, (prefix, idx) => `${prefix}-${base}-${idx}`);
+      const res = commitBulkAssetsToState(markRealDataState(prev), items, (prefix, idx) => `${prefix}-${base}-${idx}`);
       if (res.createdHoldings.length > 0) void refreshMarketPrices(res.createdHoldings);
-      return res.state;
+      return { ...res.state, isDemoData: false };
     });
   }, [refreshMarketPrices, setUserState]);
 
@@ -202,20 +203,21 @@ export function usePortfolioStore() {
           portfolioId,
         };
         void refreshMarketPrices([nextRecord]);
-        return { ...prev, holdings: [...prev.holdings, nextRecord] };
+        return { ...prev, isDemoData: false, holdings: [...prev.holdings, nextRecord] };
       });
     },
     [refreshMarketPrices, setUserState],
   );
 
   const recordTrade = useCallback(
-    (input: PortfolioTradeSubmitInput) => {
+    (input: PortfolioTradeSubmitInput, options?: { clearDemoFirst?: boolean }) => {
       const stamp = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
-      const result = applyPortfolioTrade(state, input, {
+      const baseState = options?.clearDemoFirst ? clearDemoState(state) : markRealDataState(state);
+      const result = applyPortfolioTrade(baseState, input, {
         tradeId: `tr-${stamp}`,
         holdingId: `h-${stamp}`,
       });
-      setUserState(result.state);
+      setUserState({ ...result.state, isDemoData: false });
       if (toDecimal(result.holding.quantity).gt(0)) {
         void refreshMarketPrices([result.holding]);
       }
@@ -241,6 +243,7 @@ export function usePortfolioStore() {
       const v = createCashflowEntry({ ...input, id });
       setUserState((prev) => ({
         ...prev,
+        isDemoData: false,
         cashflows: [
           ...prev.cashflows,
           { id: v.id, flowType: v.flowType, category: v.category, amount: v.amount, currency: v.currency, flowDate: v.flowDate, isRecurring: v.isRecurring, note: v.note },
@@ -262,6 +265,7 @@ export function usePortfolioStore() {
       setUserMutationSeq((seq) => seq + 1);
       return {
         ...prev,
+        isDemoData: false,
         netWorthSnapshots: merged.snapshots,
       };
     });
@@ -303,20 +307,13 @@ export function usePortfolioStore() {
   }, [records, setUserState, state.deviceId, state.vaultVersion]);
 
   const clearAllData = useCallback(() => {
-    setUserState((prev) => ({
-      ...prev,
-      holdings: [],
-      cashflows: [],
-      recurringTemplates: [],
-      dividends: [],
-      netWorthSnapshots: [],
-      quickEntries: [],
-      besBasketTemplate: null,
-      besContracts: [],
-      besPendingContributions: [],
-    }));
+    setUserState((prev) => clearDemoState(prev));
     records.dismissUndo();
   }, [records, setUserState]);
+
+  const exitDemoMode = useCallback(() => {
+    setUserState((prev) => markRealDataState(prev));
+  }, [setUserState]);
 
   const saveBesBasketTemplate = useCallback((template: BesBasketTemplate) => {
     const clean = sanitizeBesBasketTemplate(template);
@@ -354,6 +351,7 @@ export function usePortfolioStore() {
 
   return {
     state,
+    isDemoData: isDemoDataActive(state),
     hydrated,
     pricesReady,
     userMutationSeq,
@@ -389,6 +387,7 @@ export function usePortfolioStore() {
     updateFireSettings,
     resetToDemo,
     clearAllData,
+    exitDemoMode,
     restoreState,
     mergeRemoteVaultState,
     saveBesBasketTemplate,

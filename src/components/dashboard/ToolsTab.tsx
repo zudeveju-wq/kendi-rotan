@@ -7,6 +7,7 @@ import { NotificationPreferencesCard } from "@/components/notifications/Notifica
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
 import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupSheet";
+import { tr } from "@/content/tr";
 import type { BesContract } from "@/core/finance";
 import type { buildLiveDashboardInsights } from "./dashboardInsights";
 
@@ -37,6 +38,24 @@ export function ToolsTab({
 }: ToolsTabProps) {
   return (
     <div className="space-y-4">
+      <section
+        aria-label={tr.transparency.ariaLabel}
+        data-testid="data-transparency-box"
+        className="kr-card space-y-2.5 p-4"
+      >
+        <h2 className="text-base font-semibold text-slate-900">{tr.transparency.title}</h2>
+        <ul className="space-y-2 text-xs text-slate-600">
+          {tr.transparency.items.map((item) => (
+            <li
+              key={item.id}
+              data-testid="transparency-item"
+              className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2"
+            >
+              <strong className="font-semibold text-slate-900">{item.lead}</strong> {item.body}
+            </li>
+          ))}
+        </ul>
+      </section>
       <TrMarketSummaryCard
         dividendSummary={insights.dividendSummary}
         besSummary={insights.besSummary}

@@ -72,19 +72,20 @@ export function useRecordActions(
       tradeDate = DEFAULT_TRADE_DATE,
       portfolioId?: string,
     ) => {
-      setState(
-        appendQuickEntry(state, {
+      setState((prev) => ({
+        ...appendQuickEntry(prev, {
           quickId: createLocalId("qe"),
           holdingId: createLocalId("h"),
           kind,
           amount,
           tradeDate,
-          fxAtTradeDate: state.usdTryRate,
+          fxAtTradeDate: prev.usdTryRate,
           portfolioId,
         }),
-      );
+        isDemoData: false,
+      }));
     },
-    [setState, state],
+    [setState],
   );
 
   const commitDelete = useCallback(

@@ -184,6 +184,7 @@ export {
 export {
   PRIVACY_MASK,
   formatApproxTry,
+  formatApproxUsd,
   formatAxisQuote,
   formatMoney,
   formatPercentageMetric,

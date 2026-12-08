@@ -52,6 +52,8 @@ export interface StoredAppState {
   deviceId: string;
   vaultVersion: number;
   syncedVaultDeviceId?: string;
+  /** Yalnızca ilk açılış veya açıkça "Örnek Veriye Sıfırla" durumunda true olur. */
+  isDemoData?: boolean;
   displayCurrency: DisplayCurrency;
   usdTryRate: string;
   portfolios?: CustomPortfolio[];
@@ -108,6 +110,7 @@ export function createDefaultState(): StoredAppState {
     version: 1,
     deviceId: SSR_PLACEHOLDER_DEVICE_ID,
     vaultVersion: 0,
+    isDemoData: true,
     displayCurrency: "TRY",
     usdTryRate: "36.00",
     portfolios: [createDefaultPortfolio()],

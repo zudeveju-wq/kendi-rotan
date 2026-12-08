@@ -54,6 +54,7 @@ export interface LightweightMarketChartProps {
   forcePrivate?: boolean;
   headerRightSlot?: React.ReactNode;
   leadingSlot?: React.ReactNode;
+  footerSlot?: React.ReactNode;
 }
 
 interface CrosshairReadout {
@@ -135,6 +136,7 @@ export function LightweightMarketChart({
   forcePrivate,
   headerRightSlot,
   leadingSlot,
+  footerSlot,
 }: LightweightMarketChartProps) {
   const { isPrivacyMode } = usePrivacy();
   const { resolvedTheme } = useTheme();
@@ -391,6 +393,7 @@ export function LightweightMarketChart({
           style={{ minHeight: `${height}px` }}
         />
       )}
+      {footerSlot}
     </section>
   );
 }
