@@ -71,7 +71,7 @@ describe("Faz 17A — hızlı UX kazanımları", () => {
     scrollTo.mockClear();
 
     await act(async () => {
-      buttonByText("Portföy").click();
+      buttonByText("Varlıklarım").click();
     });
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
 

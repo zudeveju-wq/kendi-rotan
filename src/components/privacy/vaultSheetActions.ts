@@ -48,6 +48,7 @@ export interface VaultSheetActionContext {
   isFreshGeneratedKey: boolean;
   restoreDeviceId: string;
   busyAction: BusyAction;
+  busyLockRef?: MutableRefObject<boolean>;
   copyTimerRef: MutableRefObject<ReturnType<typeof setTimeout> | null>;
   onRestoreState: (nextState: Partial<StoredAppState>) => void;
   onVaultVersionChange?: (nextVersion: number, vaultDeviceId?: string) => void;
@@ -79,6 +80,12 @@ export function createVaultSheetActions(ctx: VaultSheetActionContext) {
     clearConflict = false,
     anchor: "credentials" | "restore" = "credentials",
   ) => {
+    if (ctx.busyLockRef?.current || ctx.busyAction !== null) {
+      return;
+    }
+    if (ctx.busyLockRef) {
+      ctx.busyLockRef.current = true;
+    }
     ctx.setErrorAnchor(anchor);
     ctx.setErrorMsg(null);
     ctx.setStatusMsg(null);
@@ -97,6 +104,9 @@ export function createVaultSheetActions(ctx: VaultSheetActionContext) {
         ctx.setErrorMsg(formatCalmVaultError(err, fallbackError));
       }
     } finally {
+      if (ctx.busyLockRef) {
+        ctx.busyLockRef.current = false;
+      }
       ctx.setBusyAction(null);
     }
   };

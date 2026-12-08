@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "@/components/dashboard/recordTypes";
 import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
 import { MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import {
   ASSET_CLASSES, ASSET_CLASS_LABELS, buildOpeningSeedTrade, previewTradeImpact,
   resolveFallbackPortfolioId, sanitizeCustomPortfolios, toDecimal,
@@ -92,6 +93,7 @@ export function TradeEntrySingleForm({
   const [livePriceCurrency, setLivePriceCurrency] = useState<CurrencyCode | undefined>(undefined);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const { isSubmitting, runGuarded } = useSubmitGuard();
 
   const { fxAtTradeDate, setFxAtTradeDate, fxStatus, fxLoading } = useHistoricalFxLookup(
     tradeDate,
@@ -184,25 +186,20 @@ export function TradeEntrySingleForm({
     event.preventDefault();
     setError(null);
     try {
-      onSubmitTrade({
-        holdingId: presetHolding?.id || selectedHoldingId || undefined,
-        symbol,
-        name,
-        assetClass,
-        subType,
-        currency,
-        side,
-        tradeDate,
-        quantity: submittedQuantity,
-        unitPrice: canonicalLocaleDecimal(unitPrice),
-        feeAmount: canonicalLocaleDecimal(feeAmount.trim() || "0"),
-        fxAtTradeDate: canonicalLocaleDecimal(fxAtTradeDate),
-        liveUnitPrice,
-        livePriceCurrency,
-        note: note.trim() || undefined,
-        portfolioId: presetHolding?.portfolioId ?? portfolioId,
+      runGuarded(() => {
+        onSubmitTrade({
+          holdingId: presetHolding?.id || selectedHoldingId || undefined,
+          symbol, name, assetClass, subType, currency, side, tradeDate,
+          quantity: submittedQuantity,
+          unitPrice: canonicalLocaleDecimal(unitPrice),
+          feeAmount: canonicalLocaleDecimal(feeAmount.trim() || "0"),
+          fxAtTradeDate: canonicalLocaleDecimal(fxAtTradeDate),
+          liveUnitPrice, livePriceCurrency,
+          note: note.trim() || undefined,
+          portfolioId: presetHolding?.portfolioId ?? portfolioId,
+        });
+        onClose();
       });
-      onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "İşlem kaydedilemedi.");
     }
@@ -384,7 +381,7 @@ export function TradeEntrySingleForm({
 
       <div className="kr-sheet-sticky-action sticky bottom-0 z-10 flex items-center justify-between gap-2">
         <span className="text-[11px] text-slate-500">Güncel değer canlı fiyattan otomatik hesaplanır.</span>
-        <button type="submit" data-testid="trade-entry-submit" className="kr-btn-primary">
+        <button type="submit" disabled={isSubmitting} data-testid="trade-entry-submit" className="kr-btn-primary">
           {side === "buy" ? "Alımı Kaydet" : "Satımı Kaydet"}
         </button>
       </div>

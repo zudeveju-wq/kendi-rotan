@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { RecordEditSheet } from "@/components/records/recordUi";
+import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -42,6 +43,7 @@ export function CashflowAddSheet({
   const [note, setNote] = useState("");
   const [repeatMonthly, setRepeatMonthly] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { isSubmitting, runGuarded } = useSubmitGuard();
   const isFixedType = flowType === "FIXED_INCOME" || flowType === "FIXED_EXPENSE";
   const showRepeat = isFixedType && Boolean(onAddRecurringTemplate);
 
@@ -59,32 +61,34 @@ export function CashflowAddSheet({
     e.preventDefault();
     setError(null);
     try {
-      if (showRepeat && repeatMonthly && onAddRecurringTemplate) {
-        const day = Number(flowDate.slice(8, 10));
-        onAddRecurringTemplate({
-          title: note.trim() || cashflowCategoryLabel(category),
-          flowType,
-          category,
-          amount,
-          currency: "TRY",
-          dayOfMonth: Number.isInteger(day) && day >= 1 ? day : 1,
-          startMonth: flowDate.slice(0, 7),
-          note: note.trim(),
-        });
-      } else {
-        onAddCashflow({
-          flowType,
-          category,
-          amount,
-          currency: "TRY",
-          flowDate,
-          note: note.trim(),
-        });
-      }
-      if (flowDate.length >= 7) {
-        onAddedMonth?.(flowDate.slice(0, 7));
-      }
-      onClose();
+      runGuarded(() => {
+        if (showRepeat && repeatMonthly && onAddRecurringTemplate) {
+          const day = Number(flowDate.slice(8, 10));
+          onAddRecurringTemplate({
+            title: note.trim() || cashflowCategoryLabel(category),
+            flowType,
+            category,
+            amount,
+            currency: "TRY",
+            dayOfMonth: Number.isInteger(day) && day >= 1 ? day : 1,
+            startMonth: flowDate.slice(0, 7),
+            note: note.trim(),
+          });
+        } else {
+          onAddCashflow({
+            flowType,
+            category,
+            amount,
+            currency: "TRY",
+            flowDate,
+            note: note.trim(),
+          });
+        }
+        if (flowDate.length >= 7) {
+          onAddedMonth?.(flowDate.slice(0, 7));
+        }
+        onClose();
+      });
     } catch (err) {
       setError((err as Error).message);
     }
@@ -191,7 +195,7 @@ export function CashflowAddSheet({
           >
             Vazgeç
           </button>
-          <button type="submit" data-testid="cashflow-submit-btn" className="kr-btn-primary">
+          <button type="submit" disabled={isSubmitting} data-testid="cashflow-submit-btn" className="kr-btn-primary">
             Kayıt Ekle
           </button>
         </div>

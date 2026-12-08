@@ -7,6 +7,8 @@ import {
 } from "@/components/dashboard/bulkAssetCommit";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { useActionToast } from "@/components/ui/ActionToastProvider";
+import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
 import {
   SAMPLE_CSV_FILENAME,
@@ -70,6 +72,8 @@ export function SimpleCsvImportPanel({
   const [committedFingerprints, setCommittedFingerprints] = useState<string[]>([]);
   const [committedFiles, setCommittedFiles] = useState<string[]>([]);
   const [vaultStatus, setVaultStatus] = useState<string | null>(null);
+  const { showToast } = useActionToast();
+  const { isSubmitting, runGuarded } = useSubmitGuard();
 
   const csvPreview = useMemo(
     () =>
@@ -106,31 +110,34 @@ export function SimpleCsvImportPanel({
   };
 
   const handleCommitCsv = () => {
-    const plan = buildVaultImportPlan(csvPreview);
-    if (plan.acceptedCount === 0) {
-      return;
-    }
+    runGuarded(() => {
+      const plan = buildVaultImportPlan(csvPreview);
+      if (plan.acceptedCount === 0) {
+        return;
+      }
 
-    const commitItems = plan.transactions.map(importedTxToCommitInput);
-    onCommitImportedTransactions?.(plan.transactions, commitItems);
+      const commitItems = plan.transactions.map(importedTxToCommitInput);
+      onCommitImportedTransactions?.(plan.transactions, commitItems);
+      showToast(`${plan.acceptedCount} satır CSV'den aktarıldı.`, "success");
 
-    const nextFingerprints = plan.transactions.map((tx) => tx.fingerprint);
-    setCommittedFingerprints((prev) => Array.from(new Set([...prev, ...nextFingerprints])));
-    if (plan.fileFingerprint) {
-      setCommittedFiles((prev) => Array.from(new Set([...prev, plan.fileFingerprint as string])));
-    }
+      const nextFingerprints = plan.transactions.map((tx) => tx.fingerprint);
+      setCommittedFingerprints((prev) => Array.from(new Set([...prev, ...nextFingerprints])));
+      if (plan.fileFingerprint) {
+        setCommittedFiles((prev) => Array.from(new Set([...prev, plan.fileFingerprint as string])));
+      }
 
-    void sealVaultImportPlan(plan, deviceId)
-      .then(() => {
-        setVaultStatus(
-          `${plan.acceptedCount} geçerli satır aktarıldı ve şifreli kasaya alındı. ${plan.skippedCount} satır atlandı.`,
-        );
-      })
-      .catch(() => {
-        setVaultStatus(
-          `${plan.acceptedCount} geçerli satır portföye eklendi; yerel kasa zarfı yazılamadı.`,
-        );
-      });
+      void sealVaultImportPlan(plan, deviceId)
+        .then(() => {
+          setVaultStatus(
+            `${plan.acceptedCount} geçerli satır aktarıldı ve şifreli kasaya alındı. ${plan.skippedCount} satır atlandı.`,
+          );
+        })
+        .catch(() => {
+          setVaultStatus(
+            `${plan.acceptedCount} geçerli satır portföye eklendi; yerel kasa zarfı yazılamadı.`,
+          );
+        });
+    });
   };
 
   return (
@@ -173,7 +180,7 @@ export function SimpleCsvImportPanel({
           <button
             type="button"
             onClick={handleCommitCsv}
-            disabled={csvPreview.summary.importedCount === 0}
+            disabled={isSubmitting || csvPreview.summary.importedCount === 0}
             data-testid="csv-commit-button"
             className="kr-touch-target rounded-md border border-slate-900 bg-slate-900 px-3 text-xs font-medium text-white disabled:opacity-50"
           >

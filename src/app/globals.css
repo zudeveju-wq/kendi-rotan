@@ -624,7 +624,7 @@ select:focus-visible {
 
 .kr-nav-item {
   min-height: 48px;
-  min-width: 0;
+  min-width: 48px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -634,10 +634,10 @@ select:focus-visible {
   border-radius: 0.5rem;
   background-color: transparent;
   color: var(--text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1.2;
-  padding: 0.25rem 0.2rem;
+  padding: 0.25rem 0.125rem;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -771,6 +771,55 @@ html[data-privacy="1"] .kr-sensitive-prehydrate {
 @media (min-width: 768px) {
   .kr-undo-banner {
     bottom: 1.5rem;
+  }
+}
+
+.kr-action-toast {
+  position: fixed;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 28rem;
+  margin-inline: auto;
+  border: 1px solid var(--kr-border-strong);
+  border-left-width: 3px;
+  border-radius: 0.75rem;
+  background-color: var(--bg-surface-1);
+  color: var(--text-primary);
+  padding: 0.65rem 0.85rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.kr-action-toast--success {
+  border-left-color: var(--positive);
+}
+
+.kr-action-toast--info {
+  border-left-color: var(--accent-primary);
+}
+
+.kr-action-toast--warning {
+  border-left-color: var(--warning);
+}
+
+.kr-action-toast-close {
+  border-color: var(--border-subtle);
+  background-color: var(--bg-surface-2);
+  color: var(--text-primary);
+}
+
+@media (min-width: 768px) {
+  .kr-action-toast {
+    left: auto;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    margin-inline: 0;
+    width: min(24rem, calc(100vw - 3rem));
   }
 }
 

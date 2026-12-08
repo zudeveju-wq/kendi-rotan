@@ -138,7 +138,7 @@ export function VaultCredentialsForm({
             className="block text-xs font-semibold text-slate-800"
             style={isPassphraseError ? { color: "var(--negative-text)" } : undefined}
           >
-            Ek Kasa Parolası (Opsiyonel — Yalnızca Yerel E2EE)
+            Ek Kasa Parolası (İsteğe Bağlı — Yalnızca Cihazda)
           </label>
           <div className="mt-1 flex items-center gap-2">
             <input

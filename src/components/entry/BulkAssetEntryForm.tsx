@@ -7,6 +7,7 @@ import {
 } from "@/components/dashboard/bulkAssetCommit";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
 import {
   createBulkAssetDraft,
@@ -53,6 +54,7 @@ export function BulkAssetEntryForm({
   const [pasteText, setPasteText] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const { isSubmitting, runGuarded, resetGuard } = useSubmitGuard();
   const nextIdRef = useRef(1);
   const symbolInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -85,11 +87,13 @@ export function BulkAssetEntryForm({
 
   const handleSingleSave = () => {
     try {
-      const draft = buildCurrentDraft();
-      onCommitAssets([bulkDraftToCommitInput(draft)]);
-      setStatus(`${draft.symbol} kaydedildi.`);
-      resetInputsAndFocus();
-      onAfterSingleSave?.();
+      runGuarded(() => {
+        const draft = buildCurrentDraft();
+        onCommitAssets([bulkDraftToCommitInput(draft)]);
+        setStatus(`${draft.symbol} kaydedildi.`);
+        resetInputsAndFocus();
+        onAfterSingleSave?.();
+      });
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Varlık bilgisi doğrulanamadı.");
     }
@@ -124,18 +128,22 @@ export function BulkAssetEntryForm({
 
   const handleSaveAllDrafts = () => {
     if (drafts.length === 0) return;
-    const count = drafts.length;
-    onCommitAssets(drafts.map(bulkDraftToCommitInput));
-    setDrafts([]);
-    setStatus(`${count} varlık kaydedildi.`);
+    runGuarded(() => {
+      const count = drafts.length;
+      onCommitAssets(drafts.map(bulkDraftToCommitInput));
+      setDrafts([]);
+      setStatus(`${count} varlık kaydedildi.`);
+    });
   };
 
   const handleSaveAllPasted = () => {
     if (pastePreview.items.length === 0) return;
-    const count = pastePreview.items.length;
-    onCommitAssets(pastePreview.items.map(bulkDraftToCommitInput));
-    setPasteText("");
-    setStatus(`${count} yapıştırılan varlık kaydedildi.`);
+    runGuarded(() => {
+      const count = pastePreview.items.length;
+      onCommitAssets(pastePreview.items.map(bulkDraftToCommitInput));
+      setPasteText("");
+      setStatus(`${count} yapıştırılan varlık kaydedildi.`);
+    });
   };
 
   const modeBtnClass = (active: boolean) =>
@@ -146,10 +154,10 @@ export function BulkAssetEntryForm({
   return (
     <div className="space-y-3" data-testid="bulk-asset-entry-form">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Toplu varlık ekleme modu">
-        <button type="button" role="tab" aria-selected={mode === "serial"} data-testid="bulk-mode-serial" onClick={() => setMode("serial")} className={modeBtnClass(mode === "serial")}>
+        <button type="button" role="tab" aria-selected={mode === "serial"} data-testid="bulk-mode-serial" onClick={() => { resetGuard(); setMode("serial"); }} className={modeBtnClass(mode === "serial")}>
           {tr.bulkAsset.tabSerial}
         </button>
-        <button type="button" role="tab" aria-selected={mode === "paste"} data-testid="bulk-mode-paste" onClick={() => setMode("paste")} className={modeBtnClass(mode === "paste")}>
+        <button type="button" role="tab" aria-selected={mode === "paste"} data-testid="bulk-mode-paste" onClick={() => { resetGuard(); setMode("paste"); }} className={modeBtnClass(mode === "paste")}>
           {tr.bulkAsset.tabPaste}
         </button>
       </div>
@@ -226,8 +234,9 @@ export function BulkAssetEntryForm({
             <button
               type="button"
               onClick={handleSingleSave}
+              disabled={isSubmitting}
               data-testid="bulk-single-save"
-              className="kr-touch-target rounded-md border border-slate-900 bg-slate-900 px-4 text-xs font-medium text-white"
+              className="kr-touch-target rounded-md border border-slate-900 bg-slate-900 px-4 text-xs font-medium text-white disabled:opacity-50"
             >
               {tr.bulkAsset.saveSingleBtn}
             </button>
@@ -250,8 +259,9 @@ export function BulkAssetEntryForm({
                 <button
                   type="button"
                   onClick={handleSaveAllDrafts}
+                  disabled={isSubmitting}
                   data-testid="bulk-save-all"
-                  className="kr-touch-target rounded-md border border-emerald-800 bg-emerald-800 px-3 text-xs font-medium text-white"
+                  className="kr-touch-target rounded-md border border-emerald-800 bg-emerald-800 px-3 text-xs font-medium text-white disabled:opacity-50"
                 >
                   {tr.bulkAsset.saveAllPrefix} ({drafts.length} varlık)
                 </button>
@@ -331,8 +341,9 @@ export function BulkAssetEntryForm({
                 <button
                   type="button"
                   onClick={handleSaveAllPasted}
+                  disabled={isSubmitting}
                   data-testid="bulk-paste-save-all"
-                  className="kr-touch-target rounded-md border border-emerald-800 bg-emerald-800 px-3 text-xs font-medium text-white"
+                  className="kr-touch-target rounded-md border border-emerald-800 bg-emerald-800 px-3 text-xs font-medium text-white disabled:opacity-50"
                 >
                   {tr.bulkAsset.saveAllPrefix} ({pastePreview.items.length} varlık)
                 </button>
