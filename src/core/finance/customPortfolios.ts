@@ -12,6 +12,7 @@ export interface CustomPortfolio {
   id: string;
   name: string;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface PortfolioTaggedHolding extends GroupableHoldingLike {
@@ -89,6 +90,9 @@ export function sanitizeCustomPortfolios(raw: unknown): CustomPortfolio[] {
       ...(typeof candidate.createdAt === "string" && candidate.createdAt.trim()
         ? { createdAt: candidate.createdAt.trim() }
         : {}),
+      ...(typeof candidate.updatedAt === "string" && candidate.updatedAt.trim()
+        ? { updatedAt: candidate.updatedAt.trim() }
+        : {}),
     });
   }
 
@@ -132,6 +136,7 @@ export function createCustomPortfolio(
   name: string,
   id: string,
   createdAt?: string,
+  updatedAt?: string,
 ): { portfolios: CustomPortfolio[]; created: CustomPortfolio } {
   const safe = sanitizeCustomPortfolios(portfolios);
   const cleanName = normalizePortfolioName(name);
@@ -146,10 +151,12 @@ export function createCustomPortfolio(
   if (safe.some((item) => item.id === cleanId)) {
     throw new Error("Bu kimlikte bir portföy zaten var.");
   }
+  const cleanUpdatedAt = typeof updatedAt === "string" && updatedAt.trim() ? updatedAt.trim() : undefined;
   const created: CustomPortfolio = {
     id: cleanId,
     name: cleanName,
     ...(createdAt ? { createdAt } : {}),
+    ...(cleanUpdatedAt ? { updatedAt: cleanUpdatedAt } : {}),
   };
   return { portfolios: [...safe, created], created };
 }
@@ -158,6 +165,7 @@ export function renameCustomPortfolio(
   portfolios: readonly CustomPortfolio[],
   portfolioId: string,
   nextName: string,
+  updatedAt?: string,
 ): CustomPortfolio[] {
   const safe = sanitizeCustomPortfolios(portfolios);
   const index = safe.findIndex((item) => item.id === portfolioId);
@@ -169,8 +177,13 @@ export function renameCustomPortfolio(
   if (safe.some((item, idx) => idx !== index && portfolioNameKey(item.name) === key)) {
     throw new Error("Bu adda başka bir portföy zaten var.");
   }
+  const cleanUpdatedAt = typeof updatedAt === "string" && updatedAt.trim() ? updatedAt.trim() : undefined;
   const updated = safe.slice();
-  updated[index] = { ...safe[index]!, name: cleanName };
+  updated[index] = {
+    ...safe[index]!,
+    name: cleanName,
+    ...(cleanUpdatedAt ? { updatedAt: cleanUpdatedAt } : {}),
+  };
   return updated;
 }
 

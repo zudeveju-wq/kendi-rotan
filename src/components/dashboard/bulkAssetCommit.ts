@@ -76,6 +76,7 @@ export function commitBulkAssetsToState(
   const createdHoldings: HoldingRecord[] = [];
   const usdTry = new Decimal(state.usdTryRate || "1");
   const safeUsdTry = usdTry.gt(0) ? usdTry : new Decimal(1);
+  const nowIso = new Date().toISOString();
 
   const findPortfolioByName = (name: string): CustomPortfolio | undefined => {
     const key = name.trim().replace(/\s+/g, " ").toLocaleLowerCase("tr");
@@ -97,6 +98,8 @@ export function commitBulkAssetsToState(
           portfolios,
           item.portfolioName,
           idFactory("pf", index),
+          nowIso,
+          nowIso,
         );
         portfolios = res.portfolios;
         createdPortfolios.push(res.created);
@@ -156,6 +159,7 @@ export function commitBulkAssetsToState(
       ...(unitPriceStored ? { unitPrice: unitPriceStored } : {}),
       ...(costUsdHistorical ? { costUsdHistorical } : {}),
       portfolioId: targetPortfolioId,
+      updatedAt: nowIso,
     });
   });
 

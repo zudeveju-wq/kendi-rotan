@@ -88,6 +88,7 @@ function storeSingleTradeHolding(
     feeAmount = "0";
   }
 
+  const nowIso = new Date().toISOString();
   const updatedTrade: PortfolioTradeInput = {
     id: onlyTrade.id,
     side: onlyTrade.side,
@@ -98,6 +99,7 @@ function storeSingleTradeHolding(
     currency: nextCurrency,
     fxAtTradeDate,
     ...(onlyTrade.note ? { note: onlyTrade.note } : {}),
+    updatedAt: nowIso,
   };
   const replay = replayHoldingTrades(current.id, [updatedTrade]);
   const model = createAssetHolding({
@@ -132,6 +134,7 @@ function storeSingleTradeHolding(
     fxAtTradeDate: replay.lastFxAtTradeDate,
     trades: replay.trades,
     ...(patch.portfolioId ? { portfolioId: patch.portfolioId } : {}),
+    updatedAt: nowIso,
   };
 }
 
@@ -168,6 +171,7 @@ function storeHolding(current: HoldingRecord, patch: HoldingEditPatch, usdTryRat
     fxAtTradeDate: cost.fxAtTradeDate,
     costUsdHistorical: cost.costUsdHistorical,
     ...(patch.portfolioId ? { portfolioId: patch.portfolioId } : {}),
+    updatedAt: new Date().toISOString(),
   };
 }
 
@@ -183,6 +187,7 @@ function syncQuick(entries: QuickEntryRecord[] | undefined, holding: HoldingReco
           fxAtTradeDate: holding.fxAtTradeDate ?? entry.fxAtTradeDate,
           costTry: holding.costTry,
           costUsdHistorical: holding.costUsdHistorical ?? entry.costUsdHistorical,
+          updatedAt: holding.updatedAt ?? new Date().toISOString(),
         }
       : entry,
   );
@@ -219,6 +224,7 @@ export function applyCashflowUpdate(state: StoredAppState, id: string, patch: Ca
     flowDate: model.flowDate,
     isRecurring: model.isRecurring,
     note: model.note,
+    updatedAt: new Date().toISOString(),
   };
   return { ...state, cashflows };
 }
@@ -295,6 +301,7 @@ export function applyQuickEntryUpdate(state: StoredAppState, id: string, patch: 
     fxAtTradeDate: stored.fxAtTradeDate ?? fxAtTradeDate,
     costTry: stored.costTry,
     costUsdHistorical: stored.costUsdHistorical ?? current.costUsdHistorical,
+    updatedAt: stored.updatedAt ?? new Date().toISOString(),
   };
   const holdings = state.holdings.slice();
   if (holdingIndex >= 0) {
@@ -368,6 +375,7 @@ export function appendQuickEntry(
         fxAtTradeDate: created.fxAtTradeDate,
         costTry: created.costTry,
         costUsdHistorical: created.costUsdHistorical,
+        updatedAt: created.updatedAt ?? new Date().toISOString(),
       },
     ],
   };

@@ -101,6 +101,9 @@ export function sanitizeQuickEntries(raw: unknown): QuickEntryRecord[] {
           { tradeDate: String(rec.tradeDate), fxAtTradeDate },
           fxAtTradeDate,
         ).costUsdHistorical,
+        ...(typeof rec.updatedAt === "string" && rec.updatedAt.trim()
+          ? { updatedAt: rec.updatedAt.trim() }
+          : {}),
       });
     } catch {
       // Bozuk hizli giris kasaya yazilmaz
@@ -265,6 +268,9 @@ function normalizeRestoredHolding(item: HoldingRecord, usdTryRate: string): Hold
         ...(typeof item.portfolioId === "string" && item.portfolioId.trim()
           ? { portfolioId: item.portfolioId.trim() }
           : {}),
+        ...(typeof item.updatedAt === "string" && item.updatedAt.trim()
+          ? { updatedAt: item.updatedAt.trim() }
+          : {}),
       };
     } catch {
       // Bozuk islem dizisi durumunda temel kayit dogrulamasina dus
@@ -292,6 +298,9 @@ function normalizeRestoredHolding(item: HoldingRecord, usdTryRate: string): Hold
       : {}),
     ...(typeof item.portfolioId === "string" && item.portfolioId.trim()
       ? { portfolioId: item.portfolioId.trim() }
+      : {}),
+    ...(typeof item.updatedAt === "string" && item.updatedAt.trim()
+      ? { updatedAt: item.updatedAt.trim() }
       : {}),
   };
   if (!item.tradeDate && !item.unitPrice && !item.fxAtTradeDate && !item.costUsdHistorical) {
@@ -353,6 +362,7 @@ export function restoreStoredRecords(
         flowDate: model.flowDate,
         isRecurring: model.isRecurring,
         note: model.note,
+        ...(model.updatedAt ? { updatedAt: model.updatedAt } : {}),
       };
     }),
     recurringTemplates: sanitizeRecurringTemplates(incoming.recurringTemplates),

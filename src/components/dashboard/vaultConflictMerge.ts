@@ -56,6 +56,29 @@ function pickFresher<T>(
   return localItem;
 }
 
+function pickFresherByUpdatedAt<T extends { updatedAt?: string }>(
+  localItem: T,
+  remoteItem: T,
+  getFallbackRecency: (item: T) => string | null | undefined,
+): T {
+  const localUpdated = typeof localItem.updatedAt === "string" ? localItem.updatedAt.trim() : "";
+  const remoteUpdated = typeof remoteItem.updatedAt === "string" ? remoteItem.updatedAt.trim() : "";
+  if (localUpdated || remoteUpdated) {
+    const cmp = compareIsoStrings(localUpdated, remoteUpdated);
+    if (cmp !== 0) return cmp > 0 ? localItem : remoteItem;
+  }
+  return pickFresher(localItem, remoteItem, getFallbackRecency);
+}
+
+function latestIsoString(...values: Array<string | null | undefined>): string | undefined {
+  let latest = "";
+  for (const raw of values) {
+    const trimmed = typeof raw === "string" ? raw.trim() : "";
+    if (trimmed && (!latest || trimmed > latest)) latest = trimmed;
+  }
+  return latest || undefined;
+}
+
 /**
  * Cihazda kullaniciya ait gercek kayit bulunup bulunmadigini belirler.
  * Yalnizca bos veya varsayilan demo kayitlari varsa false doner.
@@ -104,7 +127,7 @@ function mergeTradeLists(
   deletedRecords?: Record<string, string>,
 ): PortfolioTradeRecord[] {
   return mergeById(localTrades, remoteTrades, (localTrade, remoteTrade) =>
-    pickFresher(localTrade, remoteTrade, (item) => item.tradeDate),
+    pickFresherByUpdatedAt(localTrade, remoteTrade, (item) => item.tradeDate),
   ).filter((trade) => !isDeletedRecord(deletedRecords, "trade", trade.id));
 }
 
@@ -146,7 +169,12 @@ function mergeHoldingPair(
     try {
       const replay = replayHoldingTrades(localH.id, combinedTrades);
       const fresherPrice = pickFresher(localH, remoteH, (h) => h.priceAsOf ?? h.tradeDate);
-      const primaryMeta = pickFresher(localH, remoteH, (h) => h.tradeDate ?? h.priceAsOf);
+      const primaryMeta = pickFresherByUpdatedAt(localH, remoteH, (h) => h.tradeDate ?? h.priceAsOf);
+      const mergedUpdatedAt = latestIsoString(
+        localH.updatedAt,
+        remoteH.updatedAt,
+        ...replay.trades.map((t) => t.updatedAt),
+      );
       const marketValueTry = resolveMergedHoldingMarketValue(
         fresherPrice,
         replay.openQuantity,
@@ -180,13 +208,14 @@ function mergeHoldingPair(
           : {}),
         ...(besContractId ? { besContractId } : {}),
         ...(portfolioId ? { portfolioId } : {}),
+        ...(mergedUpdatedAt ? { updatedAt: mergedUpdatedAt } : {}),
       };
     } catch {
       // Replay basarisiz olursa guncellik bazli secmeye dus
     }
   }
 
-  return pickFresher(localH, remoteH, (h) => h.tradeDate ?? h.priceAsOf);
+  return pickFresherByUpdatedAt(localH, remoteH, (h) => h.tradeDate ?? h.priceAsOf);
 }
 
 function mergeBesPendingPair(
@@ -270,7 +299,7 @@ export function mergeVaultStatesDeterministically(
     mergeById<CustomPortfolio>(
       sanitizeCustomPortfolios(localState.portfolios),
       sanitizeCustomPortfolios(remoteState.portfolios),
-      (localItem, remoteItem) => pickFresher(localItem, remoteItem, (item) => item.createdAt),
+      (localItem, remoteItem) => pickFresherByUpdatedAt(localItem, remoteItem, (item) => item.createdAt),
     ),
   );
   const holdingMap = new Map<string, HoldingRecord | null>();
@@ -286,7 +315,7 @@ export function mergeVaultStatesDeterministically(
   const mergedCashflows = mergeById<CashflowEntryInput>(
     localState.cashflows,
     remoteState.cashflows,
-    (localItem, remoteItem) => pickFresher(localItem, remoteItem, (item) => item.flowDate),
+    (localItem, remoteItem) => pickFresherByUpdatedAt(localItem, remoteItem, (item) => item.flowDate),
   ).filter((c) => !isDeletedRecord(mergedDeleted, "cashflow", c.id));
   const mergedTemplates = mergeById<RecurringCashflowTemplate>(
     localState.recurringTemplates ?? [],
@@ -317,7 +346,7 @@ export function mergeVaultStatesDeterministically(
     mergeById<QuickEntryRecord>(
       localState.quickEntries ?? [],
       remoteState.quickEntries ?? [],
-      (localItem, remoteItem) => pickFresher(localItem, remoteItem, (item) => item.tradeDate),
+      (localItem, remoteItem) => pickFresherByUpdatedAt(localItem, remoteItem, (item) => item.tradeDate),
     ).filter(
       (q) =>
         !isDeletedRecord(mergedDeleted, "quickEntry", q.id) &&

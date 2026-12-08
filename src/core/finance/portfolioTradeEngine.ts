@@ -21,6 +21,7 @@ export interface PortfolioTradeInput {
   currency: CurrencyCode;
   fxAtTradeDate: NumericString;
   note?: string;
+  updatedAt?: string;
 }
 
 export interface PortfolioTradeRecord {
@@ -38,6 +39,7 @@ export interface PortfolioTradeRecord {
   realizedPnlUsd?: NumericString;
   proceedsTry?: NumericString;
   note?: string;
+  updatedAt?: string;
 }
 
 export interface PortfolioTradeReplayResult {
@@ -165,30 +167,21 @@ export function replayHoldingTrades(
     const feeStr = formatFixed(feeDec, MONEY_SCALE);
     const fxStr = formatFixed(fxDec, FX_SCALE);
     const cleanNote = raw.note?.trim() || undefined;
+    const cleanUpdatedAt = typeof raw.updatedAt === "string" && raw.updatedAt.trim() ? raw.updatedAt.trim() : undefined;
 
     if (raw.side === "buy") {
       const bought = recordBuy(book, {
-        lotId: safeId,
-        tradeDate: raw.tradeDate,
-        quantity: qtyStr,
-        unitPrice: priceStr,
-        feeAmount: feeStr,
-        currency,
-        fxAtTradeDate: fxStr,
+        lotId: safeId, tradeDate: raw.tradeDate, quantity: qtyStr,
+        unitPrice: priceStr, feeAmount: feeStr, currency, fxAtTradeDate: fxStr,
       });
       book = bought.book;
       enriched.push({
-        id: safeId,
-        side: "buy",
-        tradeDate: raw.tradeDate,
-        quantity: qtyStr,
-        unitPrice: priceStr,
-        feeAmount: feeStr,
-        currency,
-        fxAtTradeDate: fxStr,
+        id: safeId, side: "buy", tradeDate: raw.tradeDate, quantity: qtyStr,
+        unitPrice: priceStr, feeAmount: feeStr, currency, fxAtTradeDate: fxStr,
         costTry: formatFixed(new Decimal(bought.sealed.costTry), 2),
         costUsdHistorical: formatFixed(new Decimal(bought.sealed.costUsdHistorical), 4),
         ...(cleanNote ? { note: cleanNote } : {}),
+        ...(cleanUpdatedAt ? { updatedAt: cleanUpdatedAt } : {}),
       });
       continue;
     }
@@ -212,20 +205,15 @@ export function replayHoldingTrades(
     totalRealizedPnlUsd = totalRealizedPnlUsd.plus(realizedUsdDec);
 
     enriched.push({
-      id: safeId,
-      side: "sell",
-      tradeDate: raw.tradeDate,
-      quantity: qtyStr,
-      unitPrice: priceStr,
-      feeAmount: feeStr,
-      currency,
-      fxAtTradeDate: fxStr,
+      id: safeId, side: "sell", tradeDate: raw.tradeDate, quantity: qtyStr,
+      unitPrice: priceStr, feeAmount: feeStr, currency, fxAtTradeDate: fxStr,
       costTry: formatFixed(releasedTryDec, 2),
       costUsdHistorical: formatFixed(releasedUsdDec, 4),
       proceedsTry: formatFixed(proceedsTryDec, 2),
       realizedPnlTry: formatFixed(realizedTryDec, 2),
       realizedPnlUsd: formatFixed(realizedUsdDec, 4),
       ...(cleanNote ? { note: cleanNote } : {}),
+      ...(cleanUpdatedAt ? { updatedAt: cleanUpdatedAt } : {}),
     });
   }
 

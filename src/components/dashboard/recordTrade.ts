@@ -138,6 +138,7 @@ export function applyPortfolioTrade(
     throw new Error("Portföyde bulunmayan bir varlık için satım işlemi yapılamaz.");
   }
 
+  const nowIso = new Date().toISOString();
   const tradeCurrency: CurrencyCode = input.currency;
   const newTrade: PortfolioTradeInput = {
     id: ids.tradeId,
@@ -149,6 +150,7 @@ export function applyPortfolioTrade(
     currency: tradeCurrency,
     fxAtTradeDate: input.fxAtTradeDate,
     note: input.note,
+    updatedAt: nowIso,
   };
 
   if (existing) {
@@ -185,6 +187,7 @@ export function applyPortfolioTrade(
       unitPrice: replay.lastUnitPrice ?? existing.unitPrice,
       fxAtTradeDate: replay.lastFxAtTradeDate ?? existing.fxAtTradeDate,
       trades: replay.trades,
+      updatedAt: nowIso,
     };
 
     const holdings = state.holdings.slice();
@@ -235,6 +238,7 @@ export function applyPortfolioTrade(
     fxAtTradeDate: replay.lastFxAtTradeDate,
     trades: replay.trades,
     portfolioId: resolvedPortfolioId,
+    updatedAt: nowIso,
   };
 
   return {
@@ -297,6 +301,7 @@ export function deleteTradeFromHolding(
     unitPrice: replay.lastUnitPrice,
     fxAtTradeDate: replay.lastFxAtTradeDate,
     trades: replay.trades,
+    updatedAt: new Date().toISOString(),
   };
 
   const holdings = state.holdings.slice();
@@ -332,6 +337,7 @@ export function updateTradeInHolding(
     throw new Error("İşlem kaydı bulunamadı.");
   }
 
+  const nowIso = new Date().toISOString();
   const target = currentTrades[tradeIndex];
   const updatedTrade: PortfolioTradeInput = {
     id: target.id,
@@ -346,6 +352,7 @@ export function updateTradeInHolding(
     currency: patch.currency ?? target.currency,
     fxAtTradeDate: patch.fxAtTradeDate ?? target.fxAtTradeDate,
     note: patch.note !== undefined ? patch.note.trim() || undefined : target.note,
+    updatedAt: nowIso,
   };
 
   const nextTrades: PortfolioTradeInput[] = currentTrades.map((item, idx) =>
@@ -374,6 +381,7 @@ export function updateTradeInHolding(
     unitPrice: replay.lastUnitPrice ?? existing.unitPrice,
     fxAtTradeDate: replay.lastFxAtTradeDate ?? existing.fxAtTradeDate,
     trades: replay.trades,
+    updatedAt: nowIso,
   };
 
   const holdings = state.holdings.slice();

@@ -187,7 +187,7 @@ export function usePortfolioStore() {
   const trades = useTradeActions(latestStateRef, setUserState, refreshMarketPrices);
   const budgetTr = useBudgetAndTrActions(setUserState);
   const besContractsActions = useBesContractActions(setUserState);
-  const customPortfolios = useCustomPortfolioActions(state, setUserState);
+  const customPortfolios = useCustomPortfolioActions(latestStateRef, setUserState, state.portfolios);
 
   const addBulkAssets = useCallback((items: readonly BulkHoldingCommitInput[]) => {
     if (items.length === 0) return;
@@ -210,6 +210,7 @@ export function usePortfolioStore() {
     (input: Omit<AssetHoldingInput, "id"> & { portfolioId?: string }) => {
       const id = `h-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
       const validated = createAssetHolding({ ...input, id });
+      const updatedAt = new Date().toISOString();
       const apply = (prev: StoredAppState) => {
         const safe = sanitizeCustomPortfolios(prev.portfolios);
         const portfolioId =
@@ -220,7 +221,7 @@ export function usePortfolioStore() {
           id: validated.id, symbol: validated.symbol, name: validated.name,
           assetClass: validated.assetClass, subType: validated.subType, currency: validated.currency,
           quantity: validated.quantity, marketValueTry: validated.marketValueTry, costTry: validated.costTry,
-          portfolioId,
+          portfolioId, updatedAt,
         };
         return { state: { ...prev, isDemoData: false, holdings: [...prev.holdings, nextRecord] }, nextRecord };
       };
@@ -235,10 +236,11 @@ export function usePortfolioStore() {
   const addCashflow = useCallback(
     (input: Omit<CashflowEntryInput, "id">) => {
       const id = `cf-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
-      const v = createCashflowEntry({ ...input, id });
+      const v = createCashflowEntry({ ...input, id, updatedAt: new Date().toISOString() });
       const nextEntry = {
         id: v.id, flowType: v.flowType, category: v.category, amount: v.amount,
         currency: v.currency, flowDate: v.flowDate, isRecurring: v.isRecurring, note: v.note,
+        ...(v.updatedAt ? { updatedAt: v.updatedAt } : {}),
       };
       latestStateRef.current = {
         ...latestStateRef.current,
@@ -299,6 +301,11 @@ export function usePortfolioStore() {
   );
 
   const resetToDemo = useCallback(() => {
+    latestStateRef.current = {
+      ...createDefaultState(),
+      deviceId: latestStateRef.current.deviceId,
+      vaultVersion: latestStateRef.current.vaultVersion,
+    };
     setUserState((prev) => ({
       ...createDefaultState(),
       deviceId: prev.deviceId,
@@ -308,11 +315,13 @@ export function usePortfolioStore() {
   }, [records, setUserState]);
 
   const clearAllData = useCallback(() => {
+    latestStateRef.current = clearDemoState(latestStateRef.current);
     setUserState((prev) => clearDemoState(prev));
     records.dismissUndo();
   }, [records, setUserState]);
 
   const exitDemoMode = useCallback(() => {
+    latestStateRef.current = markRealDataState(latestStateRef.current);
     setUserState((prev) => markRealDataState(prev));
   }, [setUserState]);
 

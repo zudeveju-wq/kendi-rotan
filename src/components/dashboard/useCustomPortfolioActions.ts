@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import {
   createCustomPortfolio,
   deleteCustomPortfolio,
@@ -10,6 +10,7 @@ import {
   type CustomPortfolio,
 } from "@/core/finance";
 import type { StoredAppState } from "./portfolioStoreDefaults";
+import type { HoldingRecord } from "./recordTypes";
 
 function createPortfolioId(): string {
   const stamp = Date.now().toString(36);
@@ -17,50 +18,80 @@ function createPortfolioId(): string {
   return `pf-${stamp}-${rand}`;
 }
 
+function stampMovedHoldings(
+  previous: readonly HoldingRecord[],
+  next: readonly HoldingRecord[],
+  updatedAt: string,
+): HoldingRecord[] {
+  const prevById = new Map(previous.map((item) => [item.id, item.portfolioId]));
+  return next.map((item) =>
+    prevById.get(item.id) !== item.portfolioId ? { ...item, updatedAt } : item,
+  );
+}
+
 export function useCustomPortfolioActions(
-  state: StoredAppState,
+  stateRef: MutableRefObject<StoredAppState>,
   setState: Dispatch<SetStateAction<StoredAppState>>,
+  renderedPortfolios?: readonly CustomPortfolio[],
 ) {
-  const portfolios = sanitizeCustomPortfolios(state.portfolios);
+  const portfolios = sanitizeCustomPortfolios(renderedPortfolios ?? stateRef.current.portfolios);
 
   const createPortfolio = useCallback(
     (name: string): CustomPortfolio => {
       const id = createPortfolioId();
-      const createdAt = new Date().toISOString();
-      const result = createCustomPortfolio(portfolios, name, id, createdAt);
-      setState((prev) => ({
-        ...prev,
-        portfolios: createCustomPortfolio(
+      const nowIso = new Date().toISOString();
+      const apply = (prev: StoredAppState) => {
+        const res = createCustomPortfolio(
           sanitizeCustomPortfolios(prev.portfolios),
           name,
           id,
-          createdAt,
-        ).portfolios,
-      }));
-      return result.created;
+          nowIso,
+          nowIso,
+        );
+        return { state: { ...prev, portfolios: res.portfolios }, created: res.created };
+      };
+      const preview = apply(stateRef.current);
+      stateRef.current = preview.state;
+      setState((prev) => {
+        try {
+          return apply(prev).state;
+        } catch {
+          return prev;
+        }
+      });
+      return preview.created;
     },
-    [portfolios, setState],
+    [setState, stateRef],
   );
 
   const renamePortfolio = useCallback(
     (portfolioId: string, nextName: string) => {
-      renameCustomPortfolio(portfolios, portfolioId, nextName);
-      setState((prev) => ({
+      const updatedAt = new Date().toISOString();
+      const apply = (prev: StoredAppState): StoredAppState => ({
         ...prev,
         portfolios: renameCustomPortfolio(
           sanitizeCustomPortfolios(prev.portfolios),
           portfolioId,
           nextName,
+          updatedAt,
         ),
-      }));
+      });
+      stateRef.current = apply(stateRef.current);
+      setState((prev) => {
+        try {
+          return apply(prev);
+        } catch {
+          return prev;
+        }
+      });
     },
-    [portfolios, setState],
+    [setState, stateRef],
   );
 
   const deletePortfolio = useCallback(
     (portfolioId: string, targetPortfolioId?: string) => {
-      deleteCustomPortfolio(portfolios, state.holdings, portfolioId, targetPortfolioId);
-      setState((prev) => {
+      const updatedAt = new Date().toISOString();
+      const apply = (prev: StoredAppState): StoredAppState => {
         const res = deleteCustomPortfolio(
           sanitizeCustomPortfolios(prev.portfolios),
           prev.holdings,
@@ -70,27 +101,46 @@ export function useCustomPortfolioActions(
         return {
           ...prev,
           portfolios: res.portfolios,
-          holdings: res.holdings,
+          holdings: stampMovedHoldings(prev.holdings, res.holdings, updatedAt),
         };
+      };
+      stateRef.current = apply(stateRef.current);
+      setState((prev) => {
+        try {
+          return apply(prev);
+        } catch {
+          return prev;
+        }
       });
     },
-    [portfolios, setState, state.holdings],
+    [setState, stateRef],
   );
 
   const moveHoldingPortfolio = useCallback(
     (holdingId: string, targetPortfolioId: string) => {
-      moveHoldingToPortfolio(state.holdings, portfolios, holdingId, targetPortfolioId);
-      setState((prev) => ({
-        ...prev,
-        holdings: moveHoldingToPortfolio(
+      const updatedAt = new Date().toISOString();
+      const apply = (prev: StoredAppState): StoredAppState => {
+        const moved = moveHoldingToPortfolio(
           prev.holdings,
           sanitizeCustomPortfolios(prev.portfolios),
           holdingId,
           targetPortfolioId,
-        ),
-      }));
+        );
+        return {
+          ...prev,
+          holdings: stampMovedHoldings(prev.holdings, moved, updatedAt),
+        };
+      };
+      stateRef.current = apply(stateRef.current);
+      setState((prev) => {
+        try {
+          return apply(prev);
+        } catch {
+          return prev;
+        }
+      });
     },
-    [portfolios, setState, state.holdings],
+    [setState, stateRef],
   );
 
   return {
