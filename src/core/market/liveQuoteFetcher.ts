@@ -9,6 +9,7 @@ import {
   type PriceSource,
   type SqlExecutor,
 } from "@/core/db";
+import { isDerivedTryCommoditySymbol } from "./commodityCatalog";
 import {
   defaultCurrencyForMarket,
   fetchCryptoQuote,
@@ -157,10 +158,7 @@ async function fetchLiveQuoteByMarket(
     if (market === "FX") {
       return await fetchTcmbFxQuote(symbol, fetchFn);
     }
-    if (
-      market === "COMMODITY" &&
-      (symbol === "GRAM-ALTIN" || symbol === "CEYREK-ALTIN" || symbol === "GRAM-GUMUS")
-    ) {
+    if (market === "COMMODITY" && isDerivedTryCommoditySymbol(symbol)) {
       return await fetchDerivedCommodityQuote(symbol, fetchFn);
     }
     return await fetchYahooQuote(symbol, market, fetchFn);

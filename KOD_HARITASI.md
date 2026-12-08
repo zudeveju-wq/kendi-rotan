@@ -204,7 +204,7 @@
 - `src/core/finance/index.ts` (395 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
 - `src/core/finance/ipoCeilingEngine.ts` (140 satir): `IpoCeilingInput`, `IpoCeilingScenarioRow`, `IpoCeilingResult`, `calculateIpoCeilingScenarios`
 - `src/core/finance/marketChartData.ts` (277 satir): `ChartTimeframe`, `ChartViewMode`, `CHART_TIMEFRAMES`, `CHART_INTERVAL_LABELS`, `quotePeriodChangePct`, `CHART_VIEW_MODES`, `OhlcPoint`, `PortfolioSnapshotSeriesInput`, `buildPortfolioValueHistory`, `buildCryptoHistory`, `chartSeriesPriceFormat`, `updateLatestCandle`
-- `src/core/finance/marketValuation.ts` (304 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `lockedQuoteCurrency`, `stripCryptoUsdtSuffix`, `displayAssetCode`, `applyMarketPricesToHoldings`
+- `src/core/finance/marketValuation.ts` (329 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `lockedQuoteCurrency`, `stripCryptoUsdtSuffix`, `displayAssetCode`, `applyMarketPricesToHoldings`
 - `src/core/finance/portfolioGrouping.ts` (217 satir): `PortfolioSortKey`, `GroupableHoldingLike`, `PortfolioHoldingGroup`, `groupPortfolioHoldings`, `CategoryValuationSummary`, `listOpenCategoryValuations`
 - `src/core/finance/portfolioHistoryEngine.ts` (393 satir): `HistoricalPortfolioTradeInput`, `HistoricalPortfolioHoldingInput`, `BuildRealPortfolioHistoryInput`, `portfolioHistoryAssetKey`, `resolveHoldingHistoryTarget`, `computeHoldingQuantityAtDate`, `buildRealPortfolioHistory`
 - `src/core/finance/portfolioTradeEngine.ts` (396 satir): `PortfolioTradeInput`, `PortfolioTradeRecord`, `PortfolioTradeReplayResult`, `LegacyHoldingSeedInput`, `replayHoldingTrades`, `buildOpeningSeedTrade`, `reconcileOpenCost`, `previewTradeImpact`
@@ -214,21 +214,25 @@
 - `src/core/finance/trValidation.ts` (68 satir): `formatScale`, `requirePositiveDecimal`, `requireNonNegativeDecimal`, `requireUnitRate`, `requireSymbolOrId`, `requireCurrency`, `requireIsoDate`
 - `src/core/finance/types.ts` (125 satir): `NumericString`, `MoneyDecimal`, `AssetMarket`, `CurrencyCode`, `TradeSide`, `CostMethod`, `Asset`, `FxRate`, `Trade`, `BuySealInput`, `CostLot`, `PositionBook`, `PortfolioPosition`, `ReleasedCost`, `MarketQuote`, `Valuation`, `BuyResult`, `SellResult`, `TradeResult`, `AnonymousDeviceSession`
 - `src/core/finance/usdCostEngine.ts` (387 satir): `QUANTITY_SCALE`, `MONEY_SCALE`, `FX_SCALE`, `PERCENT_SCALE`, `sealBuyCost`, `createPositionBook`, `recordBuy`, `recordSell`, `summarizePosition`, `markToMarket`, `postTrade`
-- `src/core/market/dailyChangesService.ts` (396 satir): `DailyChangeItem`, `DailyChangeQuote`, `YahooChartMeta`, `YahooChartResult`, `parseDailyChangeItems`, `resolveYahooDailyChangeFromCharts`, `fetchDailyChangesBatch`
+- `src/core/market/commodityCatalog.ts` (61 satir): `TROY_OUNCE_GRAMS`, `PHYSICAL_GOLD_SYMBOLS`, `PhysicalGoldSymbol`, `PHYSICAL_GOLD_PURE_GRAM_MULTIPLIERS`, `QUARTER_GOLD_PURE_GRAMS`, `isPhysicalGoldSymbol`, `isDerivedTryCommoditySymbol`, `getPhysicalGoldMultiplier`, `COMMODITY_AND_FX_CATALOG`
+- `src/core/market/dailyChangeMath.ts` (125 satir): `toFiniteDecimal`, `toPositiveDecimal`, `toValidEpochSec`, `computePct`, `combinePcts`, `toOkxInstId`, `isNearlyEqual`, `resolveExchangeTimezone`, `formatDayInTimezone`, `groupDailyCloses`, `latestValidDayFromTimestamps`
+- `src/core/market/dailyChangesService.ts` (320 satir): `DailyChangeItem`, `DailyChangeQuote`, `YahooChartMeta`, `YahooChartResult`, `parseDailyChangeItems`, `resolveYahooDailyChangeFromCharts`, `fetchDailyChangesBatch`
+- `src/core/market/etfCatalog.ts` (39 satir): `US_ETF_CATALOG`, `BIST_ETF_CATALOG`
 - `src/core/market/historicalFxService.ts` (231 satir): `HistoricalFxSource`, `HistoricalFxLookupResult`, `HistoricalFxDeps`, `USD_TRY_FALLBACK_RATE`, `parseTcmbUsdTryXml`, `lookupHistoricalUsdTryRate`
 - `src/core/market/historicalKlinesService.ts` (377 satir): `HistoricalKlinesResult`, `normalizeHistoryParams`, `fetchHistoricalKlines`
-- `src/core/market/liveQuoteFetcher.ts` (350 satir): `LOOKUP_MARKETS`, `LiveQuoteAsset`, `LookupQuoteResult`, `isValidLookupMarket`, `normalizeLookupInput`, `normalizeSymbolForMarket`, `lookupAndCacheAssetQuote`
+- `src/core/market/liveQuoteFetcher.ts` (348 satir): `LOOKUP_MARKETS`, `LiveQuoteAsset`, `LookupQuoteResult`, `isValidLookupMarket`, `normalizeLookupInput`, `normalizeSymbolForMarket`, `lookupAndCacheAssetQuote`
 - `src/core/market/marketCacheService.ts` (199 satir): `PublicAssetQuote`, `PublicFxRates`, `MarketPricesPayload`, `buildMarketPricesPayload`
 - `src/core/market/marketStatusBadge.ts` (53 satir): `MarketBadgeKind`, `SessionHoldingRef`, `formatMarketBadge`, `isHoldingSessionOpen`, `resolvePortfolioBadge`
-- `src/core/market/providerQuotes.ts` (331 satir): `TROY_OUNCE_GRAMS`, `QUARTER_GOLD_PURE_GRAMS`, `LookupMarket`, `FetchLike`, `defaultCurrencyForMarket`, `VERIFIED_YAHOO_CRYPTO_MAP`, `resolveVerifiedYahooCryptoSymbol`, `fetchYahooQuote`, `fetchTefasQuote`, `fetchDerivedCommodityQuote`, `fetchCryptoQuote`, `fetchTcmbFxQuote`
+- `src/core/market/providerQuotes.ts` (392 satir): `LookupMarket`, `FetchLike`, `defaultCurrencyForMarket`, `VERIFIED_YAHOO_CRYPTO_MAP`, `resolveVerifiedYahooCryptoSymbol`, `fetchYahooQuote`, `fetchTefasQuote`, `fetchDerivedCommodityQuote`, `fetchCryptoQuote`, `fetchTcmbFxQuote`
 - `src/core/market/quoteGuard.ts` (25 satir): `isExtremePriceDeviation`
 - `src/core/market/sessionCalendar.ts` (139 satir): `formatIstanbulHhmm`, `isBistSessionOpen`, `isUsCashSessionOpen`, `isCryptoAlwaysOpen`, `isListedSessionOpen`
-- `src/core/market/symbolDirectory.ts` (370 satir): `SymbolSearchItem`, `clearFonfiyatDirectoryCacheForTests`, `CORE_SYMBOL_DIRECTORY`, `normalizeSearchQuery`, `isValidAssetClassFilter`, `searchSymbolDirectory`
+- `src/core/market/symbolDirectory.ts` (377 satir): `SymbolSearchItem`, `clearFonfiyatDirectoryCacheForTests`, `CORE_SYMBOL_DIRECTORY`, `normalizeSearchQuery`, `isValidAssetClassFilter`, `searchSymbolDirectory`
 - `src/core/market/tefasDailyChange.ts` (375 satir): `TefasDailyChangeQuote`, `parseValidTradingDateIso`, `parseHistoryCsvDailyChange`, `fetchTefasDailyBatch`
-- `src/core/market/worldSymbols.ts` (92 satir): `WorldListing`, `resolveWorldListing`
+- `src/core/market/worldSymbols.ts` (97 satir): `WorldListing`, `resolveWorldListing`
 - `src/core/security/csp.ts` (67 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `isHttpsOrigin`, `buildContentSecurityPolicy`
 - `src/core/security/rateLimit.ts` (146 satir): `RateLimitResult`, `checkSlidingWindowRateLimit`, `resetRateLimitBucketsForTests`, `extractClientIp`, `buildRateLimitResponse`
 - `src/middleware.ts` (56 satir): `middleware`, `config`
+- `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_
 - `tests/android-pwa-uyumluluk.test.ts` (120 satir): _sembol yok_
 - `tests/bes-acilis-bakiye-fiyat.test.ts` (225 satir): _sembol yok_
 - `tests/bes-v2-arayuz.test.ts` (388 satir): _sembol yok_
@@ -278,6 +282,7 @@
 - `tests/finans-motoru.test.ts` (297 satir): _sembol yok_
 - `tests/fire-ve-nakit-akisi.test.ts` (258 satir): _sembol yok_
 - `tests/fix-hydrasyon-ve-kripto-fiyat.test.ts` (191 satir): _sembol yok_
+- `tests/fiziki-altin-ve-etf-katalogu.test.ts` (196 satir): _sembol yok_
 - `tests/fon-sozlesme-filtre-cipleri.test.ts` (259 satir): _sembol yok_
 - `tests/grafik-para-birimi-ve-sembol.test.ts` (171 satir): _sembol yok_
 - `tests/grafik-ve-gizlilik.test.ts` (121 satir): _sembol yok_

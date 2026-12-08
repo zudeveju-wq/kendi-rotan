@@ -32,6 +32,11 @@ const LISTED_SUFFIXES = new Set([
 const KNOWN: Readonly<Record<string, WorldListing>> = {
   VOO: { symbol: "VOO", name: "Vanguard S&P 500 ETF", assetClass: "US_EQUITY", market: "US", currency: "USD" },
   QQQ: { symbol: "QQQ", name: "Invesco QQQ Trust", assetClass: "US_EQUITY", market: "US", currency: "USD" },
+  SCHD: { symbol: "SCHD", name: "Schwab U.S. Dividend Equity ETF", assetClass: "US_EQUITY", market: "US", currency: "USD" },
+  SPY: { symbol: "SPY", name: "SPDR S&P 500 ETF Trust", assetClass: "US_EQUITY", market: "US", currency: "USD" },
+  TLT: { symbol: "TLT", name: "iShares 20+ Year Treasury Bond ETF", assetClass: "US_EQUITY", market: "US", currency: "USD" },
+  GLD: { symbol: "GLD", name: "SPDR Gold Shares ETF", assetClass: "US_EQUITY", market: "US", currency: "USD" },
+  SGOV: { symbol: "SGOV", name: "iShares 0-3 Month Treasury Bond ETF", assetClass: "US_EQUITY", market: "US", currency: "USD" },
   AAPL: { symbol: "AAPL", name: "Apple Inc.", assetClass: "US_EQUITY", market: "US", currency: "USD" },
   MSFT: { symbol: "MSFT", name: "Microsoft Corp.", assetClass: "US_EQUITY", market: "US", currency: "USD" },
   NVDA: { symbol: "NVDA", name: "NVIDIA Corp.", assetClass: "US_EQUITY", market: "US", currency: "USD" },
