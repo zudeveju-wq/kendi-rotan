@@ -10,6 +10,7 @@ import { tr } from "@/content/tr";
 import {
   ASSET_CLASS_LABELS,
   PRIVACY_MASK,
+  formatMoney,
   resolveFallbackPortfolioId,
   sanitizeCustomPortfolios,
   toDecimal,
@@ -38,6 +39,19 @@ function formatQty(raw: string): string {
     return dec.toDecimalPlaces(4).toString();
   } catch {
     return raw;
+  }
+}
+
+function formatUnitUsd(raw: string): string | null {
+  try {
+    const dec = toDecimal(raw);
+    if (!dec.isFinite() || dec.lte(0)) return null;
+    if (dec.lt(1)) {
+      return `${dec.toFixed(4).replace(".", ",")} USD`;
+    }
+    return formatMoney(dec, "USD", false);
+  } catch {
+    return null;
   }
 }
 
@@ -82,6 +96,15 @@ export function HoldingDetailSheet({
   const fxDec = toDecimal(usdTryRate);
   const marketUsd = fxDec.gt(0) ? marketDec.div(fxDec).toFixed(2) : "0.00";
   const costUsdHist = holding.costUsdHistorical;
+  const avgCostUsdRaw =
+    holding.averageCostUsdHistorical && toDecimal(holding.averageCostUsdHistorical).gt(0)
+      ? holding.averageCostUsdHistorical
+      : costUsdHist && toDecimal(costUsdHist).gt(0) && qtyDec.gt(0)
+        ? toDecimal(costUsdHist).div(qtyDec).toFixed(6)
+        : fxDec.gt(0) && toDecimal(avgCostTry).gt(0)
+          ? toDecimal(avgCostTry).div(fxDec).toFixed(6)
+          : null;
+  const avgCostUsdFormatted = avgCostUsdRaw ? formatUnitUsd(avgCostUsdRaw) : null;
   const trades = holding.trades ?? [];
 
   return (
@@ -159,6 +182,11 @@ export function HoldingDetailSheet({
             <p className="kr-tabular text-base font-bold text-slate-900" data-testid="detail-wac-try">
               <MaskedAmount amount={avgCostTry} currency="TRY" />
             </p>
+            {avgCostUsdFormatted ? (
+              <p className="kr-tabular text-xs font-medium text-slate-600" data-testid="detail-wac-usd">
+                ≈ {isPrivacyMode ? PRIVACY_MASK : avgCostUsdFormatted}
+              </p>
+            ) : null}
             <p className="kr-tabular text-xs text-slate-500">
               Toplam Maliyet: <MaskedAmount amount={holding.costTry} currency="TRY" />
               {costUsdHist ? (

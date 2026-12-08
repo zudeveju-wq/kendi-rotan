@@ -124,7 +124,7 @@
 - `src/components/portfolio/CreatePortfolioSheet.tsx` (130 satir): `CreatePortfolioSheetProps`, `CreatePortfolioSheet`
 - `src/components/portfolio/CustomPortfolioBar.tsx` (282 satir): `CustomPortfolioBarProps`, `CustomPortfolioBar`
 - `src/components/portfolio/FundContractFilterBar.tsx` (173 satir): `FundFilterKey`, `FundFilterBucket`, `calculateBucketTotalTry`, `buildFundFilterBuckets`, `FundContractFilterBarProps`, `FundContractFilterBar`
-- `src/components/portfolio/HoldingDetailSheet.tsx` (353 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
+- `src/components/portfolio/HoldingDetailSheet.tsx` (381 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
 - `src/components/portfolio/HoldingsMarketList.tsx` (180 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
 - `src/components/portfolio/PortfolioAllocationStrip.tsx` (106 satir): `PortfolioAllocationStripProps`, `PortfolioAllocationStrip`
@@ -351,4 +351,5 @@
 - `tests/vault-access-proof-ve-rate-limit.test.ts` (184 satir): _sembol yok_
 - `tests/vault-ui-ve-api.test.ts` (114 satir): _sembol yok_
 - `tests/veri-tutarliligi-nakit-ve-bes-hakedis.test.ts` (218 satir): _sembol yok_
+- `tests/wac-birim-usd-maliyet.test.ts` (92 satir): _sembol yok_
 - `tests/zk-e2ee-cekirdek.test.ts` (398 satir): _sembol yok_
