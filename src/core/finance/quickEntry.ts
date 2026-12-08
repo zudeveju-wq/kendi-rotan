@@ -3,6 +3,15 @@ import { normalizeImportNumber } from "./csvParser";
 import { formatScale, requireCurrency, requirePositiveDecimal } from "./trValidation";
 import type { CurrencyCode, NumericString } from "./types";
 
+export {
+  createBulkAssetDraft,
+  parseBulkAssetPaste,
+  type BulkAssetDraftInput,
+  type BulkAssetDraftItem,
+  type BulkAssetDraftOptions,
+  type BulkPasteParseResult,
+} from "./bulkAssetPaste";
+
 export const QUICK_ENTRY_PRESETS = ["1000.00", "5000.00", "10000.00"] as const;
 
 export type QuickEntryKind = "CASH_ADD" | "ASSET_BUY" | "NET_WORTH_SNAPSHOT";

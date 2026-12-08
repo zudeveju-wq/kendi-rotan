@@ -271,9 +271,8 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
                     onAddSnapshot={store.addNetWorthSnapshot}
                     onUpdateSnapshot={store.updateNetWorthSnapshot}
                     onDeleteSnapshot={store.deleteNetWorthSnapshot}
-                    onAddQuickEntry={handleAddQuickEntry}
-                    onUpdateQuickEntry={store.updateQuickEntry}
-                    onDeleteQuickEntry={store.deleteQuickEntry}
+                    onAddQuickEntry={handleAddQuickEntry} onUpdateQuickEntry={store.updateQuickEntry}
+                    onDeleteQuickEntry={store.deleteQuickEntry} onCommitBulkAssets={store.addBulkAssets}
                   />
                 }
                 currentPortfolioTry={vestedPortfolioTry}
@@ -360,8 +359,8 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
                 onUpdateBesSettings={store.updateBesSettings}
                 onResetToDemo={store.resetToDemo}
                 onClearAll={store.clearAllData}
-                onRestoreState={store.restoreState}
-                onVaultVersionChange={store.setVaultVersion}
+                onRestoreState={store.restoreState} onVaultVersionChange={store.setVaultVersion}
+                onCommitBulkAssets={store.addBulkAssets}
               />
             ) : null}
           </>
@@ -382,7 +381,7 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
         onAddRecurringTemplate={store.addRecurringTemplate} onAddSnapshot={store.addNetWorthSnapshot}
         onUpdateSnapshot={store.updateNetWorthSnapshot} onDeleteSnapshot={store.deleteNetWorthSnapshot}
         onAddQuickEntry={handleAddQuickEntry} onUpdateQuickEntry={store.updateQuickEntry}
-        onDeleteQuickEntry={store.deleteQuickEntry}
+        onDeleteQuickEntry={store.deleteQuickEntry} onCommitBulkAssets={store.addBulkAssets}
       />
     </div>
   );

@@ -12,7 +12,9 @@ export type ProvenanceIssueCode =
   | "MISSING_FIELD"
   | "SUSPICIOUS_AMOUNT"
   | "BAD_TX_TYPE"
-  | "BAD_MARKET";
+  | "BAD_MARKET"
+  | "MISSING_PRICE_MARKET_TRACKING"
+  | "INVALID_ROW_FORMAT";
 
 export interface ProvenanceIssue {
   severity: "error" | "warning";
@@ -21,6 +23,7 @@ export interface ProvenanceIssue {
   columnIndex: number;
   columnHeader: string;
   rawValue: string;
+  coordinate: string;
   message: string;
 }
 
@@ -36,9 +39,17 @@ const FIELD_FALLBACK: Record<ImportValueField, { index: number; header: string }
   fxRateUsdTry: { index: 9, header: "Kur" },
   notes: { index: 10, header: "Not" },
   externalId: { index: 11, header: "Referans" },
+  portfolioName: { index: 12, header: "Portföy" },
 };
 
 const SUSPICIOUS_NOTIONAL = new Decimal("100000000000");
+
+/** Hücrenin 1-indeksli kesin satır/sütun koordinat etiketini üretir. */
+export function formatProvenanceCoordinate(
+  cell: Pick<CellProvenance, "rowNumber" | "columnIndex" | "columnHeader">,
+): string {
+  return `Satır ${cell.rowNumber} · Sütun ${cell.columnIndex} (${cell.columnHeader})`;
+}
 
 export function formatProvenanceMessage(
   cell: Pick<CellProvenance, "rowNumber" | "columnIndex" | "columnHeader" | "rawValue">,
@@ -80,6 +91,7 @@ export function makeProvenanceIssue(
     columnIndex: cell.columnIndex,
     columnHeader: cell.columnHeader,
     rawValue: cell.rawValue,
+    coordinate: formatProvenanceCoordinate(cell),
     message: formatProvenanceMessage(cell, detail),
   };
 }

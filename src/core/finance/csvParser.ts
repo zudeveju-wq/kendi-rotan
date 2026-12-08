@@ -21,6 +21,7 @@ export interface ImportRawRow {
   fxRateUsdTry?: string;
   notes?: string;
   externalId?: string;
+  portfolioName?: string;
   /** Başlık satırı dahil, dosyadaki 1-indeksli satır numarası. */
   fileRowNumber?: number;
   cells?: CellProvenance[];
@@ -37,17 +38,22 @@ type ImportValueField =
   | "currency"
   | "fxRateUsdTry"
   | "notes"
-  | "externalId";
+  | "externalId"
+  | "portfolioName";
 
 const HEADER_ALIASES: Record<string, ImportValueField> = {
   txdate: "txDate",
   date: "txDate",
   tarih: "txDate",
   islemtarihi: "txDate",
+  alistarihi: "txDate",
   symbol: "symbol",
+  ticker: "symbol",
   sembol: "symbol",
   kod: "symbol",
   hisse: "symbol",
+  varlik: "symbol",
+  enstruman: "symbol",
   market: "market",
   piyasa: "market",
   txtype: "txType",
@@ -55,13 +61,18 @@ const HEADER_ALIASES: Record<string, ImportValueField> = {
   tip: "txType",
   islemtipi: "txType",
   quantity: "quantity",
+  qty: "quantity",
   adet: "quantity",
   miktar: "quantity",
   lot: "quantity",
+  gram: "quantity",
   unitprice: "unitPrice",
   price: "unitPrice",
+  cost: "unitPrice",
   fiyat: "unitPrice",
   birimfiyat: "unitPrice",
+  maliyet: "unitPrice",
+  alisfiyati: "unitPrice",
   feeamount: "feeAmount",
   fee: "feeAmount",
   komisyon: "feeAmount",
@@ -78,7 +89,24 @@ const HEADER_ALIASES: Record<string, ImportValueField> = {
   externalid: "externalId",
   refno: "externalId",
   referans: "externalId",
+  portfolio: "portfolioName",
+  portfoy: "portfolioName",
+  hesap: "portfolioName",
 };
+
+export const SAMPLE_CSV_FILENAME = "kendi-rotan-ornek.csv";
+
+/** Excel'de Türkçe karakter bozulmayan UTF-8 BOM + `;` ayraçlı sade örnek CSV üretir. */
+export function buildSampleSimpleCsv(): string {
+  const lines = [
+    "Sembol;Adet;Birim Fiyat;Tarih;Portföy;Para Birimi",
+    "THYAO;100;295,50;2026-03-01;Genel Portföy;TRY",
+    "AAPL;5;210,50;2026-03-05;Yurt Dışı;USD",
+    "TCD;250;14,80;2026-03-10;Türk Fonlarım;TRY",
+    "GRAM-ALTIN;12,5;3150;2026-03-15;Evdeki Altınlar;TRY",
+  ];
+  return `\uFEFF${lines.join("\r\n")}\r\n`;
+}
 
 /** Baslik ve islem tipi anahtarlarini ASCII kucuk harfe normalize eder. */
 export function normalizeHeaderKey(header: string): string {
@@ -110,7 +138,13 @@ export function normalizeImportNumber(raw: string, label: string): string {
         ? trimmed.replace(/\./g, "").replace(",", ".")
         : trimmed.replace(/,/g, "");
   } else if (hasComma) {
-    normalized = trimmed.replace(",", ".");
+    const commaCount = (trimmed.match(/,/g) ?? []).length;
+    normalized = commaCount > 1 ? trimmed.replace(/,/g, "") : trimmed.replace(",", ".");
+  } else if (hasDot) {
+    const dotCount = (trimmed.match(/\./g) ?? []).length;
+    if (dotCount > 1) {
+      normalized = trimmed.replace(/\./g, "");
+    }
   }
 
   parseFiniteDecimal(normalized, label);

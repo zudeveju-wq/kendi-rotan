@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import type { BulkHoldingCommitInput } from "@/components/dashboard/bulkAssetCommit";
 import type { QuickEntryEditPatch, QuickEntryRecord, SnapshotEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { RecordActions } from "@/components/records/recordUi";
@@ -17,6 +18,7 @@ import {
   type QuickHoldingDraft,
 } from "@/core/finance";
 import { QuickEntryEditSheet, SnapshotEditSheet } from "./QuickRecordEditor";
+import { SimpleCsvImportPanel } from "./SimpleCsvImportPanel";
 
 export interface QuickEntryPanelProps {
   defaultMonth?: string;
@@ -34,6 +36,7 @@ export interface QuickEntryPanelProps {
   portfolios?: readonly CustomPortfolio[];
   selectedPortfolioId?: string;
   onSelectPortfolio?: (portfolioId: string) => void;
+  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
 }
 
 export function QuickEntryPanel({
@@ -52,6 +55,7 @@ export function QuickEntryPanel({
   portfolios,
   selectedPortfolioId,
   onSelectPortfolio,
+  onCommitBulkAssets,
 }: QuickEntryPanelProps) {
   const safePortfolios = portfolios && portfolios.length > 0 ? sanitizeCustomPortfolios(portfolios) : [];
   const resolvedPortfolioId =
@@ -68,6 +72,7 @@ export function QuickEntryPanel({
   const [status, setStatus] = useState<string | null>(null);
   const [editingSnapshot, setEditingSnapshot] = useState<string | null>(null);
   const [editingQuick, setEditingQuick] = useState<string | null>(null);
+  const [showCsvImport, setShowCsvImport] = useState(false);
   const snapshots = controlledSnapshots ?? localSnapshots;
 
   const applyPreset = (amount: string) => {
@@ -139,7 +144,27 @@ export function QuickEntryPanel({
         <button type="button" className="kr-touch-target rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800" data-testid="quick-kind-snapshot" onClick={() => setKind("NET_WORTH_SNAPSHOT")}>
           Aylık Net
         </button>
+        <button
+          type="button"
+          className="kr-touch-target rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800"
+          data-testid="quick-kind-csv"
+          onClick={() => setShowCsvImport((prev) => !prev)}
+        >
+          CSV Aktar
+        </button>
       </div>
+      {showCsvImport ? (
+        <div className="rounded-md border border-slate-200 bg-slate-50/40 p-3">
+          <SimpleCsvImportPanel
+            portfolios={safePortfolios}
+            defaultPortfolioId={activePortfolioId}
+            onCommitImportedTransactions={(_txs, items) => {
+              onCommitBulkAssets?.(items);
+              setStatus(`${items.length} varlık CSV üzerinden aktarıldı.`);
+            }}
+          />
+        </div>
+      ) : null}
       {kind === "NET_WORTH_SNAPSHOT" ? (
         <label className="block text-xs text-slate-600">
           Ay

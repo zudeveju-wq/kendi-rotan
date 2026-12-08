@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import type { BesSettings, StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import { NotificationPreferencesCard } from "@/components/notifications/NotificationPreferencesCard";
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
@@ -19,6 +20,7 @@ export interface ToolsTabProps {
   onClearAll: () => void;
   onRestoreState: (nextState: Partial<StoredAppState>) => void;
   onVaultVersionChange: (nextVersion: number, vaultDeviceId?: string) => void;
+  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
 }
 
 export function ToolsTab({
@@ -31,6 +33,7 @@ export function ToolsTab({
   onClearAll,
   onRestoreState,
   onVaultVersionChange,
+  onCommitBulkAssets,
 }: ToolsTabProps) {
   return (
     <div className="space-y-4">
@@ -45,7 +48,11 @@ export function ToolsTab({
         besSettings={besSettings}
         onUpdateBesSettings={onUpdateBesSettings}
       />
-      <TrCalculatorsPanel deviceId={state.deviceId} />
+      <TrCalculatorsPanel
+        deviceId={state.deviceId}
+        portfolios={state.portfolios}
+        onCommitBulkAssets={onCommitBulkAssets}
+      />
       <NotificationPreferencesCard isAndroidApp={isAndroidApp} />
       <PrivacyAndBackupSheet
         state={state}
