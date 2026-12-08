@@ -14,7 +14,11 @@ import {
 } from "@/core/finance";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import { markDeletedRecords } from "./recordTombstones";
-import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
+import type {
+  HoldingRecord,
+  PortfolioTradeEditPatch,
+  PortfolioTradeSubmitInput,
+} from "./recordTypes";
 
 function resolveSubType(assetClass: AssetClass, subType?: AssetSubType): AssetSubType | undefined {
   if (assetClass === "FUND") {
@@ -134,7 +138,7 @@ export function applyPortfolioTrade(
     throw new Error("Portföyde bulunmayan bir varlık için satım işlemi yapılamaz.");
   }
 
-  const tradeCurrency: CurrencyCode = existing ? existing.currency : input.currency;
+  const tradeCurrency: CurrencyCode = input.currency;
   const newTrade: PortfolioTradeInput = {
     id: ids.tradeId,
     side: input.side,
@@ -305,4 +309,74 @@ export function deleteTradeFromHolding(
     },
     holding: updated,
   };
+}
+
+/**
+ * Mevcut bir varlik altindaki tekil islemi (tarih, adet, fiyat, para birimi, kur, komisyon, not)
+ * gunceller ve tum defteri replayHoldingTrades ile yeniden hesaplar.
+ */
+export function updateTradeInHolding(
+  state: StoredAppState,
+  holdingId: string,
+  tradeId: string,
+  patch: PortfolioTradeEditPatch,
+): { state: StoredAppState; holding: HoldingRecord } {
+  const index = state.holdings.findIndex((item) => item.id === holdingId);
+  if (index < 0) {
+    throw new Error("Varlık kaydı bulunamadı.");
+  }
+  const existing = state.holdings[index];
+  const currentTrades = existing.trades ?? [];
+  const tradeIndex = currentTrades.findIndex((item) => item.id === tradeId);
+  if (tradeIndex < 0) {
+    throw new Error("İşlem kaydı bulunamadı.");
+  }
+
+  const target = currentTrades[tradeIndex];
+  const updatedTrade: PortfolioTradeInput = {
+    id: target.id,
+    side: target.side,
+    tradeDate: patch.tradeDate ?? target.tradeDate,
+    quantity: patch.quantity ?? target.quantity,
+    unitPrice: patch.unitPrice ?? target.unitPrice,
+    feeAmount:
+      patch.feeAmount !== undefined
+        ? patch.feeAmount.trim() || "0"
+        : target.feeAmount,
+    currency: patch.currency ?? target.currency,
+    fxAtTradeDate: patch.fxAtTradeDate ?? target.fxAtTradeDate,
+    note: patch.note !== undefined ? patch.note.trim() || undefined : target.note,
+  };
+
+  const nextTrades: PortfolioTradeInput[] = currentTrades.map((item, idx) =>
+    idx === tradeIndex ? updatedTrade : item,
+  );
+  const replay = replayHoldingTrades(existing.id, nextTrades);
+  const nextMarketValueTry = estimateMarketValueTry(
+    replay.openQuantity,
+    replay.openCostTry,
+    state.usdTryRate,
+    { existing },
+  );
+
+  const updated: HoldingRecord = {
+    ...existing,
+    currency: replay.trades.length === 1 ? replay.trades[0].currency : existing.currency,
+    quantity: replay.openQuantity,
+    costTry: replay.openCostTry,
+    costUsdHistorical: replay.openCostUsdHistorical,
+    averageCostTry: replay.averageCostTry,
+    averageCostUsdHistorical: replay.averageCostUsdHistorical,
+    realizedPnlTry: replay.totalRealizedPnlTry,
+    realizedPnlUsd: replay.totalRealizedPnlUsd,
+    marketValueTry: nextMarketValueTry,
+    tradeDate: replay.lastTradeDate ?? existing.tradeDate,
+    unitPrice: replay.lastUnitPrice ?? existing.unitPrice,
+    fxAtTradeDate: replay.lastFxAtTradeDate ?? existing.fxAtTradeDate,
+    trades: replay.trades,
+  };
+
+  const holdings = state.holdings.slice();
+  holdings[index] = updated;
+  return { state: { ...state, holdings }, holding: updated };
 }

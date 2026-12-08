@@ -59,6 +59,16 @@ export interface PortfolioTradeSubmitInput {
   portfolioId?: string;
 }
 
+export interface PortfolioTradeEditPatch {
+  tradeDate?: string;
+  quantity?: string;
+  unitPrice?: string;
+  feeAmount?: string;
+  currency?: CurrencyCode;
+  fxAtTradeDate?: string;
+  note?: string;
+}
+
 export interface QuickEntryRecord {
   id: string;
   holdingId: string;

@@ -16,7 +16,7 @@ import {
   isAutoSyncEnabled,
   type DeviceVaultKeyRecord,
 } from "@/components/privacy/vaultDeviceKeyStore";
-import { readVaultSyncMeta } from "@/components/privacy/vaultOfflineQueue";
+import { markVaultDirty, readVaultSyncMeta } from "@/components/privacy/vaultOfflineQueue";
 
 export interface UseVaultAutoSyncOptions {
   state: StoredAppState;
@@ -25,6 +25,11 @@ export interface UseVaultAutoSyncOptions {
   isLocked: boolean;
   onSyncedVersion: (nextVersion: number, vaultDeviceId?: string) => void;
   onRemotePulled: (nextState: StoredAppState) => void;
+  onRemoteMerged?: (
+    remoteState: StoredAppState,
+    isLocalDirty?: boolean,
+    options?: { keepDirty?: boolean },
+  ) => void;
   debounceMs?: number;
   pullThrottleMs?: number;
   fetchImpl?: typeof fetch;
@@ -41,7 +46,8 @@ export interface UseVaultAutoSyncResult {
 /**
  * Cihaz ici disa aktarilamaz CryptoKey ile otomatik arka plan E2EE push (1500ms debounce)
  * ve pull (acilis / visibilitychange / online, min 20sn throttle) hook'u.
- * Kasa kilitlendiginde arka plan senkronunu aninda durdurur.
+ * Ag istegi sirasinda kullanici yeni mutasyon yaparsa (userMutationSeq artarsa) yerel state'i
+ * asla korlemesine ezmez; kayipsiz birlestirir veya yerel degisikligi koruyup yeniden push planlar.
  */
 export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAutoSyncResult {
   const {
@@ -51,6 +57,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
     isLocked,
     onSyncedVersion,
     onRemotePulled,
+    onRemoteMerged,
     debounceMs = AUTO_PUSH_DEBOUNCE_MS,
     pullThrottleMs = AUTO_PULL_THROTTLE_MS,
     fetchImpl,
@@ -62,20 +69,26 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
 
   const stateRef = useRef(state);
   stateRef.current = state;
+  const userMutationSeqRef = useRef(userMutationSeq);
+  userMutationSeqRef.current = userMutationSeq;
   const isLockedRef = useRef(isLocked);
   isLockedRef.current = isLocked;
   const onSyncedRef = useRef(onSyncedVersion);
   onSyncedRef.current = onSyncedVersion;
   const onPulledRef = useRef(onRemotePulled);
   onPulledRef.current = onRemotePulled;
+  const onMergedRef = useRef(onRemoteMerged);
+  onMergedRef.current = onRemoteMerged;
 
   const deviceKeyRef = useRef<DeviceVaultKeyRecord | null>(null);
   const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastHandledMutationRef = useRef<number>(userMutationSeq);
   const lastPullCheckAtRef = useRef<number>(0);
   const inFlightRef = useRef(false);
+  const pendingPushAfterFlightRef = useRef(false);
   const initialPullDoneRef = useRef(false);
   const authPausedRef = useRef(false);
+  const schedulePushRef = useRef<() => void>(() => {});
 
   const cancelPendingPush = useCallback(() => {
     if (pushTimerRef.current !== null) {
@@ -99,6 +112,79 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
     return keyRecord;
   }, []);
 
+  const scheduleDebouncedPush = useCallback(() => {
+    if (isLockedRef.current || !isAutoSyncEnabled() || authPausedRef.current) {
+      return;
+    }
+    if (readVaultSyncMeta().lastConflict !== null) {
+      return;
+    }
+
+    cancelPendingPush();
+    pushTimerRef.current = setTimeout(() => {
+      pushTimerRef.current = null;
+      if (inFlightRef.current) {
+        pendingPushAfterFlightRef.current = true;
+        return;
+      }
+      void (async () => {
+        if (isLockedRef.current || !isAutoSyncEnabled() || authPausedRef.current) return;
+        const keyRecord = deviceKeyRef.current ?? (await refreshDeviceKey());
+        if (!keyRecord) return;
+        if (readVaultSyncMeta().lastConflict !== null) return;
+        if (inFlightRef.current) {
+          pendingPushAfterFlightRef.current = true;
+          return;
+        }
+
+        const startedMutationSeq = userMutationSeqRef.current;
+        inFlightRef.current = true;
+        setIsAutoSyncing(true);
+        try {
+          const result = await autoPushVaultWithDeviceKey({
+            state: stateRef.current,
+            keyRecord,
+            fetchImpl,
+          });
+          const mutatedDuringFlight = userMutationSeqRef.current !== startedMutationSeq;
+          if (result.status === "synced") {
+            if (mutatedDuringFlight) {
+              if (result.mergedState && onMergedRef.current) {
+                onMergedRef.current(result.mergedState, true, { keepDirty: true });
+              } else {
+                onSyncedRef.current(result.vaultVersion, result.vaultDeviceId);
+              }
+              markVaultDirty();
+              pendingPushAfterFlightRef.current = true;
+            } else if (result.mergedState) {
+              onPulledRef.current(result.mergedState);
+            } else {
+              onSyncedRef.current(result.vaultVersion, result.vaultDeviceId);
+            }
+            setPassphraseRequiredNotice(null);
+          } else if (result.status === "passphrase_required") {
+            setPassphraseRequiredNotice(result.message);
+          } else if (result.status === "auth_required") {
+            authPausedRef.current = true;
+            pendingPushAfterFlightRef.current = false;
+            setPassphraseRequiredNotice(result.message);
+          }
+        } catch {
+          // Zero-Knowledge veya beklenmedik hata durumunda sessizce koru
+        } finally {
+          inFlightRef.current = false;
+          setIsAutoSyncing(false);
+          if (pendingPushAfterFlightRef.current) {
+            pendingPushAfterFlightRef.current = false;
+            schedulePushRef.current();
+          }
+        }
+      })();
+    }, debounceMs);
+  }, [cancelPendingPush, debounceMs, fetchImpl, refreshDeviceKey]);
+
+  schedulePushRef.current = scheduleDebouncedPush;
+
   const triggerPullCheck = useCallback(
     async (force = false) => {
       if (!hydrated || isLockedRef.current || !isAutoSyncEnabled() || inFlightRef.current || authPausedRef.current) {
@@ -116,7 +202,11 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
       if (meta.lastConflict !== null) {
         return;
       }
+      if (inFlightRef.current) {
+        return;
+      }
 
+      const startedMutationSeq = userMutationSeqRef.current;
       lastPullCheckAtRef.current = now;
       inFlightRef.current = true;
       setIsAutoSyncing(true);
@@ -128,19 +218,33 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
           keyRecord,
           fetchImpl,
         });
+        const mutatedDuringFlight = userMutationSeqRef.current !== startedMutationSeq;
         if (result.status === "pulled") {
-          onPulledRef.current(result.state);
+          if (mutatedDuringFlight) {
+            if (onMergedRef.current) {
+              onMergedRef.current(result.state, true, { keepDirty: true });
+            }
+            markVaultDirty();
+            pendingPushAfterFlightRef.current = true;
+          } else {
+            onPulledRef.current(result.state);
+          }
           setPassphraseRequiredNotice(null);
         } else if (result.status === "passphrase_required") {
           setPassphraseRequiredNotice(result.message);
         } else if (result.status === "auth_required") {
           authPausedRef.current = true;
+          pendingPushAfterFlightRef.current = false;
           cancelPendingPush();
           setPassphraseRequiredNotice(result.message);
         }
       } finally {
         inFlightRef.current = false;
         setIsAutoSyncing(false);
+        if (pendingPushAfterFlightRef.current) {
+          pendingPushAfterFlightRef.current = false;
+          schedulePushRef.current();
+        }
       }
     },
     [cancelPendingPush, fetchImpl, hydrated, pullThrottleMs, refreshDeviceKey],
@@ -157,6 +261,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
     };
     const handleVaultLocked = () => {
       cancelPendingPush();
+      pendingPushAfterFlightRef.current = false;
       deviceKeyRef.current = null;
       setHasDeviceKey(false);
       void clearDeviceVaultKey();
@@ -175,6 +280,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
   useEffect(() => {
     if (isLocked) {
       cancelPendingPush();
+      pendingPushAfterFlightRef.current = false;
       deviceKeyRef.current = null;
       setHasDeviceKey(false);
     } else {
@@ -188,53 +294,8 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
       return;
     }
     lastHandledMutationRef.current = userMutationSeq;
-
-    if (isLockedRef.current || !isAutoSyncEnabled() || authPausedRef.current) {
-      return;
-    }
-    if (readVaultSyncMeta().lastConflict !== null) {
-      return;
-    }
-
-    cancelPendingPush();
-    pushTimerRef.current = setTimeout(() => {
-      pushTimerRef.current = null;
-      void (async () => {
-        if (isLockedRef.current || !isAutoSyncEnabled() || authPausedRef.current) return;
-        const keyRecord = deviceKeyRef.current ?? (await refreshDeviceKey());
-        if (!keyRecord) return;
-        if (readVaultSyncMeta().lastConflict !== null) return;
-
-        inFlightRef.current = true;
-        setIsAutoSyncing(true);
-        try {
-          const result = await autoPushVaultWithDeviceKey({
-            state: stateRef.current,
-            keyRecord,
-            fetchImpl,
-          });
-          if (result.status === "synced") {
-            if (result.mergedState) {
-              onPulledRef.current(result.mergedState);
-            } else {
-              onSyncedRef.current(result.vaultVersion, result.vaultDeviceId);
-            }
-            setPassphraseRequiredNotice(null);
-          } else if (result.status === "passphrase_required") {
-            setPassphraseRequiredNotice(result.message);
-          } else if (result.status === "auth_required") {
-            authPausedRef.current = true;
-            setPassphraseRequiredNotice(result.message);
-          }
-        } catch {
-          // Zero-Knowledge veya beklenmedik hata durumunda sessizce koru
-        } finally {
-          inFlightRef.current = false;
-          setIsAutoSyncing(false);
-        }
-      })();
-    }, debounceMs);
-  }, [cancelPendingPush, debounceMs, fetchImpl, hydrated, refreshDeviceKey, userMutationSeq]);
+    scheduleDebouncedPush();
+  }, [hydrated, scheduleDebouncedPush, userMutationSeq]);
 
   // Auto-Pull: acilis (hydration sonrasi), visibilitychange ve online olaylari
   useEffect(() => {

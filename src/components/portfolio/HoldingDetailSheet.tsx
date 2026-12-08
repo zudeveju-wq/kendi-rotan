@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import type { HoldingRecord } from "@/components/dashboard/recordTypes";
+import type { HoldingRecord, PortfolioTradeEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { RecordEditSheet } from "@/components/records/recordUi";
@@ -18,6 +18,7 @@ import {
   type TradeSide,
 } from "@/core/finance";
 import { formatSharePctLabel, holdingPortfolioSharePct } from "./portfolioPresentation";
+import { HoldingTradeHistorySection } from "./HoldingTradeHistorySection";
 
 export interface HoldingDetailSheetProps {
   holding: HoldingRecord;
@@ -27,6 +28,7 @@ export interface HoldingDetailSheetProps {
   onAddTrade?: (side: TradeSide) => void;
   onEditHolding?: () => void;
   onDeleteHolding?: () => void;
+  onUpdateTrade?: (tradeId: string, patch: PortfolioTradeEditPatch) => void;
   onDeleteTrade?: (tradeId: string) => void;
   onOpenChart?: (symbol: string) => void;
   portfolios?: readonly CustomPortfolio[];
@@ -63,6 +65,7 @@ export function HoldingDetailSheet({
   onAddTrade,
   onEditHolding,
   onDeleteHolding,
+  onUpdateTrade,
   onDeleteTrade,
   onOpenChart,
   portfolios,
@@ -237,87 +240,12 @@ export function HoldingDetailSheet({
           </div>
         </div>
 
-        <div className="space-y-2 border-t border-slate-200 pt-3">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold uppercase text-slate-500">
-              İşlem Geçmişi ({trades.length})
-            </h4>
-            <span className="text-[11px] text-slate-500">Yöntem: Ağırlıklı Ortalama (WAC)</span>
-          </div>
-
-          {trades.length === 0 ? (
-            <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
-              Bu varlık işlem öncesi dönemden aktarıldı. Yeni alım veya satım eklediğinizde mevcut
-              açık pozisyon otomatik olarak açılış lotu kabul edilip WAC hesabına dahil edilir.
-            </p>
-          ) : (
-            <ul className="space-y-2" data-testid="detail-trade-list">
-              {[...trades].reverse().map((tr) => {
-                const isBuy = tr.side === "buy";
-                const realized = tr.realizedPnlTry ? toDecimal(tr.realizedPnlTry) : null;
-                return (
-                  <li
-                    key={tr.id}
-                    data-testid={`trade-row-${tr.id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white p-2.5 text-xs"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`rounded border px-1.5 py-0.5 font-semibold ${
-                            isBuy ? "kr-tone-positive" : "kr-tone-negative"
-                          }`}
-                        >
-                          {isBuy ? "ALIM" : "SATIM"}
-                        </span>
-                        <span className="kr-tabular font-medium text-slate-800">{tr.tradeDate}</span>
-                        <span className="kr-tabular text-slate-600">
-                          {isPrivacyMode ? PRIVACY_MASK : formatQty(tr.quantity)} adet ×{" "}
-                          <MaskedAmount amount={tr.unitPrice} currency={tr.currency} />
-                        </span>
-                      </div>
-                      <p className="kr-tabular text-[11px] text-slate-500">
-                        Kur: {toDecimal(tr.fxAtTradeDate).toFixed(4)} •{" "}
-                        {isBuy ? (
-                          <>
-                            Mühürlü Maliyet: <MaskedAmount amount={tr.costTry} currency="TRY" /> (
-                            <MaskedAmount amount={tr.costUsdHistorical} currency="USD" />)
-                          </>
-                        ) : (
-                          <>
-                            Gerçekleşen K/Z:{" "}
-                            <span
-                              style={{
-                                color:
-                                  realized && realized.gte(0)
-                                    ? "var(--positive-text)"
-                                    : "var(--negative-text)",
-                              }}
-                              className="font-semibold"
-                            >
-                              <MaskedAmount amount={tr.realizedPnlTry ?? "0"} currency="TRY" />
-                            </span>
-                          </>
-                        )}
-                        {tr.note ? ` • ${tr.note}` : ""}
-                      </p>
-                    </div>
-                    {onDeleteTrade ? (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteTrade(tr.id)}
-                        aria-label={`${tr.tradeDate} işlemini sil`}
-                        className="kr-btn-danger-soft kr-touch-btn text-[11px]"
-                      >
-                        Sil
-                      </button>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+        <HoldingTradeHistorySection
+          trades={trades}
+          formatQty={formatQty}
+          onUpdateTrade={onUpdateTrade}
+          onDeleteTrade={onDeleteTrade}
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
           <div className="flex flex-wrap items-center gap-2">

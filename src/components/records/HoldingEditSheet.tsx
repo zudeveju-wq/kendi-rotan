@@ -197,6 +197,7 @@ export function HoldingEditSheet({
       unitPrice,
       liveUnitPrice(holding.marketValueTry, holding.quantity, currency, usdTryRate),
     );
+  const isMultiTrade = Array.isArray(holding.trades) && holding.trades.length > 1;
 
   const save = (event: React.FormEvent) => {
     event.preventDefault();
@@ -222,6 +223,16 @@ export function HoldingEditSheet({
   return (
     <RecordEditSheet title="Varlık kaydını düzenle" testId="holding-edit-sheet" onClose={onClose}>
       <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+        {isMultiTrade ? (
+          <p
+            role="status"
+            data-testid="holding-edit-multi-trade-note"
+            className="sm:col-span-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600"
+          >
+            Bu varlıkta birden fazla işlem bulunuyor. Tekil işlem tarih, fiyat ve para birimi
+            değişikliklerini varlık detayındaki İşlem Geçmişi satırından düzenleyebilirsiniz.
+          </p>
+        ) : null}
         <label className="block text-xs text-slate-600">
           Sembol
           <input className="input-field mt-1 w-full" value={symbol} onChange={(event) => setSymbol(event.target.value)} />

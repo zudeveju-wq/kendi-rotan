@@ -6,18 +6,19 @@ import {
   type BulkHoldingCommitInput,
 } from "@/components/dashboard/bulkAssetCommit";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
 import {
   createBulkAssetDraft,
+  inferImportAssetMeta,
   parseBulkAssetPaste,
   resolveFallbackPortfolioId,
   sanitizeCustomPortfolios,
   type BulkAssetDraftItem,
   type CustomPortfolio,
 } from "@/core/finance";
-import { ImportIssuePanel } from "./ImportIssuePanel";
+import { BulkDraftListSection } from "./BulkDraftListSection";
+import { BulkPasteSection } from "./BulkPasteSection";
 
 export type BulkEntryMode = "serial" | "paste";
 
@@ -49,6 +50,7 @@ export function BulkAssetEntryForm({
   const [symbol, setSymbol] = useState("");
   const [quantity, setQuantity] = useState("");
   const [unitPrice, setUnitPrice] = useState("");
+  const [currencyOverride, setCurrencyOverride] = useState<"TRY" | "USD" | null>(null);
   const [tradeDate, setTradeDate] = useState(defaultTradeDate);
   const [drafts, setDrafts] = useState<BulkAssetDraftItem[]>([]);
   const [pasteText, setPasteText] = useState("");
@@ -57,6 +59,13 @@ export function BulkAssetEntryForm({
   const { isSubmitting, runGuarded, resetGuard } = useSubmitGuard();
   const nextIdRef = useRef(1);
   const symbolInputRef = useRef<HTMLInputElement | null>(null);
+
+  const inferredCurrency = useMemo<"TRY" | "USD">(() => {
+    const trimmed = symbol.trim();
+    if (!trimmed) return "TRY";
+    return inferImportAssetMeta(trimmed).currency === "USD" ? "USD" : "TRY";
+  }, [symbol]);
+  const activeCurrency: "TRY" | "USD" = currencyOverride ?? inferredCurrency;
 
   const pastePreview = useMemo(
     () =>
@@ -71,7 +80,14 @@ export function BulkAssetEntryForm({
   const buildCurrentDraft = (): BulkAssetDraftItem => {
     const id = `draft-${nextIdRef.current++}`;
     return createBulkAssetDraft(
-      { symbol, quantity, unitPrice, tradeDate, portfolioId: activePortfolioId },
+      {
+        symbol,
+        quantity,
+        unitPrice,
+        tradeDate,
+        portfolioId: activePortfolioId,
+        ...(currencyOverride ? { currency: currencyOverride } : {}),
+      },
       { id, portfolios: safePortfolios, defaultPortfolioId: activePortfolioId, defaultTradeDate },
     );
   };
@@ -80,12 +96,14 @@ export function BulkAssetEntryForm({
     setSymbol("");
     setQuantity("");
     setUnitPrice("");
+    setCurrencyOverride(null);
     setTradeDate(defaultTradeDate);
     setFormError(null);
     symbolInputRef.current?.focus();
   };
 
   const handleSingleSave = () => {
+    setFormError(null);
     try {
       runGuarded(() => {
         const draft = buildCurrentDraft();
@@ -95,17 +113,20 @@ export function BulkAssetEntryForm({
         onAfterSingleSave?.();
       });
     } catch (err) {
+      setStatus(null);
       setFormError(err instanceof Error ? err.message : "Varlık bilgisi doğrulanamadı.");
     }
   };
 
   const handleAddToList = () => {
+    setFormError(null);
     try {
       const draft = buildCurrentDraft();
       setDrafts((prev) => [...prev, draft]);
       setStatus(`${draft.symbol} taslak listeye eklendi.`);
       resetInputsAndFocus();
     } catch (err) {
+      setStatus(null);
       setFormError(err instanceof Error ? err.message : "Varlık bilgisi doğrulanamadı.");
     }
   };
@@ -128,22 +149,34 @@ export function BulkAssetEntryForm({
 
   const handleSaveAllDrafts = () => {
     if (drafts.length === 0) return;
-    runGuarded(() => {
-      const count = drafts.length;
-      onCommitAssets(drafts.map(bulkDraftToCommitInput));
-      setDrafts([]);
-      setStatus(`${count} varlık kaydedildi.`);
-    });
+    setFormError(null);
+    try {
+      runGuarded(() => {
+        const count = drafts.length;
+        onCommitAssets(drafts.map(bulkDraftToCommitInput));
+        setDrafts([]);
+        setStatus(`${count} varlık kaydedildi.`);
+      });
+    } catch (err) {
+      setStatus(null);
+      setFormError(err instanceof Error ? err.message : "Varlıklar kaydedilemedi.");
+    }
   };
 
   const handleSaveAllPasted = () => {
     if (pastePreview.items.length === 0) return;
-    runGuarded(() => {
-      const count = pastePreview.items.length;
-      onCommitAssets(pastePreview.items.map(bulkDraftToCommitInput));
-      setPasteText("");
-      setStatus(`${count} yapıştırılan varlık kaydedildi.`);
-    });
+    setFormError(null);
+    try {
+      runGuarded(() => {
+        const count = pastePreview.items.length;
+        onCommitAssets(pastePreview.items.map(bulkDraftToCommitInput));
+        setPasteText("");
+        setStatus(`${count} yapıştırılan varlık kaydedildi.`);
+      });
+    } catch (err) {
+      setStatus(null);
+      setFormError(err instanceof Error ? err.message : "Yapıştırılan varlıklar kaydedilemedi.");
+    }
   };
 
   const modeBtnClass = (active: boolean) =>
@@ -154,10 +187,32 @@ export function BulkAssetEntryForm({
   return (
     <div className="space-y-3" data-testid="bulk-asset-entry-form">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Toplu varlık ekleme modu">
-        <button type="button" role="tab" aria-selected={mode === "serial"} data-testid="bulk-mode-serial" onClick={() => { resetGuard(); setMode("serial"); }} className={modeBtnClass(mode === "serial")}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "serial"}
+          data-testid="bulk-mode-serial"
+          onClick={() => {
+            resetGuard();
+            setFormError(null);
+            setMode("serial");
+          }}
+          className={modeBtnClass(mode === "serial")}
+        >
           {tr.bulkAsset.tabSerial}
         </button>
-        <button type="button" role="tab" aria-selected={mode === "paste"} data-testid="bulk-mode-paste" onClick={() => { resetGuard(); setMode("paste"); }} className={modeBtnClass(mode === "paste")}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "paste"}
+          data-testid="bulk-mode-paste"
+          onClick={() => {
+            resetGuard();
+            setFormError(null);
+            setMode("paste");
+          }}
+          className={modeBtnClass(mode === "paste")}
+        >
           {tr.bulkAsset.tabPaste}
         </button>
       </div>
@@ -202,16 +257,41 @@ export function BulkAssetEntryForm({
                 className="input-field kr-tabular mt-1 w-full"
               />
             </label>
-            <label className="text-xs text-slate-600">
-              {tr.bulkAsset.unitPriceLabel}
+            <div className="text-xs text-slate-600">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="bulk-input-price">
+                  {tr.bulkAsset.unitPriceLabel} ({activeCurrency})
+                </label>
+                <span className="inline-flex gap-1" role="group" aria-label="Birim fiyat para birimi">
+                  {(["TRY", "USD"] as const).map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      data-testid={`bulk-currency-${code.toLowerCase()}`}
+                      aria-pressed={activeCurrency === code}
+                      onClick={() => setCurrencyOverride(code)}
+                      className="kr-touch-btn rounded border px-2 text-[11px] font-semibold"
+                      style={{
+                        borderColor:
+                          activeCurrency === code ? "var(--accent-primary)" : "var(--border-subtle)",
+                        color:
+                          activeCurrency === code ? "var(--accent-primary)" : "var(--text-secondary)",
+                      }}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </span>
+              </div>
               <input
+                id="bulk-input-price"
                 value={unitPrice}
                 onChange={(e) => setUnitPrice(e.target.value)}
-                placeholder={tr.bulkAsset.unitPricePlaceholder}
+                placeholder={activeCurrency === "USD" ? "Örn: 0.50 (isteğe bağlı)" : tr.bulkAsset.unitPricePlaceholder}
                 data-testid="bulk-input-price"
                 className="input-field kr-tabular mt-1 w-full"
               />
-            </label>
+            </div>
             <label className="text-xs text-slate-600">
               {tr.bulkAsset.tradeDateLabel}
               <input
@@ -223,12 +303,6 @@ export function BulkAssetEntryForm({
               />
             </label>
           </div>
-
-          {formError ? (
-            <p className="text-xs font-medium text-rose-800" data-testid="bulk-form-error">
-              {formError}
-            </p>
-          ) : null}
 
           <div className="flex flex-wrap gap-2">
             <button
@@ -250,136 +324,31 @@ export function BulkAssetEntryForm({
             </button>
           </div>
 
-          {drafts.length > 0 ? (
-            <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/70 p-3" data-testid="bulk-draft-list">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-slate-800">
-                  {tr.bulkAsset.draftListTitle} ({drafts.length})
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleSaveAllDrafts}
-                  disabled={isSubmitting}
-                  data-testid="bulk-save-all"
-                  className="kr-touch-target rounded-md border border-emerald-800 bg-emerald-800 px-3 text-xs font-medium text-white disabled:opacity-50"
-                >
-                  {tr.bulkAsset.saveAllPrefix} ({drafts.length} varlık)
-                </button>
-              </div>
-              <ul className="space-y-2">
-                {drafts.map((item) => (
-                  <li
-                    key={item.id}
-                    data-testid={`bulk-draft-row-${item.symbol}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 bg-white px-2.5 py-2 text-xs"
-                  >
-                    <div className="kr-tabular space-y-0.5">
-                      <p className="font-semibold text-slate-900">
-                        {item.symbol} · {item.quantity.replace(/\.?0+$/, "")} adet
-                      </p>
-                      <p className="text-slate-600">
-                        {item.unitPrice ? (
-                          <MaskedAmount amount={item.unitPrice} currency={item.currency} className="kr-tabular" />
-                        ) : (
-                          <span>{tr.bulkAsset.pricePendingLabel}</span>
-                        )}{" "}
-                        · {item.tradeDate}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <select
-                        aria-label={`${item.symbol} portföyü`}
-                        value={item.portfolioId ?? activePortfolioId}
-                        onChange={(e) => handleChangeDraftPortfolio(item.id, e.target.value)}
-                        data-testid={`bulk-draft-portfolio-${item.symbol}`}
-                        className="input-field py-1 text-xs"
-                      >
-                        {safePortfolios.map((pf) => (
-                          <option key={pf.id} value={pf.id}>
-                            {pf.name}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveDraft(item.id)}
-                        data-testid={`bulk-draft-remove-${item.symbol}`}
-                        className="kr-touch-target rounded border border-slate-300 px-2.5 text-xs text-rose-800"
-                      >
-                        {tr.bulkAsset.removeRowBtn}
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
+          <BulkDraftListSection
+            drafts={drafts}
+            portfolios={safePortfolios}
+            activePortfolioId={activePortfolioId}
+            isSubmitting={isSubmitting}
+            onSaveAllDrafts={handleSaveAllDrafts}
+            onChangeDraftPortfolio={handleChangeDraftPortfolio}
+            onRemoveDraft={handleRemoveDraft}
+          />
         </div>
       ) : (
-        <div className="space-y-3" data-testid="bulk-paste-panel">
-          <label className="block text-xs text-slate-600">
-            {tr.bulkAsset.pasteLabel}
-            <textarea
-              rows={5}
-              value={pasteText}
-              onChange={(e) => setPasteText(e.target.value)}
-              placeholder={tr.bulkAsset.pastePlaceholder}
-              data-testid="bulk-paste-textarea"
-              className="input-field mt-1 w-full font-mono text-xs"
-            />
-          </label>
-          <p className="text-[11px] text-slate-500">{tr.bulkAsset.pasteHint}</p>
-
-          <ImportIssuePanel issues={pastePreview.issues} testId="bulk-paste-issues" />
-
-          {pastePreview.items.length > 0 ? (
-            <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/70 p-3" data-testid="bulk-paste-preview">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-slate-800">
-                  {tr.bulkAsset.pastePreviewTitle} ({pastePreview.items.length})
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleSaveAllPasted}
-                  disabled={isSubmitting}
-                  data-testid="bulk-paste-save-all"
-                  className="kr-touch-target rounded-md border border-emerald-800 bg-emerald-800 px-3 text-xs font-medium text-white disabled:opacity-50"
-                >
-                  {tr.bulkAsset.saveAllPrefix} ({pastePreview.items.length} varlık)
-                </button>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="data-table text-xs">
-                  <thead>
-                    <tr>
-                      <th>Sembol</th>
-                      <th>Adet</th>
-                      <th>Fiyat</th>
-                      <th>Portföy</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pastePreview.items.map((item) => (
-                      <tr key={item.id}>
-                        <td className="font-semibold">{item.symbol}</td>
-                        <td className="kr-tabular">{item.quantity.replace(/\.?0+$/, "")}</td>
-                        <td className="kr-tabular">
-                          {item.unitPrice ? (
-                            <MaskedAmount amount={item.unitPrice} currency={item.currency} className="kr-tabular" />
-                          ) : (
-                            <span className="text-amber-800">{tr.bulkAsset.pricePendingLabel}</span>
-                          )}
-                        </td>
-                        <td>{item.portfolioName}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : null}
-        </div>
+        <BulkPasteSection
+          pasteText={pasteText}
+          onChangePasteText={setPasteText}
+          pastePreview={pastePreview}
+          isSubmitting={isSubmitting}
+          onSaveAllPasted={handleSaveAllPasted}
+        />
       )}
+
+      {formError ? (
+        <p className="text-xs font-medium text-rose-800" role="alert" data-testid="bulk-form-error">
+          {formError}
+        </p>
+      ) : null}
 
       {status ? (
         <p className="text-xs font-medium text-emerald-800" data-testid="bulk-entry-status">

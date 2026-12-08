@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  useCallback,
+  useRef,
+  useState,
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+} from "react";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import {
   appendQuickEntry,
@@ -25,44 +32,76 @@ import type {
 
 const DEFAULT_TRADE_DATE = "2026-12-04";
 
-function createLocalId(prefix: string): string {
-  const time = Date.now().toString(36);
-  const rand = Math.floor(Math.random() * 1000).toString(36);
-  return `${prefix}-${time}-${rand}`;
-}
-
 export function useRecordActions(
-  state: StoredAppState,
+  stateRef: MutableRefObject<StoredAppState>,
   setState: Dispatch<SetStateAction<StoredAppState>>,
 ) {
   const [lastUndo, setLastUndo] = useState<UndoEntry | null>(null);
+  const lastUndoRef = useRef<UndoEntry | null>(null);
+  const idSeqRef = useRef(0);
+
+  const createLocalId = useCallback((prefix: string): string => {
+    idSeqRef.current += 1;
+    const time = Date.now().toString(36);
+    const rand = Math.floor(Math.random() * 1000).toString(36);
+    return `${prefix}-${time}-${idSeqRef.current.toString(36)}-${rand}`;
+  }, []);
+
+  const applyAtomic = useCallback(
+    (transform: (prev: StoredAppState) => StoredAppState) => {
+      const next = transform(stateRef.current);
+      stateRef.current = next;
+      setState((prev) => {
+        try {
+          return transform(prev);
+        } catch {
+          return prev;
+        }
+      });
+    },
+    [setState, stateRef],
+  );
+
+  const applyAtomicDelete = useCallback(
+    (transform: (prev: StoredAppState) => { state: StoredAppState; undo: UndoEntry | null }) => {
+      const preview = transform(stateRef.current);
+      if (!preview.undo) {
+        return;
+      }
+      stateRef.current = preview.state;
+      setState((prev) => transform(prev).state);
+      lastUndoRef.current = preview.undo;
+      setLastUndo(preview.undo);
+    },
+    [setState, stateRef],
+  );
 
   const updateHolding = useCallback(
     (id: string, patch: HoldingEditPatch) => {
-      setState(applyHoldingUpdate(state, id, patch));
+      applyAtomic((prev) => applyHoldingUpdate(prev, id, patch));
     },
-    [setState, state],
+    [applyAtomic],
   );
 
   const updateCashflow = useCallback(
     (id: string, patch: CashflowEditPatch) => {
-      setState(applyCashflowUpdate(state, id, patch));
+      applyAtomic((prev) => applyCashflowUpdate(prev, id, patch));
     },
-    [setState, state],
+    [applyAtomic],
   );
 
   const updateNetWorthSnapshot = useCallback(
     (fingerprint: string, patch: SnapshotEditPatch) => {
-      setState(applySnapshotUpdate(state, fingerprint, patch));
+      applyAtomic((prev) => applySnapshotUpdate(prev, fingerprint, patch));
     },
-    [setState, state],
+    [applyAtomic],
   );
 
   const updateQuickEntry = useCallback(
     (id: string, patch: QuickEntryEditPatch) => {
-      setState(applyQuickEntryUpdate(state, id, patch));
+      applyAtomic((prev) => applyQuickEntryUpdate(prev, id, patch));
     },
-    [setState, state],
+    [applyAtomic],
   );
 
   const addQuickEntry = useCallback(
@@ -72,10 +111,12 @@ export function useRecordActions(
       tradeDate = DEFAULT_TRADE_DATE,
       portfolioId?: string,
     ) => {
-      setState((prev) => ({
+      const quickId = createLocalId("qe");
+      const holdingId = createLocalId("h");
+      applyAtomic((prev) => ({
         ...appendQuickEntry(prev, {
-          quickId: createLocalId("qe"),
-          holdingId: createLocalId("h"),
+          quickId,
+          holdingId,
           kind,
           amount,
           tradeDate,
@@ -85,45 +126,38 @@ export function useRecordActions(
         isDemoData: false,
       }));
     },
-    [setState],
-  );
-
-  const commitDelete = useCallback(
-    (result: { state: StoredAppState; undo: UndoEntry | null }) => {
-      setState(result.state);
-      if (result.undo) {
-        setLastUndo(result.undo);
-      }
-    },
-    [setState],
+    [applyAtomic, createLocalId],
   );
 
   const deleteHolding = useCallback(
-    (id: string) => commitDelete(deleteHoldingRecord(state, id)),
-    [commitDelete, state],
+    (id: string) => applyAtomicDelete((prev) => deleteHoldingRecord(prev, id)),
+    [applyAtomicDelete],
   );
   const deleteCashflow = useCallback(
-    (id: string) => commitDelete(deleteCashflowRecord(state, id)),
-    [commitDelete, state],
+    (id: string) => applyAtomicDelete((prev) => deleteCashflowRecord(prev, id)),
+    [applyAtomicDelete],
   );
   const deleteNetWorthSnapshot = useCallback(
-    (fingerprint: string) => commitDelete(deleteSnapshotRecord(state, fingerprint)),
-    [commitDelete, state],
+    (fingerprint: string) => applyAtomicDelete((prev) => deleteSnapshotRecord(prev, fingerprint)),
+    [applyAtomicDelete],
   );
   const deleteQuickEntry = useCallback(
-    (id: string) => commitDelete(deleteQuickEntryRecord(state, id)),
-    [commitDelete, state],
+    (id: string) => applyAtomicDelete((prev) => deleteQuickEntryRecord(prev, id)),
+    [applyAtomicDelete],
   );
 
   const undoLastDelete = useCallback(() => {
-    if (!lastUndo) {
+    const undo = lastUndoRef.current;
+    if (!undo) {
       return;
     }
-    setState(restoreUndo(state, lastUndo));
+    lastUndoRef.current = null;
     setLastUndo(null);
-  }, [lastUndo, setState, state]);
+    applyAtomic((prev) => restoreUndo(prev, undo));
+  }, [applyAtomic]);
 
   const dismissUndo = useCallback(() => {
+    lastUndoRef.current = null;
     setLastUndo(null);
   }, []);
 

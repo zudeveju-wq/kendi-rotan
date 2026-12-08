@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 import {
   createAssetHolding, createCashflowEntry, mergeNetWorthSnapshot,
-  resolveFallbackPortfolioId, sanitizeCustomPortfolios, toDecimal,
+  resolveFallbackPortfolioId, sanitizeCustomPortfolios,
   type AssetHoldingInput, type CashflowEntryInput, type NetWorthSnapshot,
 } from "@/core/finance";
 import { isValidDeviceId } from "@/core/finance/anonymousSession";
@@ -18,9 +18,8 @@ import { generateDeviceId, parseStoredAppState } from "./portfolioStoreStorage";
 import { sameBesBasketTemplate, sanitizeBesBasketTemplate } from "./recordSanitizers";
 import { restoreStoredRecords } from "./recordCrud";
 import { formatMarketBadge, installVisibleMarketRefresh } from "./clientLiveMarketSync";
-import { syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync";
-import { applyPortfolioTrade, deleteTradeFromHolding } from "./recordTrade";
-import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
+import { mergePricedHolding, syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync";
+import type { HoldingRecord } from "./recordTypes";
 import { listBesExistingPositions } from "./besPortfolioWrites";
 import { commitBulkAssetsToState, type BulkHoldingCommitInput } from "./bulkAssetCommit";
 import { clearDemoState, isDemoDataActive, markRealDataState } from "./demoDataMode";
@@ -28,6 +27,7 @@ import { useBesContractActions } from "./useBesContractActions";
 import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
 import { useCustomPortfolioActions } from "./useCustomPortfolioActions";
 import { useRecordActions } from "./useRecordActions";
+import { useTradeActions } from "./useTradeActions";
 import { mergeVaultStatesDeterministically } from "./vaultConflictMerge";
 
 export { convertTryToDisplay };
@@ -48,6 +48,8 @@ export function usePortfolioStore() {
   const refreshLockRef = useRef(false);
   const skipNextPersistRef = useRef(false);
   const lastPersistedRawRef = useRef<string | null>(null);
+  const latestStateRef = useRef<StoredAppState>(state);
+  latestStateRef.current = state;
   const latestHoldingsRef = useRef<HoldingRecord[]>(state.holdings);
   const latestUsdTryRef = useRef<string>(state.usdTryRate);
 
@@ -55,6 +57,14 @@ export function usePortfolioStore() {
     latestHoldingsRef.current = state.holdings;
     latestUsdTryRef.current = state.usdTryRate;
   }, [state.holdings, state.usdTryRate]);
+
+  const setStateAtomic = useCallback((updater: SetStateAction<StoredAppState>) => {
+    setState((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      latestStateRef.current = next;
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -64,16 +74,16 @@ export function usePortfolioStore() {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         lastPersistedRawRef.current = raw;
-        setState((prev) => parseStoredAppState(raw, prev) ?? { ...prev, deviceId: generateDeviceId() });
+        setStateAtomic((prev) => parseStoredAppState(raw, prev) ?? { ...prev, deviceId: generateDeviceId() });
       } else {
-        setState((prev) => ({ ...prev, deviceId: generateDeviceId() }));
+        setStateAtomic((prev) => ({ ...prev, deviceId: generateDeviceId() }));
       }
     } catch {
       // Bozuk localStorage kaydinda varsayilan durum ile devam et
     } finally {
       setHydrated(true);
     }
-  }, []);
+  }, [setStateAtomic]);
 
   useEffect(() => {
     if (!hydrated || typeof window === "undefined") {
@@ -112,12 +122,12 @@ export function usePortfolioStore() {
         }
         lastPersistedRawRef.current = raw;
         skipNextPersistRef.current = true;
-        setState((prev) => parseStoredAppState(raw, prev) ?? prev);
+        setStateAtomic((prev) => parseStoredAppState(raw, prev) ?? prev);
       } catch {
         // Sessizce devam et
       }
     });
-  }, [hydrated]);
+  }, [hydrated, setStateAtomic]);
 
   const refreshMarketPrices = useCallback(async (targetHoldings?: HoldingRecord[]) => {
     if (refreshLockRef.current) return;
@@ -127,10 +137,13 @@ export function usePortfolioStore() {
 
     try {
       const result = await syncMarketPricesFromApi(sourceHoldings, latestUsdTryRef.current);
-      setState((prev) => ({
+      setStateAtomic((prev) => ({
         ...prev,
         usdTryRate: result.usdTryRate ?? prev.usdTryRate,
-        holdings: prev.holdings.map((h) => result.updatedHoldingsById.get(h.id) ?? h),
+        holdings: prev.holdings.map((h) => {
+          const priced = result.updatedHoldingsById.get(h.id);
+          return priced ? mergePricedHolding(h, priced) : h;
+        }),
       }));
       setMarketSyncInfo({
         lastUpdatedAt: result.updatedAt,
@@ -148,7 +161,7 @@ export function usePortfolioStore() {
       refreshLockRef.current = false;
       setPricesReady(true);
     }
-  }, []);
+  }, [setStateAtomic]);
 
   useEffect(() => {
     if (!hydrated || typeof window === "undefined") return;
@@ -161,13 +174,17 @@ export function usePortfolioStore() {
     });
   }, [hydrated, refreshMarketPrices]);
 
-  const setUserState = useCallback((updater: SetStateAction<StoredAppState>) => {
-    setState(updater);
-    setUserMutationSeq((seq) => seq + 1);
-    markVaultDirty();
-  }, []);
+  const setUserState = useCallback(
+    (updater: SetStateAction<StoredAppState>) => {
+      setStateAtomic(updater);
+      setUserMutationSeq((seq) => seq + 1);
+      markVaultDirty();
+    },
+    [setStateAtomic],
+  );
 
-  const records = useRecordActions(state, setUserState);
+  const records = useRecordActions(latestStateRef, setUserState);
+  const trades = useTradeActions(latestStateRef, setUserState, refreshMarketPrices);
   const budgetTr = useBudgetAndTrActions(setUserState);
   const besContractsActions = useBesContractActions(setUserState);
   const customPortfolios = useCustomPortfolioActions(state, setUserState);
@@ -175,22 +192,25 @@ export function usePortfolioStore() {
   const addBulkAssets = useCallback((items: readonly BulkHoldingCommitInput[]) => {
     if (items.length === 0) return;
     const base = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
-    setUserState((prev) => {
-      const res = commitBulkAssetsToState(markRealDataState(prev), items, (prefix, idx) => `${prefix}-${base}-${idx}`);
-      if (res.createdHoldings.length > 0) void refreshMarketPrices(res.createdHoldings);
-      return { ...res.state, isDemoData: false };
-    });
+    const idFactory = (prefix: string, idx: number) => `${prefix}-${base}-${idx}`;
+    const preview = commitBulkAssetsToState(markRealDataState(latestStateRef.current), items, idFactory);
+    latestStateRef.current = { ...preview.state, isDemoData: false };
+    setUserState((prev) => ({
+      ...commitBulkAssetsToState(markRealDataState(prev), items, idFactory).state,
+      isDemoData: false,
+    }));
+    if (preview.createdHoldings.length > 0) void refreshMarketPrices(preview.createdHoldings);
   }, [refreshMarketPrices, setUserState]);
 
   const toggleCurrency = useCallback(() => {
-    setState((prev) => ({ ...prev, displayCurrency: prev.displayCurrency === "TRY" ? "USD" : "TRY" }));
-  }, []);
+    setStateAtomic((prev) => ({ ...prev, displayCurrency: prev.displayCurrency === "TRY" ? "USD" : "TRY" }));
+  }, [setStateAtomic]);
 
   const addHolding = useCallback(
     (input: Omit<AssetHoldingInput, "id"> & { portfolioId?: string }) => {
       const id = `h-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
       const validated = createAssetHolding({ ...input, id });
-      setUserState((prev) => {
+      const apply = (prev: StoredAppState) => {
         const safe = sanitizeCustomPortfolios(prev.portfolios);
         const portfolioId =
           input.portfolioId && safe.some((p) => p.id === input.portfolioId)
@@ -202,75 +222,55 @@ export function usePortfolioStore() {
           quantity: validated.quantity, marketValueTry: validated.marketValueTry, costTry: validated.costTry,
           portfolioId,
         };
-        void refreshMarketPrices([nextRecord]);
-        return { ...prev, isDemoData: false, holdings: [...prev.holdings, nextRecord] };
-      });
+        return { state: { ...prev, isDemoData: false, holdings: [...prev.holdings, nextRecord] }, nextRecord };
+      };
+      const preview = apply(latestStateRef.current);
+      latestStateRef.current = preview.state;
+      setUserState((prev) => apply(prev).state);
+      void refreshMarketPrices([preview.nextRecord]);
     },
     [refreshMarketPrices, setUserState],
   );
 
-  const recordTrade = useCallback(
-    (input: PortfolioTradeSubmitInput, options?: { clearDemoFirst?: boolean }) => {
-      const stamp = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
-      const baseState = options?.clearDemoFirst ? clearDemoState(state) : markRealDataState(state);
-      const result = applyPortfolioTrade(baseState, input, {
-        tradeId: `tr-${stamp}`,
-        holdingId: `h-${stamp}`,
-      });
-      setUserState({ ...result.state, isDemoData: false });
-      if (toDecimal(result.holding.quantity).gt(0)) {
-        void refreshMarketPrices([result.holding]);
-      }
-      return result.holding;
-    },
-    [refreshMarketPrices, setUserState, state],
-  );
-
-  const deleteTrade = useCallback(
-    (holdingId: string, tradeId: string) => {
-      const result = deleteTradeFromHolding(state, holdingId, tradeId);
-      setUserState(result.state);
-      if (result.holding && toDecimal(result.holding.quantity).gt(0)) {
-        void refreshMarketPrices([result.holding]);
-      }
-    },
-    [refreshMarketPrices, setUserState, state],
-  );
-
   const addCashflow = useCallback(
     (input: Omit<CashflowEntryInput, "id">) => {
-      const id = `cf-${Date.now().toString(36)}`;
+      const id = `cf-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
       const v = createCashflowEntry({ ...input, id });
+      const nextEntry = {
+        id: v.id, flowType: v.flowType, category: v.category, amount: v.amount,
+        currency: v.currency, flowDate: v.flowDate, isRecurring: v.isRecurring, note: v.note,
+      };
+      latestStateRef.current = {
+        ...latestStateRef.current,
+        isDemoData: false,
+        cashflows: [...latestStateRef.current.cashflows, nextEntry],
+      };
       setUserState((prev) => ({
         ...prev,
         isDemoData: false,
-        cashflows: [
-          ...prev.cashflows,
-          { id: v.id, flowType: v.flowType, category: v.category, amount: v.amount, currency: v.currency, flowDate: v.flowDate, isRecurring: v.isRecurring, note: v.note },
-        ],
+        cashflows: [...prev.cashflows, nextEntry],
       }));
     },
     [setUserState],
   );
 
   const addNetWorthSnapshot = useCallback((snapshot: NetWorthSnapshot): { skipped: boolean } => {
-    let wasSkipped = false;
-    setState((prev) => {
+    const preview = mergeNetWorthSnapshot(latestStateRef.current.netWorthSnapshots, snapshot);
+    if (preview.skipped) {
+      return { skipped: true };
+    }
+    latestStateRef.current = {
+      ...latestStateRef.current,
+      isDemoData: false,
+      netWorthSnapshots: preview.snapshots,
+    };
+    setUserState((prev) => {
       const merged = mergeNetWorthSnapshot(prev.netWorthSnapshots, snapshot);
-      wasSkipped = merged.skipped;
-      if (merged.skipped) {
-        return prev;
-      }
-      markVaultDirty();
-      setUserMutationSeq((seq) => seq + 1);
-      return {
-        ...prev,
-        isDemoData: false,
-        netWorthSnapshots: merged.snapshots,
-      };
+      if (merged.skipped) return prev;
+      return { ...prev, isDemoData: false, netWorthSnapshots: merged.snapshots };
     });
-    return { skipped: wasSkipped };
-  }, []);
+    return { skipped: false };
+  }, [setUserState]);
 
   const setVaultVersion = useCallback((nextVersion: number, syncedVaultDeviceId?: string) => {
     if (!Number.isInteger(nextVersion) || nextVersion < 0) {
@@ -280,13 +280,13 @@ export function usePortfolioStore() {
       syncedVaultDeviceId && isValidDeviceId(syncedVaultDeviceId)
         ? syncedVaultDeviceId.toLowerCase()
         : undefined;
-    setState((prev) => ({
+    setStateAtomic((prev) => ({
       ...prev,
       vaultVersion: nextVersion,
       ...(normalizedVaultId ? { syncedVaultDeviceId: normalizedVaultId } : {}),
     }));
     markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
-  }, []);
+  }, [setStateAtomic]);
 
   const updateFireSettings = useCallback(
     (patch: Partial<StoredAppState["fireSettings"]>) => {
@@ -299,12 +299,13 @@ export function usePortfolioStore() {
   );
 
   const resetToDemo = useCallback(() => {
-    const fresh = createDefaultState();
-    fresh.deviceId = state.deviceId;
-    fresh.vaultVersion = state.vaultVersion;
-    setUserState(fresh);
+    setUserState((prev) => ({
+      ...createDefaultState(),
+      deviceId: prev.deviceId,
+      vaultVersion: prev.vaultVersion,
+    }));
     records.dismissUndo();
-  }, [records, setUserState, state.deviceId, state.vaultVersion]);
+  }, [records, setUserState]);
 
   const clearAllData = useCallback(() => {
     setUserState((prev) => clearDemoState(prev));
@@ -331,65 +332,41 @@ export function usePortfolioStore() {
 
   const restoreState = useCallback(
     (incoming: Partial<StoredAppState>) => {
-      setState((prev) => restoreStoredRecords(prev, incoming));
+      setStateAtomic((prev) => restoreStoredRecords(prev, incoming));
       markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
       records.dismissUndo();
     },
-    [records],
+    [records, setStateAtomic],
   );
 
   const mergeRemoteVaultState = useCallback(
-    (remote: StoredAppState, isLocalDirty = true) => {
-      setState((prev) => mergeVaultStatesDeterministically(prev, remote, { isLocalDirty }).state);
-      markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
-      records.dismissUndo();
+    (remote: StoredAppState, isLocalDirty = true, options?: { keepDirty?: boolean }) => {
+      setStateAtomic((prev) => mergeVaultStatesDeterministically(prev, remote, { isLocalDirty }).state);
+      if (options?.keepDirty) {
+        markVaultDirty();
+      } else {
+        markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
+        records.dismissUndo();
+      }
     },
-    [records],
+    [records, setStateAtomic],
   );
 
   const derived = derivePortfolioMetrics(state);
 
   return {
-    state,
-    isDemoData: isDemoDataActive(state),
-    hydrated,
-    pricesReady,
-    userMutationSeq,
-    ...derived,
-    marketSyncInfo,
-    refreshMarketPrices,
-    toggleCurrency,
-    addHolding,
-    addBulkAssets,
-    recordTrade,
-    deleteTrade,
-    removeHolding: records.deleteHolding,
-    deleteHolding: records.deleteHolding,
-    updateHolding: records.updateHolding,
-    addCashflow,
-    removeCashflow: records.deleteCashflow,
-    deleteCashflow: records.deleteCashflow,
-    updateCashflow: records.updateCashflow,
-    ...budgetTr,
-    ...besContractsActions,
-    ...customPortfolios,
+    state, isDemoData: isDemoDataActive(state), hydrated, pricesReady, userMutationSeq,
+    ...derived, marketSyncInfo, refreshMarketPrices, toggleCurrency,
+    addHolding, addBulkAssets,
+    recordTrade: trades.recordTrade, updateTrade: trades.updateTrade, deleteTrade: trades.deleteTrade,
+    removeHolding: records.deleteHolding, deleteHolding: records.deleteHolding, updateHolding: records.updateHolding,
+    addCashflow, removeCashflow: records.deleteCashflow, deleteCashflow: records.deleteCashflow, updateCashflow: records.updateCashflow,
+    ...budgetTr, ...besContractsActions, ...customPortfolios,
     besExistingPositions: listBesExistingPositions(state.holdings),
-    addNetWorthSnapshot,
-    updateNetWorthSnapshot: records.updateNetWorthSnapshot,
-    deleteNetWorthSnapshot: records.deleteNetWorthSnapshot,
-    addQuickEntry: records.addQuickEntry,
-    updateQuickEntry: records.updateQuickEntry,
-    deleteQuickEntry: records.deleteQuickEntry,
-    undoLastDelete: records.undoLastDelete,
-    dismissUndo: records.dismissUndo,
-    lastUndo: records.lastUndo,
-    setVaultVersion,
-    updateFireSettings,
-    resetToDemo,
-    clearAllData,
-    exitDemoMode,
-    restoreState,
-    mergeRemoteVaultState,
-    saveBesBasketTemplate,
+    addNetWorthSnapshot, updateNetWorthSnapshot: records.updateNetWorthSnapshot, deleteNetWorthSnapshot: records.deleteNetWorthSnapshot,
+    addQuickEntry: records.addQuickEntry, updateQuickEntry: records.updateQuickEntry, deleteQuickEntry: records.deleteQuickEntry,
+    undoLastDelete: records.undoLastDelete, dismissUndo: records.dismissUndo, lastUndo: records.lastUndo,
+    setVaultVersion, updateFireSettings, resetToDemo, clearAllData, exitDemoMode,
+    restoreState, mergeRemoteVaultState, saveBesBasketTemplate,
   };
 }
