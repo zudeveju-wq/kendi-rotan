@@ -90,7 +90,9 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
   useEffect(() => {
     if (!isVaultLocked) return;
     setQuickAddOpen(false);
-    setOverviewSheet((current) => (current === "trade" || current === "quick_asset" ? null : current));
+    setOverviewSheet((current) =>
+      current === "trade" || current === "quick_asset" || current === "new_portfolio" ? null : current,
+    );
   }, [isVaultLocked]);
 
   useEffect(() => {
@@ -350,7 +352,7 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
           </>
         )}
 
-        <SupportFooter hideSupport={isAndroidApp} />
+        <SupportFooter hideSupport />
       </main>
 
       <DashboardOverlays
@@ -366,6 +368,8 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
         onUpdateSnapshot={feedback.updateNetWorthSnapshot} onDeleteSnapshot={feedback.deleteNetWorthSnapshot}
         onAddQuickEntry={feedback.addQuickEntry} onUpdateQuickEntry={feedback.updateQuickEntry}
         onDeleteQuickEntry={feedback.deleteQuickEntry} onCommitBulkAssets={feedback.addBulkAssets}
+        onCreatePortfolio={feedback.createPortfolio}
+        onCreatedPortfolio={(created) => setActivePortfolioId(created.id)}
         demoConfirmOpen={feedback.demoConfirmOpen}
         onConfirmDemoCleanStart={feedback.confirmCleanStart}
         onConfirmDemoKeep={feedback.confirmKeepDemo}

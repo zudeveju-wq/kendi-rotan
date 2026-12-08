@@ -4,7 +4,7 @@ import React, { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { tr } from "@/content/tr";
 
-export type QuickAddOptionKind = "quick_asset" | "trade" | "cashflow";
+export type QuickAddOptionKind = "quick_asset" | "trade" | "cashflow" | "new_portfolio";
 
 export interface QuickAddDrawerProps {
   open: boolean;
@@ -14,8 +14,8 @@ export interface QuickAddDrawerProps {
 
 function OptionIcon({ kind }: { kind: QuickAddOptionKind }) {
   const common = {
-    width: 18,
-    height: 18,
+    width: 24,
+    height: 24,
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
@@ -40,10 +40,37 @@ function OptionIcon({ kind }: { kind: QuickAddOptionKind }) {
       </svg>
     );
   }
+  if (kind === "new_portfolio") {
+    return (
+      <svg {...common}>
+        <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+        <path d="M12 11v4M10 13h4" />
+      </svg>
+    );
+  }
   return (
     <svg {...common}>
       <rect x="2" y="5" width="20" height="14" rx="2" />
       <path d="M2 10h20" />
+    </svg>
+  );
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg
+      width={20}
+      height={20}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0 text-slate-400"
+    >
+      <path d="M9 6l6 6-6 6" />
     </svg>
   );
 }
@@ -71,6 +98,12 @@ const OPTIONS: ReadonlyArray<{
     testId: "quick-add-option-cashflow",
     title: tr.quickAdd.optionCashflowTitle,
     desc: tr.quickAdd.optionCashflowDesc,
+  },
+  {
+    kind: "new_portfolio",
+    testId: "quick-add-option-portfolio",
+    title: tr.quickAdd.optionNewPortfolioTitle,
+    desc: tr.quickAdd.optionNewPortfolioDesc,
   },
 ];
 
@@ -121,28 +154,28 @@ export function QuickAddDrawer({ open, onClose, onSelectOption }: QuickAddDrawer
         aria-modal="true"
         aria-labelledby={titleId}
         data-testid="quick-add-drawer"
-        className="kr-quick-add-panel space-y-3"
+        className="kr-quick-add-panel flex flex-col gap-4"
       >
         <div className="kr-sheet-handle" aria-hidden="true" />
-        <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
-            <h2 id={titleId} className="text-base font-semibold text-slate-900">
+            <h2 id={titleId} className="text-lg font-semibold text-slate-900">
               {tr.quickAdd.drawerTitle}
             </h2>
-            <p className="text-xs text-slate-600">{tr.quickAdd.drawerSubtitle}</p>
+            <p className="mt-0.5 text-sm text-slate-600">{tr.quickAdd.drawerSubtitle}</p>
           </div>
           <button
             type="button"
             data-testid="quick-add-drawer-close"
             aria-label={tr.common.close}
             onClick={onClose}
-            className="kr-btn-secondary kr-touch-btn px-3 text-xs"
+            className="kr-btn-secondary kr-touch-btn px-3.5 text-xs"
           >
             {tr.common.close}
           </button>
         </div>
 
-        <ul className="space-y-2" data-testid="quick-add-options-list">
+        <ul className="space-y-3" data-testid="quick-add-options-list">
           {OPTIONS.map((option, index) => (
             <li key={option.kind}>
               <button
@@ -153,15 +186,18 @@ export function QuickAddDrawer({ open, onClose, onSelectOption }: QuickAddDrawer
                   onClose();
                   onSelectOption(option.kind);
                 }}
-                className="kr-quick-add-item min-h-[52px] w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left"
+                className="kr-quick-add-item min-h-[76px] w-full rounded-lg border border-slate-200 bg-white px-4 py-4 text-left"
               >
                 <span className="kr-quick-add-icon">
                   <OptionIcon kind={option.kind} />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-slate-900">{option.title}</span>
+                <span className="min-w-0 flex-1 space-y-0.5">
+                  <span className="block text-base font-semibold text-slate-900">
+                    {option.title}
+                  </span>
                   <span className="block text-xs text-slate-600">{option.desc}</span>
                 </span>
+                <ChevronRightIcon />
               </button>
             </li>
           ))}

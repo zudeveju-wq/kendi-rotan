@@ -23,6 +23,11 @@ export const trOverviewPolish = {
   humanSummaryAria: "Portföy sade özeti",
   humanSummaryEmpty:
     "Henüz kayıtlı birikimin yok. İlk varlığını veya gelir/giderini ekleyerek özetini oluşturabilirsin.",
+  inflationLossLabel: "Alım gücü kaybı",
+  inflationGainLabel: "Enflasyon üstü kazanç",
+  purchasingPowerNowLabel: "Alım gücü karşılığı",
+  purchasingPowerErosionLabel: "Enflasyon erimesi",
+  inflationBasisPrefix: "Baz TÜFE",
 } as const;
 
 export const trTransparency = {

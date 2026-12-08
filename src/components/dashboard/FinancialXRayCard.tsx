@@ -62,6 +62,32 @@ export function FinancialXRayCard({
     displayCurrency,
     usdTryRate,
   );
+  const displayPurchasingPower = convertTryToDisplay(
+    xray.purchasingPowerTry,
+    displayCurrency,
+    usdTryRate,
+  );
+  const displayPurchasingErosion = convertTryToDisplay(
+    xray.purchasingPowerErosionTry,
+    displayCurrency,
+    usdTryRate,
+  );
+  const displayInflationGap = convertTryToDisplay(
+    xray.inflationGapTry,
+    displayCurrency,
+    usdTryRate,
+  );
+  const inflationGapDec = toDecimal(xray.inflationGapTry);
+  const hasCostBase = toDecimal(xray.ownContributionTry).gt(0);
+  const hasNetWorth = toDecimal(xray.netWorthTry).gt(0);
+  const inflationTone = metricTone(xray.cpiRealReturnPct);
+  const inflationColor =
+    inflationTone === "positive"
+      ? "var(--positive-text)"
+      : inflationTone === "negative"
+        ? "var(--negative-text)"
+        : "var(--text-primary)";
+  const inflationBasisLabel = toDecimal(xray.annualInflationPct).toDecimalPlaces(0).toFixed(0);
 
   const ownShareNum = Math.max(0, Math.min(100, Number(xray.ownContributionSharePct) || 0));
   const fireProgressNum = Math.max(0, Math.min(100, Number(xray.fireProgressPct) || 0));
@@ -158,16 +184,63 @@ export function FinancialXRayCard({
           ) : null}
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <div
+          data-testid="xray-inflation-card"
+          className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+        >
           <p className="text-xs font-medium uppercase text-slate-600">{tr.overview.realReturnTitle}</p>
-          <p className="kr-tabular mt-1 text-xl font-bold text-slate-900">
+          <p
+            className="kr-tabular mt-1 text-xl font-bold"
+            style={{ color: inflationColor }}
+          >
             <MaskedMetric value={xray.cpiRealReturnPct} isPercentage maskWhenPrivate={false} />
           </p>
-          <p className="kr-tabular mt-1 text-xs text-slate-600">
+          {hasCostBase ? (
+            <p
+              data-testid="xray-inflation-gap"
+              className="kr-tabular mt-1.5 flex items-center justify-between gap-1 text-xs"
+            >
+              <span className="text-slate-600">
+                {inflationGapDec.gte(0)
+                  ? tr.overviewPolish.inflationGainLabel
+                  : tr.overviewPolish.inflationLossLabel}
+              </span>
+              <strong
+                className="font-semibold"
+                style={{
+                  color: inflationGapDec.gte(0) ? "var(--positive-text)" : "var(--negative-text)",
+                }}
+              >
+                {!isPrivacyMode && inflationGapDec.gt(0) ? "+" : ""}
+                <MaskedAmount amount={displayInflationGap} currency={displayCurrency} />
+              </strong>
+            </p>
+          ) : null}
+          {hasNetWorth ? (
+            <div
+              data-testid="xray-purchasing-power"
+              className="kr-tabular mt-1.5 space-y-0.5 border-t border-slate-200 pt-1.5 text-[11px] text-slate-600"
+            >
+              <p className="flex items-center justify-between gap-1">
+                <span>{tr.overviewPolish.purchasingPowerNowLabel}</span>
+                <strong className="font-semibold text-slate-800">
+                  <MaskedAmount amount={displayPurchasingPower} currency={displayCurrency} />
+                </strong>
+              </p>
+              <p className="flex items-center justify-between gap-1">
+                <span>{tr.overviewPolish.purchasingPowerErosionLabel}</span>
+                <strong className="font-semibold" style={{ color: "var(--negative-text)" }}>
+                  {!isPrivacyMode && toDecimal(xray.purchasingPowerErosionTry).gt(0) ? "-" : ""}
+                  <MaskedAmount amount={displayPurchasingErosion} currency={displayCurrency} />
+                </strong>
+              </p>
+            </div>
+          ) : null}
+          <p className="kr-tabular mt-1.5 text-[11px] text-slate-500">
             {tr.overview.usdBasedLabel}{" "}
-            <MaskedMetric value={xray.usdRealReturnPct} isPercentage maskWhenPrivate={false} />
+            <MaskedMetric value={xray.usdRealReturnPct} isPercentage maskWhenPrivate={false} /> ·{" "}
+            {tr.overviewPolish.inflationBasisPrefix}: %{inflationBasisLabel}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500">{tr.overview.realReturnHint}</p>
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">

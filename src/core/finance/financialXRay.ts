@@ -5,6 +5,7 @@ import type { DecimalInput } from "./index";
 import type { NumericString } from "./types";
 
 const ZERO = new Decimal(0);
+const ONE = new Decimal(1);
 const HUNDRED = new Decimal(100);
 
 export interface FinancialXRayInput {
@@ -30,6 +31,11 @@ export interface FinancialXRayResult {
   nominalReturnPct: NumericString;
   cpiRealReturnPct: NumericString;
   usdRealReturnPct: NumericString;
+  annualInflationPct: NumericString;
+  purchasingPowerTry: NumericString;
+  purchasingPowerErosionTry: NumericString;
+  inflationBreakevenTry: NumericString;
+  inflationGapTry: NumericString;
   beatInflation: boolean;
   fireRunwayLabel: string;
   fireProgressPct: NumericString;
@@ -61,9 +67,21 @@ export function calculateFinancialXRay(input: FinancialXRayInput): FinancialXRay
     nominalReturnDec = marketGrowthDec.div(costDec).mul(HUNDRED);
   }
 
+  const inflationDec = new Decimal(input.annualInflationPct);
+  const inflationFactor = ONE.plus(inflationDec.div(HUNDRED));
+  const safeInflationFactor = inflationFactor.gt(ZERO) ? inflationFactor : ONE;
+
+  // Mevcut net varlığın 1 yıl önceki alım gücü karşılığı ve enflasyon kaynaklı erime
+  const purchasingPowerDec = netWorthDec.div(safeInflationFactor);
+  const purchasingPowerErosionDec = Decimal.max(ZERO, netWorthDec.minus(purchasingPowerDec));
+
+  // Yatırılan anaparanın enflasyonu yakalaması için gereken tutar ve gerçek (reel) tutar farkı
+  const inflationBreakevenDec = costDec.mul(safeInflationFactor);
+  const inflationGapDec = costDec.gt(ZERO) ? netWorthDec.minus(inflationBreakevenDec) : ZERO;
+
   const cpiRealReturnPct = calculateRealReturnRate(
     nominalReturnDec.lt("-99.99") ? "-99.99" : nominalReturnDec,
-    input.annualInflationPct,
+    inflationDec,
   );
 
   // Gercek tarihsel USD maliyet verildiyse dogrudan kullan; yoksa yaklasik 0.88 fallback'ini koru
@@ -109,6 +127,11 @@ export function calculateFinancialXRay(input: FinancialXRayInput): FinancialXRay
     nominalReturnPct: nominalReturnDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     cpiRealReturnPct: new Decimal(cpiRealReturnPct).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     usdRealReturnPct: usdRealReturnDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    annualInflationPct: inflationDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    purchasingPowerTry: purchasingPowerDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    purchasingPowerErosionTry: purchasingPowerErosionDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    inflationBreakevenTry: inflationBreakevenDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    inflationGapTry: inflationGapDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     beatInflation,
     fireRunwayLabel,
     fireProgressPct: input.fireProgressPct,

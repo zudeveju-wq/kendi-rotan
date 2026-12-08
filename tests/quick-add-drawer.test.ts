@@ -86,10 +86,14 @@ describe("Sabit alt bar (+) hızlı ekle çekmecesi ve masaüstü + Ekle", () =>
     expect(drawer?.getAttribute("aria-modal")).toBe("true");
 
     const options = document.querySelectorAll('[data-testid="quick-add-options-list"] li button');
-    expect(options).toHaveLength(3);
+    expect(options).toHaveLength(4);
     expect(options[0]?.textContent).toContain(tr.quickAdd.optionQuickAssetTitle);
     expect(options[1]?.textContent).toContain(tr.quickAdd.optionTradeTitle);
     expect(options[2]?.textContent).toContain(tr.quickAdd.optionCashflowTitle);
+    expect(options[3]?.textContent).toContain(tr.quickAdd.optionNewPortfolioTitle);
+
+    // Ticari olmayan Play Store beyanı gereği destek butonu şimdilik gizlidir
+    expect(document.querySelector('[data-testid="support-project-button"]')).toBeNull();
   });
 
   it("3 seçenek ilgili akışları doğru şekilde tetikler (Hızlı Varlık, İşlem, Gelir/Gider)", async () => {
@@ -119,6 +123,15 @@ describe("Sabit alt bar (+) hızlı ekle çekmecesi ve masaüstü + Ekle", () =>
     expect(document.querySelector('[data-testid="cashflow-add-sheet"]')).toBeTruthy();
     await click(document.querySelector<HTMLButtonElement>('[data-testid="cashflow-add-sheet-close"]')!);
     expect(document.querySelector('[data-testid="cashflow-add-sheet"]')).toBeNull();
+
+    // 4) Yeni Portföy Oluştur
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="mobile-quick-add-button"]')!);
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-portfolio"]')!);
+    expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();
+    expect(document.querySelector('[data-testid="create-portfolio-sheet"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="portfolio-create-input"]')).toBeTruthy();
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="create-portfolio-sheet-close"]')!);
+    expect(document.querySelector('[data-testid="create-portfolio-sheet"]')).toBeNull();
   });
 
   it("ESC tuşu ve dışarı tıklama (backdrop) ile mini çekmece kapanır", async () => {

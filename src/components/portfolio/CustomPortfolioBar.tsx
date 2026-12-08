@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
+import { CreatePortfolioSheet } from "./CreatePortfolioSheet";
 import {
   PORTFOLIO_FILTER_ALL,
   summarizeCustomPortfolios,
@@ -65,22 +66,6 @@ export function CustomPortfolioBar({
     setMode("idle");
     setNameDraft("");
     setError(null);
-  };
-
-  const handleCreateSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    setError(null);
-    try {
-      runGuarded(() => {
-        const created = onCreatePortfolio?.(nameDraft);
-        if (created && typeof created === "object" && "id" in created) {
-          onSelectPortfolio(created.id);
-        }
-        resetForm();
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Portföy oluşturulamadı.");
-    }
   };
 
   const handleRenameSubmit = (event: React.FormEvent) => {
@@ -215,28 +200,12 @@ export function CustomPortfolioBar({
         </div>
       </div>
 
-      {mode === "create" ? (
-        <form
-          onSubmit={handleCreateSubmit}
-          data-testid="portfolio-create-form"
-          className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-slate-50 p-2.5"
-        >
-          <input
-            type="text"
-            value={nameDraft}
-            onChange={(e) => setNameDraft(e.target.value)}
-            placeholder={tr.customPortfolios.newPortfolioPlaceholder}
-            aria-label={tr.customPortfolios.newPortfolioBtn}
-            data-testid="portfolio-create-input"
-            className="input-field min-w-[200px] flex-1"
-          />
-          <button type="submit" disabled={isSubmitting} data-testid="portfolio-create-submit" className="kr-btn-primary">
-            {tr.customPortfolios.createSaveBtn}
-          </button>
-          <button type="button" onClick={resetForm} className="kr-btn-secondary">
-            {tr.common.cancel}
-          </button>
-        </form>
+      {mode === "create" && onCreatePortfolio ? (
+        <CreatePortfolioSheet
+          onClose={resetForm}
+          onCreatePortfolio={onCreatePortfolio}
+          onCreated={(created) => onSelectPortfolio(created.id)}
+        />
       ) : null}
 
       {mode === "rename" && activePortfolio ? (
