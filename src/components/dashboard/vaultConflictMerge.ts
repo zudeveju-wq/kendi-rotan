@@ -17,6 +17,7 @@ import {
 } from "@/core/finance";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import { restoreStoredRecords, sanitizeQuickEntries, sanitizeSnapshots } from "./recordLifecycle";
+import { isDeletedRecord, mergeDeletedRecords } from "./recordTombstones";
 import { sanitizeBesContracts, sanitizeBesPendingContributions } from "./besContractSanitizers";
 import type { HoldingRecord, QuickEntryRecord } from "./recordTypes";
 
@@ -100,10 +101,11 @@ function mergeById<T extends { id: string }>(
 function mergeTradeLists(
   localTrades: readonly PortfolioTradeRecord[],
   remoteTrades: readonly PortfolioTradeRecord[],
+  deletedRecords?: Record<string, string>,
 ): PortfolioTradeRecord[] {
   return mergeById(localTrades, remoteTrades, (localTrade, remoteTrade) =>
     pickFresher(localTrade, remoteTrade, (item) => item.tradeDate),
-  );
+  ).filter((trade) => !isDeletedRecord(deletedRecords, "trade", trade.id));
 }
 
 function resolveMergedHoldingMarketValue(
@@ -128,12 +130,19 @@ function resolveMergedHoldingMarketValue(
   return toDecimal(openCostTry).toFixed(2);
 }
 
-function mergeHoldingPair(localH: HoldingRecord, remoteH: HoldingRecord): HoldingRecord {
+function mergeHoldingPair(
+  localH: HoldingRecord,
+  remoteH: HoldingRecord,
+  deletedRecords?: Record<string, string>,
+): HoldingRecord | null {
   const localTrades = Array.isArray(localH.trades) ? localH.trades : [];
   const remoteTrades = Array.isArray(remoteH.trades) ? remoteH.trades : [];
 
   if (localTrades.length > 0 || remoteTrades.length > 0) {
-    const combinedTrades = mergeTradeLists(localTrades, remoteTrades);
+    const combinedTrades = mergeTradeLists(localTrades, remoteTrades, deletedRecords);
+    if (combinedTrades.length === 0) {
+      return null;
+    }
     try {
       const replay = replayHoldingTrades(localH.id, combinedTrades);
       const fresherPrice = pickFresher(localH, remoteH, (h) => h.priceAsOf ?? h.tradeDate);
@@ -256,6 +265,7 @@ export function mergeVaultStatesDeterministically(
     return { state: normalizedRemote, strategy: "remote_adopted" };
   }
 
+  const mergedDeleted = mergeDeletedRecords(localState.deletedRecords, remoteState.deletedRecords);
   const mergedPortfolios = sanitizeCustomPortfolios(
     mergeById<CustomPortfolio>(
       sanitizeCustomPortfolios(localState.portfolios),
@@ -263,16 +273,21 @@ export function mergeVaultStatesDeterministically(
       (localItem, remoteItem) => pickFresher(localItem, remoteItem, (item) => item.createdAt),
     ),
   );
-  const mergedHoldings = mergeById<HoldingRecord>(
-    localState.holdings,
-    remoteState.holdings,
-    mergeHoldingPair,
-  );
+  const holdingMap = new Map<string, HoldingRecord | null>();
+  for (const item of remoteState.holdings) {
+    if (!isDeletedRecord(mergedDeleted, "holding", item.id)) holdingMap.set(item.id, item);
+  }
+  for (const item of localState.holdings) {
+    if (isDeletedRecord(mergedDeleted, "holding", item.id)) continue;
+    const existing = holdingMap.get(item.id);
+    holdingMap.set(item.id, existing ? mergeHoldingPair(item, existing, mergedDeleted) : item);
+  }
+  const mergedHoldings = Array.from(holdingMap.values()).filter((h): h is HoldingRecord => h !== null);
   const mergedCashflows = mergeById<CashflowEntryInput>(
     localState.cashflows,
     remoteState.cashflows,
     (localItem, remoteItem) => pickFresher(localItem, remoteItem, (item) => item.flowDate),
-  );
+  ).filter((c) => !isDeletedRecord(mergedDeleted, "cashflow", c.id));
   const mergedTemplates = mergeById<RecurringCashflowTemplate>(
     localState.recurringTemplates ?? [],
     remoteState.recurringTemplates ?? [],
@@ -297,12 +312,16 @@ export function mergeVaultStatesDeterministically(
   const mergedSnapshots = mergeSnapshots(
     localState.netWorthSnapshots,
     remoteState.netWorthSnapshots,
-  );
+  ).filter((s) => !isDeletedRecord(mergedDeleted, "snapshot", s.fingerprint));
   const mergedQuickEntries = sanitizeQuickEntries(
     mergeById<QuickEntryRecord>(
       localState.quickEntries ?? [],
       remoteState.quickEntries ?? [],
       (localItem, remoteItem) => pickFresher(localItem, remoteItem, (item) => item.tradeDate),
+    ).filter(
+      (q) =>
+        !isDeletedRecord(mergedDeleted, "quickEntry", q.id) &&
+        !isDeletedRecord(mergedDeleted, "holding", q.holdingId),
     ),
   );
 
@@ -324,6 +343,7 @@ export function mergeVaultStatesDeterministically(
     besPendingContributions: mergedBesPending,
     netWorthSnapshots: mergedSnapshots,
     quickEntries: mergedQuickEntries,
+    deletedRecords: mergedDeleted,
     fireSettings: {
       ...remoteState.fireSettings,
       ...localState.fireSettings,

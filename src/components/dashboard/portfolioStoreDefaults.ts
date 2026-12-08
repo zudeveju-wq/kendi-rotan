@@ -68,6 +68,8 @@ export interface StoredAppState {
   besPendingContributions?: BesPendingContribution[];
   netWorthSnapshots: NetWorthSnapshot[];
   quickEntries?: QuickEntryRecord[];
+  /** Cihazlar arasi senkronizasyonda silinen kayitlarin geri gelmesini onleyen silme kayitlari. */
+  deletedRecords?: Record<string, string>;
   fireSettings: {
     annualExpense: string;
     withdrawalRate: string;
