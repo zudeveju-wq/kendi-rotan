@@ -14,6 +14,7 @@ import type {
   RecurringCashflowTemplateInput,
 } from "@/core/finance";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
+import { DemoStartConfirmDialog } from "./DemoStartConfirmDialog";
 import { QuickAddDrawer, type QuickAddOptionKind } from "./QuickAddDrawer";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
 import type {
@@ -54,6 +55,10 @@ export interface DashboardOverlaysProps {
   onUpdateQuickEntry: (id: string, patch: QuickEntryEditPatch) => void;
   onDeleteQuickEntry: (id: string) => void;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
+  demoConfirmOpen?: boolean;
+  onConfirmDemoCleanStart?: () => void;
+  onConfirmDemoKeep?: () => void;
+  onCancelDemoConfirm?: () => void;
 }
 
 export function DashboardOverlays({
@@ -83,6 +88,10 @@ export function DashboardOverlays({
   onUpdateQuickEntry,
   onDeleteQuickEntry,
   onCommitBulkAssets,
+  demoConfirmOpen = false,
+  onConfirmDemoCleanStart,
+  onConfirmDemoKeep,
+  onCancelDemoConfirm,
 }: DashboardOverlaysProps) {
   return (
     <>
@@ -133,6 +142,13 @@ export function DashboardOverlays({
           onAddRecurringTemplate={onAddRecurringTemplate}
         />
       ) : null}
+
+      <DemoStartConfirmDialog
+        open={demoConfirmOpen}
+        onConfirmCleanStart={() => onConfirmDemoCleanStart?.()}
+        onConfirmKeepDemo={() => onConfirmDemoKeep?.()}
+        onCancel={() => onCancelDemoConfirm?.()}
+      />
     </>
   );
 }

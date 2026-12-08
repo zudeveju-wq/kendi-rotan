@@ -1,3 +1,4 @@
+import { trDemoMode, trOverviewPolish, trTransparency } from "./trOverviewAndPrivacy";
 import { trBulkAsset, trCustomPortfolios, trQuickAdd, trSimpleCsv } from "./trPortfolios";
 
 /**
@@ -377,6 +378,9 @@ export const tr = {
   quickAdd: trQuickAdd,
   bulkAsset: trBulkAsset,
   simpleCsv: trSimpleCsv,
+  demoMode: trDemoMode,
+  overviewPolish: trOverviewPolish,
+  transparency: trTransparency,
 } as const;
 
 export type TrDictionary = typeof tr;

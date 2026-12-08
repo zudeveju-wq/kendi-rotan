@@ -12,7 +12,13 @@ import {
   type CashflowType,
   type RecurringCashflowTemplateInput,
 } from "@/core/finance";
-import { CASHFLOW_TYPE_OPTIONS, CATEGORY_LABELS, cashflowCategoryLabel } from "./cashflowLabels";
+import {
+  CASHFLOW_TYPE_OPTIONS,
+  CATEGORY_LABELS,
+  getQuickCashflowTags,
+  resolveQuickCashflowNote,
+  type QuickCashflowTag,
+} from "./cashflowLabels";
 
 export interface CashflowAddSheetProps {
   defaultDate: string;
@@ -24,7 +30,7 @@ export interface CashflowAddSheetProps {
 }
 
 /**
- * Tekil gelir/gider kaydi eklemek icin kullanilan erisilebilir Drawer / Bottom Sheet formu.
+ * Tekil gelir/gider kaydı eklemek için 3 saniyelik hızlı etiket destekli Drawer / Bottom Sheet formu.
  */
 export function CashflowAddSheet({
   defaultDate,
@@ -34,9 +40,12 @@ export function CashflowAddSheet({
   onAddRecurringTemplate,
   onAddedMonth,
 }: CashflowAddSheetProps) {
+  const initialIsIncome = isIncomeFlowType(initialFlowType);
+  const initialTags = getQuickCashflowTags(initialIsIncome);
   const [flowType, setFlowType] = useState<CashflowType>(initialFlowType);
+  const [selectedTagId, setSelectedTagId] = useState<string | null>(initialTags[0]?.id ?? null);
   const [category, setCategory] = useState<CashflowCategory>(
-    isIncomeFlowType(initialFlowType) ? "SALARY" : "FOOD",
+    initialTags[0]?.category ?? (initialIsIncome ? "SALARY" : "FOOD"),
   );
   const [amount, setAmount] = useState("2500");
   const [flowDate, setFlowDate] = useState<string>(defaultDate);
@@ -44,35 +53,56 @@ export function CashflowAddSheet({
   const [repeatMonthly, setRepeatMonthly] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { isSubmitting, runGuarded } = useSubmitGuard();
+  const isIncome = isIncomeFlowType(flowType);
   const isFixedType = flowType === "FIXED_INCOME" || flowType === "FIXED_EXPENSE";
   const showRepeat = isFixedType && Boolean(onAddRecurringTemplate);
 
-  const availableCategories = isIncomeFlowType(flowType) ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const availableCategories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const quickTags = getQuickCashflowTags(isIncome);
+  const selectedTag = quickTags.find((tag) => tag.id === selectedTagId) ?? null;
 
   const handleFlowTypeChange = (next: CashflowType) => {
+    const nextIsIncome = isIncomeFlowType(next);
+    const nextTags = getQuickCashflowTags(nextIsIncome);
     setFlowType(next);
-    setCategory(isIncomeFlowType(next) ? "SALARY" : "FOOD");
+    if (nextIsIncome !== isIncome) {
+      setSelectedTagId(nextTags[0]?.id ?? null);
+      setCategory(nextTags[0]?.category ?? (nextIsIncome ? "SALARY" : "FOOD"));
+    }
     if (next !== "FIXED_INCOME" && next !== "FIXED_EXPENSE") {
       setRepeatMonthly(false);
     }
   };
 
+  const handleSelectTag = (tag: QuickCashflowTag) => {
+    setSelectedTagId(tag.id);
+    setCategory(tag.category);
+  };
+
+  const handleCategoryChange = (nextCategory: CashflowCategory) => {
+    setCategory(nextCategory);
+    const matched = quickTags.find((tag) => tag.category === nextCategory) ?? null;
+    setSelectedTagId(matched?.id ?? null);
+  };
+
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const effectiveDate = flowDate.trim() || defaultDate;
+    const resolvedNote = resolveQuickCashflowNote(note, selectedTag, category);
     try {
       runGuarded(() => {
         if (showRepeat && repeatMonthly && onAddRecurringTemplate) {
-          const day = Number(flowDate.slice(8, 10));
+          const day = Number(effectiveDate.slice(8, 10));
           onAddRecurringTemplate({
-            title: note.trim() || cashflowCategoryLabel(category),
+            title: resolvedNote,
             flowType,
             category,
             amount,
             currency: "TRY",
             dayOfMonth: Number.isInteger(day) && day >= 1 ? day : 1,
-            startMonth: flowDate.slice(0, 7),
-            note: note.trim(),
+            startMonth: effectiveDate.slice(0, 7),
+            note: resolvedNote,
           });
         } else {
           onAddCashflow({
@@ -80,12 +110,12 @@ export function CashflowAddSheet({
             category,
             amount,
             currency: "TRY",
-            flowDate,
-            note: note.trim(),
+            flowDate: effectiveDate,
+            note: resolvedNote,
           });
         }
-        if (flowDate.length >= 7) {
-          onAddedMonth?.(flowDate.slice(0, 7));
+        if (effectiveDate.length >= 7) {
+          onAddedMonth?.(effectiveDate.slice(0, 7));
         }
         onClose();
       });
@@ -101,10 +131,81 @@ export function CashflowAddSheet({
       onClose={onClose}
     >
       <p className="text-xs text-slate-500">
-        Nakit akışınız tasarruf oranınızı ve FIRE sürenizi otomatik günceller.
+        Tutar yaz, kategori etiketine dokun ve kaydet — tarih bugüne hazırdır.
       </p>
 
       <form onSubmit={handleAdd} className="grid gap-3 sm:grid-cols-2">
+        <div
+          role="group"
+          aria-label="Hızlı gelir veya gider seçimi"
+          className="grid grid-cols-2 gap-2 sm:col-span-2"
+        >
+          <button
+            type="button"
+            data-testid="cashflow-quick-expense-btn"
+            aria-pressed={!isIncome}
+            onClick={() => handleFlowTypeChange(isFixedType ? "FIXED_EXPENSE" : "VARIABLE_EXPENSE")}
+            className={`kr-touch-target rounded-md border px-3 text-sm font-semibold ${
+              !isIncome ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            Gider
+          </button>
+          <button
+            type="button"
+            data-testid="cashflow-quick-income-btn"
+            aria-pressed={isIncome}
+            onClick={() => handleFlowTypeChange(isFixedType ? "FIXED_INCOME" : "INCOME")}
+            className={`kr-touch-target rounded-md border px-3 text-sm font-semibold ${
+              isIncome ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            Gelir
+          </button>
+        </div>
+
+        <label className="block text-xs text-slate-600 sm:col-span-2">
+          Tutar (TL)
+          <input
+            type="text"
+            inputMode="decimal"
+            data-testid="cashflow-amount-input"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            className="input-field kr-tabular mt-1 text-base font-semibold"
+          />
+        </label>
+
+        <div className="space-y-1.5 sm:col-span-2">
+          <span className="block text-xs text-slate-600">Hızlı Kategori Etiketleri</span>
+          <div
+            role="group"
+            aria-label="Hızlı kategori etiketleri"
+            data-testid="cashflow-quick-tags"
+            className="flex flex-wrap gap-1.5"
+          >
+            {quickTags.map((tag) => {
+              const active = selectedTagId === tag.id;
+              return (
+                <button
+                  key={tag.id}
+                  type="button"
+                  data-testid={`cashflow-tag-${tag.id}`}
+                  aria-pressed={active}
+                  onClick={() => handleSelectTag(tag)}
+                  className={`kr-touch-target rounded-full border px-3 text-xs font-semibold ${
+                    active
+                      ? "kr-chip-active"
+                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  {tag.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <label className="block text-xs text-slate-600">
           Tür
           <select
@@ -125,7 +226,7 @@ export function CashflowAddSheet({
           Kategori
           <select
             value={category}
-            onChange={(e) => setCategory(e.target.value as CashflowCategory)}
+            onChange={(e) => handleCategoryChange(e.target.value as CashflowCategory)}
             data-testid="cashflow-category-select"
             className="input-field mt-1"
           >
@@ -135,18 +236,6 @@ export function CashflowAddSheet({
               </option>
             ))}
           </select>
-        </label>
-
-        <label className="block text-xs text-slate-600">
-          Tutar (TL)
-          <input
-            type="text"
-            inputMode="decimal"
-            data-testid="cashflow-amount-input"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="input-field kr-tabular mt-1"
-          />
         </label>
 
         <label className="block text-xs text-slate-600">
@@ -160,13 +249,13 @@ export function CashflowAddSheet({
           />
         </label>
 
-        <label className="block text-xs text-slate-600 sm:col-span-2">
+        <label className="block text-xs text-slate-600">
           Kısa Not (opsiyonel)
           <input
             type="text"
             maxLength={120}
             data-testid="cashflow-note-input"
-            placeholder="örn. Market alışverişi, THYAO temettü"
+            placeholder={selectedTag ? `Boş bırakılırsa "${selectedTag.label}" yazılır` : "örn. Market alışverişi"}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="input-field mt-1"

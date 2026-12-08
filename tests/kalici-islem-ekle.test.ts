@@ -162,10 +162,17 @@ describe("Kalıcı hızlı ekle ve işlem akışı — sözlük, yerleşim ve te
       if (fx && !fx.value.trim()) setReactInput('[data-testid="trade-entry-fx"]', "36");
     });
     await click(document.querySelector<HTMLButtonElement>('[data-testid="trade-entry-submit"]')!);
+    const cleanStartBtn = document.querySelector<HTMLButtonElement>('[data-testid="demo-confirm-clean-start"]');
+    if (cleanStartBtn) {
+      await click(cleanStartBtn);
+    }
 
     expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeNull();
     expect(scopeText()).toContain(tr.nav.tabs.portfoy.scope);
-    await click(document.querySelector<HTMLButtonElement>('[data-testid="category-group-toggle-BIST"]')!);
+    const bistToggle = document.querySelector<HTMLButtonElement>('[data-testid="category-group-toggle-BIST"]');
+    if (bistToggle && bistToggle.getAttribute("aria-expanded") === "false") {
+      await click(bistToggle);
+    }
     expect(document.body.textContent).toContain("KALICI1");
   });
 

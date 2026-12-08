@@ -21,9 +21,11 @@ import {
   type DividendRecordInput,
   type DividendSummary,
   type IpoCeilingResult,
+  type PortfolioAllocationSummary,
   type RealPortfolioReturnResult,
   type RecurringCashflowTemplate,
 } from "@/core/finance";
+import { tr } from "@/content/tr";
 import { DEFAULT_BES_SETTINGS, getTodayIsoDate, type BesSettings } from "./portfolioStoreDefaults";
 
 export interface ActiveMonthCashflowSummary {
@@ -284,4 +286,55 @@ export function buildLiveDashboardInsights(
     ipoScenario,
     activeMonthCashflow,
   };
+}
+
+export interface HumanOverviewSummaryInput {
+  allocation: PortfolioAllocationSummary;
+  netWorthTry: string;
+  totalCostTry: string;
+  monthlyNetCashflowTry?: string;
+}
+
+/**
+ * Teknik oran yığını yerine sade, insan diliyle 1-2 kısa özet cümlesi üretir.
+ * Tüm karşılaştırma ve yüzde yuvarlamaları `decimal.js` ile yapılır.
+ */
+export function buildHumanOverviewSummary(input: HumanOverviewSummaryInput): string[] {
+  const totalValue = toDecimal(input.allocation.totalValueTry);
+  const openItems = input.allocation.items.filter((item) => toDecimal(item.valueTry).gt(0));
+
+  if (openItems.length === 0 || totalValue.lte(0)) {
+    return [tr.overviewPolish.humanSummaryEmpty];
+  }
+
+  let top = openItems[0]!;
+  for (const item of openItems.slice(1)) {
+    if (toDecimal(item.valueTry).gt(toDecimal(top.valueTry))) {
+      top = item;
+    }
+  }
+
+  const sharePct = toDecimal(top.allocationPct).toDecimalPlaces(0).toFixed(0);
+  const sentences: string[] = [`Portföyünün %${sharePct}'i ${top.label} tarafında.`];
+
+  const netWorthDec = toDecimal(input.netWorthTry);
+  const costDec = toDecimal(input.totalCostTry);
+  if (costDec.gt(0)) {
+    if (netWorthDec.gt(costDec)) {
+      sentences.push("Son dönemde birikimin pozitif yönde ilerledi.");
+    } else if (netWorthDec.lt(costDec)) {
+      sentences.push("Son dönemde birikimin negatif yönde ilerledi; uzun vadeli planına sadık kalabilirsin.");
+    } else {
+      sentences.push("Birikimin maliyet seviyesinde dengeli ilerliyor.");
+    }
+  } else if (input.monthlyNetCashflowTry !== undefined) {
+    const netFlow = toDecimal(input.monthlyNetCashflowTry);
+    if (netFlow.gt(0)) {
+      sentences.push("Son dönemde birikimin pozitif yönde ilerledi.");
+    } else if (netFlow.lt(0)) {
+      sentences.push("Son dönemde nakit akışın negatif yönde ilerledi; bütçeni gözden geçirebilirsin.");
+    }
+  }
+
+  return sentences;
 }

@@ -131,6 +131,38 @@ export function formatApproxTry(priceUsd: DecimalInput, usdTryRate: DecimalInput
 }
 
 /**
+ * TL toplam varligin guncel kurla yaklasik USD karsiligi (or. "≈ $34.722").
+ * Gizlilik modu aciksa "****" dondurur.
+ */
+export function formatApproxUsd(
+  amountTry: DecimalInput,
+  usdTryRate: DecimalInput,
+  isPrivate = false,
+): string | null {
+  if (isPrivate) {
+    return PRIVACY_MASK;
+  }
+  try {
+    const tryDec = new Decimal(amountTry);
+    const rateDec = new Decimal(usdTryRate);
+    if (!tryDec.isFinite() || !rateDec.isFinite() || rateDec.lte(0)) {
+      return null;
+    }
+    const usd = tryDec.div(rateDec);
+    const isNegative = usd.isNegative();
+    const absUsd = usd.abs();
+    const sign = isNegative ? "-" : "";
+    if (absUsd.isZero() || absUsd.gte(100)) {
+      const roundedInt = absUsd.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0);
+      return `≈ ${sign}$${groupThousandsTr(roundedInt)}`;
+    }
+    return `≈ ${sign}$${formatGroupedAmount(absUsd, 2)}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Metinsel veya sayisal bir degeri gizlilik moduna gore maskeler.
  */
 export function maskSensitiveValue(value: string, isPrivate: boolean): string {

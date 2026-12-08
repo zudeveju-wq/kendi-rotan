@@ -29,6 +29,7 @@ export function useBudgetAndTrActions(
       const validated = createRecurringTemplate({ ...input, id });
       setState((prev) => ({
         ...prev,
+        isDemoData: false,
         recurringTemplates: [...(prev.recurringTemplates ?? []), validated],
       }));
       return validated;

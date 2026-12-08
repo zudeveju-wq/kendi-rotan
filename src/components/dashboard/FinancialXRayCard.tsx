@@ -7,6 +7,7 @@ import { metricTone, signedPctLabel } from "@/components/portfolio/portfolioPres
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import {
+  formatApproxUsd,
   toDecimal,
   type BesNetWorthBreakdown,
   type FinancialXRayResult,
@@ -21,6 +22,7 @@ export interface FinancialXRayCardProps {
   savingsRatePct?: string;
   besBreakdown?: BesNetWorthBreakdown | null;
   dailySummary?: PortfolioDailyPerformanceSummary | null;
+  humanSummary?: ReadonlyArray<string>;
 }
 
 /**
@@ -35,6 +37,7 @@ export function FinancialXRayCard({
   savingsRatePct,
   besBreakdown = null,
   dailySummary,
+  humanSummary = [],
 }: FinancialXRayCardProps) {
   const { isPrivacyMode } = usePrivacy();
   const resolvedDaily = dailySummary ?? xray.dailyPerformance ?? null;
@@ -48,6 +51,7 @@ export function FinancialXRayCard({
   const dailyPlus =
     resolvedDaily && !isPrivacyMode && toDecimal(resolvedDaily.dailyDelta).gt(0) ? "+" : "";
   const displayNetWorth = convertTryToDisplay(xray.netWorthTry, displayCurrency, usdTryRate);
+  const approxUsdLabel = formatApproxUsd(xray.netWorthTry, usdTryRate, isPrivacyMode);
   const displayOwnContrib = convertTryToDisplay(
     xray.ownContributionTry,
     displayCurrency,
@@ -78,20 +82,50 @@ export function FinancialXRayCard({
         </span>
       </div>
 
+      {humanSummary.length > 0 ? (
+        <div
+          aria-label={tr.overviewPolish.humanSummaryAria}
+          data-testid="overview-human-summary"
+          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 space-y-0.5"
+        >
+          {humanSummary.map((line, index) => (
+            <p key={index}>{line}</p>
+          ))}
+        </div>
+      ) : null}
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
           <p className="text-xs font-medium uppercase text-slate-600">{tr.overview.totalNetWorth}</p>
           <p className="kr-tabular mt-1 text-xl font-bold text-slate-900">
             <MaskedAmount amount={displayNetWorth} currency={displayCurrency} />
           </p>
-          <p className="kr-tabular mt-1 text-xs text-slate-600">
-            {tr.overview.usdEquivalent} <MaskedAmount amount={xray.netWorthUsd} currency="USD" />
-          </p>
+          {displayCurrency === "TRY" && approxUsdLabel ? (
+            <p
+              data-testid="xray-approx-usd"
+              data-privacy-masked={isPrivacyMode ? "true" : "false"}
+              aria-label={tr.overviewPolish.approxUsdAria}
+              className="kr-tabular mt-0.5 text-xs text-slate-500"
+            >
+              {approxUsdLabel}
+            </p>
+          ) : (
+            <p
+              data-testid="xray-approx-try"
+              className="kr-tabular mt-0.5 text-xs text-slate-500"
+            >
+              <MaskedAmount amount={xray.netWorthTry} currency="TRY" />
+            </p>
+          )}
           {resolvedDaily ? (
             <p
               data-testid="xray-daily-change"
-              className="kr-tabular mt-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold"
-              style={{ color: dailyColor }}
+              className="kr-tabular mt-1.5 inline-flex flex-wrap items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold"
+              style={{
+                color: dailyColor,
+                backgroundColor: "var(--bg-surface-1)",
+                borderColor: "var(--border-subtle)",
+              }}
             >
               <span>{tr.portfolio.todayLabel}</span>
               <span data-testid="xray-daily-pct">{signedPctLabel(resolvedDaily.dailyChangePct)}</span>

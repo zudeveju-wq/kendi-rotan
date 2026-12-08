@@ -1,8 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
-import { isIncomeFlowType, type AssetHoldingInput, type CashflowEntryInput, type NetWorthSnapshot, type RecurringCashflowTemplateInput } from "@/core/finance";
+import { useCallback, useMemo, useState } from "react";
+import {
+  isIncomeFlowType,
+  type AssetHoldingInput,
+  type CashflowEntryInput,
+  type NetWorthSnapshot,
+  type RecurringCashflowTemplateInput,
+} from "@/core/finance";
 import type { ActionToastTone } from "@/components/ui/ActionToastProvider";
+import { tr } from "@/content/tr";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import type { StoredAppState, usePortfolioStore } from "./usePortfolioStore";
 import type {
@@ -14,29 +21,78 @@ import type {
 } from "./recordTypes";
 
 type PortfolioStore = ReturnType<typeof usePortfolioStore>;
+type PendingDemoCommit = (clearDemoFirst: boolean) => void;
 
 /**
- * Temel kullanıcı aksiyonlarını merkezi onay bandına (ActionToastProvider) bağlayan ince sarmalayıcı.
+ * Temel kullanıcı aksiyonlarını merkezi onay bandına (ActionToastProvider)
+ * ve örnek veri modunda temiz başlangıç onayına bağlayan ince sarmalayıcı.
  */
 export function useDashboardFeedbackActions(
   store: PortfolioStore,
   showToast: (message: string, tone?: ActionToastTone) => void,
 ) {
-  return useMemo(
-    () => ({
+  const [pendingDemoCommit, setPendingDemoCommit] = useState<PendingDemoCommit | null>(null);
+
+  const confirmCleanStart = useCallback(() => {
+    const commit = pendingDemoCommit;
+    setPendingDemoCommit(null);
+    commit?.(true);
+  }, [pendingDemoCommit]);
+
+  const confirmKeepDemo = useCallback(() => {
+    const commit = pendingDemoCommit;
+    setPendingDemoCommit(null);
+    commit?.(false);
+  }, [pendingDemoCommit]);
+
+  const cancelDemoConfirm = useCallback(() => {
+    setPendingDemoCommit(null);
+  }, []);
+
+  const clearDemoAndStart = useCallback(() => {
+    setPendingDemoCommit(null);
+    store.clearAllData();
+    showToast(tr.demoMode.clearedToast, "info");
+  }, [showToast, store]);
+
+  const actions = useMemo(() => {
+    const runOrAskDemo = (commit: PendingDemoCommit) => {
+      if (store.isDemoData) {
+        setPendingDemoCommit(() => commit);
+        return true;
+      }
+      commit(false);
+      return false;
+    };
+
+    const prepareDemoChoice = (clearDemoFirst: boolean) => {
+      if (clearDemoFirst) {
+        store.clearAllData();
+      } else if (store.isDemoData) {
+        store.exitDemoMode();
+      }
+    };
+
+    return {
       addHolding: (input: Omit<AssetHoldingInput, "id"> & { portfolioId?: string }) => {
-        store.addHolding(input);
-        showToast(`${input.symbol.trim().toUpperCase()} portföye eklendi.`, "success");
+        runOrAskDemo((clearDemoFirst) => {
+          prepareDemoChoice(clearDemoFirst);
+          store.addHolding(input);
+          showToast(`${input.symbol.trim().toUpperCase()} portföye eklendi.`, "success");
+        });
       },
       addBulkAssets: (items: readonly BulkHoldingCommitInput[]) => {
         if (items.length === 0) return;
-        store.addBulkAssets(items);
-        showToast(
-          items.length === 1
-            ? `${items[0].symbol.trim().toUpperCase()} varlığı kaydedildi.`
-            : `${items.length} varlık portföye kaydedildi.`,
-          "success",
-        );
+        runOrAskDemo((clearDemoFirst) => {
+          prepareDemoChoice(clearDemoFirst);
+          store.addBulkAssets(items);
+          showToast(
+            items.length === 1
+              ? `${items[0].symbol.trim().toUpperCase()} varlığı kaydedildi.`
+              : `${items.length} varlık portföye kaydedildi.`,
+            "success",
+          );
+        });
       },
       updateHolding: (id: string, patch: HoldingEditPatch) => {
         store.updateHolding(id, patch);
@@ -47,12 +103,18 @@ export function useDashboardFeedbackActions(
         showToast("Varlık portföyden silindi.", "info");
       },
       recordTrade: (input: PortfolioTradeSubmitInput) => {
-        const result = store.recordTrade(input);
         const sym = input.symbol.trim().toUpperCase();
-        showToast(
-          input.side === "buy" ? `${sym} alış işlemi kaydedildi.` : `${sym} satış işlemi kaydedildi.`,
-          "success",
-        );
+        const msg =
+          input.side === "buy" ? `${sym} alış işlemi kaydedildi.` : `${sym} satış işlemi kaydedildi.`;
+        if (store.isDemoData) {
+          setPendingDemoCommit(() => (clearDemoFirst: boolean) => {
+            store.recordTrade(input, { clearDemoFirst });
+            showToast(msg, "success");
+          });
+          return undefined;
+        }
+        const result = store.recordTrade(input);
+        showToast(msg, "success");
         return result;
       },
       deleteTrade: (holdingId: string, tradeId: string) => {
@@ -77,11 +139,14 @@ export function useDashboardFeedbackActions(
         showToast("Varlık seçili portföye taşındı.", "success");
       },
       addCashflow: (input: Omit<CashflowEntryInput, "id">) => {
-        store.addCashflow(input);
-        showToast(
-          isIncomeFlowType(input.flowType) ? "Gelir kaydı eklendi." : "Gider kaydı eklendi.",
-          "success",
-        );
+        runOrAskDemo((clearDemoFirst) => {
+          prepareDemoChoice(clearDemoFirst);
+          store.addCashflow(input);
+          showToast(
+            isIncomeFlowType(input.flowType) ? "Gelir kaydı eklendi." : "Gider kaydı eklendi.",
+            "success",
+          );
+        });
       },
       removeCashflow: (id: string) => {
         store.removeCashflow(id);
@@ -92,6 +157,14 @@ export function useDashboardFeedbackActions(
         showToast("Gelir/gider kaydı güncellendi.", "success");
       },
       addRecurringTemplate: (input: Omit<RecurringCashflowTemplateInput, "id">) => {
+        if (store.isDemoData) {
+          setPendingDemoCommit(() => (clearDemoFirst: boolean) => {
+            prepareDemoChoice(clearDemoFirst);
+            store.addRecurringTemplate(input);
+            showToast("Düzenli nakit akışı şablonu eklendi.", "success");
+          });
+          return undefined;
+        }
         const created = store.addRecurringTemplate(input);
         showToast("Düzenli nakit akışı şablonu eklendi.", "success");
         return created;
@@ -101,11 +174,14 @@ export function useDashboardFeedbackActions(
         showToast("Düzenli şablon silindi.", "info");
       },
       addQuickEntry: (kind: "CASH_ADD" | "ASSET_BUY", amount: string, portfolioId?: string) => {
-        store.addQuickEntry(kind, amount, undefined, portfolioId);
-        showToast(
-          kind === "CASH_ADD" ? "Hızlı nakit girişi kaydedildi." : "Hızlı varlık girişi kaydedildi.",
-          "success",
-        );
+        runOrAskDemo((clearDemoFirst) => {
+          prepareDemoChoice(clearDemoFirst);
+          store.addQuickEntry(kind, amount, undefined, portfolioId);
+          showToast(
+            kind === "CASH_ADD" ? "Hızlı nakit girişi kaydedildi." : "Hızlı varlık girişi kaydedildi.",
+            "success",
+          );
+        });
       },
       updateQuickEntry: (id: string, patch: QuickEntryEditPatch) => {
         store.updateQuickEntry(id, patch);
@@ -116,6 +192,16 @@ export function useDashboardFeedbackActions(
         showToast("Hızlı kayıt silindi.", "info");
       },
       addNetWorthSnapshot: (snapshot: NetWorthSnapshot) => {
+        if (store.isDemoData) {
+          setPendingDemoCommit(() => (clearDemoFirst: boolean) => {
+            prepareDemoChoice(clearDemoFirst);
+            const res = store.addNetWorthSnapshot(snapshot);
+            if (!res.skipped) {
+              showToast("Aylık net varlık özeti kaydedildi.", "success");
+            }
+          });
+          return { skipped: false };
+        }
         const res = store.addNetWorthSnapshot(snapshot);
         if (!res.skipped) {
           showToast("Aylık net varlık özeti kaydedildi.", "success");
@@ -134,7 +220,15 @@ export function useDashboardFeedbackActions(
         store.restoreState(nextState);
         showToast("Yedek verileri geri yüklendi.", "success");
       },
-    }),
-    [store, showToast],
-  );
+    };
+  }, [store, showToast]);
+
+  return {
+    ...actions,
+    demoConfirmOpen: pendingDemoCommit !== null,
+    confirmCleanStart,
+    confirmKeepDemo,
+    cancelDemoConfirm,
+    clearDemoAndStart,
+  };
 }

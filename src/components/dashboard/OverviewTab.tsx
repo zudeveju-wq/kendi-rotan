@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { ChartRangeMinMaxBar } from "@/components/charts/ChartRangeMinMaxBar";
 import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
 import { LightweightMarketChart } from "@/components/charts/LightweightMarketChart";
 import { PortfolioWatchlistChart } from "@/components/charts/PortfolioWatchlistChart";
 import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveFeed";
 import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
+import { buildHumanOverviewSummary } from "@/components/dashboard/dashboardInsights";
 import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
 import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
 import { OnboardingGuideCard } from "@/components/help/OnboardingGuideCard";
@@ -150,6 +152,16 @@ export function OverviewTab({
   const curvePoints = liveHistory ? categoryHistory.points : portfolioOhlcPoints;
   const curveLoading = liveHistory ? categoryHistory.loading : portfolioHistoryLoading;
 
+  const humanSummary = useMemo(
+    () =>
+      buildHumanOverviewSummary({
+        allocation,
+        netWorthTry: financialXRay.netWorthTry,
+        totalCostTry: financialXRay.ownContributionTry,
+      }),
+    [allocation, financialXRay.netWorthTry, financialXRay.ownContributionTry],
+  );
+
   const hasWatchableHoldings = useMemo(
     () =>
       holdings.some((h) => {
@@ -220,6 +232,7 @@ export function OverviewTab({
         netCashflowDisplay={displayNetCashflow}
         savingsRatePct={savingsRatePct}
         dailySummary={dailySummary}
+        humanSummary={humanSummary}
       />
       <AssetAllocationCard
         summary={allocation}
@@ -277,6 +290,7 @@ export function OverviewTab({
                 {selectedCategory ? <CategoryValuationSummaryStrip {...selectedCategory} /> : null}
               </>
             }
+            footerSlot={<ChartRangeMinMaxBar points={curvePoints} currency={displayCurrency} />}
           />
       </section>
 

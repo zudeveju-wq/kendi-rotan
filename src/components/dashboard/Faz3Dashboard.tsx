@@ -32,6 +32,7 @@ import {
 import { tr } from "@/content/tr";
 import { DashboardChrome } from "./DashboardChrome";
 import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays";
+import { DemoDataBanner } from "./DemoDataBanner";
 import type { QuickAddOptionKind } from "./QuickAddDrawer";
 import { useAndroidCashflowWidgetBridge } from "./androidCashflowBridge";
 import { buildLiveDashboardInsights } from "./dashboardInsights";
@@ -221,6 +222,9 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
             onDismiss={autoSync.dismissPassphraseNotice}
           />
         ) : null}
+        {hydrated && store.isDemoData ? (
+          <DemoDataBanner onClearDemoAndStart={feedback.clearDemoAndStart} />
+        ) : null}
 
         <p
           data-testid="tab-scope-banner"
@@ -362,6 +366,10 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
         onUpdateSnapshot={feedback.updateNetWorthSnapshot} onDeleteSnapshot={feedback.deleteNetWorthSnapshot}
         onAddQuickEntry={feedback.addQuickEntry} onUpdateQuickEntry={feedback.updateQuickEntry}
         onDeleteQuickEntry={feedback.deleteQuickEntry} onCommitBulkAssets={feedback.addBulkAssets}
+        demoConfirmOpen={feedback.demoConfirmOpen}
+        onConfirmDemoCleanStart={feedback.confirmCleanStart}
+        onConfirmDemoKeep={feedback.confirmKeepDemo}
+        onCancelDemoConfirm={feedback.cancelDemoConfirm}
       />
     </div>
   );
