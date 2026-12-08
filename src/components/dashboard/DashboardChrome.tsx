@@ -10,7 +10,8 @@ import { tr } from "@/content/tr";
 import type { AppTab } from "./dashboardTab";
 import type { DisplayCurrency } from "./portfolioStoreDefaults";
 
-const TAB_IDS = ["ozet", "portfoy", "fire", "araclar"] as const;
+const LEFT_TAB_IDS = ["ozet", "portfoy"] as const;
+const RIGHT_TAB_IDS = ["fire", "araclar"] as const;
 
 function TabIcon({ tabId }: { tabId: AppTab }) {
   const common = {
@@ -58,28 +59,57 @@ function TabIcon({ tabId }: { tabId: AppTab }) {
   );
 }
 
-interface AddTradeButtonProps {
-  testId: string;
-  className: string;
+interface QuickAddTriggerProps {
   blocked: boolean;
-  onAddTrade: () => void;
+  onOpenQuickAdd: () => void;
 }
 
-function AddTradeButton({ testId, className, blocked, onAddTrade }: AddTradeButtonProps) {
+function DesktopQuickAddButton({ blocked, onOpenQuickAdd }: QuickAddTriggerProps) {
   return (
     <button
       type="button"
-      data-testid={testId}
-      className={className}
-      aria-label={blocked ? tr.nav.addTradeLockedAria : tr.nav.addTradeAria}
-      title={blocked ? tr.nav.addTradeLockedHint : tr.nav.addTradeHint}
+      data-testid="desktop-quick-add-button"
+      className="kr-btn-primary kr-persistent-add kr-desktop-quick-add"
+      aria-label={blocked ? tr.quickAdd.lockedAria : tr.quickAdd.desktopBtnAria}
+      title={blocked ? tr.quickAdd.lockedHint : tr.quickAdd.drawerSubtitle}
       aria-disabled={blocked || undefined}
       onClick={() => {
         if (blocked) return;
-        onAddTrade();
+        onOpenQuickAdd();
       }}
     >
-      {tr.nav.addTradeLabel}
+      {tr.quickAdd.desktopBtnLabel}
+    </button>
+  );
+}
+
+function MobileQuickAddButton({ blocked, onOpenQuickAdd }: QuickAddTriggerProps) {
+  return (
+    <button
+      type="button"
+      data-testid="mobile-quick-add-button"
+      className="kr-persistent-add kr-mobile-quick-add"
+      aria-label={blocked ? tr.quickAdd.lockedAria : tr.quickAdd.mobileBtnAria}
+      title={blocked ? tr.quickAdd.lockedHint : tr.quickAdd.drawerTitle}
+      aria-disabled={blocked || undefined}
+      onClick={() => {
+        if (blocked) return;
+        onOpenQuickAdd();
+      }}
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14" />
+      </svg>
     </button>
   );
 }
@@ -151,7 +181,8 @@ function CompactThemeButton() {
 export interface DashboardChromeProps {
   activeTab: AppTab;
   onSelectTab: (tabId: AppTab) => void;
-  onAddTrade: () => void;
+  onOpenQuickAdd?: () => void;
+  onAddTrade?: () => void;
   tradeEntryBlocked: boolean;
   displayCurrency: DisplayCurrency;
   onToggleCurrency: () => void;
@@ -161,12 +192,28 @@ export interface DashboardChromeProps {
 export function DashboardChrome({
   activeTab,
   onSelectTab,
+  onOpenQuickAdd,
   onAddTrade,
   tradeEntryBlocked,
   displayCurrency,
   onToggleCurrency,
   syncBadge,
 }: DashboardChromeProps) {
+  const handleOpenQuickAdd = onOpenQuickAdd ?? onAddTrade ?? (() => {});
+  const renderTabButton = (tabId: AppTab) => (
+    <button
+      key={tabId}
+      type="button"
+      data-active={activeTab === tabId}
+      aria-current={activeTab === tabId ? "page" : undefined}
+      onClick={() => onSelectTab(tabId)}
+      className="kr-nav-item"
+    >
+      <TabIcon tabId={tabId} />
+      <span className="truncate max-w-full">{tr.nav.tabs[tabId].label}</span>
+    </button>
+  );
+
   return (
     <>
       <header className="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -180,12 +227,6 @@ export function DashboardChrome({
         </div>
 
         <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto scrollbar-none sm:flex-wrap sm:gap-2">
-          <AddTradeButton
-            testId="persistent-add-trade-header"
-            className="kr-btn-primary kr-persistent-add kr-persistent-add-header"
-            blocked={tradeEntryBlocked}
-            onAddTrade={onAddTrade}
-          />
           <div className="shrink-0">{syncBadge}</div>
           <CompactThemeButton />
           <button
@@ -198,29 +239,20 @@ export function DashboardChrome({
           </button>
           <PrivacyToggleButton className="kr-btn-secondary kr-touch-btn shrink-0 whitespace-nowrap px-2.5 text-xs font-semibold sm:text-sm" />
           <PwaInstallBar />
+          <DesktopQuickAddButton
+            blocked={tradeEntryBlocked}
+            onOpenQuickAdd={handleOpenQuickAdd}
+          />
         </div>
       </header>
 
       <nav aria-label={tr.nav.ariaLabel} className="kr-bottom-nav">
-        <AddTradeButton
-          testId="persistent-add-trade-dock"
-          className="kr-btn-primary kr-persistent-add kr-persistent-add-dock"
+        {LEFT_TAB_IDS.map(renderTabButton)}
+        <MobileQuickAddButton
           blocked={tradeEntryBlocked}
-          onAddTrade={onAddTrade}
+          onOpenQuickAdd={handleOpenQuickAdd}
         />
-        {TAB_IDS.map((tabId) => (
-          <button
-            key={tabId}
-            type="button"
-            data-active={activeTab === tabId}
-            aria-current={activeTab === tabId ? "page" : undefined}
-            onClick={() => onSelectTab(tabId)}
-            className="kr-nav-item"
-          >
-            <TabIcon tabId={tabId} />
-            <span className="truncate max-w-full">{tr.nav.tabs[tabId].label}</span>
-          </button>
-        ))}
+        {RIGHT_TAB_IDS.map(renderTabButton)}
       </nav>
     </>
   );

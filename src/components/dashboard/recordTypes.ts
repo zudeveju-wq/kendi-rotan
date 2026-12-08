@@ -37,6 +37,7 @@ export interface HoldingRecord {
   trades?: PortfolioTradeRecord[];
   isBesStateContribution?: boolean;
   besContractId?: string;
+  portfolioId?: string;
 }
 
 export interface PortfolioTradeSubmitInput {
@@ -55,6 +56,7 @@ export interface PortfolioTradeSubmitInput {
   liveUnitPrice?: string;
   livePriceCurrency?: CurrencyCode;
   note?: string;
+  portfolioId?: string;
 }
 
 export interface QuickEntryRecord {
@@ -82,6 +84,7 @@ export interface HoldingEditPatch {
   costTry?: string;
   tradeDate?: string;
   fxAtTradeDate?: string;
+  portfolioId?: string;
 }
 
 export interface CashflowEditPatch {
@@ -105,6 +108,7 @@ export interface QuickEntryEditPatch {
   amount?: string;
   tradeDate?: string;
   fxAtTradeDate?: string;
+  portfolioId?: string;
 }
 
 export type UndoEntry =

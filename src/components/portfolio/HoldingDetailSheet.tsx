@@ -7,7 +7,15 @@ import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { tr } from "@/content/tr";
-import { ASSET_CLASS_LABELS, PRIVACY_MASK, toDecimal, type TradeSide } from "@/core/finance";
+import {
+  ASSET_CLASS_LABELS,
+  PRIVACY_MASK,
+  resolveFallbackPortfolioId,
+  sanitizeCustomPortfolios,
+  toDecimal,
+  type CustomPortfolio,
+  type TradeSide,
+} from "@/core/finance";
 import { formatSharePctLabel, holdingPortfolioSharePct } from "./portfolioPresentation";
 
 export interface HoldingDetailSheetProps {
@@ -20,6 +28,8 @@ export interface HoldingDetailSheetProps {
   onDeleteHolding?: () => void;
   onDeleteTrade?: (tradeId: string) => void;
   onOpenChart?: (symbol: string) => void;
+  portfolios?: readonly CustomPortfolio[];
+  onMovePortfolio?: (targetPortfolioId: string) => void;
 }
 
 function formatQty(raw: string): string {
@@ -41,8 +51,17 @@ export function HoldingDetailSheet({
   onDeleteHolding,
   onDeleteTrade,
   onOpenChart,
+  portfolios,
+  onMovePortfolio,
 }: HoldingDetailSheetProps) {
   const { isPrivacyMode } = usePrivacy();
+  const safePortfolios = portfolios ? sanitizeCustomPortfolios(portfolios) : [];
+  const currentPortfolioId =
+    holding.portfolioId && safePortfolios.some((item) => item.id === holding.portfolioId)
+      ? holding.portfolioId
+      : safePortfolios.length > 0
+        ? resolveFallbackPortfolioId(safePortfolios)
+        : "";
   const qtyDec = toDecimal(holding.quantity);
   const isClosed = qtyDec.lte(0);
   const marketDec = toDecimal(holding.marketValueTry);
@@ -293,6 +312,24 @@ export function HoldingDetailSheet({
               >
                 Varlığı Düzenle
               </button>
+            ) : null}
+            {onMovePortfolio && safePortfolios.length > 1 ? (
+              <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                <span>{tr.customPortfolios.moveLabel}:</span>
+                <select
+                  aria-label={tr.customPortfolios.moveAria}
+                  data-testid="detail-move-portfolio-select"
+                  value={currentPortfolioId}
+                  onChange={(e) => onMovePortfolio(e.target.value)}
+                  className="input-field min-h-[48px] w-auto"
+                >
+                  {safePortfolios.map((pf) => (
+                    <option key={pf.id} value={pf.id}>
+                      {pf.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
             ) : null}
           </div>
           {onDeleteHolding ? (

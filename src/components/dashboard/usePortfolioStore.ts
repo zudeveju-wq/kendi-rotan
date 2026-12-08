@@ -2,31 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 import {
-  createAssetHolding,
-  createCashflowEntry,
-  mergeNetWorthSnapshot,
-  toDecimal,
-  type AssetHoldingInput,
-  type CashflowEntryInput,
-  type NetWorthSnapshot,
+  createAssetHolding, createCashflowEntry, mergeNetWorthSnapshot,
+  resolveFallbackPortfolioId, sanitizeCustomPortfolios, toDecimal,
+  type AssetHoldingInput, type CashflowEntryInput, type NetWorthSnapshot,
 } from "@/core/finance";
 import { isValidDeviceId } from "@/core/finance/anonymousSession";
 import { markVaultClean, markVaultDirty } from "@/components/privacy/vaultOfflineQueue";
 import { publishCrossTabMessage, subscribeCrossTabMessages } from "./crossTabSync";
 import {
-  convertTryToDisplay,
-  createDefaultState,
-  derivePortfolioMetrics,
-  STORAGE_KEY,
-  type BesBasketTemplate,
-  type BesSettings,
-  type DisplayCurrency,
-  type StoredAppState,
+  convertTryToDisplay, createDefaultState, derivePortfolioMetrics, STORAGE_KEY,
+  type BesBasketTemplate, type BesSettings, type DisplayCurrency, type StoredAppState,
 } from "./portfolioStoreDefaults";
-import {
-  clearBesBasketTemplateBridge,
-  publishBesBasketTemplate,
-} from "./besBasketTemplateBridge";
+import { clearBesBasketTemplateBridge, publishBesBasketTemplate } from "./besBasketTemplateBridge";
 import { generateDeviceId, parseStoredAppState } from "./portfolioStoreStorage";
 import { sameBesBasketTemplate, sanitizeBesBasketTemplate } from "./recordSanitizers";
 import { restoreStoredRecords } from "./recordCrud";
@@ -37,6 +24,7 @@ import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
 import { listBesExistingPositions } from "./besPortfolioWrites";
 import { useBesContractActions } from "./useBesContractActions";
 import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
+import { useCustomPortfolioActions } from "./useCustomPortfolioActions";
 import { useRecordActions } from "./useRecordActions";
 import { mergeVaultStatesDeterministically } from "./vaultConflictMerge";
 
@@ -180,6 +168,7 @@ export function usePortfolioStore() {
   const records = useRecordActions(state, setUserState);
   const budgetTr = useBudgetAndTrActions(setUserState);
   const besContractsActions = useBesContractActions(setUserState);
+  const customPortfolios = useCustomPortfolioActions(state, setUserState);
 
   const toggleCurrency = useCallback(() => {
     setState((prev) => ({
@@ -189,16 +178,24 @@ export function usePortfolioStore() {
   }, []);
 
   const addHolding = useCallback(
-    (input: Omit<AssetHoldingInput, "id">) => {
+    (input: Omit<AssetHoldingInput, "id"> & { portfolioId?: string }) => {
       const id = `h-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
       const validated = createAssetHolding({ ...input, id });
-      const nextRecord: HoldingRecord = {
-        id: validated.id, symbol: validated.symbol, name: validated.name,
-        assetClass: validated.assetClass, subType: validated.subType, currency: validated.currency,
-        quantity: validated.quantity, marketValueTry: validated.marketValueTry, costTry: validated.costTry,
-      };
-      setUserState((prev) => ({ ...prev, holdings: [...prev.holdings, nextRecord] }));
-      void refreshMarketPrices([nextRecord]);
+      setUserState((prev) => {
+        const safe = sanitizeCustomPortfolios(prev.portfolios);
+        const portfolioId =
+          input.portfolioId && safe.some((p) => p.id === input.portfolioId)
+            ? input.portfolioId
+            : resolveFallbackPortfolioId(safe);
+        const nextRecord: HoldingRecord = {
+          id: validated.id, symbol: validated.symbol, name: validated.name,
+          assetClass: validated.assetClass, subType: validated.subType, currency: validated.currency,
+          quantity: validated.quantity, marketValueTry: validated.marketValueTry, costTry: validated.costTry,
+          portfolioId,
+        };
+        void refreshMarketPrices([nextRecord]);
+        return { ...prev, holdings: [...prev.holdings, nextRecord] };
+      });
     },
     [refreshMarketPrices, setUserState],
   );
@@ -233,21 +230,12 @@ export function usePortfolioStore() {
   const addCashflow = useCallback(
     (input: Omit<CashflowEntryInput, "id">) => {
       const id = `cf-${Date.now().toString(36)}`;
-      const validated = createCashflowEntry({ ...input, id });
+      const v = createCashflowEntry({ ...input, id });
       setUserState((prev) => ({
         ...prev,
         cashflows: [
           ...prev.cashflows,
-          {
-            id: validated.id,
-            flowType: validated.flowType,
-            category: validated.category,
-            amount: validated.amount,
-            currency: validated.currency,
-            flowDate: validated.flowDate,
-            isRecurring: validated.isRecurring,
-            note: validated.note,
-          },
+          { id: v.id, flowType: v.flowType, category: v.category, amount: v.amount, currency: v.currency, flowDate: v.flowDate, isRecurring: v.isRecurring, note: v.note },
         ],
       }));
     },
@@ -377,6 +365,7 @@ export function usePortfolioStore() {
     updateCashflow: records.updateCashflow,
     ...budgetTr,
     ...besContractsActions,
+    ...customPortfolios,
     besExistingPositions: listBesExistingPositions(state.holdings),
     addNetWorthSnapshot,
     updateNetWorthSnapshot: records.updateNetWorthSnapshot,

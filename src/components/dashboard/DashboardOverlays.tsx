@@ -1,0 +1,134 @@
+"use client";
+
+import React from "react";
+import { QuickAssetAddSheet } from "@/components/entry/QuickAssetAddSheet";
+import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
+import type { BesContractsActions } from "@/components/portfolio/besUiHelpers";
+import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
+import { UndoDeleteBanner } from "@/components/records/recordUi";
+import type {
+  BesContract,
+  CashflowEntryInput,
+  CustomPortfolio,
+  NetWorthSnapshot,
+  RecurringCashflowTemplateInput,
+} from "@/core/finance";
+import { QuickAddDrawer, type QuickAddOptionKind } from "./QuickAddDrawer";
+import { getTodayIsoDate } from "./portfolioStoreDefaults";
+import type {
+  HoldingRecord,
+  PortfolioTradeSubmitInput,
+  QuickEntryEditPatch,
+  QuickEntryRecord,
+  SnapshotEditPatch,
+  UndoEntry,
+} from "./recordTypes";
+
+export type ActiveOverlaySheet = "quick_asset" | "trade" | "cashflow" | "cashflow_income" | null;
+
+export interface DashboardOverlaysProps {
+  quickAddOpen: boolean;
+  onCloseQuickAdd: () => void;
+  onSelectQuickAdd: (option: QuickAddOptionKind) => void;
+  activeSheet: ActiveOverlaySheet;
+  onCloseSheet: () => void;
+  portfolios: readonly CustomPortfolio[];
+  defaultPortfolioId: string;
+  holdings: HoldingRecord[];
+  usdTryRate: string;
+  besContracts: readonly BesContract[];
+  besActions: Pick<BesContractsActions, "addBesContract" | "addExtraBesContribution">;
+  snapshots: NetWorthSnapshot[];
+  quickEntries?: QuickEntryRecord[];
+  lastUndo: UndoEntry | null;
+  onUndoDelete: () => void;
+  onDismissUndo: () => void;
+  onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
+  onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
+  onAddRecurringTemplate: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
+  onAddSnapshot: (snapshot: NetWorthSnapshot) => { skipped: boolean };
+  onUpdateSnapshot: (fingerprint: string, patch: SnapshotEditPatch) => void;
+  onDeleteSnapshot: (fingerprint: string) => void;
+  onAddQuickEntry: (kind: "CASH_ADD" | "ASSET_BUY", amount: string, portfolioId?: string) => void;
+  onUpdateQuickEntry: (id: string, patch: QuickEntryEditPatch) => void;
+  onDeleteQuickEntry: (id: string) => void;
+}
+
+export function DashboardOverlays({
+  quickAddOpen,
+  onCloseQuickAdd,
+  onSelectQuickAdd,
+  activeSheet,
+  onCloseSheet,
+  portfolios,
+  defaultPortfolioId,
+  holdings,
+  usdTryRate,
+  besContracts,
+  besActions,
+  snapshots,
+  quickEntries,
+  lastUndo,
+  onUndoDelete,
+  onDismissUndo,
+  onSubmitTrade,
+  onAddCashflow,
+  onAddRecurringTemplate,
+  onAddSnapshot,
+  onUpdateSnapshot,
+  onDeleteSnapshot,
+  onAddQuickEntry,
+  onUpdateQuickEntry,
+  onDeleteQuickEntry,
+}: DashboardOverlaysProps) {
+  return (
+    <>
+      <UndoDeleteBanner undo={lastUndo} onUndo={onUndoDelete} onDismiss={onDismissUndo} />
+
+      <QuickAddDrawer
+        open={quickAddOpen}
+        onClose={onCloseQuickAdd}
+        onSelectOption={onSelectQuickAdd}
+      />
+
+      {activeSheet === "quick_asset" ? (
+        <QuickAssetAddSheet
+          portfolios={portfolios}
+          defaultPortfolioId={defaultPortfolioId}
+          snapshots={snapshots}
+          quickEntries={quickEntries}
+          onClose={onCloseSheet}
+          onAddSnapshot={onAddSnapshot}
+          onUpdateSnapshot={onUpdateSnapshot}
+          onDeleteSnapshot={onDeleteSnapshot}
+          onAddQuickEntry={onAddQuickEntry}
+          onUpdateQuickEntry={onUpdateQuickEntry}
+          onDeleteQuickEntry={onDeleteQuickEntry}
+        />
+      ) : null}
+
+      {activeSheet === "trade" ? (
+        <TradeEntrySheet
+          holdings={holdings}
+          usdTryRate={usdTryRate}
+          besContracts={besContracts}
+          besActions={besActions}
+          portfolios={portfolios}
+          defaultPortfolioId={defaultPortfolioId}
+          onClose={onCloseSheet}
+          onSubmitTrade={onSubmitTrade}
+        />
+      ) : null}
+
+      {activeSheet === "cashflow" || activeSheet === "cashflow_income" ? (
+        <CashflowAddSheet
+          defaultDate={getTodayIsoDate()}
+          initialFlowType={activeSheet === "cashflow_income" ? "INCOME" : "VARIABLE_EXPENSE"}
+          onClose={onCloseSheet}
+          onAddCashflow={onAddCashflow}
+          onAddRecurringTemplate={onAddRecurringTemplate}
+        />
+      ) : null}
+    </>
+  );
+}

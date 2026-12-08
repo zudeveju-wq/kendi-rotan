@@ -393,3 +393,4 @@ export { groupPortfolioHoldings } from "./portfolioGrouping";
 export * from "./portfolioHistoryEngine";
 export * from "./besContractEngine";
 export * from "./dailyPerformanceEngine";
+export * from "./customPortfolios";

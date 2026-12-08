@@ -71,6 +71,13 @@ function setReactInput(selector: string, value: string): void {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+async function openTradeViaQuickAdd(triggerTestId: "desktop-quick-add-button" | "mobile-quick-add-button") {
+  await click(addButton(triggerTestId));
+  const tradeOption = document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-trade"]');
+  expect(tradeOption).toBeTruthy();
+  await click(tradeOption!);
+}
+
 beforeEach(() => {
   window.localStorage.clear();
   vi.stubGlobal(
@@ -89,53 +96,39 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe("Kalıcı işlem ekle — sözlük, yerleşim ve tek sheet", () => {
-  it("buton metni, aria ve ipucu yalnızca tr.nav üzerinden gelir", () => {
-    expect(tr.nav.addTradeLabel).toBe("+ İşlem Ekle");
-    expect(tr.nav.addTradeAria.trim().length).toBeGreaterThan(8);
-    expect(tr.nav.addTradeHint.trim().length).toBeGreaterThan(12);
-    expect(tr.nav.addTradeLockedAria.trim().length).toBeGreaterThan(8);
-    expect(tr.nav.addTradeLockedHint.trim().length).toBeGreaterThan(12);
+describe("Kalıcı hızlı ekle ve işlem akışı — sözlük, yerleşim ve tek sheet", () => {
+  it("hızlı ekle metinleri, aria ve kilitli ipuçları merkezi tr sözlüğünden gelir", () => {
+    expect(tr.quickAdd.desktopBtnLabel).toBe("+ Ekle");
+    expect(tr.quickAdd.desktopBtnAria.trim().length).toBeGreaterThan(8);
+    expect(tr.quickAdd.mobileBtnAria.trim().length).toBeGreaterThan(8);
+    expect(tr.quickAdd.lockedAria.trim().length).toBeGreaterThan(8);
+    expect(tr.quickAdd.lockedHint.trim().length).toBeGreaterThan(12);
 
     const chrome = read("src/components/dashboard/DashboardChrome.tsx");
-    const dashboard = read("src/components/dashboard/Faz3Dashboard.tsx");
-    expect(chrome).toContain("tr.nav.addTradeLabel");
-    expect(chrome).toContain("tr.nav.addTradeAria");
-    expect(chrome).toContain("tr.nav.addTradeLockedAria");
-    expect(chrome).not.toContain("+ İşlem Ekle");
-    expect(dashboard).toContain("onAddTrade={openTradeSheet}");
-    expect(dashboard).toContain("onOpenTradeSheet={openTradeSheet}");
-    expect(dashboard).toContain("if (isVaultLocked) return;");
-    expect(dashboard.match(/<TradeEntrySheet/g)).toHaveLength(1);
+    const overlays = read("src/components/dashboard/DashboardOverlays.tsx");
+    expect(chrome).toContain("tr.quickAdd.desktopBtnLabel");
+    expect(chrome).toContain("tr.quickAdd.desktopBtnAria");
+    expect(chrome).toContain("tr.quickAdd.mobileBtnAria");
+    expect(chrome).toContain("tr.quickAdd.lockedAria");
+    expect(overlays.match(/<TradeEntrySheet/g)).toHaveLength(1);
   });
 
-  it("masaüstü ve mobil butonları aynı sheet'i açar; sekme ve kaydırma değişmez", async () => {
+  it("masaüstü + Ekle ve mobil (+) butonları aynı çekmece üzerinden işlem sheet'ini açar; sekme ve kaydırma değişmez", async () => {
     const scrollTo = vi.fn();
     window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
     await renderDashboard();
 
-    for (const testId of ["persistent-add-trade-header", "persistent-add-trade-dock"] as const) {
-      const button = addButton(testId);
-      expect(button.getAttribute("type")).toBe("button");
-      expect(button.getAttribute("aria-label")).toBe(tr.nav.addTradeAria);
-      expect(button.textContent).toContain(tr.nav.addTradeLabel);
-    }
-
     for (const tabId of TAB_IDS) {
       scrollTo.mockClear();
-      const tab = document.querySelector<HTMLButtonElement>(
-        `button.kr-nav-item[data-active], button.kr-nav-item`,
-      );
       const target = Array.from(document.querySelectorAll<HTMLButtonElement>("button.kr-nav-item")).find(
         (el) => el.textContent?.trim() === tr.nav.tabs[tabId].label,
       );
       expect(target).toBeDefined();
       await click(target!);
       expect(scopeText()).toContain(tr.nav.tabs[tabId].scope);
-      expect(tab).toBeTruthy();
 
       scrollTo.mockClear();
-      await click(addButton("persistent-add-trade-header"));
+      await openTradeViaQuickAdd("desktop-quick-add-button");
       expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeTruthy();
       expect(scopeText()).toContain(tr.nav.tabs[tabId].scope);
       expect(scrollTo).not.toHaveBeenCalled();
@@ -145,7 +138,7 @@ describe("Kalıcı işlem ekle — sözlük, yerleşim ve tek sheet", () => {
       expect(scopeText()).toContain(tr.nav.tabs[tabId].scope);
 
       scrollTo.mockClear();
-      await click(addButton("persistent-add-trade-dock"));
+      await openTradeViaQuickAdd("mobile-quick-add-button");
       expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeTruthy();
       expect(scopeText()).toContain(tr.nav.tabs[tabId].scope);
       expect(scrollTo).not.toHaveBeenCalled();
@@ -159,7 +152,7 @@ describe("Kalıcı işlem ekle — sözlük, yerleşim ve tek sheet", () => {
       (el) => el.textContent?.trim() === tr.nav.tabs.portfoy.label,
     );
     await click(portfoy!);
-    await click(addButton("persistent-add-trade-dock"));
+    await openTradeViaQuickAdd("mobile-quick-add-button");
 
     await act(async () => {
       setReactInput('[data-testid="symbol-autocomplete-input"]', "KALICI1");
@@ -176,9 +169,9 @@ describe("Kalıcı işlem ekle — sözlük, yerleşim ve tek sheet", () => {
     expect(document.body.textContent).toContain("KALICI1");
   });
 
-  it("kasa kilitliyken form açılmaz ve açık sheet kapanır", async () => {
+  it("kasa kilitliyken çekmece/form açılmaz ve açık sheet kapanır", async () => {
     await renderDashboard();
-    await click(addButton("persistent-add-trade-header"));
+    await openTradeViaQuickAdd("desktop-quick-add-button");
     expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeTruthy();
 
     await act(async () => {
@@ -186,27 +179,25 @@ describe("Kalıcı işlem ekle — sözlük, yerleşim ve tek sheet", () => {
     });
 
     expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeNull();
-    for (const testId of ["persistent-add-trade-header", "persistent-add-trade-dock"] as const) {
+    for (const testId of ["desktop-quick-add-button", "mobile-quick-add-button"] as const) {
       const button = addButton(testId);
       expect(button.getAttribute("aria-disabled")).toBe("true");
-      expect(button.getAttribute("aria-label")).toBe(tr.nav.addTradeLockedAria);
+      expect(button.getAttribute("aria-label")).toBe(tr.quickAdd.lockedAria);
       expect(button.getAttribute("type")).toBe("button");
       await click(button);
     }
+    expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();
     expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeNull();
     expect(scopeText()).toContain(tr.nav.tabs.ozet.scope);
   });
 
-  it("alt çubuk 4 sekme ızgarasını, 44px dokunmayı ve safe-area boşluğunu korur", () => {
+  it("alt çubuk mobilde 5 sütun (+ ortada), masaüstünde 4 sütun ve safe-area boşluğunu korur", () => {
     const css = read("src/app/globals.css");
+    expect(css).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
     expect(css).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
     expect(css).toContain("overflow-x: hidden");
     expect(css).toContain("padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px))");
-    expect(css).toContain("grid-column: 1 / -1");
-    expect(css).toContain("min-width: 44px");
+    expect(css).toContain("min-width: 48px");
     expect(css).toContain("min-height: 48px");
-    expect(css).toMatch(/\.kr-persistent-add-header\s*\{[^}]*display:\s*none/);
-    expect(css).toMatch(/@media \(min-width: 768px\)[\s\S]*\.kr-persistent-add-header\s*\{[^}]*display:\s*inline-flex/);
-    expect(css).toMatch(/@media \(min-width: 768px\)[\s\S]*\.kr-persistent-add-dock\s*\{[^}]*display:\s*none/);
   });
 });

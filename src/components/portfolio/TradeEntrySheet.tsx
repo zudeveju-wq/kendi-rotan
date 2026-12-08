@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "@/components/dashboard/recordTypes";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { tr } from "@/content/tr";
-import type { BesContract, TradeSide } from "@/core/finance";
+import type { BesContract, CustomPortfolio, TradeSide } from "@/core/finance";
 import type { BesContractsActions } from "./besUiHelpers";
 import { TradeEntryBesTab } from "./TradeEntryBesTab";
 import { TradeEntrySingleForm } from "./TradeEntrySingleForm";
@@ -17,6 +17,8 @@ export interface TradeEntrySheetProps {
   initialSheetMode?: "single" | "bes";
   besContracts?: readonly BesContract[];
   besActions?: Pick<BesContractsActions, "addBesContract" | "addExtraBesContribution">;
+  portfolios?: readonly CustomPortfolio[];
+  defaultPortfolioId?: string;
   onClose: () => void;
   onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
 }
@@ -29,6 +31,8 @@ export function TradeEntrySheet({
   initialSheetMode = "single",
   besContracts = [],
   besActions,
+  portfolios,
+  defaultPortfolioId,
   onClose,
   onSubmitTrade,
 }: TradeEntrySheetProps) {
@@ -73,6 +77,8 @@ export function TradeEntrySheet({
           usdTryRate={usdTryRate}
           presetHolding={presetHolding}
           initialSide={initialSide}
+          portfolios={portfolios}
+          defaultPortfolioId={defaultPortfolioId}
           onClose={onClose}
           onSubmitTrade={onSubmitTrade}
         />

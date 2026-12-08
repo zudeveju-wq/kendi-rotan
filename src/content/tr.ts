@@ -1,3 +1,5 @@
+import { trCustomPortfolios, trQuickAdd } from "./trPortfolios";
+
 /**
  * Merkezi Türkçe UI Sözlüğü (Calm Fintech tonu).
  * Tüm arayüz metinleri tek noktadan ve tam tip güvenliği (`as const`) ile yönetilir.
@@ -367,6 +369,8 @@ export const tr = {
       "Cihazınızdaki yerel verileri ve şifreli bulut kasası kaydını kalıcı olarak nasıl sileceğinizi adım adım inceleyin.",
     lastUpdatedLabel: "Son güncelleme: 2026",
   },
+  customPortfolios: trCustomPortfolios,
+  quickAdd: trQuickAdd,
 } as const;
 
 export type TrDictionary = typeof tr;

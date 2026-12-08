@@ -4,6 +4,8 @@ import {
   createAssetHolding,
   normalizeMatchSymbol,
   replayHoldingTrades,
+  resolveFallbackPortfolioId,
+  sanitizeCustomPortfolios,
   toDecimal,
   type AssetClass,
   type AssetSubType,
@@ -75,11 +77,22 @@ function findMatchingHoldingIndex(
   holdings: ReadonlyArray<HoldingRecord>,
   input: PortfolioTradeSubmitInput,
   resolvedSubType: AssetSubType | undefined,
+  targetPortfolioId?: string,
 ): number {
   if (input.holdingId) {
     return holdings.findIndex((item) => item.id === input.holdingId);
   }
   const targetNorm = normalizeMatchSymbol(input.symbol, input.assetClass, resolvedSubType);
+  if (targetPortfolioId) {
+    const exactInPortfolio = holdings.findIndex(
+      (item) =>
+        item.assetClass === input.assetClass &&
+        normalizeMatchSymbol(item.symbol, item.assetClass, item.subType) === targetNorm &&
+        item.portfolioId === targetPortfolioId,
+    );
+    if (exactInPortfolio >= 0) return exactInPortfolio;
+    if (input.portfolioId) return -1;
+  }
   return holdings.findIndex(
     (item) =>
       item.assetClass === input.assetClass &&
@@ -103,7 +116,17 @@ export function applyPortfolioTrade(
   }
 
   const resolvedSubType = resolveSubType(input.assetClass, input.subType);
-  const existingIndex = findMatchingHoldingIndex(state.holdings, input, resolvedSubType);
+  const safePortfolios = sanitizeCustomPortfolios(state.portfolios);
+  const resolvedPortfolioId =
+    input.portfolioId && safePortfolios.some((item) => item.id === input.portfolioId)
+      ? input.portfolioId
+      : resolveFallbackPortfolioId(safePortfolios);
+  const existingIndex = findMatchingHoldingIndex(
+    state.holdings,
+    input,
+    resolvedSubType,
+    input.portfolioId ? resolvedPortfolioId : undefined,
+  );
   const existing = existingIndex >= 0 ? state.holdings[existingIndex] : null;
 
   if (!existing && input.side === "sell") {
@@ -206,6 +229,7 @@ export function applyPortfolioTrade(
     unitPrice: replay.lastUnitPrice,
     fxAtTradeDate: replay.lastFxAtTradeDate,
     trades: replay.trades,
+    portfolioId: resolvedPortfolioId,
   };
 
   return {

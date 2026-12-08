@@ -1,6 +1,7 @@
 "use client";
 
 import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
+import { migrateHoldingsToCustomPortfolios } from "@/core/finance";
 import {
   SSR_PLACEHOLDER_DEVICE_ID,
   type StoredAppState,
@@ -56,6 +57,11 @@ export function parseStoredAppState(
           ? prev.deviceId
           : generateDeviceId();
 
+    const migrated = migrateHoldingsToCustomPortfolios(
+      parsed.holdings,
+      parsed.portfolios ?? prev.portfolios,
+    );
+
     return {
       ...prev,
       ...parsed,
@@ -64,6 +70,8 @@ export function parseStoredAppState(
       syncedVaultDeviceId: isValidDeviceId(parsed.syncedVaultDeviceId)
         ? (parsed.syncedVaultDeviceId as string).toLowerCase()
         : undefined,
+      portfolios: migrated.portfolios,
+      holdings: migrated.holdings,
       recurringTemplates: sanitizeRecurringTemplates(parsed.recurringTemplates),
       dividends: sanitizeDividends(parsed.dividends),
       besSettings: sanitizeBesSettings(parsed.besSettings, prev.besSettings),

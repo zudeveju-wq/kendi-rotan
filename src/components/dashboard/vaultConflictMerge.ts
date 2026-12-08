@@ -1,11 +1,15 @@
 import {
+  DEFAULT_PORTFOLIO_ID,
+  DEFAULT_PORTFOLIO_NAME,
   mergeNetWorthSnapshot,
   replayHoldingTrades,
+  sanitizeCustomPortfolios,
   toDecimal,
   type BesContract,
   type BesPendingContribution,
   type BesPendingStatus,
   type CashflowEntryInput,
+  type CustomPortfolio,
   type DividendRecordInput,
   type NetWorthSnapshot,
   type PortfolioTradeRecord,
@@ -63,6 +67,13 @@ export function hasPersonalVaultData(state: StoredAppState): boolean {
   if ((state.besContracts?.length ?? 0) > 0) return true;
   if ((state.besPendingContributions?.length ?? 0) > 0) return true;
   if (state.besBasketTemplate) return true;
+  if (Array.isArray(state.portfolios) && state.portfolios.length > 0) {
+    const isOnlyDefault =
+      state.portfolios.length === 1 &&
+      state.portfolios[0]?.id === DEFAULT_PORTFOLIO_ID &&
+      state.portfolios[0]?.name === DEFAULT_PORTFOLIO_NAME;
+    if (!isOnlyDefault) return true;
+  }
   if (!state.cashflows.every((item) => DEMO_CASHFLOW_IDS.has(item.id))) return true;
   if (state.holdings.length === 0) return false;
   return !state.holdings.every(
@@ -134,6 +145,8 @@ function mergeHoldingPair(localH: HoldingRecord, remoteH: HoldingRecord): Holdin
         replay.isClosed,
       );
       const besContractId = localH.besContractId?.trim() || remoteH.besContractId?.trim();
+      const portfolioId =
+        primaryMeta.portfolioId?.trim() || localH.portfolioId?.trim() || remoteH.portfolioId?.trim();
       return {
         ...primaryMeta,
         id: localH.id,
@@ -157,6 +170,7 @@ function mergeHoldingPair(localH: HoldingRecord, remoteH: HoldingRecord): Holdin
           ? { isBesStateContribution: true }
           : {}),
         ...(besContractId ? { besContractId } : {}),
+        ...(portfolioId ? { portfolioId } : {}),
       };
     } catch {
       // Replay basarisiz olursa guncellik bazli secmeye dus
@@ -242,6 +256,13 @@ export function mergeVaultStatesDeterministically(
     return { state: normalizedRemote, strategy: "remote_adopted" };
   }
 
+  const mergedPortfolios = sanitizeCustomPortfolios(
+    mergeById<CustomPortfolio>(
+      sanitizeCustomPortfolios(localState.portfolios),
+      sanitizeCustomPortfolios(remoteState.portfolios),
+      (localItem, remoteItem) => pickFresher(localItem, remoteItem, (item) => item.createdAt),
+    ),
+  );
   const mergedHoldings = mergeById<HoldingRecord>(
     localState.holdings,
     remoteState.holdings,
@@ -292,6 +313,7 @@ export function mergeVaultStatesDeterministically(
     deviceId: remoteState.deviceId || localState.deviceId,
     vaultVersion: Math.max(remoteVersion, localVersion),
     syncedVaultDeviceId: remoteState.syncedVaultDeviceId ?? localState.syncedVaultDeviceId,
+    portfolios: mergedPortfolios,
     holdings: mergedHoldings,
     cashflows: mergedCashflows,
     recurringTemplates: mergedTemplates,

@@ -5,15 +5,9 @@ import type { HoldingRecord, PortfolioTradeSubmitInput } from "@/components/dash
 import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
 import { MaskedMetric } from "@/components/privacy/MaskedAmount";
 import {
-  ASSET_CLASSES,
-  ASSET_CLASS_LABELS,
-  buildOpeningSeedTrade,
-  previewTradeImpact,
-  toDecimal,
-  type AssetClass,
-  type AssetSubType,
-  type CurrencyCode,
-  type TradeSide,
+  ASSET_CLASSES, ASSET_CLASS_LABELS, buildOpeningSeedTrade, previewTradeImpact,
+  resolveFallbackPortfolioId, sanitizeCustomPortfolios, toDecimal,
+  type AssetClass, type AssetSubType, type CurrencyCode, type CustomPortfolio, type TradeSide,
 } from "@/core/finance";
 import { calculateShareQuantityFromTryAmount } from "@/core/finance/besAllocationBasket";
 import { SymbolAutocomplete, type SymbolSuggestionItem } from "./SymbolAutocomplete";
@@ -24,6 +18,8 @@ export interface TradeEntrySingleFormProps {
   usdTryRate: string;
   presetHolding?: HoldingRecord | null;
   initialSide?: TradeSide;
+  portfolios?: readonly CustomPortfolio[];
+  defaultPortfolioId?: string;
   onClose: () => void;
   onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
 }
@@ -60,9 +56,23 @@ export function TradeEntrySingleForm({
   usdTryRate,
   presetHolding,
   initialSide = "buy",
+  portfolios,
+  defaultPortfolioId,
   onClose,
   onSubmitTrade,
 }: TradeEntrySingleFormProps) {
+  const safePortfolios = useMemo(
+    () => (portfolios && portfolios.length > 0 ? sanitizeCustomPortfolios(portfolios) : []),
+    [portfolios],
+  );
+  const initialPortfolioId =
+    presetHolding?.portfolioId ??
+    (defaultPortfolioId && safePortfolios.some((p) => p.id === defaultPortfolioId)
+      ? defaultPortfolioId
+      : safePortfolios.length > 0
+        ? resolveFallbackPortfolioId(safePortfolios)
+        : undefined);
+  const [portfolioId, setPortfolioId] = useState<string | undefined>(initialPortfolioId);
   const [side, setSide] = useState<TradeSide>(initialSide);
   const [selectedHoldingId, setSelectedHoldingId] = useState<string>(presetHolding?.id ?? "");
   const [symbol, setSymbol] = useState(presetHolding?.symbol ?? "");
@@ -190,6 +200,7 @@ export function TradeEntrySingleForm({
         liveUnitPrice,
         livePriceCurrency,
         note: note.trim() || undefined,
+        portfolioId: presetHolding?.portfolioId ?? portfolioId,
       });
       onClose();
     } catch (err) {
@@ -348,6 +359,25 @@ export function TradeEntrySingleForm({
         Not (İsteğe bağlı)
         <input type="text" placeholder="Örn: Kademeli alım #2" value={note} onChange={(e) => setNote(e.target.value)} className="input-field mt-1 w-full" />
       </label>
+
+      {safePortfolios.length > 0 ? (
+        <label className="block text-xs text-slate-600">
+          Portföy
+          <select
+            value={portfolioId ?? ""}
+            disabled={isLockedAsset}
+            onChange={(e) => setPortfolioId(e.target.value)}
+            data-testid="trade-entry-portfolio-select"
+            className={`input-field mt-1 w-full ${isLockedAsset ? "kr-input-readonly" : ""}`}
+          >
+            {safePortfolios.map((pf) => (
+              <option key={pf.id} value={pf.id}>
+                {pf.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
 
       {preview ? <TradeImpactPreview side={side} appliedTrade={preview.appliedTrade} replay={preview.replay} /> : null}
       {error ? <p className="kr-alert-error">{error}</p> : null}

@@ -9,12 +9,10 @@ import {
   convertTryToDisplay,
   usePortfolioStore,
 } from "@/components/dashboard/usePortfolioStore";
-import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { useDailyMarketChanges } from "@/components/portfolio/useDailyMarketChanges";
 import { pickBesActions } from "@/components/portfolio/besUiHelpers";
-import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { ToolsTab } from "@/components/dashboard/ToolsTab";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { useVaultAutoLock } from "@/components/privacy/useVaultAutoLock";
@@ -24,19 +22,16 @@ import { VaultAutoLockBanner } from "@/components/privacy/VaultAutoLockControls"
 import { VaultAutoSyncNoticeBanner } from "@/components/privacy/VaultAutoSyncNoticeBanner";
 import { VaultSyncStatusBadge } from "@/components/privacy/VaultSyncStatusBadge";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { UndoDeleteBanner } from "@/components/records/recordUi";
 import {
-  buildFireProgressSeries,
-  calculateFinancialXRay,
-  calculateFireProjection,
-  calculatePortfolioDailyPerformance,
-  sanitizeSeriesPoints,
-  summarizeAssetAllocation,
-  toDecimal,
-  type ChartTimeframe,
+  buildFireProgressSeries, calculateFinancialXRay, calculateFireProjection,
+  calculatePortfolioDailyPerformance, PORTFOLIO_FILTER_ALL, resolveFallbackPortfolioId,
+  sanitizeSeriesPoints, summarizeAssetAllocation, toDecimal,
+  type ChartTimeframe, type PortfolioFilterId,
 } from "@/core/finance";
 import { tr } from "@/content/tr";
 import { DashboardChrome } from "./DashboardChrome";
+import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays";
+import type { QuickAddOptionKind } from "./QuickAddDrawer";
 import { useAndroidCashflowWidgetBridge } from "./androidCashflowBridge";
 import { buildLiveDashboardInsights } from "./dashboardInsights";
 import { parseInitialQuickAction, parseInitialTab, scrollWindowToTop, type AppTab } from "./dashboardTab";
@@ -50,14 +45,20 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
     setActiveTab(tabId);
     scrollWindowToTop();
   };
-  const [overviewSheet, setOverviewSheet] = useState<"trade" | "cashflow" | "cashflow_income" | null>(null);
+  const [overviewSheet, setOverviewSheet] = useState<ActiveOverlaySheet>(null);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [activePortfolioId, setActivePortfolioId] = useState<PortfolioFilterId>(PORTFOLIO_FILTER_ALL);
   const [portfolioTimeframe, setPortfolioTimeframe] = useState<ChartTimeframe>("1A");
   const [focusedChartSymbol, setFocusedChartSymbol] = useState<string | null>(null);
   const store = usePortfolioStore();
   const {
     state, hydrated, pricesReady, holdingModels, reconciledHoldings, cashflowModels,
-    recurringTemplates, besSettings, netVestedPortfolioTry, fireInput, marketSyncInfo,
+    recurringTemplates, besSettings, netVestedPortfolioTry, fireInput, marketSyncInfo, portfolios,
   } = store;
+  const defaultPortfolioId =
+    activePortfolioId !== PORTFOLIO_FILTER_ALL && portfolios.some((p) => p.id === activePortfolioId)
+      ? activePortfolioId
+      : resolveFallbackPortfolioId(portfolios);
 
   const { isVaultLocked, lockBannerVisible, dismissLockBanner } = useVaultAutoLock();
   const vaultSync = useVaultSyncStatus({ onSyncedVersion: store.setVaultVersion });
@@ -80,14 +81,16 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
     }
   };
 
-  const openTradeSheet = () => {
-    if (isVaultLocked) return;
-    setOverviewSheet("trade");
-  };
+  const openTradeSheet = () => { if (!isVaultLocked) setOverviewSheet("trade"); };
+  const openQuickAddDrawer = () => { if (!isVaultLocked) setQuickAddOpen(true); };
+  const handleSelectQuickAdd = (option: QuickAddOptionKind) => { if (!isVaultLocked) setOverviewSheet(option); };
+  const handleAddQuickEntry = (kind: "CASH_ADD" | "ASSET_BUY", amount: string, portfolioId?: string) =>
+    store.addQuickEntry(kind, amount, undefined, portfolioId);
 
   useEffect(() => {
     if (!isVaultLocked) return;
-    setOverviewSheet((current) => (current === "trade" ? null : current));
+    setQuickAddOpen(false);
+    setOverviewSheet((current) => (current === "trade" || current === "quick_asset" ? null : current));
   }, [isVaultLocked]);
 
   useEffect(() => {
@@ -213,7 +216,7 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
         <DashboardChrome
           activeTab={activeTab}
           onSelectTab={selectTab}
-          onAddTrade={openTradeSheet}
+          onOpenQuickAdd={openQuickAddDrawer}
           tradeEntryBlocked={isVaultLocked}
           displayCurrency={displayCurrency}
           onToggleCurrency={store.toggleCurrency}
@@ -261,12 +264,14 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
                 savingsRatePct={monthFlow.savingsRatePct}
                 quickEntrySlot={
                   <QuickEntryPanel
+                    portfolios={portfolios}
+                    selectedPortfolioId={defaultPortfolioId}
                     snapshots={state.netWorthSnapshots}
                     quickEntries={state.quickEntries}
                     onAddSnapshot={store.addNetWorthSnapshot}
                     onUpdateSnapshot={store.updateNetWorthSnapshot}
                     onDeleteSnapshot={store.deleteNetWorthSnapshot}
-                    onAddQuickEntry={store.addQuickEntry}
+                    onAddQuickEntry={handleAddQuickEntry}
                     onUpdateQuickEntry={store.updateQuickEntry}
                     onDeleteQuickEntry={store.deleteQuickEntry}
                   />
@@ -313,6 +318,13 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
                   besPendingContributions={state.besPendingContributions ?? []}
                   besSettings={besSettings}
                   besActions={besActions}
+                  portfolios={portfolios}
+                  activePortfolioId={activePortfolioId}
+                  onSelectPortfolio={setActivePortfolioId}
+                  onCreatePortfolio={store.createPortfolio}
+                  onRenamePortfolio={store.renamePortfolio}
+                  onDeletePortfolio={store.deletePortfolio}
+                  onMoveHoldingPortfolio={store.moveHoldingPortfolio}
                 />
               </div>
             ) : null}
@@ -358,28 +370,20 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
         <SupportFooter hideSupport={isAndroidApp} />
       </main>
 
-      <UndoDeleteBanner undo={store.lastUndo} onUndo={store.undoLastDelete} onDismiss={store.dismissUndo} />
-
-      {overviewSheet === "trade" ? (
-        <TradeEntrySheet
-          holdings={state.holdings}
-          usdTryRate={state.usdTryRate}
-          besContracts={state.besContracts ?? []}
-          besActions={besActions}
-          onClose={() => setOverviewSheet(null)}
-          onSubmitTrade={store.recordTrade}
-        />
-      ) : null}
-
-      {overviewSheet === "cashflow" || overviewSheet === "cashflow_income" ? (
-        <CashflowAddSheet
-          defaultDate={getTodayIsoDate()}
-          initialFlowType={overviewSheet === "cashflow_income" ? "INCOME" : "VARIABLE_EXPENSE"}
-          onClose={() => setOverviewSheet(null)}
-          onAddCashflow={store.addCashflow}
-          onAddRecurringTemplate={store.addRecurringTemplate}
-        />
-      ) : null}
+      <DashboardOverlays
+        quickAddOpen={quickAddOpen} onCloseQuickAdd={() => setQuickAddOpen(false)}
+        onSelectQuickAdd={handleSelectQuickAdd} activeSheet={overviewSheet} onCloseSheet={() => setOverviewSheet(null)}
+        portfolios={portfolios} defaultPortfolioId={defaultPortfolioId}
+        holdings={state.holdings} usdTryRate={state.usdTryRate}
+        besContracts={state.besContracts ?? []} besActions={besActions}
+        snapshots={state.netWorthSnapshots} quickEntries={state.quickEntries}
+        lastUndo={store.lastUndo} onUndoDelete={store.undoLastDelete} onDismissUndo={store.dismissUndo}
+        onSubmitTrade={store.recordTrade} onAddCashflow={store.addCashflow}
+        onAddRecurringTemplate={store.addRecurringTemplate} onAddSnapshot={store.addNetWorthSnapshot}
+        onUpdateSnapshot={store.updateNetWorthSnapshot} onDeleteSnapshot={store.deleteNetWorthSnapshot}
+        onAddQuickEntry={handleAddQuickEntry} onUpdateQuickEntry={store.updateQuickEntry}
+        onDeleteQuickEntry={store.deleteQuickEntry}
+      />
     </div>
   );
 }
