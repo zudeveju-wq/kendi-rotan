@@ -208,13 +208,16 @@ describe("Faz 16A — Otomatik E2EE Senkronizasyon", () => {
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(AUTO_PUSH_DEBOUNCE_MS);
+      // tickAsync, yavas CPU'da WebCrypto sozu bitmeden doner.
+      await vi.waitFor(() => {
+        expect(postBodies).toHaveLength(1);
+        expect(onSynced).toHaveBeenCalledWith(2, TEST_VAULT_ID);
+      }, { timeout: 15_000 });
     });
-    expect(postBodies).toHaveLength(1);
     expect(postBodies[0]?.expectedVersion).toBe(1);
-    expect(onSynced).toHaveBeenCalledWith(2, TEST_VAULT_ID);
 
     await act(async () => root.unmount());
-  });
+  }, 30_000);
 
   it("c) acilista ve visibilitychange aninda serverVersion > localVersion icin otomatik pull", async () => {
     const keyRecord = await provisionDeviceVaultKeyFromCredentials({
