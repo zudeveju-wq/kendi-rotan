@@ -162,7 +162,7 @@
 - `src/components/privacy/useVaultSyncStatus.ts` (130 satir): `UseVaultSyncStatusOptions`, `UseVaultSyncStatusResult`, `useVaultSyncStatus`
 - `src/components/privacy/vaultAutoLock.ts` (137 satir): `VAULT_AUTOLOCK_STORAGE_KEY`, `VAULT_LOCKED_EVENT`, `VAULT_AUTOLOCK_PREF_EVENT`, `VAULT_AUTOLOCK_OPTIONS`, `VaultAutoLockMinutes`, `DEFAULT_VAULT_AUTOLOCK_MINUTES`, `VaultLockReason`, `VaultLockedEventDetail`, `isVaultAutoLockMinutes`, `parseVaultAutoLockMinutes`, `readVaultAutoLockMinutes`, `writeVaultAutoLockMinutes`, `getVaultAutoLockDurationMs`, `isAutoLockExpired`, `shouldLockOnVisibilityReturn`, `getRemainingAutoLockMs`, `dispatchVaultLockedEvent`, `dispatchVaultAutoLockPrefEvent`
 - `src/components/privacy/vaultAutoSync.ts` (387 satir): `AUTO_PUSH_DEBOUNCE_MS`, `AUTO_PULL_THROTTLE_MS`, `AutoSyncResolutionKind`, `AutoPushVaultResult`, `AutoPullVaultResult`, `autoPushVaultWithDeviceKey`, `autoPullVaultWithDeviceKey`
-- `src/components/privacy/vaultClient.ts` (396 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
+- `src/components/privacy/vaultClient.ts` (399 satir): `VaultSyncResult`, `VaultSyncConflictError`, `generateClientRecoveryCode`, `encryptAndSyncVault`, `createEncryptedBackupDownload`, `fetchAndDecryptVault`, `decryptUploadedBackup`
 - `src/components/privacy/vaultDeleteClient.ts` (135 satir): `DeleteCloudVaultParams`, `DeleteCloudVaultResult`, `resolveCloudVaultDeleteCredentials`, `deleteCloudVault`
 - `src/components/privacy/vaultDeviceKeyStore.ts` (341 satir): `VAULT_KEY_DB_NAME`, `VAULT_KEY_STORE_NAME`, `VAULT_KEY_DB_VERSION`, `VAULT_AUTOSYNC_PREF_KEY`, `VAULT_DEVICE_KEY_CHANGED_EVENT`, `DeviceVaultKeyRecord`, `StoragePrefLike`, `isAutoSyncEnabled`, `setAutoSyncEnabled`, `saveDeviceVaultKey`, `getDeviceVaultKey`, `clearDeviceVaultKey`, `hasActiveDeviceVaultKey`, `buildVaultDeviceKdfSecret`, `provisionDeviceVaultKeyFromCredentials`, `syncDeviceKeyFromEnvelopeIfEnabled`
 - `src/components/privacy/vaultOfflineQueue.ts` (356 satir): `VAULT_OUTBOX_STORAGE_KEY`, `QueuedVaultSyncItem`, `FlushQueuedVaultSyncResult`, `readVaultOutbox`, `enqueueVaultSyncItem`, `clearVaultOutbox`, `flushQueuedVaultSync`
@@ -325,6 +325,7 @@
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
 - `tests/kalici-islem-ekle.test.ts` (210 satir): _sembol yok_
 - `tests/kasa-otomatik-senkron-birlesme.test.ts` (384 satir): _sembol yok_
+- `tests/kasa-salt-koruma-ve-senkron-mesaji.test.ts` (180 satir): _sembol yok_
 - `tests/kasa-senkron-stabilite.test.ts` (293 satir): _sembol yok_
 - `tests/kategori-ici-urun-agirlik-bari.test.ts` (224 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
