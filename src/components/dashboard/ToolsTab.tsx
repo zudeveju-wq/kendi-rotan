@@ -1,12 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import type { BesSettings, StoredAppState } from "@/components/dashboard/usePortfolioStore";
+import { DriveAndFileBackupCard } from "@/components/backup/DriveAndFileBackupCard";
 import { NotificationPreferencesCard } from "@/components/notifications/NotificationPreferencesCard";
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
 import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupSheet";
+import { readSessionVaultKey } from "@/components/privacy/vaultRecoveryHelpers";
 import { tr } from "@/content/tr";
 import type { BesContract } from "@/core/finance";
 import type { buildLiveDashboardInsights } from "./dashboardInsights";
@@ -16,6 +18,7 @@ export interface ToolsTabProps {
   insights: ReturnType<typeof buildLiveDashboardInsights>;
   besSettings: BesSettings;
   isAndroidApp: boolean;
+  legacyVaultOpenSignal?: number;
   onUpdateBesSettings: (next: Partial<BesSettings>) => void;
   onResetToDemo: () => void;
   onClearAll: () => void;
@@ -29,6 +32,7 @@ export function ToolsTab({
   insights,
   besSettings,
   isAndroidApp,
+  legacyVaultOpenSignal = 0,
   onUpdateBesSettings,
   onResetToDemo,
   onClearAll,
@@ -36,6 +40,23 @@ export function ToolsTab({
   onVaultVersionChange,
   onCommitBulkAssets,
 }: ToolsTabProps) {
+  const syncedVaultId = state.syncedVaultDeviceId?.trim() ?? "";
+  const [legacyVaultOpen, setLegacyVaultOpen] = useState<boolean>(
+    () => Boolean(syncedVaultId) || legacyVaultOpenSignal > 0,
+  );
+
+  useEffect(() => {
+    if (syncedVaultId || readSessionVaultKey().trim().length > 0) {
+      setLegacyVaultOpen(true);
+    }
+  }, [syncedVaultId]);
+
+  useEffect(() => {
+    if (legacyVaultOpenSignal > 0) {
+      setLegacyVaultOpen(true);
+    }
+  }, [legacyVaultOpenSignal]);
+
   return (
     <div className="space-y-4">
       <section
@@ -56,6 +77,9 @@ export function ToolsTab({
           ))}
         </ul>
       </section>
+
+      <DriveAndFileBackupCard state={state} onRestoreState={onRestoreState} />
+
       <TrMarketSummaryCard
         dividendSummary={insights.dividendSummary}
         besSummary={insights.besSummary}
@@ -73,13 +97,43 @@ export function ToolsTab({
         onCommitBulkAssets={onCommitBulkAssets}
       />
       <NotificationPreferencesCard isAndroidApp={isAndroidApp} />
-      <PrivacyAndBackupSheet
-        state={state}
-        onResetToDemo={onResetToDemo}
-        onClearAll={onClearAll}
-        onRestoreState={onRestoreState}
-        onVaultVersionChange={onVaultVersionChange}
-      />
+
+      <section
+        aria-label="Gelişmiş — Eski Bulut Kasası (XXXX-XXXX Geçiş Köprüsü)"
+        data-testid="legacy-vault-bridge-section"
+        className="kr-card p-4 space-y-3"
+      >
+        <button
+          type="button"
+          onClick={() => setLegacyVaultOpen((prev) => !prev)}
+          aria-expanded={legacyVaultOpen}
+          data-testid="legacy-vault-bridge-toggle"
+          className="kr-touch-btn flex w-full items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-left min-h-[48px]"
+        >
+          <span className="min-w-0 space-y-1">
+            <span className="block text-sm font-semibold text-slate-900">
+              Gelişmiş — Eski Bulut Kasası (XXXX-XXXX Geçiş Köprüsü)
+            </span>
+            <span className="block text-xs text-slate-600">
+              Mevcut XXXX-XXXX bulut kasası kullanıcıları için şifreli senkron, kurtarma ve cihaz
+              sıfırlama araçları.
+            </span>
+          </span>
+          <span className="shrink-0 text-xs font-semibold text-slate-700">
+            {legacyVaultOpen ? "Gizle" : "Aç"}
+          </span>
+        </button>
+
+        {legacyVaultOpen ? (
+          <PrivacyAndBackupSheet
+            state={state}
+            onResetToDemo={onResetToDemo}
+            onClearAll={onClearAll}
+            onRestoreState={onRestoreState}
+            onVaultVersionChange={onVaultVersionChange}
+          />
+        ) : null}
+      </section>
     </div>
   );
 }

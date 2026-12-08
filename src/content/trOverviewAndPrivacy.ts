@@ -37,17 +37,17 @@ export const trTransparency = {
     {
       id: "stays-on-device",
       lead: "Cihazında kalır:",
-      body: "Varlıkların ve bütçen tarayıcında/cihazında saklanır; banka şifresi veya hesap bağlantısı istenmez.",
+      body: "Varlıkların ve bütçen cihazında saklanır; istersen tek tıkla dosya (.json) olarak cihazına veya iCloud'a yedekleyebilirsin. Banka şifresi istenmez.",
     },
     {
       id: "encrypted-cloud",
       lead: "Sunucuya açık gitmez:",
-      body: "Bulut yedeklemeyi açarsan verilerin cihazdan çıkmadan önce şifrelenir; geliştirici dahil kimse okuyamaz.",
+      body: "Google Drive yedeği yalnızca kendi Google hesabındaki gizli uygulama klasörüne kaydedilir ve Kendi Rotan sunucularından geçmez; eski bulut kasası ise cihazda şifrelenir.",
     },
     {
       id: "no-ads-no-tracking",
       lead: "Reklam ve takip yok:",
-      body: "Uygulama %100 ücretsizdir; verilerin satılmaz, üçüncü taraflarla paylaşılmaz.",
+      body: "Uygulama %100 ücretsizdir; verilerin satılmaz, diğer Drive dosyalarına erişilmez ve üçüncü taraflarla paylaşılmaz.",
     },
   ],
 } as const;
