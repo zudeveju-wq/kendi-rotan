@@ -924,22 +924,25 @@ html[data-privacy="1"] .kr-sensitive-prehydrate {
 
 .kr-quick-add-panel {
   width: 100%;
-  max-width: 28rem;
+  max-width: 34rem;
+  min-height: min(68dvh, 36rem);
+  max-height: 90dvh;
+  overflow-y: auto;
   border: 1px solid var(--border-subtle);
   border-bottom: none;
-  border-radius: 1rem 1rem 0 0;
+  border-radius: 1.25rem 1.25rem 0 0;
   background-color: var(--bg-surface-1);
   color: var(--text-primary);
-  padding: 0.75rem 1rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22);
-  animation: kr-sheet-up 150ms ease-out;
+  padding: 1rem 1.25rem calc(1.75rem + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.28);
+  animation: kr-sheet-up 160ms ease-out;
 }
 
 .kr-quick-add-item {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  gap: 1rem;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
 }
 
 .kr-quick-add-item:hover {
@@ -947,10 +950,14 @@ html[data-privacy="1"] .kr-sensitive-prehydrate {
   background-color: var(--kr-accent-soft);
 }
 
+.kr-quick-add-item:active {
+  transform: scale(0.99);
+}
+
 .kr-quick-add-icon {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 0.625rem;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.875rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -967,10 +974,12 @@ html[data-privacy="1"] .kr-sensitive-prehydrate {
   }
 
   .kr-quick-add-panel {
-    max-width: 24rem;
+    max-width: 28rem;
+    min-height: auto;
+    max-height: calc(100dvh - 6rem);
     border-bottom: 1px solid var(--border-subtle);
-    border-radius: 0.875rem;
-    padding: 1rem;
+    border-radius: 1rem;
+    padding: 1.25rem;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
   }
 }

@@ -4,6 +4,7 @@ import React from "react";
 import { QuickAssetAddSheet } from "@/components/entry/QuickAssetAddSheet";
 import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
 import type { BesContractsActions } from "@/components/portfolio/besUiHelpers";
+import { CreatePortfolioSheet } from "@/components/portfolio/CreatePortfolioSheet";
 import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
 import type {
@@ -26,7 +27,13 @@ import type {
   UndoEntry,
 } from "./recordTypes";
 
-export type ActiveOverlaySheet = "quick_asset" | "trade" | "cashflow" | "cashflow_income" | null;
+export type ActiveOverlaySheet =
+  | "quick_asset"
+  | "trade"
+  | "cashflow"
+  | "cashflow_income"
+  | "new_portfolio"
+  | null;
 
 export interface DashboardOverlaysProps {
   quickAddOpen: boolean;
@@ -55,6 +62,8 @@ export interface DashboardOverlaysProps {
   onUpdateQuickEntry: (id: string, patch: QuickEntryEditPatch) => void;
   onDeleteQuickEntry: (id: string) => void;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
+  onCreatePortfolio?: (name: string) => CustomPortfolio | void;
+  onCreatedPortfolio?: (portfolio: CustomPortfolio) => void;
   demoConfirmOpen?: boolean;
   onConfirmDemoCleanStart?: () => void;
   onConfirmDemoKeep?: () => void;
@@ -88,6 +97,8 @@ export function DashboardOverlays({
   onUpdateQuickEntry,
   onDeleteQuickEntry,
   onCommitBulkAssets,
+  onCreatePortfolio,
+  onCreatedPortfolio,
   demoConfirmOpen = false,
   onConfirmDemoCleanStart,
   onConfirmDemoKeep,
@@ -140,6 +151,14 @@ export function DashboardOverlays({
           onClose={onCloseSheet}
           onAddCashflow={onAddCashflow}
           onAddRecurringTemplate={onAddRecurringTemplate}
+        />
+      ) : null}
+
+      {activeSheet === "new_portfolio" && onCreatePortfolio ? (
+        <CreatePortfolioSheet
+          onClose={onCloseSheet}
+          onCreatePortfolio={onCreatePortfolio}
+          onCreated={onCreatedPortfolio}
         />
       ) : null}
 

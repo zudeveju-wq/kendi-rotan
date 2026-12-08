@@ -102,6 +102,17 @@ describe("Özet Ana Kart Cilası, Grafik En Düşük/En Yüksek ve Ayarlar Şeff
       "Portföyünün %60'ı ABD Borsaları tarafında.",
     );
 
+    // Enflasyona karşı alım gücü hesapları (360.000 TL / 1.44 = 250.000 TL; erime = 110.000 TL; başabaş = 432.000 TL; fark = -72.000 TL)
+    expect(xray.purchasingPowerTry).toBe("250000.00");
+    expect(xray.purchasingPowerErosionTry).toBe("110000.00");
+    expect(xray.inflationBreakevenTry).toBe("432000.00");
+    expect(xray.inflationGapTry).toBe("-72000.00");
+    const inflationCardText = host.querySelector('[data-testid="xray-inflation-card"]')?.textContent ?? "";
+    expect(inflationCardText).toContain("Enflasyona Karşı Durum");
+    expect(inflationCardText).toContain("Alım gücü kaybı");
+    expect(inflationCardText).toContain("Alım gücü karşılığı");
+    expect(inflationCardText).toContain("Enflasyon erimesi");
+
     const { host: privateHost } = mountElement(
       createElement(
         PrivacyProvider,
@@ -121,6 +132,11 @@ describe("Özet Ana Kart Cilası, Grafik En Düşük/En Yüksek ve Ayarlar Şeff
     expect(privateHost.querySelector('[data-testid="xray-daily-amt"]')?.textContent).toContain(
       PRIVACY_MASK,
     );
+    const maskedInflation = privateHost.querySelector('[data-testid="xray-inflation-card"]')?.textContent ?? "";
+    expect(maskedInflation).toContain(PRIVACY_MASK);
+    expect(maskedInflation).not.toContain("250.000");
+    expect(maskedInflation).not.toContain("110.000");
+    expect(maskedInflation).not.toContain("72.000");
   });
 
   it("ChartRangeMinMaxBar seçili dönem için En Düşük ve En Yüksek değerlerini decimal.js ile hesaplar ve gizlilik modunda maskeler", () => {
