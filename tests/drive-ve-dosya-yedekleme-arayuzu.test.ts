@@ -17,7 +17,12 @@ import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { SESSION_VAULT_KEY_STORAGE } from "@/components/privacy/vaultRecoveryHelpers";
 import { ActionToastProvider } from "@/components/ui/ActionToastProvider";
 import { createBackupEnvelope, serializeBackupEnvelope } from "@/lib/backup/backupEnvelope";
-import { DRIVE_APPDATA_SCOPE, clearGoogleDriveToken } from "@/lib/backup/googleDriveAuth";
+import {
+  DRIVE_APPDATA_SCOPE,
+  clearGoogleDriveToken,
+  getCachedAccessToken,
+  requestAccessTokenWithPopup,
+} from "@/lib/backup/googleDriveAuth";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -346,5 +351,44 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     await waitMs();
     expect(sessionHost.querySelector('[data-testid="legacy-vault-bridge-toggle"]')?.getAttribute("aria-expanded")).toBe("true");
     expect(sessionHost.querySelector('[data-testid="privacy-backup-sheet"]')).not.toBeNull();
+  });
+
+  it("popup kapandiginda ayni sekmede redirect dugmesini gosterir ve Tum Verileri Sil akisinda Drive token'ini temizler", async () => {
+    (globalThis as unknown as { google?: unknown }).google = {
+      accounts: {
+        oauth2: {
+          initTokenClient: (cfg: { error_callback?: (err: { type?: string }) => void }) => ({
+            requestAccessToken: () => cfg.error_callback?.({ type: "popup_closed" }),
+          }),
+        },
+      },
+    };
+    const assignSpy = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
+    const { host } = mountBackupCard(makeUserState());
+
+    await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="drive-backup-btn"]')!.click(); });
+    await waitMs();
+    expect(host.querySelector('[data-testid="backup-error-banner"]')?.textContent).toContain("kapatıldı");
+
+    const fallbackBtn = host.querySelector<HTMLButtonElement>('[data-testid="drive-redirect-fallback-btn"]')!;
+    expect(fallbackBtn).not.toBeNull();
+    expect(fallbackBtn.textContent).toContain("Aynı Sekmede Google ile Bağlan");
+
+    await waitMs(480);
+    await act(async () => { fallbackBtn.click(); });
+    await waitMs();
+    expect(assignSpy).toHaveBeenCalledTimes(1);
+    expect(String(assignSpy.mock.calls[0]?.[0])).toContain("accounts.google.com/o/oauth2/v2/auth");
+    expect(window.sessionStorage.getItem(DRIVE_PENDING_INTENT_STORAGE_KEY)).toContain('"backup"');
+
+    // Tum Verileri Sil -> bellek ici Drive token'i temizlenmeli
+    installFakeGis("token-before-wipe");
+    await requestAccessTokenWithPopup();
+    expect(getCachedAccessToken()).toBe("token-before-wipe");
+    const toolsHost = mountToolsTab(makeUserState({ syncedVaultDeviceId: "11111111-1111-4111-8111-111111111111" }));
+    await act(async () => { toolsHost.querySelector<HTMLButtonElement>('[data-testid="clear-all-btn"]')!.click(); });
+    await act(async () => { toolsHost.querySelector<HTMLButtonElement>('[data-testid="confirm-clear-btn"]')!.click(); });
+    await waitMs();
+    expect(getCachedAccessToken()).toBeNull();
   });
 });

@@ -27,6 +27,7 @@ export interface SymbolAutocompleteProps {
   placeholder?: string;
   ariaLabel?: string;
   inputTestId?: string;
+  inputRef?: React.Ref<HTMLInputElement>;
   inputClassName?: string;
   wrapperClassName?: string;
   assetClass?: string;
@@ -43,6 +44,7 @@ export function SymbolAutocomplete({
   placeholder = "Örn: THYAO.IS, VOO, ALTIN, AFT",
   ariaLabel,
   inputTestId = "symbol-autocomplete-input",
+  inputRef,
   inputClassName = "input-field",
   wrapperClassName = "relative mt-1",
   assetClass,
@@ -145,6 +147,7 @@ export function SymbolAutocomplete({
   return (
     <div ref={containerRef} className={wrapperClassName}>
       <input
+        ref={inputRef}
         type="text"
         role="combobox"
         aria-label={ariaLabel}

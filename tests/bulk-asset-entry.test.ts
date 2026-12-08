@@ -2,7 +2,7 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   commitBulkAssetsToState,
   type BulkHoldingCommitInput,
@@ -35,6 +35,7 @@ afterEach(() => {
     });
   }
   document.body.innerHTML = "";
+  vi.restoreAllMocks();
 });
 
 async function click(el: HTMLElement) {
@@ -293,5 +294,72 @@ describe("QuickAssetAddSheet — + Listeye Ekle, odak dönüşü, portföy deği
     expect(committedBatches).toHaveLength(2);
     expect(committedBatches[1]?.map((item) => item.symbol)).toEqual(["THYAO", "AAPL", "GRAM-ALTIN"]);
     expect(committedBatches[1]?.[2]?.portfolioId).toBe("pf-gold");
+  });
+
+  it("sembol yazarken otomatik öneri listesini açar; seçimle sembol, para birimi ve boş birim fiyatı doldurur", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              symbol: "AAPL",
+              name: "Apple Inc.",
+              assetClass: "US_EQUITY",
+              market: "US",
+              currency: "USD",
+              lastPrice: "225.40",
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    mounted.push(root);
+
+    await act(async () => {
+      root.render(
+        createElement(
+          PrivacyProvider,
+          { defaultPrivate: false },
+          createElement(QuickAssetAddSheet, {
+            portfolios: PORTFOLIOS,
+            defaultPortfolioId: DEFAULT_PORTFOLIO_ID,
+            snapshots: [],
+            onClose: () => {},
+            onAddSnapshot: () => ({ skipped: false }),
+            onUpdateSnapshot: () => {},
+            onDeleteSnapshot: () => {},
+            onAddQuickEntry: () => {},
+            onUpdateQuickEntry: () => {},
+            onDeleteQuickEntry: () => {},
+            onCommitBulkAssets: () => {},
+          }),
+        ),
+      );
+    });
+
+    const symbolInput = document.querySelector<HTMLInputElement>('[data-testid="bulk-input-symbol"]')!;
+    const priceInput = document.querySelector<HTMLInputElement>('[data-testid="bulk-input-price"]')!;
+    await setInputValue(symbolInput, "AAP");
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 320));
+    });
+
+    const listbox = document.querySelector('[data-testid="symbol-autocomplete-listbox"]');
+    expect(listbox).not.toBeNull();
+    const firstOption = listbox?.querySelector<HTMLLIElement>('[role="option"]');
+    expect(firstOption?.textContent).toContain("AAPL");
+
+    await act(async () => {
+      firstOption?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    });
+
+    expect(symbolInput.value).toBe("AAPL");
+    expect(priceInput.value).toBe("225.40");
+    expect(document.querySelector('[data-testid="bulk-currency-usd"]')?.getAttribute("aria-pressed")).toBe("true");
   });
 });

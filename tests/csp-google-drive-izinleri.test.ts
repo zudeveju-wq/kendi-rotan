@@ -1,8 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import {
   API_CONTENT_SECURITY_POLICY,
   buildContentSecurityPolicy,
 } from "@/core/security/csp";
+import { middleware } from "@/middleware";
 
 function parseDirectives(csp: string): Map<string, string[]> {
   const map = new Map<string, string[]>();
@@ -70,5 +74,19 @@ describe("CSP — Google Identity Services ve Google Drive appDataFolder En Dar 
     expect(API_CONTENT_SECURITY_POLICY).toBe(
       "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     );
+  });
+
+  it("HTML sayfa yanıtlarında Google OAuth popup iletişimi için COOP same-origin-allow-popups başlığını ekler", () => {
+    const htmlRes = middleware(new NextRequest("https://kendirotan.app/ayarlar"));
+    expect(htmlRes.headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin-allow-popups");
+    expect(htmlRes.headers.get("Cross-Origin-Embedder-Policy")).toBeNull();
+
+    const apiRes = middleware(new NextRequest("https://kendirotan.app/api/health"));
+    expect(apiRes.headers.get("Content-Security-Policy")).toBe(API_CONTENT_SECURITY_POLICY);
+
+    const nextConfigSrc = fs.readFileSync(path.resolve(__dirname, "..", "next.config.ts"), "utf8");
+    expect(nextConfigSrc).toContain("Cross-Origin-Opener-Policy");
+    expect(nextConfigSrc).toContain("same-origin-allow-popups");
+    expect(nextConfigSrc).not.toContain("require-corp");
   });
 });

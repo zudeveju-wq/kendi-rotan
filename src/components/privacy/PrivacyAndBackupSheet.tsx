@@ -37,6 +37,7 @@ import {
   type VaultSheetUiState,
 } from "@/components/privacy/vaultSheetUi";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
+import { clearGoogleDriveToken } from "@/lib/backup/googleDriveAuth";
 
 export interface PrivacyAndBackupSheetProps {
   state: StoredAppState;
@@ -289,6 +290,7 @@ export function PrivacyAndBackupSheet({
               cloudFailureMsg = formatCalmVaultError(err, "Bulut kasası sunucudan silinemedi.");
             }
             onClearAll();
+            clearGoogleDriveToken();
             clearSessionVaultKey();
             void clearDeviceVaultKey();
             clearVaultOutbox();

@@ -186,9 +186,22 @@ export function DriveAndFileBackupCard({
       ) : null}
 
       {backup.errorMsg ? (
-        <p role="alert" data-testid="backup-error-banner" className="kr-alert-error">
-          {backup.errorMsg}
-        </p>
+        <div className="space-y-2">
+          <p role="alert" data-testid="backup-error-banner" className="kr-alert-error">
+            {backup.errorMsg}
+          </p>
+          {backup.lastFailedIntent && backup.driveConfigured && !backup.isWebView ? (
+            <button
+              type="button"
+              disabled={backup.driveDisabled}
+              onClick={backup.handleDriveRedirectFallback}
+              data-testid="drive-redirect-fallback-btn"
+              className="kr-btn-secondary kr-touch-btn min-h-[48px] px-4 py-2 text-sm font-semibold"
+            >
+              Aynı Sekmede Google ile Bağlan
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );

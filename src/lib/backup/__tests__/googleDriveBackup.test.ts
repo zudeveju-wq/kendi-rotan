@@ -84,11 +84,13 @@ describe("GIS popup akisi ve token guvenligi", () => {
     return initTokenClient;
   }
 
-  it("yalnizca drive.appdata scope'u ile initTokenClient cagrilir", async () => {
+  it("yalnizca drive.appdata scope'u ve include_granted_scopes: false ile initTokenClient cagrilir", async () => {
     const init = installGis({ access_token: TOKEN, expires_in: 3600, scope: DRIVE_APPDATA_SCOPE });
     await expect(requestAccessTokenWithPopup()).resolves.toBe(TOKEN);
     expect(init).toHaveBeenCalledTimes(1);
-    expect((init.mock.calls[0] as unknown as [{ scope: string }])[0].scope).toBe(DRIVE_APPDATA_SCOPE);
+    const cfg = (init.mock.calls[0] as unknown as [{ scope: string; include_granted_scopes?: boolean }])[0];
+    expect(cfg.scope).toBe(DRIVE_APPDATA_SCOPE);
+    expect(cfg.include_granted_scopes).toBe(false);
   });
 
   it("access token localStorage/sessionStorage'a yazilmaz, yalnizca bellekte durur", async () => {
@@ -187,9 +189,22 @@ describe("redirect akisi ve CSRF state korumasi", () => {
     expect(getCachedAccessToken()).toBeNull();
   });
 
-  it("OAuth donusu olmayan hash'i yok sayar", () => {
+  it("OAuth donusu olmayan hash'i yok sayar; state'siz #error donusunde fragment'i temizler", () => {
     expect(handleRedirectAuthCallback("")).toBeNull();
     expect(handleRedirectAuthCallback("#bolum")).toBeNull();
+
+    window.history.replaceState(null, "", "/ayarlar#error=access_denied");
+    expect(() => handleRedirectAuthCallback(window.location.hash)).toThrow(/reddedildi/);
+    expect(window.location.hash).toBe("");
+  });
+
+  it("authorizeGoogleDrive({ preferRedirect: true }) dogrudan ayni sekmede redirect akisini baslatir", async () => {
+    const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
+    await expect(authorizeGoogleDrive({ preferRedirect: true })).resolves.toEqual({ status: "redirecting" });
+    expect(assign).toHaveBeenCalledTimes(1);
+    const url = new URL(String(assign.mock.calls[0][0]));
+    expect(url.searchParams.get("redirect_uri")).toBe("https://rotan.test/ayarlar");
+    expect(url.searchParams.get("include_granted_scopes")).toBe("false");
   });
 });
 
