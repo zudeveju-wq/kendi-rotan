@@ -1,0 +1,144 @@
+import {
+  BackupError,
+  type BackupEnvelope,
+  type BackupSummary,
+} from "@/lib/backup/backupEnvelope";
+import { GoogleDriveError } from "@/lib/backup/googleDriveAuth";
+
+export const DRIVE_LAST_BACKUP_STORAGE_KEY = "kendi_rotan_drive_last_backup_at";
+export const DRIVE_PENDING_INTENT_STORAGE_KEY = "kendi_rotan_drive_pending_intent";
+const PENDING_INTENT_TTL_MS = 10 * 60 * 1000;
+
+export type DrivePendingIntent = "backup" | "restore";
+
+export interface PendingRestorePreview {
+  source: "drive" | "file";
+  envelope: BackupEnvelope;
+  summary: BackupSummary;
+  fileName?: string;
+}
+
+function safeLocalStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function safeSessionStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function readLastDriveBackupAt(): string | null {
+  const storage = safeLocalStorage();
+  if (!storage) return null;
+  const raw = storage.getItem(DRIVE_LAST_BACKUP_STORAGE_KEY);
+  if (!raw || Number.isNaN(Date.parse(raw))) {
+    return null;
+  }
+  return raw;
+}
+
+export function writeLastDriveBackupAt(iso: string): void {
+  const storage = safeLocalStorage();
+  if (!storage || Number.isNaN(Date.parse(iso))) return;
+  try {
+    storage.setItem(DRIVE_LAST_BACKUP_STORAGE_KEY, iso);
+  } catch {
+    // Depolama kısıtlı gizli sekmelerde sessizce devam et.
+  }
+}
+
+export function savePendingDriveIntent(intent: DrivePendingIntent, now: number = Date.now()): void {
+  const storage = safeSessionStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(
+      DRIVE_PENDING_INTENT_STORAGE_KEY,
+      JSON.stringify({ intent, createdAt: now }),
+    );
+  } catch {
+    // Depolama kısıtlı ortamlarda sessizce devam et.
+  }
+}
+
+export function clearPendingDriveIntent(): void {
+  const storage = safeSessionStorage();
+  if (!storage) return;
+  try {
+    storage.removeItem(DRIVE_PENDING_INTENT_STORAGE_KEY);
+  } catch {
+    // Sessizce yoksay.
+  }
+}
+
+/**
+ * Redirect OAuth dönüşünde bekleyen Drive işlemini okur ve anahtarı ANINDA siler.
+ */
+export function consumePendingDriveIntent(now: number = Date.now()): DrivePendingIntent | null {
+  const storage = safeSessionStorage();
+  if (!storage) return null;
+  const raw = storage.getItem(DRIVE_PENDING_INTENT_STORAGE_KEY);
+  try {
+    storage.removeItem(DRIVE_PENDING_INTENT_STORAGE_KEY);
+  } catch {
+    // Sessizce yoksay.
+  }
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { intent?: unknown; createdAt?: unknown };
+    const validIntent = parsed.intent === "backup" || parsed.intent === "restore";
+    const validTime =
+      typeof parsed.createdAt === "number" &&
+      now - parsed.createdAt >= 0 &&
+      now - parsed.createdAt <= PENDING_INTENT_TTL_MS;
+    return validIntent && validTime ? (parsed.intent as DrivePendingIntent) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function formatBackupDateTimeTr(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) {
+    return iso;
+  }
+  try {
+    return new Intl.DateTimeFormat("tr-TR", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(parsed);
+  } catch {
+    return parsed.toISOString().slice(0, 16).replace("T", " ");
+  }
+}
+
+export function formatBackupErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof BackupError || error instanceof GoogleDriveError) {
+    return error.message;
+  }
+  if (error instanceof Error && error.message.trim().length > 0) {
+    return error.message;
+  }
+  return fallback;
+}
+
+export function buildSystemBrowserSettingsUrl(): string {
+  if (typeof window === "undefined") {
+    return "/ayarlar";
+  }
+  try {
+    const origin = window.location.origin;
+    if (origin && origin !== "null") {
+      return `${origin}/ayarlar`;
+    }
+  } catch {
+    // Fallback olarak göreceli yol kullan.
+  }
+  return "/ayarlar";
+}

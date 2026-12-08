@@ -42,8 +42,9 @@ import { useDashboardFeedbackActions } from "./useDashboardFeedbackActions";
 
 export type { AppTab };
 
-function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) {
-  const [activeTab, setActiveTab] = useState<AppTab>("ozet");
+function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?: boolean; initialTab?: AppTab }) {
+  const [activeTab, setActiveTab] = useState<AppTab>(initialTab ?? "ozet");
+  const [legacyVaultOpenSignal, setLegacyVaultOpenSignal] = useState(0);
   const selectTab = (tabId: AppTab) => {
     setActiveTab(tabId);
     writeSavedTab(tabId);
@@ -77,11 +78,14 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
 
   const openVaultPanel = () => {
     setActiveTab("araclar");
+    setLegacyVaultOpenSignal((prev) => prev + 1);
     if (typeof window !== "undefined") {
       window.setTimeout(() => {
-        const el = document.querySelector<HTMLElement>('[data-testid="privacy-backup-sheet"]');
+        const el =
+          document.querySelector<HTMLElement>('[data-testid="privacy-backup-sheet"]') ??
+          document.querySelector<HTMLElement>('[data-testid="legacy-vault-bridge-section"]');
         el?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 60);
+      }, 80);
     }
   };
 
@@ -98,10 +102,11 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
   }, [isVaultLocked]);
 
   useEffect(() => {
-    setActiveTab(parseInitialTab());
+    if (initialTab) { setActiveTab(initialTab); writeSavedTab(initialTab); }
+    else { setActiveTab(parseInitialTab()); }
     const quick = parseInitialQuickAction();
     if (quick) setOverviewSheet(quick === "income" ? "cashflow_income" : "cashflow");
-  }, []);
+  }, [initialTab]);
 
   const besSyncTriggeredRef = useRef(false);
   useEffect(() => {
@@ -341,13 +346,10 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
 
             {activeTab === "araclar" ? (
               <ToolsTab
-                state={state}
-                insights={insights}
-                besSettings={besSettings}
-                isAndroidApp={isAndroidApp}
+                state={state} insights={insights} besSettings={besSettings}
+                isAndroidApp={isAndroidApp} legacyVaultOpenSignal={legacyVaultOpenSignal}
                 onUpdateBesSettings={store.updateBesSettings}
-                onResetToDemo={store.resetToDemo}
-                onClearAll={store.clearAllData}
+                onResetToDemo={store.resetToDemo} onClearAll={store.clearAllData}
                 onRestoreState={feedback.restoreState} onVaultVersionChange={store.setVaultVersion}
                 onCommitBulkAssets={feedback.addBulkAssets}
               />
@@ -382,12 +384,12 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
   );
 }
 
-export function Faz3Dashboard({ isAndroidApp = false }: { isAndroidApp?: boolean } = {}) {
+export function Faz3Dashboard({ isAndroidApp = false, initialTab }: { isAndroidApp?: boolean; initialTab?: AppTab } = {}) {
   return (
     <ThemeProvider>
       <PrivacyProvider defaultPrivate={false}>
         <ActionToastProvider>
-          <DashboardContent isAndroidApp={isAndroidApp} />
+          <DashboardContent isAndroidApp={isAndroidApp} initialTab={initialTab} />
         </ActionToastProvider>
       </PrivacyProvider>
     </ThemeProvider>

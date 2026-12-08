@@ -13,6 +13,7 @@
 - `API /api/market-prices/search` -> `src/app/api/market-prices/search/route.ts`
 - `API /api/stats/anonymous` -> `src/app/api/stats/anonymous/route.ts`
 - `API /api/vault` -> `src/app/api/vault/route.ts`
+- `Sayfa /ayarlar` -> `src/app/ayarlar/page.tsx`
 - `Sayfa /gizlilik` -> `src/app/gizlilik/page.tsx`
 - `Sayfa /` -> `src/app/page.tsx`
 - `Sayfa /veri-silme` -> `src/app/veri-silme/page.tsx`
@@ -36,11 +37,16 @@
 - `src/app/api/market-prices/search/route.ts` (47 satir): `dynamic`, `GET`
 - `src/app/api/stats/anonymous/route.ts` (227 satir): `dynamic`, `GET`, `POST`
 - `src/app/api/vault/route.ts` (352 satir): `dynamic`, `GET`, `POST`, `DELETE`
+- `src/app/ayarlar/page.tsx` (10 satir): _sembol yok_
 - `src/app/gizlilik/page.tsx` (112 satir): `metadata`
 - `src/app/layout.tsx` (46 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (68 satir): _sembol yok_
 - `src/app/page.tsx` (10 satir): _sembol yok_
 - `src/app/veri-silme/page.tsx` (86 satir): `metadata`
+- `src/components/backup/DriveAndFileBackupCard.tsx` (195 satir): `DriveAndFileBackupCardProps`, `DriveAndFileBackupCard`
+- `src/components/backup/RestorePreviewConfirmCard.tsx` (108 satir): `RestorePreviewConfirmCardProps`, `RestorePreviewConfirmCard`
+- `src/components/backup/backupUiHelpers.ts` (144 satir): `DRIVE_LAST_BACKUP_STORAGE_KEY`, `DRIVE_PENDING_INTENT_STORAGE_KEY`, `DrivePendingIntent`, `PendingRestorePreview`, `readLastDriveBackupAt`, `writeLastDriveBackupAt`, `savePendingDriveIntent`, `clearPendingDriveIntent`, `consumePendingDriveIntent`, `formatBackupDateTimeTr`, `formatBackupErrorMessage`, `buildSystemBrowserSettingsUrl`
+- `src/components/backup/useDriveAndFileBackup.ts` (258 satir): `BackupBusyAction`, `useDriveAndFileBackup`
 - `src/components/charts/ChartRangeMinMaxBar.tsx` (89 satir): `ChartPeriodRange`, `computeChartPeriodRange`, `ChartRangeMinMaxBarProps`, `ChartRangeMinMaxBar`
 - `src/components/charts/FinancialChartCard.tsx` (152 satir): `FinancialChartCardProps`, `FinancialChartCard`
 - `src/components/charts/LightweightMarketChart.tsx` (399 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
@@ -53,13 +59,13 @@
 - `src/components/dashboard/DashboardOverlays.tsx` (173 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
 - `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
-- `src/components/dashboard/Faz3Dashboard.tsx` (395 satir): `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (397 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (320 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewTab.tsx` (346 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (213 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/SupportFooter.tsx` (119 satir): `SupportFooterProps`, `SupportFooter`
-- `src/components/dashboard/ToolsTab.tsx` (85 satir): `ToolsTabProps`, `ToolsTab`
+- `src/components/dashboard/ToolsTab.tsx` (139 satir): `ToolsTabProps`, `ToolsTab`
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
 - `src/components/dashboard/androidCashflowBridge.ts` (106 satir): `AndroidCashflowSummaryPayload`, `buildAndroidCashflowSummaryPayload`, `publishAndroidCashflowSummary`, `useAndroidCashflowWidgetBridge`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
@@ -256,7 +262,7 @@
 - `src/core/market/symbolDirectory.ts` (377 satir): `SymbolSearchItem`, `clearFonfiyatDirectoryCacheForTests`, `CORE_SYMBOL_DIRECTORY`, `normalizeSearchQuery`, `isValidAssetClassFilter`, `searchSymbolDirectory`
 - `src/core/market/tefasDailyChange.ts` (375 satir): `TefasDailyChangeQuote`, `parseValidTradingDateIso`, `parseHistoryCsvDailyChange`, `fetchTefasDailyBatch`
 - `src/core/market/worldSymbols.ts` (97 satir): `WorldListing`, `resolveWorldListing`
-- `src/core/security/csp.ts` (67 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `isHttpsOrigin`, `buildContentSecurityPolicy`
+- `src/core/security/csp.ts` (73 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `isHttpsOrigin`, `buildContentSecurityPolicy`
 - `src/core/security/rateLimit.ts` (146 satir): `RateLimitResult`, `checkSlidingWindowRateLimit`, `resetRateLimitBucketsForTests`, `extractClientIp`, `buildRateLimitResponse`
 - `src/lib/backup/__tests__/backupEnvelope.test.ts` (111 satir): _sembol yok_
 - `src/lib/backup/__tests__/backupFixtures.ts` (48 satir): `makePayload`
@@ -278,8 +284,10 @@
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/ci-ve-guvenlik-kapisi.test.ts` (121 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
+- `tests/csp-google-drive-izinleri.test.ts` (74 satir): _sembol yok_
 - `tests/custom-portfolios.test.ts` (364 satir): _sembol yok_
 - `tests/demo-real-data-separation.test.ts` (230 satir): _sembol yok_
+- `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (350 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
 - `tests/faz10-tek-kasa-anahtari.test.ts` (219 satir): _sembol yok_
 - `tests/faz10-vault-device-fk.test.ts` (198 satir): _sembol yok_

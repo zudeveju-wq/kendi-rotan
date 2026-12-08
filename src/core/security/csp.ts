@@ -39,7 +39,12 @@ export function buildContentSecurityPolicy({
   isHttps,
 }: ContentSecurityPolicyOptions): string {
   const safeNonce = nonce.replace(/[^A-Za-z0-9+/=_-]/g, "");
-  const scriptSrcParts = ["'self'", `'nonce-${safeNonce}'`, "'strict-dynamic'"];
+  const scriptSrcParts = [
+    "'self'",
+    `'nonce-${safeNonce}'`,
+    "'strict-dynamic'",
+    "https://accounts.google.com",
+  ];
   if (isDev) {
     scriptSrcParts.push("'unsafe-eval'");
   }
@@ -49,12 +54,13 @@ export function buildContentSecurityPolicy({
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    "frame-src https://accounts.google.com",
     "object-src 'none'",
     `script-src ${scriptSrcParts.join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self' wss://stream.binance.com:9443 https://data-api.binance.vision",
+    "connect-src 'self' wss://stream.binance.com:9443 https://data-api.binance.vision https://accounts.google.com https://www.googleapis.com https://oauth2.googleapis.com",
     "worker-src 'self'",
     "manifest-src 'self'",
   ];
