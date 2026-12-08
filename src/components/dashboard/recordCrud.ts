@@ -1,4 +1,12 @@
-import { buildQuickHolding, createAssetHolding, createCashflowEntry, createNetWorthSnapshot, toDecimal } from "@/core/finance";
+import {
+  buildQuickHolding,
+  createAssetHolding,
+  createCashflowEntry,
+  createNetWorthSnapshot,
+  resolveFallbackPortfolioId,
+  sanitizeCustomPortfolios,
+  toDecimal,
+} from "@/core/finance";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import { assertPositive, assertTradeDate, resolveHoldingCost } from "./recordCost";
 import { insertAt } from "./recordList";
@@ -60,6 +68,7 @@ function storeHolding(current: HoldingRecord, patch: HoldingEditPatch, usdTryRat
     unitPrice: cost.unitPrice,
     fxAtTradeDate: cost.fxAtTradeDate,
     costUsdHistorical: cost.costUsdHistorical,
+    ...(patch.portfolioId ? { portfolioId: patch.portfolioId } : {}),
   };
 }
 
@@ -204,10 +213,16 @@ export function appendQuickEntry(
     amount: string;
     tradeDate: string;
     fxAtTradeDate: string;
+    portfolioId?: string;
   },
 ): StoredAppState {
   const amount = assertPositive(input.amount, "Tutar", 2);
   const draft = buildQuickHolding(input.kind, amount);
+  const safePortfolios = sanitizeCustomPortfolios(state.portfolios);
+  const targetPortfolioId =
+    input.portfolioId && safePortfolios.some((item) => item.id === input.portfolioId)
+      ? input.portfolioId
+      : resolveFallbackPortfolioId(safePortfolios);
   const created = storeHolding(
     {
       id: input.holdingId,
@@ -222,6 +237,7 @@ export function appendQuickEntry(
       unitPrice: draft.marketValueTry,
       tradeDate: input.tradeDate,
       fxAtTradeDate: input.fxAtTradeDate,
+      portfolioId: targetPortfolioId,
     },
     {
       quantity: "1",
@@ -230,6 +246,7 @@ export function appendQuickEntry(
       costTry: draft.costTry,
       tradeDate: input.tradeDate,
       fxAtTradeDate: input.fxAtTradeDate,
+      portfolioId: targetPortfolioId,
     },
     input.fxAtTradeDate,
   );

@@ -7,6 +7,7 @@ import {
   toDecimal,
   type AssetClass,
   type BesContract,
+  type CustomPortfolio,
   type DailyDisplayCurrency,
   type PortfolioDailyPerformanceReport,
   type PortfolioHoldingGroup,
@@ -43,6 +44,8 @@ export interface HoldingsMarketListProps {
   dailyChanges?: DailyChangeIndex;
   displayCurrency?: DailyDisplayCurrency;
   dailyPerformance?: PortfolioDailyPerformanceReport;
+  portfolios?: readonly CustomPortfolio[];
+  onMoveHoldingPortfolio?: (holdingId: string, targetPortfolioId: string) => void;
 }
 
 export function HoldingsMarketList({
@@ -64,6 +67,8 @@ export function HoldingsMarketList({
   dailyChanges,
   displayCurrency = "TRY",
   dailyPerformance,
+  portfolios,
+  onMoveHoldingPortfolio,
 }: HoldingsMarketListProps) {
   if (openCount === 0) return null;
 
@@ -165,6 +170,8 @@ export function HoldingsMarketList({
             dailyChanges={dailyChanges}
             displayCurrency={displayCurrency}
             dailyPerformance={dailyPerformance}
+            portfolios={portfolios}
+            onMoveHoldingPortfolio={onMoveHoldingPortfolio}
           />
         ))}
       </div>

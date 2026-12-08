@@ -2,6 +2,8 @@ import {
   calculateBesNetWorthBreakdown,
   createAssetHolding,
   createCashflowEntry,
+  createDefaultPortfolio,
+  DEFAULT_PORTFOLIO_ID,
   isIncomeFlowType,
   mergeManualAndRecurringCashflows,
   reconcileOpenCost,
@@ -11,6 +13,7 @@ import {
   type BesPendingContribution,
   type CashflowEntry,
   type CashflowEntryInput,
+  type CustomPortfolio,
   type DividendRecordInput,
   type FireProjectionInput,
   type NetWorthSnapshot,
@@ -51,6 +54,7 @@ export interface StoredAppState {
   syncedVaultDeviceId?: string;
   displayCurrency: DisplayCurrency;
   usdTryRate: string;
+  portfolios?: CustomPortfolio[];
   holdings: HoldingRecord[];
   cashflows: CashflowEntryInput[];
   recurringTemplates?: RecurringCashflowTemplate[];
@@ -106,6 +110,7 @@ export function createDefaultState(): StoredAppState {
     vaultVersion: 0,
     displayCurrency: "TRY",
     usdTryRate: "36.00",
+    portfolios: [createDefaultPortfolio()],
     holdings: [
       {
         id: "h-1",
@@ -117,6 +122,7 @@ export function createDefaultState(): StoredAppState {
         quantity: "1",
         marketValueTry: "120000",
         costTry: "120000",
+        portfolioId: DEFAULT_PORTFOLIO_ID,
       },
       {
         id: "h-2",
@@ -127,6 +133,7 @@ export function createDefaultState(): StoredAppState {
         quantity: "1000",
         marketValueTry: "320000",
         costTry: "250000",
+        portfolioId: DEFAULT_PORTFOLIO_ID,
       },
       {
         id: "h-3",
@@ -138,6 +145,7 @@ export function createDefaultState(): StoredAppState {
         quantity: "500",
         marketValueTry: "210000",
         costTry: "180000",
+        portfolioId: DEFAULT_PORTFOLIO_ID,
       },
       {
         id: "h-4",
@@ -148,6 +156,7 @@ export function createDefaultState(): StoredAppState {
         quantity: "12",
         marketValueTry: "600000",
         costTry: "510000",
+        portfolioId: DEFAULT_PORTFOLIO_ID,
       },
     ],
     cashflows: [

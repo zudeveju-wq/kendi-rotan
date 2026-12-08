@@ -66,7 +66,12 @@ export function useRecordActions(
   );
 
   const addQuickEntry = useCallback(
-    (kind: QuickEntryRecord["kind"], amount: string, tradeDate = DEFAULT_TRADE_DATE) => {
+    (
+      kind: QuickEntryRecord["kind"],
+      amount: string,
+      tradeDate = DEFAULT_TRADE_DATE,
+      portfolioId?: string,
+    ) => {
       setState(
         appendQuickEntry(state, {
           quickId: createLocalId("qe"),
@@ -75,6 +80,7 @@ export function useRecordActions(
           amount,
           tradeDate,
           fxAtTradeDate: state.usdTryRate,
+          portfolioId,
         }),
       );
     },

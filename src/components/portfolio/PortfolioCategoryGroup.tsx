@@ -6,20 +6,12 @@ import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { tr } from "@/content/tr";
 import {
-  PRIVACY_MASK,
-  calculatePortfolioDailyPerformance,
-  isBefasStateContributionFund,
-  toDecimal,
-  type BesContract,
-  type DailyDisplayCurrency,
-  type PortfolioDailyPerformanceReport,
-  type PortfolioHoldingGroup,
+  PRIVACY_MASK, calculatePortfolioDailyPerformance, isBefasStateContributionFund,
+  resolveFallbackPortfolioId, sanitizeCustomPortfolios, toDecimal,
+  type BesContract, type CustomPortfolio, type DailyDisplayCurrency,
+  type PortfolioDailyPerformanceReport, type PortfolioHoldingGroup,
 } from "@/core/finance";
-import {
-  buildFundFilterBuckets,
-  FundContractFilterBar,
-  type FundFilterKey,
-} from "./FundContractFilterBar";
+import { buildFundFilterBuckets, FundContractFilterBar, type FundFilterKey } from "./FundContractFilterBar";
 import {
   formatCompactPct, formatSharePctLabel, holdingCategorySharePct, holdingDisplaySymbol,
   holdingPortfolioSharePct, holdingQuoteSuffix, metricTone, portfolioHoldingTitle,
@@ -44,6 +36,8 @@ export interface PortfolioCategoryGroupProps {
   dailyChanges?: DailyChangeIndex;
   displayCurrency?: DailyDisplayCurrency;
   dailyPerformance?: PortfolioDailyPerformanceReport;
+  portfolios?: readonly CustomPortfolio[];
+  onMoveHoldingPortfolio?: (holdingId: string, targetPortfolioId: string) => void;
 }
 
 function formatQty(raw: string): string {
@@ -72,7 +66,14 @@ export function PortfolioCategoryGroup({
   dailyChanges = EMPTY_DAILY_CHANGE_INDEX,
   displayCurrency = "TRY",
   dailyPerformance,
+  portfolios,
+  onMoveHoldingPortfolio,
 }: PortfolioCategoryGroupProps) {
+  const safePortfolios = useMemo(
+    () => (portfolios && portfolios.length > 1 ? sanitizeCustomPortfolios(portfolios) : []),
+    [portfolios],
+  );
+  const fallbackPortfolioId = safePortfolios.length > 0 ? resolveFallbackPortfolioId(safePortfolios) : "";
   const { isPrivacyMode } = usePrivacy();
   const [fundFilter, setFundFilter] = useState<FundFilterKey>("ALL");
   const groupPnlDec = toDecimal(group.pnlTry);
@@ -192,16 +193,7 @@ export function PortfolioCategoryGroup({
             </span>
           ) : null}
           <span className="kr-accordion-chevron" aria-hidden="true">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m6 9 6 6 6-6" />
             </svg>
           </span>
@@ -376,6 +368,20 @@ export function PortfolioCategoryGroup({
                     </span>
                   ) : null}
                 </button>
+                {onMoveHoldingPortfolio && safePortfolios.length > 1 ? (
+                  <div className="flex items-center justify-end gap-1.5 border-t border-slate-100 px-3 py-1 text-[11px] text-slate-600">
+                    <span>{tr.customPortfolios.moveLabel}:</span>
+                    <select
+                      aria-label={`${holding.symbol} ${tr.customPortfolios.moveAria}`}
+                      data-testid={`holding-move-portfolio-${holding.id}`}
+                      value={holding.portfolioId && safePortfolios.some((p) => p.id === holding.portfolioId) ? holding.portfolioId : fallbackPortfolioId}
+                      onChange={(e) => onMoveHoldingPortfolio(holding.id, e.target.value)}
+                      className="input-field w-auto py-1 text-xs"
+                    >
+                      {safePortfolios.map((pf) => <option key={pf.id} value={pf.id}>{pf.name}</option>)}
+                    </select>
+                  </div>
+                ) : null}
               </li>
             );
           })}

@@ -249,7 +249,7 @@ describe("Portföy: varsayılan kapalı akordeon, Bugün/Toplam K-Z ayrımı ve 
           createElement(DashboardChrome, {
             activeTab: "portfoy",
             onSelectTab: () => {},
-            onAddTrade: () => {},
+            onOpenQuickAdd: () => {},
             tradeEntryBlocked: false,
             displayCurrency: "TRY",
             onToggleCurrency: () => {},
@@ -296,7 +296,7 @@ describe("Portföy: varsayılan kapalı akordeon, Bugün/Toplam K-Z ayrımı ve 
       ),
     );
 
-    const primaryBtn = document.querySelector('[data-testid="persistent-add-trade-header"]');
+    const primaryBtn = document.querySelector('[data-testid="desktop-quick-add-button"]');
     const besAddBtn = document.querySelector('[data-testid="bes-add-contract-button"]');
     const positiveBuyBtn = document.querySelector('[data-testid="detail-add-buy-button"]');
     const positiveExtraBtn = document.querySelector('[data-testid="bes-action-extra-bes-1"]');

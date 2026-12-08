@@ -541,8 +541,9 @@ select:focus-visible {
   bottom: 0;
   z-index: var(--z-nav);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.35rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.25rem;
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -557,21 +558,30 @@ select:focus-visible {
   padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
 }
 
-.kr-persistent-add-header {
+.kr-desktop-quick-add {
   display: none;
   flex-shrink: 0;
 }
 
-.kr-persistent-add-dock {
-  grid-column: 1 / -1;
-  width: 100%;
-  max-width: 100%;
-  min-width: 44px;
+.kr-mobile-quick-add {
+  min-width: 48px;
   min-height: 48px;
-  box-sizing: border-box;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  width: 48px;
+  height: 48px;
+  margin-inline: auto;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--accent-primary);
+  background-color: var(--accent-primary);
+  color: var(--on-accent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent-primary) 26%, transparent);
+  touch-action: manipulation;
+}
+
+.kr-mobile-quick-add:hover {
+  filter: brightness(0.94);
 }
 
 .kr-persistent-add[aria-disabled="true"] {
@@ -586,6 +596,7 @@ select:focus-visible {
 
   .kr-bottom-nav {
     position: static;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     width: 100%;
     background-color: var(--bg-surface-1);
     backdrop-filter: none;
@@ -602,11 +613,11 @@ select:focus-visible {
     padding: 0.5rem 0.75rem;
   }
 
-  .kr-persistent-add-header {
+  .kr-desktop-quick-add {
     display: inline-flex;
   }
 
-  .kr-persistent-add-dock {
+  .kr-mobile-quick-add {
     display: none;
   }
 }
@@ -848,9 +859,78 @@ html[data-privacy="1"] .kr-sensitive-prehydrate {
   }
 }
 
+/* Hizli Ekle Mini Cekmece (Mobil alt sheet / Masaustu kompakt menu) */
+.kr-quick-add-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overscroll-behavior: none;
+  touch-action: none;
+  background-color: color-mix(in srgb, var(--bg-canvas) 58%, transparent);
+  animation: kr-backdrop-in 150ms ease-out;
+}
+
+.kr-quick-add-panel {
+  width: 100%;
+  max-width: 28rem;
+  border: 1px solid var(--border-subtle);
+  border-bottom: none;
+  border-radius: 1rem 1rem 0 0;
+  background-color: var(--bg-surface-1);
+  color: var(--text-primary);
+  padding: 0.75rem 1rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22);
+  animation: kr-sheet-up 150ms ease-out;
+}
+
+.kr-quick-add-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.kr-quick-add-item:hover {
+  border-color: var(--accent-primary);
+  background-color: var(--kr-accent-soft);
+}
+
+.kr-quick-add-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--kr-accent-soft);
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .kr-quick-add-backdrop {
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 4.5rem 1.5rem 1.5rem;
+  }
+
+  .kr-quick-add-panel {
+    max-width: 24rem;
+    border-bottom: 1px solid var(--border-subtle);
+    border-radius: 0.875rem;
+    padding: 1rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kr-sheet-backdrop,
-  .kr-sheet-panel {
+  .kr-sheet-panel,
+  .kr-quick-add-backdrop,
+  .kr-quick-add-panel {
     animation: none !important;
   }
 

@@ -9,6 +9,9 @@ import {
   buildQuickHolding,
   createNetWorthSnapshot,
   mergeNetWorthSnapshot,
+  resolveFallbackPortfolioId,
+  sanitizeCustomPortfolios,
+  type CustomPortfolio,
   type NetWorthSnapshot,
   type QuickEntryKind,
   type QuickHoldingDraft,
@@ -25,9 +28,12 @@ export interface QuickEntryPanelProps {
   onUpdateSnapshot?: (fingerprint: string, patch: SnapshotEditPatch) => void;
   onDeleteSnapshot?: (fingerprint: string) => void;
   onAddHolding?: (draft: QuickHoldingDraft) => void;
-  onAddQuickEntry?: (kind: "CASH_ADD" | "ASSET_BUY", amount: string) => void;
+  onAddQuickEntry?: (kind: "CASH_ADD" | "ASSET_BUY", amount: string, portfolioId?: string) => void;
   onUpdateQuickEntry?: (id: string, patch: QuickEntryEditPatch) => void;
   onDeleteQuickEntry?: (id: string) => void;
+  portfolios?: readonly CustomPortfolio[];
+  selectedPortfolioId?: string;
+  onSelectPortfolio?: (portfolioId: string) => void;
 }
 
 export function QuickEntryPanel({
@@ -43,7 +49,19 @@ export function QuickEntryPanel({
   onAddQuickEntry,
   onUpdateQuickEntry,
   onDeleteQuickEntry,
+  portfolios,
+  selectedPortfolioId,
+  onSelectPortfolio,
 }: QuickEntryPanelProps) {
+  const safePortfolios = portfolios && portfolios.length > 0 ? sanitizeCustomPortfolios(portfolios) : [];
+  const resolvedPortfolioId =
+    selectedPortfolioId && safePortfolios.some((item) => item.id === selectedPortfolioId)
+      ? selectedPortfolioId
+      : safePortfolios.length > 0
+        ? resolveFallbackPortfolioId(safePortfolios)
+        : undefined;
+  const [localPortfolioId, setLocalPortfolioId] = useState<string | undefined>(resolvedPortfolioId);
+  const activePortfolioId = selectedPortfolioId ? resolvedPortfolioId : localPortfolioId ?? resolvedPortfolioId;
   const [kind, setKind] = useState<QuickEntryKind | null>(initialKind);
   const [month, setMonth] = useState(defaultMonth);
   const [localSnapshots, setLocalSnapshots] = useState<NetWorthSnapshot[]>(initialSnapshots);
@@ -75,7 +93,7 @@ export function QuickEntryPanel({
     }
     try {
       if (onAddQuickEntry) {
-        onAddQuickEntry(kind, amount);
+        onAddQuickEntry(kind, amount, activePortfolioId);
       } else {
         onAddHolding?.(buildQuickHolding(kind, amount));
       }
@@ -91,6 +109,26 @@ export function QuickEntryPanel({
         <h2 className="text-base font-semibold text-slate-900">2 Dokunuşlu Giriş</h2>
         <p className="text-xs text-slate-600">Banka şifresi yok. Önce tür, sonra tutar.</p>
       </div>
+      {safePortfolios.length > 0 && kind !== "NET_WORTH_SNAPSHOT" ? (
+        <label className="block text-xs text-slate-600">
+          Hedef Portföy
+          <select
+            value={activePortfolioId ?? ""}
+            onChange={(event) => {
+              setLocalPortfolioId(event.target.value);
+              onSelectPortfolio?.(event.target.value);
+            }}
+            data-testid="quick-asset-portfolio-select"
+            className="input-field mt-1 w-full"
+          >
+            {safePortfolios.map((pf) => (
+              <option key={pf.id} value={pf.id}>
+                {pf.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="kr-touch-target rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800" data-testid="quick-kind-cash" onClick={() => setKind("CASH_ADD")}>
           Nakit

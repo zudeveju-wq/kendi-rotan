@@ -4,6 +4,7 @@ import {
   createNetWorthSnapshot,
   isValidDeviceId,
   mergeNetWorthSnapshot,
+  migrateHoldingsToCustomPortfolios,
   replayHoldingTrades,
   toDecimal,
   type NetWorthSnapshot,
@@ -246,6 +247,9 @@ function normalizeRestoredHolding(item: HoldingRecord, usdTryRate: string): Hold
         ...(typeof item.besContractId === "string" && item.besContractId.trim()
           ? { besContractId: item.besContractId.trim() }
           : {}),
+        ...(typeof item.portfolioId === "string" && item.portfolioId.trim()
+          ? { portfolioId: item.portfolioId.trim() }
+          : {}),
       };
     } catch {
       // Bozuk islem dizisi durumunda temel kayit dogrulamasina dus
@@ -270,6 +274,9 @@ function normalizeRestoredHolding(item: HoldingRecord, usdTryRate: string): Hold
     ...(item.isBesStateContribution ? { isBesStateContribution: true } : {}),
     ...(typeof item.besContractId === "string" && item.besContractId.trim()
       ? { besContractId: item.besContractId.trim() }
+      : {}),
+    ...(typeof item.portfolioId === "string" && item.portfolioId.trim()
+      ? { portfolioId: item.portfolioId.trim() }
       : {}),
   };
   if (!item.tradeDate && !item.unitPrice && !item.fxAtTradeDate && !item.costUsdHistorical) {
@@ -303,6 +310,11 @@ export function restoreStoredRecords(
       : prev.usdTryRate;
   const rawHoldings = Array.isArray(incoming.holdings) ? incoming.holdings : [];
   const rawCashflows = Array.isArray(incoming.cashflows) ? incoming.cashflows : [];
+  const normalizedHoldings = rawHoldings.map((item) => normalizeRestoredHolding(item, fxFallback));
+  const migrated = migrateHoldingsToCustomPortfolios(
+    normalizedHoldings,
+    incoming.portfolios ?? prev.portfolios,
+  );
   return {
     version: 1,
     deviceId: isValidDeviceId(incoming.deviceId) ? (incoming.deviceId as string) : prev.deviceId,
@@ -312,7 +324,8 @@ export function restoreStoredRecords(
       : prev.syncedVaultDeviceId,
     displayCurrency: incoming.displayCurrency === "USD" ? "USD" : "TRY",
     usdTryRate: fxFallback,
-    holdings: rawHoldings.map((item) => normalizeRestoredHolding(item, fxFallback)),
+    portfolios: migrated.portfolios,
+    holdings: migrated.holdings,
     cashflows: rawCashflows.map((item) => {
       const model = createCashflowEntry(item);
       return {

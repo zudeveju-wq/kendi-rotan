@@ -4,30 +4,21 @@ import React, { useMemo, useState } from "react";
 import { tr } from "@/content/tr";
 import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
 import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
-import type {
-  HoldingEditPatch,
-  HoldingRecord,
-  PortfolioTradeSubmitInput,
-} from "@/components/dashboard/recordTypes";
+import type { HoldingEditPatch, HoldingRecord, PortfolioTradeSubmitInput } from "@/components/dashboard/recordTypes";
 import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import {
-  calculatePortfolioDailyPerformance,
-  groupPortfolioHoldings,
-  toDecimal,
-  type AssetClass,
-  type AssetHoldingInput,
-  type BesContract,
-  type BesPendingContribution,
-  type DailyDisplayCurrency,
-  type PortfolioAllocationSummary,
-  type PortfolioDailyPerformanceReport,
-  type PortfolioSortKey,
-  type TradeSide,
+  calculatePortfolioDailyPerformance, createAssetHolding, filterHoldingsByPortfolio,
+  groupPortfolioHoldings, PORTFOLIO_FILTER_ALL, resolveFallbackPortfolioId,
+  sanitizeCustomPortfolios, summarizeAssetAllocation, toDecimal,
+  type AssetClass, type AssetHoldingInput, type BesContract, type BesPendingContribution,
+  type CustomPortfolio, type DailyDisplayCurrency, type PortfolioAllocationSummary,
+  type PortfolioDailyPerformanceReport, type PortfolioFilterId, type PortfolioSortKey, type TradeSide,
 } from "@/core/finance";
 import type { BesSettings } from "@/components/dashboard/portfolioStoreDefaults";
 import { BesContractsSection } from "./BesContractsSection";
 import { ClosedHoldingsList } from "./ClosedHoldingsList";
+import { CustomPortfolioBar } from "./CustomPortfolioBar";
 import { HoldingDetailSheet } from "./HoldingDetailSheet";
 import { HoldingsMarketList } from "./HoldingsMarketList";
 import { PortfolioAllocationStrip } from "./PortfolioAllocationStrip";
@@ -41,7 +32,7 @@ export interface PortfolioManagerCardProps {
   usdTryRate: string;
   marketSyncInfo?: MarketSyncInfo;
   onRefreshMarketPrices?: () => void | Promise<void>;
-  onAddHolding?: (input: Omit<AssetHoldingInput, "id">) => void;
+  onAddHolding?: (input: Omit<AssetHoldingInput, "id"> & { portfolioId?: string }) => void;
   onRecordTrade?: (input: PortfolioTradeSubmitInput) => void;
   onDeleteTrade?: (holdingId: string, tradeId: string) => void;
   onRemoveHolding: (id: string) => void;
@@ -55,6 +46,13 @@ export interface PortfolioManagerCardProps {
   displayCurrency?: DailyDisplayCurrency;
   dailyChanges?: DailyChangeIndex;
   dailyPerformance?: PortfolioDailyPerformanceReport;
+  portfolios?: readonly CustomPortfolio[];
+  activePortfolioId?: PortfolioFilterId;
+  onSelectPortfolio?: (id: PortfolioFilterId) => void;
+  onCreatePortfolio?: (name: string) => CustomPortfolio | void;
+  onRenamePortfolio?: (portfolioId: string, nextName: string) => void;
+  onDeletePortfolio?: (portfolioId: string, targetPortfolioId?: string) => void;
+  onMoveHoldingPortfolio?: (holdingId: string, targetPortfolioId: string) => void;
 }
 
 /**
@@ -81,7 +79,33 @@ export function PortfolioManagerCard({
   displayCurrency = "TRY",
   dailyChanges: externalDailyChanges,
   dailyPerformance: externalDailyPerformance,
+  portfolios: rawPortfolios,
+  activePortfolioId: controlledPortfolioId,
+  onSelectPortfolio,
+  onCreatePortfolio,
+  onRenamePortfolio,
+  onDeletePortfolio,
+  onMoveHoldingPortfolio,
 }: PortfolioManagerCardProps) {
+  const [localPortfolioId, setLocalPortfolioId] = useState<PortfolioFilterId>(PORTFOLIO_FILTER_ALL);
+  const safePortfolios = useMemo(() => sanitizeCustomPortfolios(rawPortfolios), [rawPortfolios]);
+  const rawActiveId = controlledPortfolioId ?? localPortfolioId;
+  const activePortfolioId: PortfolioFilterId =
+    rawActiveId === PORTFOLIO_FILTER_ALL || safePortfolios.some((p) => p.id === rawActiveId)
+      ? rawActiveId
+      : PORTFOLIO_FILTER_ALL;
+  const handleSelectPortfolio = (next: PortfolioFilterId) => {
+    if (onSelectPortfolio) onSelectPortfolio(next);
+    else setLocalPortfolioId(next);
+  };
+  const scopedHoldings = useMemo(
+    () => filterHoldingsByPortfolio(holdings, safePortfolios, activePortfolioId),
+    [activePortfolioId, holdings, safePortfolios],
+  );
+  const defaultTradePortfolioId =
+    activePortfolioId !== PORTFOLIO_FILTER_ALL
+      ? activePortfolioId
+      : resolveFallbackPortfolioId(safePortfolios);
   const [tradeSheetState, setTradeSheetState] = useState<{
     open: boolean;
     holdingId?: string;
@@ -101,14 +125,15 @@ export function PortfolioManagerCard({
   );
   const dailyPerformance = useMemo(
     () =>
-      externalDailyPerformance ??
-      calculatePortfolioDailyPerformance(holdings, dailyChanges, { displayCurrency, usdTryRate }),
-    [dailyChanges, displayCurrency, externalDailyPerformance, holdings, usdTryRate],
+      activePortfolioId === PORTFOLIO_FILTER_ALL && externalDailyPerformance
+        ? externalDailyPerformance
+        : calculatePortfolioDailyPerformance(scopedHoldings, dailyChanges, { displayCurrency, usdTryRate }),
+    [activePortfolioId, dailyChanges, displayCurrency, externalDailyPerformance, scopedHoldings, usdTryRate],
   );
 
   const allGroups = useMemo(
-    () => groupPortfolioHoldings(holdings, { sortBy, categoryFilter: "ALL" }),
-    [holdings, sortBy],
+    () => groupPortfolioHoldings(scopedHoldings, { sortBy, categoryFilter: "ALL" }),
+    [scopedHoldings, sortBy],
   );
 
   const visibleGroups = useMemo(() => {
@@ -124,18 +149,25 @@ export function PortfolioManagerCard({
     }
   };
 
-  const openCount = useMemo(
-    () => allGroups.reduce((acc, g) => acc + g.holdingCount, 0),
-    [allGroups],
-  );
+  const openCount = useMemo(() => allGroups.reduce((acc, g) => acc + g.holdingCount, 0), [allGroups]);
+
+  const scopedAllocation = useMemo(() => {
+    if (activePortfolioId === PORTFOLIO_FILTER_ALL) return allocation;
+    const openModels = scopedHoldings
+      .filter((h) => {
+        try { return toDecimal(h.quantity).gt(0); } catch { return false; }
+      })
+      .map((h) => createAssetHolding(h));
+    return summarizeAssetAllocation(openModels);
+  }, [activePortfolioId, allocation, scopedHoldings]);
 
   const totalPortfolioTry = useMemo(
     () =>
-      allocation?.totalValueTry ??
+      scopedAllocation?.totalValueTry ??
       allGroups
         .reduce((acc, g) => acc.plus(toDecimal(g.totalValueTry)), toDecimal("0"))
         .toFixed(2),
-    [allGroups, allocation?.totalValueTry],
+    [allGroups, scopedAllocation?.totalValueTry],
   );
 
   const toggleGroup = (assetClass: AssetClass) => {
@@ -143,15 +175,8 @@ export function PortfolioManagerCard({
   };
 
   const closedHoldings = useMemo(
-    () =>
-      holdings.filter((item) => {
-        try {
-          return toDecimal(item.quantity).lte(0);
-        } catch {
-          return false;
-        }
-      }),
-    [holdings],
+    () => scopedHoldings.filter((item) => { try { return toDecimal(item.quantity).lte(0); } catch { return false; } }),
+    [scopedHoldings],
   );
 
   const detailHolding = holdings.find((item) => item.id === detailId) ?? null;
@@ -228,9 +253,19 @@ export function PortfolioManagerCard({
         </div>
       </div>
 
-      {allocation && categoryFilter === "ALL" ? (
+      <CustomPortfolioBar
+        portfolios={safePortfolios}
+        holdings={holdings}
+        activePortfolioId={activePortfolioId}
+        onSelectPortfolio={handleSelectPortfolio}
+        onCreatePortfolio={onCreatePortfolio}
+        onRenamePortfolio={onRenamePortfolio}
+        onDeletePortfolio={onDeletePortfolio}
+      />
+
+      {scopedAllocation && categoryFilter === "ALL" ? (
         <PortfolioAllocationStrip
-          summary={allocation}
+          summary={scopedAllocation}
           selectedAssetClass={null}
           onSelectAssetClass={(assetClass) => handleCategoryFilter(assetClass ?? "ALL")}
         />
@@ -246,6 +281,8 @@ export function PortfolioManagerCard({
           initialSide={tradeSheetState.side}
           besContracts={besContracts}
           besActions={besActions}
+          portfolios={safePortfolios}
+          defaultPortfolioId={defaultTradePortfolioId}
           onClose={() => setTradeSheetState({ open: false, side: "buy" })}
           onSubmitTrade={handleTradeSubmit}
         />
@@ -254,8 +291,8 @@ export function PortfolioManagerCard({
       {openCount === 0 ? (
         <EmptyStateCard
           testId="portfolio-empty-state"
-          title={tr.emptyStates.portfolioTitle}
-          description={`${tr.emptyStates.portfolioHintPrefix} ${tr.emptyStates.portfolioHintAction} ${tr.emptyStates.portfolioHintSuffix}`}
+          title={activePortfolioId === PORTFOLIO_FILTER_ALL ? tr.emptyStates.portfolioTitle : tr.customPortfolios.emptyPortfolioTitle}
+          description={activePortfolioId === PORTFOLIO_FILTER_ALL ? `${tr.emptyStates.portfolioHintPrefix} ${tr.emptyStates.portfolioHintAction} ${tr.emptyStates.portfolioHintSuffix}` : tr.customPortfolios.emptyPortfolioHint}
           actionLabel={tr.emptyStates.portfolioCta}
           onAction={() => setTradeSheetState({ open: true, side: "buy" })}
           actionTestId="portfolio-empty-add-btn"
@@ -280,6 +317,8 @@ export function PortfolioManagerCard({
           dailyChanges={dailyChanges}
           displayCurrency={displayCurrency}
           dailyPerformance={dailyPerformance}
+          portfolios={safePortfolios}
+          onMoveHoldingPortfolio={onMoveHoldingPortfolio}
         />
       )}
 
@@ -315,6 +354,12 @@ export function PortfolioManagerCard({
                   setDetailId(null);
                   onOpenChart(symbol);
                 }
+              : undefined
+          }
+          portfolios={safePortfolios}
+          onMovePortfolio={
+            onMoveHoldingPortfolio
+              ? (targetPortfolioId) => onMoveHoldingPortfolio(detailHolding.id, targetPortfolioId)
               : undefined
           }
         />
