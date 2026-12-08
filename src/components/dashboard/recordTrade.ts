@@ -13,6 +13,7 @@ import {
   type PortfolioTradeInput,
 } from "@/core/finance";
 import type { StoredAppState } from "./portfolioStoreDefaults";
+import { markDeletedRecords } from "./recordTombstones";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "./recordTypes";
 
 function resolveSubType(assetClass: AssetClass, subType?: AssetSubType): AssetSubType | undefined {
@@ -261,6 +262,10 @@ export function deleteTradeFromHolding(
       state: {
         ...state,
         holdings: state.holdings.filter((item) => item.id !== holdingId),
+        deletedRecords: markDeletedRecords(state.deletedRecords, [
+          { kind: "trade", id: tradeId },
+          { kind: "holding", id: holdingId },
+        ]),
       },
       holding: null,
     };
@@ -292,5 +297,12 @@ export function deleteTradeFromHolding(
 
   const holdings = state.holdings.slice();
   holdings[index] = updated;
-  return { state: { ...state, holdings }, holding: updated };
+  return {
+    state: {
+      ...state,
+      holdings,
+      deletedRecords: markDeletedRecords(state.deletedRecords, [{ kind: "trade", id: tradeId }]),
+    },
+    holding: updated,
+  };
 }

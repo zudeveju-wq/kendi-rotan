@@ -20,6 +20,12 @@ import {
   sanitizeDividends,
   sanitizeRecurringTemplates,
 } from "./recordSanitizers";
+import {
+  holdingTombstoneEntries,
+  markDeletedRecords,
+  sanitizeDeletedRecords,
+  unmarkDeletedRecords,
+} from "./recordTombstones";
 import type { HoldingRecord, QuickEntryRecord, UndoEntry } from "./recordTypes";
 
 export function normalizeVaultVersion(raw: unknown, fallback = 0): number {
@@ -111,20 +117,20 @@ export function deleteHoldingRecord(
   if (index < 0) {
     return { state, undo: null };
   }
+  const target = state.holdings[index];
   const linked = (state.quickEntries ?? []).find((item) => item.holdingId === id) ?? null;
   const quickIndex = linked ? (state.quickEntries ?? []).findIndex((item) => item.id === linked.id) : 0;
   return {
     state: {
       ...state,
       holdings: state.holdings.filter((item) => item.id !== id),
-      quickEntries: linked
-        ? (state.quickEntries ?? []).filter((item) => item.holdingId !== id)
-        : state.quickEntries,
+      quickEntries: linked ? (state.quickEntries ?? []).filter((item) => item.holdingId !== id) : state.quickEntries,
+      deletedRecords: markDeletedRecords(state.deletedRecords, holdingTombstoneEntries(target, linked)),
     },
     undo: {
       kind: "holding",
       index,
-      holding: cloneRecord(state.holdings[index]),
+      holding: cloneRecord(target),
       quickEntry: linked ? cloneRecord(linked) : null,
       quickIndex,
     },
@@ -140,7 +146,11 @@ export function deleteCashflowRecord(
     return { state, undo: null };
   }
   return {
-    state: { ...state, cashflows: state.cashflows.filter((item) => item.id !== id) },
+    state: {
+      ...state,
+      cashflows: state.cashflows.filter((item) => item.id !== id),
+      deletedRecords: markDeletedRecords(state.deletedRecords, [{ kind: "cashflow", id }]),
+    },
     undo: { kind: "cashflow", index, cashflow: cloneRecord(state.cashflows[index]) },
   };
 }
@@ -157,6 +167,7 @@ export function deleteSnapshotRecord(
     state: {
       ...state,
       netWorthSnapshots: state.netWorthSnapshots.filter((item) => item.fingerprint !== fingerprint),
+      deletedRecords: markDeletedRecords(state.deletedRecords, [{ kind: "snapshot", id: fingerprint }]),
     },
     undo: { kind: "snapshot", index, snapshot: cloneRecord(state.netWorthSnapshots[index]) },
   };
@@ -178,9 +189,8 @@ export function deleteQuickEntryRecord(
     state: {
       ...state,
       quickEntries: entries.filter((item) => item.id !== id),
-      holdings: holding
-        ? state.holdings.filter((item) => item.id !== quickEntry.holdingId)
-        : state.holdings,
+      holdings: holding ? state.holdings.filter((item) => item.id !== quickEntry.holdingId) : state.holdings,
+      deletedRecords: markDeletedRecords(state.deletedRecords, holdingTombstoneEntries(holding, quickEntry)),
     },
     undo: { kind: "quickEntry", index, quickEntry, holding, holdingIndex },
   };
@@ -194,23 +204,28 @@ export function restoreUndo(state: StoredAppState, undo: UndoEntry): StoredAppSt
       quickEntries: undo.quickEntry
         ? insertAt(state.quickEntries ?? [], undo.quickIndex, cloneRecord(undo.quickEntry))
         : state.quickEntries,
+      deletedRecords: unmarkDeletedRecords(state.deletedRecords, holdingTombstoneEntries(undo.holding, undo.quickEntry)),
     };
   }
   if (undo.kind === "cashflow") {
-    return { ...state, cashflows: insertAt(state.cashflows, undo.index, cloneRecord(undo.cashflow)) };
+    return {
+      ...state,
+      cashflows: insertAt(state.cashflows, undo.index, cloneRecord(undo.cashflow)),
+      deletedRecords: unmarkDeletedRecords(state.deletedRecords, [{ kind: "cashflow", id: undo.cashflow.id }]),
+    };
   }
   if (undo.kind === "snapshot") {
     return {
       ...state,
       netWorthSnapshots: insertAt(state.netWorthSnapshots, undo.index, cloneRecord(undo.snapshot)),
+      deletedRecords: unmarkDeletedRecords(state.deletedRecords, [{ kind: "snapshot", id: undo.snapshot.fingerprint }]),
     };
   }
   return {
     ...state,
     quickEntries: insertAt(state.quickEntries ?? [], undo.index, cloneRecord(undo.quickEntry)),
-    holdings: undo.holding
-      ? insertAt(state.holdings, undo.holdingIndex, cloneRecord(undo.holding))
-      : state.holdings,
+    holdings: undo.holding ? insertAt(state.holdings, undo.holdingIndex, cloneRecord(undo.holding)) : state.holdings,
+    deletedRecords: unmarkDeletedRecords(state.deletedRecords, holdingTombstoneEntries(undo.holding, undo.quickEntry)),
   };
 }
 
@@ -350,6 +365,7 @@ export function restoreStoredRecords(
     besPendingContributions: sanitizeBesPendingContributions(incoming.besPendingContributions),
     netWorthSnapshots: sanitizeSnapshots(incoming.netWorthSnapshots),
     quickEntries: sanitizeQuickEntries(incoming.quickEntries),
+    deletedRecords: sanitizeDeletedRecords(incoming.deletedRecords),
     fireSettings: {
       annualExpense: incoming.fireSettings?.annualExpense ?? prev.fireSettings.annualExpense,
       withdrawalRate: incoming.fireSettings?.withdrawalRate ?? prev.fireSettings.withdrawalRate,

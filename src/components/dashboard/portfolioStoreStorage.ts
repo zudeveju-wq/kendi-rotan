@@ -12,6 +12,7 @@ import {
   sanitizeQuickEntries,
   sanitizeSnapshots,
 } from "./recordCrud";
+import { sanitizeDeletedRecords } from "./recordTombstones";
 import {
   sanitizeBesBasketTemplate,
   sanitizeBesContracts,
@@ -83,6 +84,7 @@ export function parseStoredAppState(
       besPendingContributions: sanitizeBesPendingContributions(parsed.besPendingContributions),
       netWorthSnapshots: sanitizeSnapshots(parsed.netWorthSnapshots),
       quickEntries: sanitizeQuickEntries(parsed.quickEntries),
+      deletedRecords: sanitizeDeletedRecords(parsed.deletedRecords),
     };
     return {
       ...candidate,
