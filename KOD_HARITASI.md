@@ -19,8 +19,9 @@
 
 ## Moduller ve Semboller
 
+- `scripts/gizli_anahtar_tara.py` (289 satir): `main`
 - `scripts/istatistik_sorgula.ps1` (89 satir): _sembol yok_
-- `scripts/kalite_kapisi.ps1` (23 satir): _sembol yok_
+- `scripts/kalite_kapisi.ps1` (43 satir): _sembol yok_
 - `scripts/kanca_koruma.py` (153 satir): `main`
 - `scripts/kod_haritasi_uret.py` (97 satir): `harita_uret`, `main`
 - `src/app/.well-known/assetlinks.json/assetLinksService.ts` (46 satir): `DigitalAssetLinkStatement`, `buildAssetLinksPayload`
@@ -233,6 +234,7 @@
 - `tests/bes-v2-sozlesme-motoru.test.ts` (299 satir): _sembol yok_
 - `tests/bildirim-ve-anonim-istatistik.test.ts` (326 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
+- `tests/ci-ve-guvenlik-kapisi.test.ts` (121 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
 - `tests/faz10-tek-kasa-anahtari.test.ts` (219 satir): _sembol yok_
