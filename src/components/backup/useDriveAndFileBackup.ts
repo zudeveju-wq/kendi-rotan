@@ -12,6 +12,7 @@ import { exportBackupToFile, readBackupFromFile } from "@/lib/backup/fileBackup"
 import {
   authorizeGoogleDrive,
   downloadBackupFromDrive,
+  GoogleDriveError,
   handleRedirectAuthCallback,
   isEmbeddedWebView,
   isGoogleDriveConfigured,
@@ -24,6 +25,7 @@ import {
   readLastDriveBackupAt,
   savePendingDriveIntent,
   writeLastDriveBackupAt,
+  type DrivePendingIntent,
   type PendingRestorePreview,
 } from "./backupUiHelpers";
 
@@ -46,6 +48,7 @@ export function useDriveAndFileBackup(
   const [isWebView, setIsWebView] = useState(false);
   const [busyAction, setBusyAction] = useState<BackupBusyAction>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lastFailedIntent, setLastFailedIntent] = useState<DrivePendingIntent | null>(null);
   const [pendingRestore, setPendingRestore] = useState<PendingRestorePreview | null>(null);
 
   const stateRef = useRef(state);
@@ -145,13 +148,14 @@ export function useDriveAndFileBackup(
     }
   }, [executeDriveBackupWithToken, executeDriveRestoreWithToken, showToast]);
 
-  const runDriveIntent = (intent: "backup" | "restore") => {
+  const runDriveIntent = (intent: DrivePendingIntent, preferRedirect = false) => {
     void driveGuard.runGuarded(async () => {
       setErrorMsg(null);
       setPendingRestore(null);
+      setLastFailedIntent(null);
       savePendingDriveIntent(intent);
       try {
-        const auth = await authorizeGoogleDrive();
+        const auth = await authorizeGoogleDrive(preferRedirect ? { preferRedirect: true } : undefined);
         if (auth.status === "redirecting") {
           return;
         }
@@ -163,6 +167,9 @@ export function useDriveAndFileBackup(
         }
       } catch (error) {
         clearPendingDriveIntent();
+        if (!preferRedirect && error instanceof GoogleDriveError && error.code === "AUTH_FAILED") {
+          setLastFailedIntent(intent);
+        }
         setErrorMsg(
           formatBackupErrorMessage(
             error,
@@ -173,10 +180,16 @@ export function useDriveAndFileBackup(
     });
   };
 
+  const handleDriveRedirectFallback = () => {
+    if (!lastFailedIntent) return;
+    runDriveIntent(lastFailedIntent, true);
+  };
+
   const handleFileExport = () => {
     void fileGuard.runGuarded(async () => {
       setBusyAction("file_export");
       setErrorMsg(null);
+      setLastFailedIntent(null);
       try {
         const envelope = await createBackupEnvelope(stateRef.current);
         const fileName = await exportBackupToFile(envelope);
@@ -198,6 +211,7 @@ export function useDriveAndFileBackup(
     void fileGuard.runGuarded(async () => {
       setBusyAction("file_import");
       setErrorMsg(null);
+      setLastFailedIntent(null);
       setPendingRestore(null);
       try {
         const result = await readBackupFromFile(file);
@@ -247,9 +261,11 @@ export function useDriveAndFileBackup(
     isBusy,
     driveDisabled,
     errorMsg,
+    lastFailedIntent,
     pendingRestore,
     handleDriveBackup: () => runDriveIntent("backup"),
     handleDriveRestore: () => runDriveIntent("restore"),
+    handleDriveRedirectFallback,
     handleFileExport,
     handleFileSelected,
     handleConfirmRestore,

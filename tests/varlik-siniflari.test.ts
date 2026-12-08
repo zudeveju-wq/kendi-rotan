@@ -262,4 +262,70 @@ describe("DB Gecikme Meta Verisi ve Gizlilik Modu Entegrasyonu", () => {
     expect(privateHtml).not.toContain("234.567");
     expect(privateHtml).not.toContain("691.357");
   });
+
+  it("AssetAllocationCard tekil alt kırılımı (Fon -> Emeklilik) üst satır rozetinde, çoklu alt kırılımı girintili listede gösterir", () => {
+    const singleSummary = summarizeAssetAllocation([
+      createAssetHolding({
+        id: "bes-only",
+        symbol: "BES-1",
+        name: "Bireysel Emeklilik",
+        assetClass: "FUND",
+        subType: "EMEKLILIK",
+        currency: "TRY",
+        quantity: "1",
+        marketValueTry: "120000.00",
+        costTry: "100000.00",
+      }),
+    ]);
+
+    const singleHtml = renderToStaticMarkup(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(AssetAllocationCard, { summary: singleSummary }),
+      ),
+    );
+    expect(singleHtml).toContain('data-testid="allocation-single-sub-FUND"');
+    expect(singleHtml).toContain('data-sub-type="EMEKLILIK"');
+    expect(singleHtml).toContain("Emeklilik");
+    expect(singleHtml).not.toContain('data-testid="allocation-sub-list-FUND"');
+
+    const multiSummary = summarizeAssetAllocation([
+      createAssetHolding({
+        id: "bes-1",
+        symbol: "BES-1",
+        name: "Bireysel Emeklilik",
+        assetClass: "FUND",
+        subType: "EMEKLILIK",
+        currency: "TRY",
+        quantity: "1",
+        marketValueTry: "120000.00",
+        costTry: "100000.00",
+      }),
+      createAssetHolding({
+        id: "tefas-1",
+        symbol: "AFT",
+        name: "Ak Portföy Yeni Teknolojiler",
+        assetClass: "FUND",
+        subType: "MENKUL_KIYMET",
+        currency: "TRY",
+        quantity: "100",
+        marketValueTry: "80000.00",
+        costTry: "70000.00",
+      }),
+    ]);
+
+    const multiHtml = renderToStaticMarkup(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(AssetAllocationCard, { summary: multiSummary }),
+      ),
+    );
+    expect(multiHtml).not.toContain('data-testid="allocation-single-sub-FUND"');
+    expect(multiHtml).toContain('data-testid="allocation-sub-list-FUND"');
+    expect(multiHtml).toContain("pl-5");
+    expect(multiHtml).toContain('data-sub-type="EMEKLILIK"');
+    expect(multiHtml).toContain('data-sub-type="MENKUL_KIYMET"');
+  });
 });

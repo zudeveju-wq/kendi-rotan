@@ -39,6 +39,7 @@ export function middleware(request: NextRequest) {
     },
   });
   response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
   return response;
 }
 

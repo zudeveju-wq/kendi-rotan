@@ -6,6 +6,10 @@ import {
   type BulkHoldingCommitInput,
 } from "@/components/dashboard/bulkAssetCommit";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
+import {
+  SymbolAutocomplete,
+  type SymbolSuggestionItem,
+} from "@/components/portfolio/SymbolAutocomplete";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
 import {
@@ -100,6 +104,14 @@ export function BulkAssetEntryForm({
     setTradeDate(defaultTradeDate);
     setFormError(null);
     symbolInputRef.current?.focus();
+  };
+
+  const handleSelectSymbolSuggestion = (item: SymbolSuggestionItem) => {
+    setSymbol(item.symbol);
+    setCurrencyOverride(item.currency === "USD" ? "USD" : "TRY");
+    if (unitPrice.trim() === "" && item.lastPrice && item.lastPrice.trim() !== "") {
+      setUnitPrice(item.lastPrice);
+    }
   };
 
   const handleSingleSave = () => {
@@ -236,17 +248,20 @@ export function BulkAssetEntryForm({
       {mode === "serial" ? (
         <div className="space-y-3">
           <div className="grid gap-2.5 sm:grid-cols-2">
-            <label className="text-xs text-slate-600">
-              {tr.bulkAsset.symbolLabel}
-              <input
-                ref={symbolInputRef}
+            <div className="text-xs text-slate-600">
+              <span>{tr.bulkAsset.symbolLabel}</span>
+              <SymbolAutocomplete
                 value={symbol}
-                onChange={(e) => setSymbol(e.target.value)}
+                onChange={setSymbol}
+                onSelect={handleSelectSymbolSuggestion}
                 placeholder={tr.bulkAsset.symbolPlaceholder}
-                data-testid="bulk-input-symbol"
-                className="input-field mt-1 w-full uppercase"
+                ariaLabel={tr.bulkAsset.symbolLabel}
+                inputTestId="bulk-input-symbol"
+                inputRef={symbolInputRef}
+                inputClassName="input-field w-full uppercase"
+                wrapperClassName="relative mt-1"
               />
-            </label>
+            </div>
             <label className="text-xs text-slate-600">
               {tr.bulkAsset.quantityLabel}
               <input

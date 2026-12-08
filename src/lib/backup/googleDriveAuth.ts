@@ -153,6 +153,7 @@ interface GisTokenClient {
 interface GisConfig {
   client_id: string;
   scope: string;
+  include_granted_scopes?: boolean;
   callback: (response: GisTokenResponse) => void;
   error_callback?: (error: { type?: string }) => void;
 }
@@ -206,6 +207,7 @@ export async function requestAccessTokenWithPopup(
     const client = oauth2.initTokenClient({
       client_id: clientId,
       scope: DRIVE_APPDATA_SCOPE,
+      include_granted_scopes: false,
       callback: (response) => {
         if (response.error || !response.access_token) {
           reject(new GoogleDriveError("AUTH_FAILED", "Google yetkilendirmesi reddedildi veya tamamlanamadı."));
@@ -322,12 +324,19 @@ export function handleRedirectAuthCallback(hash: string, now: number = Date.now(
   const returnedState = params.get("state");
   const accessToken = params.get("access_token");
   const oauthError = params.get("error");
-  if (!returnedState || (!accessToken && !oauthError)) {
+  if (!accessToken && !oauthError) {
+    return null;
+  }
+
+  scrubUrlFragment();
+  if (!returnedState) {
+    if (oauthError) {
+      throw new GoogleDriveError("AUTH_FAILED", "Google yetkilendirmesi reddedildi veya tamamlanamadı.");
+    }
     return null;
   }
 
   const expected = consumeStoredState(now);
-  scrubUrlFragment();
   if (!expected || !constantTimeEqual(expected, returnedState)) {
     throw new GoogleDriveError(
       "STATE_MISMATCH",
@@ -352,7 +361,9 @@ function scrubUrlFragment(): void {
 }
 
 /** Platforma uygun yetkilendirme: bellek cache -> WebView uyarisi -> redirect -> popup (engellenirse redirect). */
-export async function authorizeGoogleDrive(): Promise<DriveAuthResult> {
+export async function authorizeGoogleDrive(
+  options: { preferRedirect?: boolean } = {},
+): Promise<DriveAuthResult> {
   requireGoogleClientId();
   const cached = getCachedAccessToken();
   if (cached) {
@@ -364,7 +375,7 @@ export async function authorizeGoogleDrive(): Promise<DriveAuthResult> {
       "Google girişi uygulama içi tarayıcıda çalışmaz. Lütfen bu sayfayı Chrome veya Safari gibi sistem tarayıcısında açın.",
     );
   }
-  if (shouldUseRedirectAuth()) {
+  if (options.preferRedirect || shouldUseRedirectAuth()) {
     startRedirectAuth();
     return { status: "redirecting" };
   }

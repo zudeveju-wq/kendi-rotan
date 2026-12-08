@@ -101,6 +101,7 @@ function AllocationLegend({
       {rows.map((row, index) => {
         const selected = selectedAssetClass === row.key;
         const color = allocationSegmentColor(index);
+        const singleSub = row.subBreakdowns.length === 1 ? row.subBreakdowns[0] : null;
         return (
           <li key={row.key} data-asset-class={row.key}>
             <button
@@ -120,6 +121,15 @@ function AllocationLegend({
               />
               <span className="kr-alloc-name">
                 <span>{row.label}</span>
+                {singleSub ? (
+                  <span
+                    data-sub-type={singleSub.subType}
+                    data-testid={`allocation-single-sub-${row.key}`}
+                    className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-600"
+                  >
+                    {singleSub.label}
+                  </span>
+                ) : null}
                 {row.delayedCount > 0 ? (
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
                     {tr.common.delayed15m}
@@ -146,8 +156,11 @@ function AllocationLegend({
                 masked={masked}
               />
             ) : null}
-            {row.subBreakdowns.length > 0 ? (
-              <ul className="mt-2 space-y-1 border-t border-slate-200 pt-2 text-xs text-slate-600">
+            {row.subBreakdowns.length >= 2 ? (
+              <ul
+                data-testid={`allocation-sub-list-${row.key}`}
+                className="mt-2 space-y-1 border-t border-slate-200 pl-5 pt-2 text-xs text-slate-600"
+              >
                 {row.subBreakdowns.map((sub) => (
                   <li key={sub.subType} data-sub-type={sub.subType} className="flex items-center justify-between">
                     <span>{sub.label}</span>
