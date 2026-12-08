@@ -50,9 +50,9 @@
 - `src/components/dashboard/DashboardChrome.tsx` (227 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (41 satir): `DashboardHydratingSkeleton`
 - `src/components/dashboard/Faz3Dashboard.tsx` (395 satir): `Faz3Dashboard`
-- `src/components/dashboard/FinancialXRayCard.tsx` (179 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
+- `src/components/dashboard/FinancialXRayCard.tsx` (213 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
-- `src/components/dashboard/OverviewTab.tsx` (328 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
+- `src/components/dashboard/OverviewTab.tsx` (332 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/SupportFooter.tsx` (119 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/ToolsTab.tsx` (59 satir): `ToolsTabProps`, `ToolsTab`
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
@@ -111,10 +111,10 @@
 - `src/components/portfolio/FundContractFilterBar.tsx` (173 satir): `FundFilterKey`, `FundFilterBucket`, `calculateBucketTotalTry`, `buildFundFilterBuckets`, `FundContractFilterBarProps`, `FundContractFilterBar`
 - `src/components/portfolio/HoldingDetailSheet.tsx` (316 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
-- `src/components/portfolio/HoldingsMarketList.tsx` (165 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
+- `src/components/portfolio/HoldingsMarketList.tsx` (173 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
 - `src/components/portfolio/PortfolioAllocationStrip.tsx` (106 satir): `PortfolioAllocationStripProps`, `PortfolioAllocationStrip`
-- `src/components/portfolio/PortfolioCategoryGroup.tsx` (391 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
-- `src/components/portfolio/PortfolioManagerCard.tsx` (326 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
+- `src/components/portfolio/PortfolioCategoryGroup.tsx` (387 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
+- `src/components/portfolio/PortfolioManagerCard.tsx` (344 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/PortfolioViewSwitch.tsx` (61 satir): `PortfolioViewSwitch`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (228 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
@@ -127,7 +127,7 @@
 - `src/components/portfolio/besFundPrice.ts` (174 satir): `BesFundPriceRow`, `CachedQuote`, `quoteUnitPrice`, `priceFromQuoteCache`, `loadMarketPriceCache`, `resolveBefasUnitPrice`, `useBesFundPriceAutofill`
 - `src/components/portfolio/besUiHelpers.ts` (174 satir): `BesContractsActions`, `pickBesActions`, `getTodayIso`, `formatIsoToTrDate`, `startDateFromTenureMonths`, `parsePositiveAmount`, `summarizeContractBalances`, `collectAnnualBesContributions`, `collectUnitPricesForSymbols`
 - `src/components/portfolio/portfolioPresentation.ts` (187 satir): `PortfolioViewMode`, `DONUT_VISIBLE_LIMIT`, `DONUT_OTHER_KEY`, `DONUT_OTHER_LABEL`, `DonutSliceSource`, `DonutSlice`, `portfolioHoldingTitle`, `unitPriceTry`, `unrealizedPnl`, `buildDonutSlices`, `holdingDisplaySymbol`, `holdingQuoteSuffix`, `tryToUsd`, `MetricTone`, `metricTone`, `signedPctLabel`, `holdingPortfolioSharePct`, `holdingCategorySharePct`, `formatSharePctLabel`, `formatCompactPct`
-- `src/components/portfolio/useDailyMarketChanges.ts` (249 satir): `DailyMarketQuote`, `DailyChangeIndex`, `HoldingDailyChange`, `GroupDailySummary`, `DailyHoldingLike`, `EMPTY_DAILY_CHANGE_INDEX`, `extractQuoteChangePct`, `indexDailyChangeQuotes`, `resolveHoldingDailyChange`, `summarizeGroupDailyChange`, `buildDailyChangeQueryItems`, `useDailyMarketChanges`
+- `src/components/portfolio/useDailyMarketChanges.ts` (238 satir): `DailyMarketQuote`, `DailyChangeIndex`, `HoldingDailyChange`, `GroupDailySummary`, `DailyHoldingLike`, `EMPTY_DAILY_CHANGE_INDEX`, `extractQuoteChangePct`, `indexDailyChangeQuotes`, `resolveHoldingDailyChange`, `summarizeGroupDailyChange`, `buildDailyChangeQueryItems`, `useDailyMarketChanges`
 - `src/components/portfolio/useHoldingsSparklines.ts` (101 satir): `useHoldingsSparklines`
 - `src/components/privacy/MaskedAmount.tsx` (94 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedMetricProps`, `MaskedMetric`
 - `src/components/privacy/PrivacyAndBackupSheet.tsx` (309 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
@@ -193,14 +193,15 @@
 - `src/core/finance/chartSeries.ts` (260 satir): `RawSeriesPoint`, `ChartPoint`, `PreparedChartSeries`, `PortfolioSnapshotInput`, `SvgCoordinate`, `SvgLineGeometry`, `sanitizeSeriesPoints`, `buildPortfolioSeries`, `buildFireProgressSeries`, `buildCashflowComparisonSeries`, `computeSvgLineGeometry`
 - `src/core/finance/cpiRealReturnEngine.ts` (150 satir): `CpiSeriesPoint`, `RealPortfolioReturnInput`, `RealPortfolioReturnResult`, `calculateRealReturnRate`, `calculateInflationFromCpiIndex`, `compoundMonthlyInflation`, `calculateRealPortfolioReturn`
 - `src/core/finance/csvParser.ts` (206 satir): `CellProvenance`, `ImportRawRow`, `normalizeHeaderKey`, `normalizeImportNumber`, `parseCsvToImportRows`
+- `src/core/finance/dailyPerformanceEngine.ts` (378 satir): `DailyDisplayCurrency`, `DailyChangeMapLike`, `DailyPerformanceHoldingInput`, `DailyPerformanceOptions`, `EffectiveDailyRateResult`, `HoldingDailyPerformance`, `GroupDailyPerformance`, `PortfolioDailyPerformanceSummary`, `PortfolioDailyPerformanceReport`, `resolveAssetNativeDailyCurrency`, `extractUsdTryChangePct`, `calculateEffectiveDailyRate`, `calculatePortfolioDailyPerformance`
 - `src/core/finance/dividendEngine.ts` (238 satir): `DividendRecordInput`, `DividendRecord`, `DividendSymbolBreakdown`, `DividendMonthBreakdown`, `DividendSummaryOptions`, `DividendSummary`, `createDividendRecord`, `calculateDividendYield`, `summarizeDividends`
-- `src/core/finance/financialXRay.ts` (114 satir): `FinancialXRayInput`, `FinancialXRayResult`, `calculateFinancialXRay`
+- `src/core/finance/financialXRay.ts` (118 satir): `FinancialXRayInput`, `FinancialXRayResult`, `calculateFinancialXRay`
 - `src/core/finance/fireEngine.ts` (337 satir): `FireProjectionInput`, `FireTimelinePoint`, `FireProjectionResult`, `parseFiniteDecimal`, `calculateFireProjection`, `generateFireTimeline`
 - `src/core/finance/fireMilestones.ts` (292 satir): `FIRE_EXTRA_SAVINGS_STEP`, `FIRE_EXTRA_SAVINGS_MAX_STEPS`, `FIRE_RETURN_MIN_PCT`, `FIRE_RETURN_STEP_PCT`, `FIRE_RETURN_MAX_STEPS`, `FireMilestonePct`, `FireMilestone`, `FireMilestonePlan`, `FireWhatIfComparison`, `formatFireHorizon`, `formatFireTimeSaved`, `calculateFireMilestones`, `extraSavingsFromSteps`, `realReturnFromSteps`, `returnStepsFromRatio`, `formatSliderReturnLabel`, `parseSliderStep`, `compareFireWhatIf`
 - `src/core/finance/importEngine.ts` (225 satir): `ImportTxType`, `ImportMarket`, `ImportedTransaction`, `SkippedDuplicateRow`, `InvalidImportRow`, `ImportBatchOptions`, `ImportBatchResult`, `VaultImportPlan`, `buildImportFingerprint`, `buildImportFileFingerprint`, `buildVaultImportPlan`, `importTransactionsFromRows`, `importTransactionsFromCsv`
 - `src/core/finance/importProvenance.ts` (103 satir): `ProvenanceIssueCode`, `ProvenanceIssue`, `formatProvenanceMessage`, `locateFieldCell`, `makeProvenanceIssue`, `findSuspiciousAmountIssue`
 - `src/core/finance/importRowValidation.ts` (247 satir): `RowValidationFailure`, `RowValidationSuccess`, `validateImportRow`
-- `src/core/finance/index.ts` (394 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
+- `src/core/finance/index.ts` (395 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
 - `src/core/finance/ipoCeilingEngine.ts` (140 satir): `IpoCeilingInput`, `IpoCeilingScenarioRow`, `IpoCeilingResult`, `calculateIpoCeilingScenarios`
 - `src/core/finance/marketChartData.ts` (277 satir): `ChartTimeframe`, `ChartViewMode`, `CHART_TIMEFRAMES`, `CHART_INTERVAL_LABELS`, `quotePeriodChangePct`, `CHART_VIEW_MODES`, `OhlcPoint`, `PortfolioSnapshotSeriesInput`, `buildPortfolioValueHistory`, `buildCryptoHistory`, `chartSeriesPriceFormat`, `updateLatestCandle`
 - `src/core/finance/marketValuation.ts` (304 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `lockedQuoteCurrency`, `stripCryptoUsdtSuffix`, `displayAssetCode`, `applyMarketPricesToHoldings`
@@ -213,7 +214,7 @@
 - `src/core/finance/trValidation.ts` (68 satir): `formatScale`, `requirePositiveDecimal`, `requireNonNegativeDecimal`, `requireUnitRate`, `requireSymbolOrId`, `requireCurrency`, `requireIsoDate`
 - `src/core/finance/types.ts` (125 satir): `NumericString`, `MoneyDecimal`, `AssetMarket`, `CurrencyCode`, `TradeSide`, `CostMethod`, `Asset`, `FxRate`, `Trade`, `BuySealInput`, `CostLot`, `PositionBook`, `PortfolioPosition`, `ReleasedCost`, `MarketQuote`, `Valuation`, `BuyResult`, `SellResult`, `TradeResult`, `AnonymousDeviceSession`
 - `src/core/finance/usdCostEngine.ts` (387 satir): `QUANTITY_SCALE`, `MONEY_SCALE`, `FX_SCALE`, `PERCENT_SCALE`, `sealBuyCost`, `createPositionBook`, `recordBuy`, `recordSell`, `summarizePosition`, `markToMarket`, `postTrade`
-- `src/core/market/dailyChangesService.ts` (398 satir): `DailyChangeItem`, `DailyChangeQuote`, `parseDailyChangeItems`, `fetchDailyChangesBatch`
+- `src/core/market/dailyChangesService.ts` (396 satir): `DailyChangeItem`, `DailyChangeQuote`, `YahooChartMeta`, `YahooChartResult`, `parseDailyChangeItems`, `resolveYahooDailyChangeFromCharts`, `fetchDailyChangesBatch`
 - `src/core/market/historicalFxService.ts` (231 satir): `HistoricalFxSource`, `HistoricalFxLookupResult`, `HistoricalFxDeps`, `USD_TRY_FALLBACK_RATE`, `parseTcmbUsdTryXml`, `lookupHistoricalUsdTryRate`
 - `src/core/market/historicalKlinesService.ts` (377 satir): `HistoricalKlinesResult`, `normalizeHistoryParams`, `fetchHistoricalKlines`
 - `src/core/market/liveQuoteFetcher.ts` (350 satir): `LOOKUP_MARKETS`, `LiveQuoteAsset`, `LookupQuoteResult`, `isValidLookupMarket`, `normalizeLookupInput`, `normalizeSymbolForMarket`, `lookupAndCacheAssetQuote`
@@ -223,7 +224,7 @@
 - `src/core/market/quoteGuard.ts` (25 satir): `isExtremePriceDeviation`
 - `src/core/market/sessionCalendar.ts` (139 satir): `formatIstanbulHhmm`, `isBistSessionOpen`, `isUsCashSessionOpen`, `isCryptoAlwaysOpen`, `isListedSessionOpen`
 - `src/core/market/symbolDirectory.ts` (370 satir): `SymbolSearchItem`, `clearFonfiyatDirectoryCacheForTests`, `CORE_SYMBOL_DIRECTORY`, `normalizeSearchQuery`, `isValidAssetClassFilter`, `searchSymbolDirectory`
-- `src/core/market/tefasDailyChange.ts` (281 satir): `TefasDailyChangeQuote`, `fetchTefasDailyBatch`
+- `src/core/market/tefasDailyChange.ts` (375 satir): `TefasDailyChangeQuote`, `parseValidTradingDateIso`, `parseHistoryCsvDailyChange`, `fetchTefasDailyBatch`
 - `src/core/market/worldSymbols.ts` (92 satir): `WorldListing`, `resolveWorldListing`
 - `src/core/security/csp.ts` (67 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `isHttpsOrigin`, `buildContentSecurityPolicy`
 - `src/core/security/rateLimit.ts` (146 satir): `RateLimitResult`, `checkSlidingWindowRateLimit`, `resetRateLimitBucketsForTests`, `extractClientIp`, `buildRateLimitResponse`
@@ -259,7 +260,7 @@
 - `tests/faz15d-gercek-portfoy-egrisi.test.ts` (395 satir): _sembol yok_
 - `tests/faz15g-sheet-ve-sabit-gelir.test.ts` (207 satir): _sembol yok_
 - `tests/faz15h-kategori-degerleme-ve-rozet.test.ts` (244 satir): _sembol yok_
-- `tests/faz16a-otomatik-e2ee-senkron.test.ts` (393 satir): _sembol yok_
+- `tests/faz16a-otomatik-e2ee-senkron.test.ts` (396 satir): _sembol yok_
 - `tests/faz16b-portfoy-gorunum.test.ts` (235 satir): _sembol yok_
 - `tests/faz16c-fire-kilometre-taslari.test.ts` (185 satir): _sembol yok_
 - `tests/faz16d-bes-rebalance-ve-tutar-girisi.test.ts` (245 satir): _sembol yok_
@@ -289,8 +290,10 @@
 - `tests/kasa-senkron-stabilite.test.ts` (293 satir): _sembol yok_
 - `tests/kategori-ici-urun-agirlik-bari.test.ts` (224 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (123 satir): _sembol yok_
+- `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (250 satir): _sembol yok_
 - `tests/piyasa-canli-fiyat-tazelik.test.ts` (231 satir): _sembol yok_
+- `tests/piyasa-gunluk-degisim-dogrulugu.test.ts` (285 satir): _sembol yok_
 - `tests/play-store-uyumluluk.test.ts` (117 satir): _sembol yok_
 - `tests/portfoy-bugun-ve-buton-hiyerarsisi.test.ts` (335 satir): _sembol yok_
 - `tests/portfoy-gunluk-degisim-canli-veri.test.ts` (219 satir): _sembol yok_

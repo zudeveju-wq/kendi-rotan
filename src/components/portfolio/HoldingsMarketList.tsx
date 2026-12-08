@@ -7,6 +7,8 @@ import {
   toDecimal,
   type AssetClass,
   type BesContract,
+  type DailyDisplayCurrency,
+  type PortfolioDailyPerformanceReport,
   type PortfolioHoldingGroup,
   type PortfolioSortKey,
 } from "@/core/finance";
@@ -39,6 +41,8 @@ export interface HoldingsMarketListProps {
   totalPortfolioTry?: string;
   besContracts?: readonly BesContract[];
   dailyChanges?: DailyChangeIndex;
+  displayCurrency?: DailyDisplayCurrency;
+  dailyPerformance?: PortfolioDailyPerformanceReport;
 }
 
 export function HoldingsMarketList({
@@ -58,6 +62,8 @@ export function HoldingsMarketList({
   totalPortfolioTry,
   besContracts = [],
   dailyChanges,
+  displayCurrency = "TRY",
+  dailyPerformance,
 }: HoldingsMarketListProps) {
   if (openCount === 0) return null;
 
@@ -157,6 +163,8 @@ export function HoldingsMarketList({
             totalPortfolioTry={resolvedTotalPortfolioTry}
             besContracts={besContracts}
             dailyChanges={dailyChanges}
+            displayCurrency={displayCurrency}
+            dailyPerformance={dailyPerformance}
           />
         ))}
       </div>

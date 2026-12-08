@@ -3,8 +3,15 @@
 import React from "react";
 import { tr } from "@/content/tr";
 import { convertTryToDisplay, type DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
+import { metricTone, signedPctLabel } from "@/components/portfolio/portfolioPresentation";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
-import type { BesNetWorthBreakdown, FinancialXRayResult } from "@/core/finance";
+import { usePrivacy } from "@/components/privacy/PrivacyProvider";
+import {
+  toDecimal,
+  type BesNetWorthBreakdown,
+  type FinancialXRayResult,
+  type PortfolioDailyPerformanceSummary,
+} from "@/core/finance";
 
 export interface FinancialXRayCardProps {
   xray: FinancialXRayResult;
@@ -13,6 +20,7 @@ export interface FinancialXRayCardProps {
   netCashflowDisplay?: string;
   savingsRatePct?: string;
   besBreakdown?: BesNetWorthBreakdown | null;
+  dailySummary?: PortfolioDailyPerformanceSummary | null;
 }
 
 /**
@@ -26,7 +34,19 @@ export function FinancialXRayCard({
   netCashflowDisplay,
   savingsRatePct,
   besBreakdown = null,
+  dailySummary,
 }: FinancialXRayCardProps) {
+  const { isPrivacyMode } = usePrivacy();
+  const resolvedDaily = dailySummary ?? xray.dailyPerformance ?? null;
+  const dailyTone = resolvedDaily ? metricTone(resolvedDaily.dailyChangePct) : "flat";
+  const dailyColor =
+    dailyTone === "positive"
+      ? "var(--positive-text)"
+      : dailyTone === "negative"
+        ? "var(--negative-text)"
+        : "var(--text-secondary)";
+  const dailyPlus =
+    resolvedDaily && !isPrivacyMode && toDecimal(resolvedDaily.dailyDelta).gt(0) ? "+" : "";
   const displayNetWorth = convertTryToDisplay(xray.netWorthTry, displayCurrency, usdTryRate);
   const displayOwnContrib = convertTryToDisplay(
     xray.ownContributionTry,
@@ -67,6 +87,20 @@ export function FinancialXRayCard({
           <p className="kr-tabular mt-1 text-xs text-slate-600">
             {tr.overview.usdEquivalent} <MaskedAmount amount={xray.netWorthUsd} currency="USD" />
           </p>
+          {resolvedDaily ? (
+            <p
+              data-testid="xray-daily-change"
+              className="kr-tabular mt-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold"
+              style={{ color: dailyColor }}
+            >
+              <span>{tr.portfolio.todayLabel}</span>
+              <span data-testid="xray-daily-pct">{signedPctLabel(resolvedDaily.dailyChangePct)}</span>
+              <span data-testid="xray-daily-amt">
+                ({dailyPlus}
+                <MaskedAmount amount={resolvedDaily.dailyDelta} currency={resolvedDaily.currency} />)
+              </span>
+            </p>
+          ) : null}
           {besBreakdown?.hasStateContributionFunds ? (
             <p
               data-testid="xray-bes-vesting-note"

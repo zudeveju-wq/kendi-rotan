@@ -3,10 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Decimal from "decimal.js";
 import {
+  calculatePortfolioDailyPerformance,
+  extractUsdTryChangePct,
   mapAssetClassToLookupMarket,
   normalizeMatchSymbol,
   type AssetClass,
   type AssetSubType,
+  type CurrencyCode,
+  type DailyPerformanceOptions,
 } from "@/core/finance";
 import { loadMarketPriceCache, type CachedQuote } from "./besFundPrice";
 
@@ -18,37 +22,47 @@ export interface DailyMarketQuote extends CachedQuote {
 export interface DailyChangeIndex {
   byMarketSymbol: ReadonlyMap<string, string>;
   bySymbol: ReadonlyMap<string, string>;
+  usdTryChangePct: string | null;
 }
 
 export interface HoldingDailyChange {
   changePct: string;
   changeTry: string;
+  changeDisplay: string;
+  currency: "TRY" | "USD";
+  fxFallbackUsed: boolean;
 }
 
 export interface GroupDailySummary {
   changePct: string;
   changeTry: string;
+  changeDisplay: string;
+  currency: "TRY" | "USD";
   coveredCount: number;
+  fxFallbackUsed: boolean;
 }
 
 export interface DailyHoldingLike {
+  id?: string;
   symbol: string;
   assetClass: AssetClass;
   subType?: AssetSubType;
+  currency?: CurrencyCode;
+  quantity?: Decimal.Value;
   marketValueTry: Decimal.Value;
 }
 
 export const EMPTY_DAILY_CHANGE_INDEX: DailyChangeIndex = {
   byMarketSymbol: new Map(),
   bySymbol: new Map(),
+  usdTryChangePct: null,
 };
 
-const ZERO = new Decimal(0);
-const ONE = new Decimal(1);
 const HUNDRED = new Decimal(100);
+const DAILY_BATCH_CHUNK_SIZE = 50;
 
 function parseDecimal(raw: unknown): Decimal | null {
-  if (raw === null || raw === undefined) return null;
+  if (raw === null || raw === undefined || typeof raw === "boolean") return null;
   const text = typeof raw === "number" && Number.isFinite(raw) ? String(raw) : raw;
   if (typeof text !== "string") return null;
   const normalized = text.trim().replace(/\s/g, "").replace(",", ".");
@@ -63,7 +77,7 @@ function parseDecimal(raw: unknown): Decimal | null {
 
 export function extractQuoteChangePct(quote: DailyMarketQuote): string | null {
   const direct = parseDecimal(quote.changePct);
-  if (direct) return direct.toFixed();
+  if (direct && direct.gt(-100)) return direct.toFixed();
 
   const lastPrice = parseDecimal(quote.lastPrice);
   const previousClose = parseDecimal(quote.previousClose);
@@ -92,84 +106,51 @@ export function indexDailyChangeQuotes(quotes: readonly DailyMarketQuote[]): Dai
     }
   }
 
-  return { byMarketSymbol, bySymbol };
-}
-
-function lookupHoldingChangePct(holding: DailyHoldingLike, index: DailyChangeIndex): Decimal | null {
-  if (holding.assetClass === "TL_CASH") return null;
-  const lookupMarket = mapAssetClassToLookupMarket(holding.assetClass, holding.subType);
-  const matchSymbol = normalizeMatchSymbol(holding.symbol, holding.assetClass, holding.subType);
-  const rawUpper = holding.symbol.trim().toUpperCase();
-
-  const rawPct =
-    (lookupMarket && matchSymbol ? index.byMarketSymbol.get(`${lookupMarket}::${matchSymbol}`) : undefined) ??
-    (lookupMarket && rawUpper ? index.byMarketSymbol.get(`${lookupMarket}::${rawUpper}`) : undefined) ??
-    (matchSymbol ? index.bySymbol.get(matchSymbol) : undefined) ??
-    (rawUpper ? index.bySymbol.get(rawUpper) : undefined);
-
-  return rawPct !== undefined ? parseDecimal(rawPct) : null;
-}
-
-function computeRawDailyDelta(
-  marketValueTry: Decimal.Value,
-  pct: Decimal,
-): { prevValue: Decimal; delta: Decimal } | null {
-  const value = parseDecimal(marketValueTry);
-  if (!value || value.lt(0)) return null;
-  const denom = ONE.plus(pct.div(HUNDRED));
-  if (denom.lte(0)) return null;
-  const prevValue = value.div(denom);
-  const delta = value.minus(prevValue);
-  return { prevValue, delta };
+  const usdTryDec = extractUsdTryChangePct({ byMarketSymbol, bySymbol });
+  return {
+    byMarketSymbol,
+    bySymbol,
+    usdTryChangePct: usdTryDec ? usdTryDec.toFixed() : null,
+  };
 }
 
 export function resolveHoldingDailyChange(
   holding: DailyHoldingLike,
   index: DailyChangeIndex,
+  options: DailyPerformanceOptions = {},
 ): HoldingDailyChange | null {
-  const pct = lookupHoldingChangePct(holding, index);
-  if (!pct) return null;
-  const computed = computeRawDailyDelta(holding.marketValueTry, pct);
-  if (!computed) return null;
-
+  const report = calculatePortfolioDailyPerformance([holding], index, options);
+  const entry = report.holdings[0];
+  if (!entry) return null;
   return {
-    changePct: pct.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
-    changeTry: computed.delta.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    changePct: entry.dailyChangePct,
+    changeTry: entry.dailyDelta,
+    changeDisplay: entry.dailyDelta,
+    currency: entry.currency,
+    fxFallbackUsed: entry.fxFallbackUsed,
   };
 }
 
 export function summarizeGroupDailyChange(
   holdings: readonly DailyHoldingLike[],
   index: DailyChangeIndex,
+  options: DailyPerformanceOptions = {},
 ): GroupDailySummary | null {
-  let sumDelta = ZERO;
-  let sumPrev = ZERO;
-  let coveredCount = 0;
-
-  for (const holding of holdings) {
-    const pct = lookupHoldingChangePct(holding, index);
-    if (!pct) continue;
-    const computed = computeRawDailyDelta(holding.marketValueTry, pct);
-    if (!computed) continue;
-    sumDelta = sumDelta.plus(computed.delta);
-    sumPrev = sumPrev.plus(computed.prevValue);
-    coveredCount += 1;
-  }
-
-  if (coveredCount === 0 || sumPrev.lte(0)) return null;
-
-  const weightedPct = sumDelta.div(sumPrev).mul(HUNDRED);
+  const report = calculatePortfolioDailyPerformance(holdings, index, options);
+  if (!report.summary) return null;
   return {
-    changePct: weightedPct.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
-    changeTry: sumDelta.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
-    coveredCount,
+    changePct: report.summary.dailyChangePct,
+    changeTry: report.summary.dailyDelta,
+    changeDisplay: report.summary.dailyDelta,
+    currency: report.summary.currency,
+    coveredCount: report.summary.coveredCount,
+    fxFallbackUsed: report.summary.fxFallbackUsed,
   };
 }
 
-const DAILY_BATCH_CHUNK_SIZE = 50;
-
 /**
- * Portfoydeki TL_CASH disi varliklardan anonim `MARKET:SYMBOL` listesi uretir.
+ * Portfoydeki TL_CASH disi varliklardan anonim `MARKET:SYMBOL` listesi uretir ve
+ * TL/USD kur etkisi hesabi icin `FX:USD` (USDTRY=X) kalemini de ekler.
  * Hicbir kullanici verisi, adet veya tutar icermez.
  */
 export function buildDailyChangeQueryItems(holdings: readonly DailyHoldingLike[]): string[] {
@@ -180,6 +161,9 @@ export function buildDailyChangeQueryItems(holdings: readonly DailyHoldingLike[]
     const symbol = normalizeMatchSymbol(holding.symbol, holding.assetClass, holding.subType);
     if (!market || !symbol) continue;
     seen.add(`${market}:${symbol}`);
+  }
+  if (seen.size > 0) {
+    seen.add("FX:USD");
   }
   return Array.from(seen).sort();
 }
@@ -214,11 +198,16 @@ async function fetchMissingDailyChanges(
 export function useDailyMarketChanges(
   holdings: readonly DailyHoldingLike[] = [],
   refreshKey?: string | null,
+  externalIndex?: DailyChangeIndex,
 ): DailyChangeIndex {
   const [index, setIndex] = useState<DailyChangeIndex>(EMPTY_DAILY_CHANGE_INDEX);
-  const itemsKey = useMemo(() => buildDailyChangeQueryItems(holdings).join(","), [holdings]);
+  const itemsKey = useMemo(
+    () => (externalIndex ? "" : buildDailyChangeQueryItems(holdings).join(",")),
+    [externalIndex, holdings],
+  );
 
   useEffect(() => {
+    if (externalIndex) return;
     let active = true;
     void (async () => {
       const cacheRows = (await loadMarketPriceCache()) as readonly DailyMarketQuote[];
@@ -243,7 +232,7 @@ export function useDailyMarketChanges(
     return () => {
       active = false;
     };
-  }, [itemsKey, refreshKey]);
+  }, [externalIndex, itemsKey, refreshKey]);
 
-  return index;
+  return externalIndex ?? index;
 }

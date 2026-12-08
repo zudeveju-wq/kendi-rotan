@@ -12,6 +12,7 @@ import {
 import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
+import { useDailyMarketChanges } from "@/components/portfolio/useDailyMarketChanges";
 import { pickBesActions } from "@/components/portfolio/besUiHelpers";
 import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { ToolsTab } from "@/components/dashboard/ToolsTab";
@@ -28,6 +29,7 @@ import {
   buildFireProgressSeries,
   calculateFinancialXRay,
   calculateFireProjection,
+  calculatePortfolioDailyPerformance,
   sanitizeSeriesPoints,
   summarizeAssetAllocation,
   toDecimal,
@@ -53,17 +55,8 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
   const [focusedChartSymbol, setFocusedChartSymbol] = useState<string | null>(null);
   const store = usePortfolioStore();
   const {
-    state,
-    hydrated,
-    pricesReady,
-    holdingModels,
-    reconciledHoldings,
-    cashflowModels,
-    recurringTemplates,
-    besSettings,
-    netVestedPortfolioTry,
-    fireInput,
-    marketSyncInfo,
+    state, hydrated, pricesReady, holdingModels, reconciledHoldings, cashflowModels,
+    recurringTemplates, besSettings, netVestedPortfolioTry, fireInput, marketSyncInfo,
   } = store;
 
   const { isVaultLocked, lockBannerVisible, dismissLockBanner } = useVaultAutoLock();
@@ -189,6 +182,12 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
     return sum.gt(0) ? sum.toFixed(2) : undefined;
   }, [reconciledHoldings]);
 
+  const dailyChanges = useDailyMarketChanges(reconciledHoldings, marketSyncInfo?.lastUpdatedAt ?? marketSyncInfo?.statusMessage ?? null);
+  const dailyPerformance = useMemo(
+    () => calculatePortfolioDailyPerformance(reconciledHoldings, dailyChanges, { displayCurrency, usdTryRate: state.usdTryRate }),
+    [reconciledHoldings, dailyChanges, displayCurrency, state.usdTryRate],
+  );
+
   const financialXRay = useMemo(
     () =>
       calculateFinancialXRay({
@@ -201,15 +200,12 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
         fireProgressPct: fire.progressPct,
         fireYearsPart: fire.yearsPart,
         fireMonthsPart: fire.monthsPart,
+        dailyPerformance: dailyPerformance.summary,
       }),
-    [vestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, fire],
+    [vestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, fire, dailyPerformance.summary],
   );
 
-  const displayNetCashflow = convertTryToDisplay(
-    monthFlow.netCashflow,
-    displayCurrency,
-    state.usdTryRate,
-  );
+  const displayNetCashflow = convertTryToDisplay(monthFlow.netCashflow, displayCurrency, state.usdTryRate);
 
   return (
     <div className="kr-app-shell">
@@ -289,6 +285,7 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
                 marketSyncInfo={marketSyncInfo}
                 onRefreshMarketPrices={() => store.refreshMarketPrices()}
                 hasCashflows={cashflowModels.length > 0 || recurringTemplates.length > 0}
+                dailySummary={dailyPerformance.summary}
               />
             ) : null}
 
@@ -297,6 +294,9 @@ function DashboardContent({ isAndroidApp = false }: { isAndroidApp?: boolean }) 
                 <PortfolioManagerCard
                   holdings={reconciledHoldings}
                   usdTryRate={state.usdTryRate}
+                  displayCurrency={displayCurrency}
+                  dailyChanges={dailyChanges}
+                  dailyPerformance={dailyPerformance}
                   marketSyncInfo={marketSyncInfo}
                   onRefreshMarketPrices={() => store.refreshMarketPrices()}
                   onAddHolding={store.addHolding}

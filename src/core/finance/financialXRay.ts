@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import { calculateRealReturnRate } from "./cpiRealReturnEngine";
+import type { PortfolioDailyPerformanceSummary } from "./dailyPerformanceEngine";
 import type { DecimalInput } from "./index";
 import type { NumericString } from "./types";
 
@@ -16,6 +17,7 @@ export interface FinancialXRayInput {
   fireProgressPct: NumericString;
   fireYearsPart: number | null;
   fireMonthsPart: number | null;
+  dailyPerformance?: PortfolioDailyPerformanceSummary | null;
 }
 
 export interface FinancialXRayResult {
@@ -32,6 +34,7 @@ export interface FinancialXRayResult {
   fireRunwayLabel: string;
   fireProgressPct: NumericString;
   calmStatusMessage: string;
+  dailyPerformance: PortfolioDailyPerformanceSummary | null;
 }
 
 /**
@@ -110,5 +113,6 @@ export function calculateFinancialXRay(input: FinancialXRayInput): FinancialXRay
     fireRunwayLabel,
     fireProgressPct: input.fireProgressPct,
     calmStatusMessage,
+    dailyPerformance: input.dailyPerformance ?? null,
   };
 }
