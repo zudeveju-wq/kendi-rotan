@@ -97,7 +97,7 @@ describe("4 Sade Türkçe Sekme, Geriye Dönük Uyumluluk ve Jargon Temizliği",
     expect(parseInitialTab("?tab=varliklarim", getItem)).toBe("portfoy");
     expect(parseInitialTab("?tab=ayarlar", getItem)).toBe("araclar");
     expect(parseInitialTab("?tab=butce-hedef", getItem)).toBe("fire");
-    expect(parseInitialTab("?quick=expense", getItem)).toBe("fire");
+    expect(parseInitialTab("?quick=expense", getItem)).toBe("ozet");
 
     writeSavedTab("araclar", setItem);
     expect(storage.get(TAB_STORAGE_KEY)).toBe("araclar");

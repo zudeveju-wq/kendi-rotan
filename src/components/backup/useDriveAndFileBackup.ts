@@ -28,6 +28,17 @@ import {
   type DrivePendingIntent,
   type PendingRestorePreview,
 } from "./backupUiHelpers";
+import {
+  DRIVE_SYNC_META_EVENT,
+  enableDriveAutoSyncOnFirstConnect,
+  isLocalDataNewerThanBackup,
+  readDriveSyncMeta,
+  updateDriveSyncMeta,
+} from "./driveAutoSyncState";
+import {
+  useDriveAutoSync,
+  type DriveAutoSyncController,
+} from "./useDriveAutoSync";
 
 export type BackupBusyAction =
   | "drive_backup"
@@ -39,10 +50,19 @@ export type BackupBusyAction =
 export function useDriveAndFileBackup(
   state: StoredAppState,
   onRestoreState: (nextState: Partial<StoredAppState>) => void,
+  externalAutoSync?: DriveAutoSyncController,
 ) {
   const { showToast } = useActionToast();
   const driveGuard = useSubmitGuard(450);
   const fileGuard = useSubmitGuard(300);
+
+  const internalAutoSync = useDriveAutoSync({
+    state,
+    hydrated: true,
+    onRestoreState,
+    active: !externalAutoSync,
+  });
+  const autoSync = externalAutoSync ?? internalAutoSync;
 
   const [lastDriveBackupAt, setLastDriveBackupAt] = useState<string | null>(null);
   const [isWebView, setIsWebView] = useState(false);
@@ -53,10 +73,16 @@ export function useDriveAndFileBackup(
 
   const stateRef = useRef(state);
   stateRef.current = state;
+  const autoSyncRef = useRef(autoSync);
+  autoSyncRef.current = autoSync;
   const redirectProcessedRef = useRef(false);
 
   const driveConfigured = isGoogleDriveConfigured();
-  const isBusy = busyAction !== null || driveGuard.isSubmitting || fileGuard.isSubmitting;
+  const isBusy =
+    busyAction !== null ||
+    driveGuard.isSubmitting ||
+    fileGuard.isSubmitting ||
+    autoSync.remoteActionBusy;
   const driveDisabled = isBusy || !driveConfigured || isWebView;
 
   const executeDriveBackupWithToken = useCallback(
@@ -69,6 +95,7 @@ export function useDriveAndFileBackup(
         const savedAt = meta.modifiedTime || envelope.exportedAt;
         writeLastDriveBackupAt(savedAt);
         setLastDriveBackupAt(savedAt);
+        autoSyncRef.current.notifyManualSyncComplete(savedAt, { clearDirty: true });
         showToast("Verileriniz Google Drive'a güvenle yedeklendi.", "success");
       } catch (error) {
         setErrorMsg(
@@ -91,9 +118,22 @@ export function useDriveAndFileBackup(
     try {
       const envelope = await downloadBackupFromDrive(accessToken);
       const summary = summarizeBackupEnvelope(envelope);
+      enableDriveAutoSyncOnFirstConnect();
+      updateDriveSyncMeta({ sessionNeedsRefresh: false });
+      const freshnessCheck = isLocalDataNewerThanBackup({
+        backupExportedAt: envelope.exportedAt,
+        state: stateRef.current,
+        meta: readDriveSyncMeta(),
+      });
       writeLastDriveBackupAt(envelope.exportedAt);
       setLastDriveBackupAt(envelope.exportedAt);
-      setPendingRestore({ source: "drive", envelope, summary });
+      setPendingRestore({
+        source: "drive",
+        envelope,
+        summary,
+        localNewerWarning: freshnessCheck.isLocalNewer,
+        localUpdatedAt: freshnessCheck.localTimestamp,
+      });
     } catch (error) {
       setErrorMsg(
         formatBackupErrorMessage(
@@ -110,6 +150,18 @@ export function useDriveAndFileBackup(
     setLastDriveBackupAt(readLastDriveBackupAt());
     setIsWebView(isEmbeddedWebView());
 
+    const onMetaChange = () => setLastDriveBackupAt(readLastDriveBackupAt());
+    if (typeof window !== "undefined") {
+      window.addEventListener(DRIVE_SYNC_META_EVENT, onMetaChange);
+    }
+    return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener(DRIVE_SYNC_META_EVENT, onMetaChange);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (redirectProcessedRef.current || typeof window === "undefined") {
       return;
     }
@@ -138,11 +190,23 @@ export function useDriveAndFileBackup(
       return;
     }
 
+    enableDriveAutoSyncOnFirstConnect();
+    updateDriveSyncMeta({ sessionNeedsRefresh: false });
+
     const pendingIntent = consumePendingDriveIntent();
     if (pendingIntent === "backup") {
       void executeDriveBackupWithToken(token);
     } else if (pendingIntent === "restore") {
       void executeDriveRestoreWithToken(token);
+    } else if (pendingIntent === "refresh") {
+      void autoSyncRef.current.flushPendingPushNow(token).then((pushed) => {
+        showToast(
+          pushed
+            ? "Bekleyen değişiklikler Google Drive'a yedeklendi."
+            : "Google Drive oturumu yenilendi.",
+          "success",
+        );
+      });
     } else {
       showToast("Google Drive bağlantısı hazır.", "info");
     }
@@ -162,8 +226,18 @@ export function useDriveAndFileBackup(
         clearPendingDriveIntent();
         if (intent === "backup") {
           await executeDriveBackupWithToken(auth.accessToken);
-        } else {
+        } else if (intent === "restore") {
           await executeDriveRestoreWithToken(auth.accessToken);
+        } else {
+          enableDriveAutoSyncOnFirstConnect();
+          updateDriveSyncMeta({ sessionNeedsRefresh: false });
+          const pushed = await autoSyncRef.current.flushPendingPushNow(auth.accessToken);
+          showToast(
+            pushed
+              ? "Bekleyen değişiklikler Google Drive'a yedeklendi."
+              : "Google Drive oturumu yenilendi.",
+            "success",
+          );
         }
       } catch (error) {
         clearPendingDriveIntent();
@@ -237,10 +311,21 @@ export function useDriveAndFileBackup(
   const handleConfirmRestore = () => {
     if (!pendingRestore) return;
     const restoredSource = pendingRestore.source;
+    const restoredExportedAt = pendingRestore.envelope.exportedAt;
     const payload = pendingRestore.envelope.payload;
     setPendingRestore(null);
     setErrorMsg(null);
     onRestoreState(payload);
+    if (restoredSource === "drive") {
+      writeLastDriveBackupAt(restoredExportedAt);
+      setLastDriveBackupAt(restoredExportedAt);
+      autoSyncRef.current.notifyManualSyncComplete(restoredExportedAt, {
+        clearDirty: true,
+        isRestore: true,
+      });
+    } else {
+      updateDriveSyncMeta({ dirtyAt: null, localUpdatedAt: restoredExportedAt });
+    }
     showToast(
       restoredSource === "drive"
         ? "Google Drive yedeği başarıyla geri yüklendi."
@@ -263,8 +348,11 @@ export function useDriveAndFileBackup(
     errorMsg,
     lastFailedIntent,
     pendingRestore,
+    autoSync,
+    hasExternalAutoSync: Boolean(externalAutoSync),
     handleDriveBackup: () => runDriveIntent("backup"),
     handleDriveRestore: () => runDriveIntent("restore"),
+    handleDriveRefreshSession: () => runDriveIntent("refresh"),
     handleDriveRedirectFallback,
     handleFileExport,
     handleFileSelected,

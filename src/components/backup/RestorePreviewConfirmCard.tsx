@@ -50,6 +50,24 @@ export function RestorePreviewConfirmCard({
         </p>
       </div>
 
+      {preview.localNewerWarning ? (
+        <div
+          role="alert"
+          data-testid="restore-local-newer-warning"
+          className="rounded-md border border-rose-400 bg-rose-50 px-3 py-2.5 text-xs text-rose-900 space-y-1"
+        >
+          <p className="font-semibold">
+            Dikkat: Bu cihazda Drive yedeğinden daha yeni değişiklikler var. Devam ederseniz bu
+            cihazdaki son işlemler silinir.
+          </p>
+          {preview.localUpdatedAt ? (
+            <p className="text-[11px] text-rose-800 kr-tabular">
+              Bu cihazdaki son değişiklik: {formatBackupDateTimeTr(preview.localUpdatedAt)}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
         <div className="rounded-md border border-slate-200 bg-white px-2.5 py-2 sm:col-span-2">
           <dt className="text-slate-500">Yedek Tarihi</dt>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import {
   createBesContract,
   createExtraBesContribution,
@@ -27,6 +27,7 @@ function createContractLocalId(prefix: string): string {
 
 export function useBesContractActions(
   setState: Dispatch<SetStateAction<StoredAppState>>,
+  stateRef?: MutableRefObject<StoredAppState>,
 ) {
   const addBesContract = useCallback(
     (input: Omit<BesContractInput, "id"> & { id?: string }) => {
@@ -142,6 +143,16 @@ export function useBesContractActions(
 
   const syncDueBesContributions = useCallback(
     (asOfDate: string = getTodayIsoDate()) => {
+      if (stateRef) {
+        const preview = generateDueBesContributions(
+          stateRef.current.besContracts ?? [],
+          stateRef.current.besPendingContributions ?? [],
+          asOfDate,
+        );
+        if (preview.created.length === 0) {
+          return;
+        }
+      }
       setState((prev) => {
         const result = generateDueBesContributions(
           prev.besContracts ?? [],
@@ -158,7 +169,7 @@ export function useBesContractActions(
         };
       });
     },
-    [setState],
+    [setState, stateRef],
   );
 
   const addExtraBesContribution = useCallback(

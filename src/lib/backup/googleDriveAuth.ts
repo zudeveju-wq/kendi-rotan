@@ -1,4 +1,6 @@
-import { isKendiRotanAndroidUserAgent } from "@/components/dashboard/androidAppUa";
+import { isEmbeddedWebView, shouldUseRedirectAuth } from "./googleDrivePlatform";
+
+export { isEmbeddedWebView, shouldUseRedirectAuth };
 /** Tek ve sabit scope: yalnizca uygulamanin gizli appDataFolder alani. Baska scope ISTENMEZ. */
 export const DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata" as const;
 export const DRIVE_BACKUP_FILE_NAME = "kendi-rotan-yedek.json" as const;
@@ -58,65 +60,6 @@ export function requireGoogleClientId(): string {
     );
   }
   return id.trim();
-}
-
-/* ------------------------------------------------------- Platform tespit yardimcilari */
-
-interface PlatformEnv {
-  userAgent?: string;
-  maxTouchPoints?: number;
-  platform?: string;
-  standalone?: boolean;
-  displayModeStandalone?: boolean;
-}
-
-function readPlatformEnv(): PlatformEnv {
-  if (typeof navigator === "undefined") {
-    return {};
-  }
-  const nav = navigator as Navigator & { standalone?: boolean };
-  let displayModeStandalone = false;
-  try {
-    displayModeStandalone =
-      typeof window !== "undefined" && window.matchMedia?.("(display-mode: standalone)").matches === true;
-  } catch {
-    displayModeStandalone = false;
-  }
-  return {
-    userAgent: nav.userAgent,
-    maxTouchPoints: nav.maxTouchPoints,
-    platform: nav.platform,
-    standalone: nav.standalone,
-    displayModeStandalone,
-  };
-}
-
-function isIos(env: PlatformEnv): boolean {
-  const ua = env.userAgent ?? "";
-  if (/iPhone|iPad|iPod/i.test(ua)) {
-    return true;
-  }
-  // iPadOS 13+ masaustu UA ile gelir.
-  return env.platform === "MacIntel" && (env.maxTouchPoints ?? 0) > 1;
-}
-
-/** Android WebView (veya iOS uygulama ici tarayici): Google OAuth bu ortamlarda engellenir. */
-export function isEmbeddedWebView(env: PlatformEnv = readPlatformEnv()): boolean {
-  const ua = env.userAgent ?? "";
-  if (isKendiRotanAndroidUserAgent(ua)) return false; // Native kabuk OAuth'u Custom Tabs'e tasir.
-  if (/Android/i.test(ua)) {
-    return /;\s*wv\)/i.test(ua) || (/Version\/\d+\.\d+/.test(ua) && /Chrome\//.test(ua));
-  }
-  if (isIos(env)) {
-    return /FBAN|FBAV|Instagram|Line\/|MicroMessenger|; wv\)/i.test(ua) || !/Safari\//.test(ua);
-  }
-  return false;
-}
-
-/** iOS Safari standalone PWA: popup guvenilir degildir, ayni origin /ayarlar donuslu akis kullanilir. */
-export function shouldUseRedirectAuth(env: PlatformEnv = readPlatformEnv()): boolean {
-  if (isKendiRotanAndroidUserAgent(env.userAgent)) return true; // Android kabuk: redirect akisi.
-  return isIos(env) && (env.standalone === true || env.displayModeStandalone === true);
 }
 
 /* --------------------------------------------------------- Bellek ici token yonetimi */
@@ -198,7 +141,7 @@ export function loadGoogleIdentityScript(): Promise<void> {
 
 /** Popup ile erisim token'i ister. Sonuc yalnizca bellekte tutulur. */
 export async function requestAccessTokenWithPopup(
-  options: { prompt?: string; now?: number } = {},
+  options: { prompt?: string; now?: number; timeoutMs?: number } = {},
 ): Promise<string> {
   const clientId = requireGoogleClientId();
   await loadGoogleIdentityScript();
@@ -207,36 +150,86 @@ export async function requestAccessTokenWithPopup(
     throw new GoogleDriveError("AUTH_FAILED", "Google oturum servisi başlatılamadı.");
   }
   return new Promise<string>((resolve, reject) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      fn();
+    };
+    if (options.timeoutMs && options.timeoutMs > 0) {
+      timer = setTimeout(() => {
+        finish(() =>
+          reject(new GoogleDriveError("AUTH_FAILED", "Google sessiz oturum yenileme zaman aşımına uğradı.")),
+        );
+      }, options.timeoutMs);
+    }
     const client = oauth2.initTokenClient({
       client_id: clientId,
       scope: DRIVE_APPDATA_SCOPE,
       include_granted_scopes: false,
       callback: (response) => {
         if (response.error || !response.access_token) {
-          reject(new GoogleDriveError("AUTH_FAILED", "Google yetkilendirmesi reddedildi veya tamamlanamadı."));
+          finish(() =>
+            reject(new GoogleDriveError("AUTH_FAILED", "Google yetkilendirmesi reddedildi veya tamamlanamadı.")),
+          );
           return;
         }
         if (!(response.scope ?? "").split(/\s+/).includes(DRIVE_APPDATA_SCOPE)) {
-          reject(new GoogleDriveError("AUTH_FAILED", "Gerekli Drive yedek izni verilmedi."));
+          finish(() => reject(new GoogleDriveError("AUTH_FAILED", "Gerekli Drive yedek izni verilmedi.")));
           return;
         }
         storeToken(response.access_token, Number(response.expires_in), options.now ?? Date.now());
-        resolve(response.access_token);
+        finish(() => resolve(response.access_token!));
       },
       error_callback: (error) => {
         const popupBlocked = error?.type === "popup_failed_to_open";
-        reject(
-          new GoogleDriveError(
-            "AUTH_FAILED",
-            popupBlocked
-              ? "Tarayıcı Google penceresini engelledi. Açılır pencerelere izin verin."
-              : "Google oturum penceresi kapatıldı veya açılamadı.",
+        finish(() =>
+          reject(
+            new GoogleDriveError(
+              "AUTH_FAILED",
+              popupBlocked
+                ? "Tarayıcı Google penceresini engelledi. Açılır pencerelere izin verin."
+                : "Google oturum penceresi kapatıldı veya açılamadı.",
+            ),
           ),
         );
       },
     });
     client.requestAccessToken({ prompt: options.prompt ?? "" });
   });
+}
+
+/**
+ * Arka planda kullaniciyi rahatsiz etmeden (prompt: "none") sessiz token yenileme dener.
+ * Basarisiz olursa hata firlatmaz; null dondurur (UI sakin yenileme rozeti gosterir).
+ */
+export async function trySilentAccessToken(
+  options: { now?: number; timeoutMs?: number } = {},
+): Promise<string | null> {
+  if (!isGoogleDriveConfigured() || isEmbeddedWebView()) {
+    return null;
+  }
+  const cached = getCachedAccessToken(options.now);
+  if (cached) {
+    return cached;
+  }
+  if (shouldUseRedirectAuth()) {
+    return null;
+  }
+  try {
+    return await requestAccessTokenWithPopup({
+      prompt: "none",
+      now: options.now,
+      timeoutMs: options.timeoutMs ?? 8000,
+    });
+  } catch {
+    return null;
+  }
 }
 
 /* ------------------------------------------- Redirect akisi + CSRF state korumasi */

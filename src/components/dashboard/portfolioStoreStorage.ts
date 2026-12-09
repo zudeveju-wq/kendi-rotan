@@ -2,13 +2,17 @@
 
 import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
 import { migrateHoldingsToCustomPortfolios } from "@/core/finance";
+import { subscribeCrossTabMessages } from "./crossTabSync";
 import { resolveParsedDemoFlag } from "./demoDataMode";
 import {
+  createDefaultState,
   SSR_PLACEHOLDER_DEVICE_ID,
+  STORAGE_KEY,
   type StoredAppState,
 } from "./portfolioStoreDefaults";
 import {
   normalizeVaultVersion,
+  restoreStoredRecords,
   sanitizeQuickEntries,
   sanitizeSnapshots,
 } from "./recordCrud";
@@ -21,6 +25,30 @@ import {
   sanitizeDividends,
   sanitizeRecurringTemplates,
 } from "./recordSanitizers";
+import { hasPersonalVaultData } from "./vaultConflictMerge";
+
+export const PRE_RESTORE_BACKUP_STORAGE_KEY = "kendi_rotan_pre_restore_backup_v1";
+export const CORRUPT_STATE_QUARANTINE_KEY = "kendi_rotan_corrupt_state_backup_v1";
+
+export interface PreRestoreEmergencySnapshot {
+  savedAt: string;
+  reason: "pre_restore";
+  state: StoredAppState;
+}
+
+export interface PersistStateResult {
+  written: boolean;
+  serialized: string | null;
+  blockedDemoOverwrite: boolean;
+}
+
+function safeLocalStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 export function generateDeviceId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
@@ -43,7 +71,9 @@ export function parseStoredAppState(
   prev: StoredAppState,
 ): StoredAppState | null {
   try {
-    const parsed = JSON.parse(raw) as Partial<StoredAppState>;
+    const parsed = JSON.parse(raw) as Partial<StoredAppState> & {
+      deletedTombstones?: Record<string, string>;
+    };
     if (
       !parsed ||
       parsed.version !== 1 ||
@@ -84,7 +114,7 @@ export function parseStoredAppState(
       besPendingContributions: sanitizeBesPendingContributions(parsed.besPendingContributions),
       netWorthSnapshots: sanitizeSnapshots(parsed.netWorthSnapshots),
       quickEntries: sanitizeQuickEntries(parsed.quickEntries),
-      deletedRecords: sanitizeDeletedRecords(parsed.deletedRecords),
+      deletedRecords: sanitizeDeletedRecords(parsed.deletedRecords ?? parsed.deletedTombstones),
     };
     return {
       ...candidate,
@@ -93,4 +123,213 @@ export function parseStoredAppState(
   } catch {
     return null;
   }
+}
+
+/**
+ * Depodaki ham kaydin gercek kullanici verisi (isDemoData === false veya kisisel kayit)
+ * tasiyip tasimadigini kontrol eder.
+ */
+export function hasRealPersistedState(raw: string | null): boolean {
+  if (!raw) return false;
+  const parsed = parseStoredAppState(raw, createDefaultState());
+  if (!parsed) return false;
+  return parsed.isDemoData === false || hasPersonalVaultData(parsed);
+}
+
+/**
+ * Poka-Yoke yazma zirhi:
+ * Gercek kullanici verisi (isDemoData === false) uzerine acikca "Ornek Veriye Sifirla"
+ * disinda asla demo/varsayilan state yazilmasina izin vermez.
+ */
+export function writeStoredAppState(
+  nextState: StoredAppState,
+  options?: { allowDemoOverwrite?: boolean; storage?: Storage | null },
+): PersistStateResult {
+  const storage = options?.storage !== undefined ? options.storage : safeLocalStorage();
+  if (!storage) {
+    return { written: false, serialized: null, blockedDemoOverwrite: false };
+  }
+  try {
+    if (nextState.isDemoData === true && !options?.allowDemoOverwrite) {
+      const existingRaw = storage.getItem(STORAGE_KEY);
+      if (hasRealPersistedState(existingRaw)) {
+        return { written: false, serialized: null, blockedDemoOverwrite: true };
+      }
+    }
+    const serialized = JSON.stringify(nextState);
+    storage.setItem(STORAGE_KEY, serialized);
+    return { written: true, serialized, blockedDemoOverwrite: false };
+  } catch {
+    return { written: false, serialized: null, blockedDemoOverwrite: false };
+  }
+}
+
+/**
+ * Geri yukleme oncesi cihazda kayitli gercek kullanici verisi varsa,
+ * mevcut durumun acil durum anlik kopyasini ayri kurtarma anahtarina saklar.
+ */
+export function savePreRestoreEmergencySnapshot(
+  currentState: StoredAppState,
+  storageOverride?: Storage | null,
+): { saved: boolean; savedAt: string | null } {
+  const storage = storageOverride !== undefined ? storageOverride : safeLocalStorage();
+  if (!storage) return { saved: false, savedAt: null };
+
+  let candidate: StoredAppState | null = null;
+  if (hasPersonalVaultData(currentState)) {
+    candidate = { ...currentState, isDemoData: false };
+  } else {
+    const existingRaw = storage.getItem(STORAGE_KEY);
+    if (existingRaw) {
+      const parsed = parseStoredAppState(existingRaw, currentState);
+      if (parsed && hasPersonalVaultData(parsed)) {
+        candidate = { ...parsed, isDemoData: false };
+      }
+    }
+  }
+
+  if (!candidate) {
+    return { saved: false, savedAt: null };
+  }
+
+  const savedAt = new Date().toISOString();
+  const snapshot: PreRestoreEmergencySnapshot = {
+    savedAt,
+    reason: "pre_restore",
+    state: candidate,
+  };
+  try {
+    storage.setItem(PRE_RESTORE_BACKUP_STORAGE_KEY, JSON.stringify(snapshot));
+    return { saved: true, savedAt };
+  } catch {
+    return { saved: false, savedAt: null };
+  }
+}
+
+export function readPreRestoreEmergencySnapshot(
+  storageOverride?: Storage | null,
+): PreRestoreEmergencySnapshot | null {
+  const storage = storageOverride !== undefined ? storageOverride : safeLocalStorage();
+  if (!storage) return null;
+  const raw = storage.getItem(PRE_RESTORE_BACKUP_STORAGE_KEY);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<PreRestoreEmergencySnapshot>;
+    if (
+      !parsed ||
+      typeof parsed.savedAt !== "string" ||
+      parsed.reason !== "pre_restore" ||
+      !parsed.state
+    ) {
+      return null;
+    }
+    const normalized = parseStoredAppState(JSON.stringify(parsed.state), createDefaultState());
+    if (!normalized) return null;
+    return {
+      savedAt: parsed.savedAt,
+      reason: "pre_restore",
+      state: normalized,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function quarantineCorruptStoredRaw(raw: string, storageOverride?: Storage | null): void {
+  const storage = storageOverride !== undefined ? storageOverride : safeLocalStorage();
+  if (!storage || !raw) return;
+  try {
+    storage.setItem(
+      CORRUPT_STATE_QUARANTINE_KEY,
+      JSON.stringify({ quarantinedAt: new Date().toISOString(), raw }),
+    );
+  } catch {
+    // Depolama doluysa sessizce devam et.
+  }
+}
+
+/**
+ * Geri yuklenen state icin gecerli deviceId ve isDemoData: false bayragini garanti eder.
+ */
+export function hydrateStoredAppState(
+  fallbackState: StoredAppState,
+): { raw: string | null; state: StoredAppState | null; corrupt: boolean } {
+  const storage = safeLocalStorage();
+  if (!storage) return { raw: null, state: null, corrupt: false };
+  const raw = storage.getItem(STORAGE_KEY);
+  if (!raw) return { raw: null, state: null, corrupt: false };
+  const parsed = parseStoredAppState(raw, fallbackState);
+  if (parsed) return { raw, state: parsed, corrupt: false };
+  quarantineCorruptStoredRaw(raw, storage);
+  return { raw, state: null, corrupt: true };
+}
+
+export function buildDurableRestoredState(
+  prev: StoredAppState,
+  incoming: Partial<StoredAppState>,
+): StoredAppState {
+  const restored = restoreStoredRecords(prev, incoming);
+  const validDeviceId =
+    isValidDeviceId(restored.deviceId) && restored.deviceId !== SSR_PLACEHOLDER_DEVICE_ID
+      ? restored.deviceId
+      : generateDeviceId();
+  return {
+    ...restored,
+    deviceId: validDeviceId,
+    isDemoData: false,
+  };
+}
+
+/**
+ * Coklu sekme ve on plana donus (visibilitychange/pageshow) kalicilik dinleyicisi.
+ * Gercek kullanici verisinin (isDemoData === false) asla demo veriye dusmesine izin vermez.
+ */
+export function installStorageForegroundGuard(options: {
+  getLatestState: () => StoredAppState;
+  getLastPersistedRaw: () => string | null;
+  onAdoptExternalRaw: (raw: string) => void;
+  onRepairMissingOrDemoStorage: (currentState: StoredAppState) => void;
+}): () => void {
+  const syncFromStorage = () => {
+    try {
+      const storage = safeLocalStorage();
+      if (!storage) return;
+      const latest = options.getLatestState();
+      const raw = storage.getItem(STORAGE_KEY);
+      if (!raw) {
+        if (latest.isDemoData === false) options.onRepairMissingOrDemoStorage(latest);
+        return;
+      }
+      if (raw === options.getLastPersistedRaw()) return;
+      const parsed = parseStoredAppState(raw, latest);
+      if (!parsed) return;
+      if (latest.isDemoData === false && parsed.isDemoData === true) {
+        options.onRepairMissingOrDemoStorage(latest);
+        return;
+      }
+      options.onAdoptExternalRaw(raw);
+    } catch {
+      // Depolama erisimi engelliyse sessizce devam et.
+    }
+  };
+
+  const unsubscribe = subscribeCrossTabMessages((message) => {
+    if (message.type === "STATE_UPDATED") syncFromStorage();
+  });
+  const onVisibility = () => {
+    if (typeof document !== "undefined" && document.visibilityState === "visible") {
+      syncFromStorage();
+    }
+  };
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibility);
+  }
+  window.addEventListener("pageshow", syncFromStorage);
+  return () => {
+    unsubscribe();
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", onVisibility);
+    }
+    window.removeEventListener("pageshow", syncFromStorage);
+  };
 }

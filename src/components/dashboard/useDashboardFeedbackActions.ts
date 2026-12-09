@@ -223,6 +223,7 @@ export function useDashboardFeedbackActions(
         showToast("Aylık özet silindi.", "info");
       },
       restoreState: (nextState: Partial<StoredAppState>) => {
+        setPendingDemoCommit(null);
         store.restoreState(nextState);
         showToast("Yedek verileri geri yüklendi.", "success");
       },

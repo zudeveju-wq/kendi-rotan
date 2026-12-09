@@ -13,6 +13,8 @@ import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { useDailyMarketChanges } from "@/components/portfolio/useDailyMarketChanges";
 import { pickBesActions } from "@/components/portfolio/besUiHelpers";
+import { DriveNewerBackupBanner } from "@/components/backup/DriveNewerBackupBanner";
+import { useDriveAutoSync } from "@/components/backup/useDriveAutoSync";
 import { ToolsTab } from "@/components/dashboard/ToolsTab";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { useVaultAutoLock } from "@/components/privacy/useVaultAutoLock";
@@ -36,9 +38,10 @@ import { DemoDataBanner } from "./DemoDataBanner";
 import type { QuickAddOptionKind } from "./QuickAddDrawer";
 import { useAndroidCashflowWidgetBridge } from "./androidCashflowBridge";
 import { buildLiveDashboardInsights } from "./dashboardInsights";
-import { parseInitialQuickAction, parseInitialTab, scrollWindowToTop, writeSavedTab, type AppTab } from "./dashboardTab";
+import { scrollWindowToTop, writeSavedTab, type AppTab } from "./dashboardTab";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
 import { useDashboardFeedbackActions } from "./useDashboardFeedbackActions";
+import { useWidgetUrlNavigation } from "./useWidgetUrlNavigation";
 
 export type { AppTab };
 
@@ -75,6 +78,9 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
     onRemotePulled: store.restoreState,
     onRemoteMerged: store.mergeRemoteVaultState,
   });
+  const driveAutoSync = useDriveAutoSync({
+    state, hydrated, userMutationSeq: store.userMutationSeq, onRestoreState: feedback.restoreState,
+  });
 
   const openVaultPanel = () => {
     setActiveTab("araclar");
@@ -101,12 +107,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
     );
   }, [isVaultLocked]);
 
-  useEffect(() => {
-    if (initialTab) { setActiveTab(initialTab); writeSavedTab(initialTab); }
-    else { setActiveTab(parseInitialTab()); }
-    const quick = parseInitialQuickAction();
-    if (quick) setOverviewSheet(quick === "income" ? "cashflow_income" : "cashflow");
-  }, [initialTab]);
+  useWidgetUrlNavigation({ initialTab, isVaultLocked, setActiveTab, setOverviewSheet, setQuickAddOpen });
 
   const besSyncTriggeredRef = useRef(false);
   useEffect(() => {
@@ -231,6 +232,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
             onDismiss={autoSync.dismissPassphraseNotice}
           />
         ) : null}
+        <DriveNewerBackupBanner driveAutoSync={driveAutoSync} />
         {hydrated && store.isDemoData ? (
           <DemoDataBanner onClearDemoAndStart={feedback.clearDemoAndStart} />
         ) : null}
@@ -351,7 +353,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 onUpdateBesSettings={store.updateBesSettings}
                 onResetToDemo={store.resetToDemo} onClearAll={store.clearAllData}
                 onRestoreState={feedback.restoreState} onVaultVersionChange={store.setVaultVersion}
-                onCommitBulkAssets={feedback.addBulkAssets}
+                onCommitBulkAssets={feedback.addBulkAssets} driveAutoSync={driveAutoSync}
               />
             ) : null}
           </>

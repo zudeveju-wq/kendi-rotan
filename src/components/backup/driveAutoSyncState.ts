@@ -1,0 +1,273 @@
+import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { DRIVE_LAST_BACKUP_STORAGE_KEY } from "./backupUiHelpers";
+
+export const DRIVE_AUTO_SYNC_ENABLED_KEY = "kendi_rotan_drive_auto_sync_enabled";
+export const DRIVE_SYNC_META_STORAGE_KEY = "kendi_rotan_drive_sync_meta_v1";
+export const DRIVE_SYNC_META_EVENT = "kendi-rotan:drive-sync-meta-changed";
+export const DRIVE_AUTO_PUSH_DEBOUNCE_MS = 3000;
+export const DRIVE_PULL_THROTTLE_MS = 15_000;
+
+export interface DriveSyncMeta {
+  dirtyAt: string | null;
+  localUpdatedAt: string | null;
+  lastAutoSyncAt: string | null;
+  lastKnownRemoteModifiedAt: string | null;
+  sessionNeedsRefresh: boolean;
+}
+
+export type DriveFreshnessStatus = "remote_newer" | "local_newer" | "in_sync";
+
+const DEFAULT_META: DriveSyncMeta = {
+  dirtyAt: null,
+  localUpdatedAt: null,
+  lastAutoSyncAt: null,
+  lastKnownRemoteModifiedAt: null,
+  sessionNeedsRefresh: false,
+};
+
+function safeLocalStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeIso(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || Number.isNaN(Date.parse(trimmed))) return null;
+  return trimmed;
+}
+
+export function parseValidIsoMs(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const ms = Date.parse(raw);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+export function dispatchDriveSyncMetaEvent(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.dispatchEvent(new Event(DRIVE_SYNC_META_EVENT));
+  } catch {
+    // Olay yayini engellenirse sessizce devam et.
+  }
+}
+
+export function readDriveAutoSyncEnabled(): boolean {
+  const storage = safeLocalStorage();
+  if (!storage) return false;
+  return storage.getItem(DRIVE_AUTO_SYNC_ENABLED_KEY) === "1";
+}
+
+export function hasDriveAutoSyncPreference(): boolean {
+  const storage = safeLocalStorage();
+  if (!storage) return false;
+  return storage.getItem(DRIVE_AUTO_SYNC_ENABLED_KEY) !== null;
+}
+
+export function writeDriveAutoSyncEnabled(enabled: boolean): void {
+  const storage = safeLocalStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(DRIVE_AUTO_SYNC_ENABLED_KEY, enabled ? "1" : "0");
+    dispatchDriveSyncMetaEvent();
+  } catch {
+    // Depolama kisitli ortamlarda sessizce devam et.
+  }
+}
+
+/**
+ * Ilk Google Drive baglantisinda otomatik senkronu varsayilan olarak acar.
+ * Kullanici daha once manuel olarak kapattiysa ("0") bu tercihi bozmaz.
+ */
+export function enableDriveAutoSyncOnFirstConnect(): boolean {
+  const storage = safeLocalStorage();
+  if (!storage) return false;
+  const current = storage.getItem(DRIVE_AUTO_SYNC_ENABLED_KEY);
+  if (current === null) {
+    writeDriveAutoSyncEnabled(true);
+    return true;
+  }
+  return current === "1";
+}
+
+export function readDriveSyncMeta(): DriveSyncMeta {
+  const storage = safeLocalStorage();
+  if (!storage) return { ...DEFAULT_META };
+  const raw = storage.getItem(DRIVE_SYNC_META_STORAGE_KEY);
+  if (!raw) return { ...DEFAULT_META };
+  try {
+    const parsed = JSON.parse(raw) as Partial<DriveSyncMeta>;
+    return {
+      dirtyAt: normalizeIso(parsed.dirtyAt),
+      localUpdatedAt: normalizeIso(parsed.localUpdatedAt),
+      lastAutoSyncAt: normalizeIso(parsed.lastAutoSyncAt),
+      lastKnownRemoteModifiedAt: normalizeIso(parsed.lastKnownRemoteModifiedAt),
+      sessionNeedsRefresh: parsed.sessionNeedsRefresh === true,
+    };
+  } catch {
+    return { ...DEFAULT_META };
+  }
+}
+
+export function updateDriveSyncMeta(patch: Partial<DriveSyncMeta>): DriveSyncMeta {
+  const current = readDriveSyncMeta();
+  const next: DriveSyncMeta = {
+    dirtyAt: patch.dirtyAt !== undefined ? normalizeIso(patch.dirtyAt) : current.dirtyAt,
+    localUpdatedAt:
+      patch.localUpdatedAt !== undefined
+        ? normalizeIso(patch.localUpdatedAt)
+        : current.localUpdatedAt,
+    lastAutoSyncAt:
+      patch.lastAutoSyncAt !== undefined
+        ? normalizeIso(patch.lastAutoSyncAt)
+        : current.lastAutoSyncAt,
+    lastKnownRemoteModifiedAt:
+      patch.lastKnownRemoteModifiedAt !== undefined
+        ? normalizeIso(patch.lastKnownRemoteModifiedAt)
+        : current.lastKnownRemoteModifiedAt,
+    sessionNeedsRefresh:
+      patch.sessionNeedsRefresh !== undefined
+        ? Boolean(patch.sessionNeedsRefresh)
+        : current.sessionNeedsRefresh,
+  };
+  const storage = safeLocalStorage();
+  if (storage) {
+    try {
+      storage.setItem(DRIVE_SYNC_META_STORAGE_KEY, JSON.stringify(next));
+      dispatchDriveSyncMetaEvent();
+    } catch {
+      // Depolama kotasi dolduysa sessizce devam et.
+    }
+  }
+  return next;
+}
+
+export function markLocalDataUpdatedAt(
+  iso: string = new Date().toISOString(),
+  options?: { markDriveDirty?: boolean },
+): DriveSyncMeta {
+  const validIso = normalizeIso(iso) ?? new Date().toISOString();
+  const current = readDriveSyncMeta();
+  const shouldMarkDirty = options?.markDriveDirty ?? readDriveAutoSyncEnabled();
+  return updateDriveSyncMeta({
+    localUpdatedAt: validIso,
+    ...(shouldMarkDirty ? { dirtyAt: current.dirtyAt ?? validIso } : {}),
+  });
+}
+
+export function clearDriveSyncTracking(): void {
+  const storage = safeLocalStorage();
+  if (!storage) return;
+  try {
+    storage.removeItem(DRIVE_AUTO_SYNC_ENABLED_KEY);
+    storage.removeItem(DRIVE_SYNC_META_STORAGE_KEY);
+    storage.removeItem(DRIVE_LAST_BACKUP_STORAGE_KEY);
+    dispatchDriveSyncMetaEvent();
+  } catch {
+    // Sessizce yoksay.
+  }
+}
+
+export function findLatestStateRecordTimestamp(state: StoredAppState): string | null {
+  let maxMs = -1;
+  let maxIso: string | null = null;
+  const consider = (raw?: string | null) => {
+    const ms = parseValidIsoMs(raw);
+    if (ms !== null && ms > maxMs) {
+      maxMs = ms;
+      maxIso = raw!.trim();
+    }
+  };
+
+  for (const h of state.holdings) {
+    consider(h.updatedAt);
+    if (Array.isArray(h.trades)) {
+      for (const t of h.trades) consider(t.updatedAt);
+    }
+  }
+  for (const c of state.cashflows) consider(c.updatedAt);
+  for (const p of state.portfolios ?? []) {
+    consider(p.updatedAt);
+    consider(p.createdAt);
+  }
+  for (const q of state.quickEntries ?? []) consider(q.updatedAt);
+  if (state.deletedRecords) {
+    for (const ts of Object.values(state.deletedRecords)) consider(ts);
+  }
+  return maxIso;
+}
+
+export function evaluateDriveSyncFreshness(input: {
+  remoteModifiedAt?: string | null;
+  remoteExportedAt?: string | null;
+  localUpdatedAt?: string | null;
+  lastDriveBackupAt?: string | null;
+  lastKnownRemoteModifiedAt?: string | null;
+  dirtyAt?: string | null;
+  isDemoData: boolean;
+  hasPersonalData: boolean;
+}): DriveFreshnessStatus {
+  const remoteMs = Math.max(
+    parseValidIsoMs(input.remoteModifiedAt) ?? -1,
+    parseValidIsoMs(input.remoteExportedAt) ?? -1,
+  );
+  if (remoteMs < 0) return "in_sync";
+
+  if (input.isDemoData || !input.hasPersonalData) {
+    return "remote_newer";
+  }
+
+  const localUpdatedMs = parseValidIsoMs(input.localUpdatedAt);
+  const lastBackupMs = parseValidIsoMs(input.lastDriveBackupAt);
+  const lastKnownRemoteMs = parseValidIsoMs(input.lastKnownRemoteModifiedAt);
+
+  if (input.dirtyAt) {
+    return "local_newer";
+  }
+
+  const baselineMs = Math.max(lastBackupMs ?? -1, lastKnownRemoteMs ?? -1, localUpdatedMs ?? -1);
+  if (baselineMs < 0) {
+    return "remote_newer";
+  }
+  if (remoteMs > baselineMs + 1000) {
+    return "remote_newer";
+  }
+  if (localUpdatedMs !== null && localUpdatedMs > remoteMs + 1000) {
+    return "local_newer";
+  }
+  return "in_sync";
+}
+
+export function isLocalDataNewerThanBackup(input: {
+  backupExportedAt: string;
+  state: StoredAppState;
+  meta?: DriveSyncMeta;
+}): { isLocalNewer: boolean; localTimestamp: string | null } {
+  if (input.state.isDemoData === true) {
+    return { isLocalNewer: false, localTimestamp: null };
+  }
+  const meta = input.meta ?? readDriveSyncMeta();
+  const backupMs = parseValidIsoMs(input.backupExportedAt);
+  const recordLatest = findLatestStateRecordTimestamp(input.state);
+
+  let maxLocalMs = -1;
+  let maxLocalIso: string | null = null;
+  for (const candidate of [meta.localUpdatedAt, meta.dirtyAt, recordLatest]) {
+    const ms = parseValidIsoMs(candidate);
+    if (ms !== null && ms > maxLocalMs) {
+      maxLocalMs = ms;
+      maxLocalIso = candidate!;
+    }
+  }
+
+  if (meta.dirtyAt) {
+    return { isLocalNewer: true, localTimestamp: maxLocalIso ?? meta.dirtyAt };
+  }
+  if (backupMs !== null && maxLocalMs > backupMs + 1000) {
+    return { isLocalNewer: true, localTimestamp: maxLocalIso };
+  }
+  return { isLocalNewer: false, localTimestamp: maxLocalIso };
+}
