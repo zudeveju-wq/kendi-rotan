@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: "http://127.0.0.1:3100",
-    trace: "on-first-retry",
+    trace: process.env.PW_TRACE === "on" ? "on" : "retain-on-failure",
   },
   projects: [
     {
