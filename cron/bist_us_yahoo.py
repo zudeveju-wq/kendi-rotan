@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import json
+import random
+import socket
+import time
+import urllib.error
 import urllib.parse
 from datetime import datetime
-from typing import Mapping, Sequence
+from typing import Callable, Mapping, Sequence
 
 from cron.poka_yoke import (
     AssetQuoteState,
@@ -17,6 +21,9 @@ from cron.poka_yoke import (
 )
 
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=1d"
+DEFAULT_MAX_RETRIES = 2
+DEFAULT_BASE_DELAY_SECONDS = 0.5
+DEFAULT_POLITE_REQUEST_DELAY_SECONDS = 0.15
 
 
 def normalize_yahoo_symbol(symbol: str, market: str) -> str:
@@ -40,6 +47,12 @@ def extract_yahoo_price(payload: bytes) -> object:
     return meta.get("chartPreviousClose")
 
 
+def _is_retryable_exception(exc: Exception) -> bool:
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code == 429 or 500 <= exc.code < 600
+    return isinstance(exc, (TimeoutError, socket.timeout, urllib.error.URLError))
+
+
 def fetch_yahoo_quote(
     symbol: str,
     market: str,
@@ -49,35 +62,46 @@ def fetch_yahoo_quote(
     timeout: float = 10.0,
     fetcher: HttpFetcher = default_http_fetch,
     now: datetime | None = None,
+    max_retries: int = DEFAULT_MAX_RETRIES,
+    base_delay: float = DEFAULT_BASE_DELAY_SECONDS,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> AssetQuoteState:
     """Tek bir BIST veya ABD sembolu icin Yahoo fiyatini Poka-Yoke zirhiyla gunceller."""
     timestamp = now or utc_now()
     query_symbol = normalize_yahoo_symbol(symbol, market)
     url = YAHOO_CHART_URL.format(symbol=urllib.parse.quote(query_symbol, safe="."))
 
-    try:
-        raw_bytes = fetcher(url, timeout, None)
-        raw_price = extract_yahoo_price(raw_bytes)
-        return apply_asset_poka_yoke(
-            existing,
-            symbol=symbol,
-            market=market,
-            currency=currency,
-            price_source="yahoo",
-            raw_price=raw_price,
-            now=timestamp,
-        )
-    except Exception as exc:
-        return apply_asset_poka_yoke(
-            existing,
-            symbol=symbol,
-            market=market,
-            currency=currency,
-            price_source="yahoo",
-            raw_price=None,
-            now=timestamp,
-            error_reason=classify_fetch_error(exc),
-        )
+    last_exc: Exception | None = None
+    for attempt in range(max_retries + 1):
+        try:
+            raw_bytes = fetcher(url, timeout, None)
+            raw_price = extract_yahoo_price(raw_bytes)
+            return apply_asset_poka_yoke(
+                existing,
+                symbol=symbol,
+                market=market,
+                currency=currency,
+                price_source="yahoo",
+                raw_price=raw_price,
+                now=timestamp,
+            )
+        except Exception as exc:
+            last_exc = exc
+            if attempt >= max_retries or not _is_retryable_exception(exc):
+                break
+            jitter = random.uniform(0.0, base_delay * 0.4)
+            sleep_fn(base_delay * (2**attempt) + jitter)
+
+    return apply_asset_poka_yoke(
+        existing,
+        symbol=symbol,
+        market=market,
+        currency=currency,
+        price_source="yahoo",
+        raw_price=None,
+        now=timestamp,
+        error_reason=classify_fetch_error(last_exc) if last_exc is not None else "unknown_error",
+    )
 
 
 def collect_bist_us_quotes(
@@ -87,14 +111,27 @@ def collect_bist_us_quotes(
     timeout: float = 10.0,
     fetcher: HttpFetcher = default_http_fetch,
     now: datetime | None = None,
+    max_retries: int = DEFAULT_MAX_RETRIES,
+    base_delay: float = DEFAULT_BASE_DELAY_SECONDS,
+    request_delay: float | None = None,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> list[AssetQuoteState]:
     """Verilen (symbol, market, currency) listesi icin BIST/ABD fiyatlarini toplar."""
     timestamp = now or utc_now()
     existing_lookup = existing_map or {}
+    effective_delay = (
+        DEFAULT_POLITE_REQUEST_DELAY_SECONDS
+        if request_delay is None and fetcher is default_http_fetch
+        else (request_delay or 0.0)
+    )
     results: list[AssetQuoteState] = []
+    eligible_idx = 0
     for symbol, market, currency in targets:
         if market not in {"BIST", "US", "COMMODITY", "EUROBOND", "BYF"}:
             continue
+        if eligible_idx > 0 and effective_delay > 0:
+            sleep_fn(effective_delay)
+        eligible_idx += 1
         results.append(
             fetch_yahoo_quote(
                 symbol=symbol,
@@ -104,6 +141,9 @@ def collect_bist_us_quotes(
                 timeout=timeout,
                 fetcher=fetcher,
                 now=timestamp,
+                max_retries=max_retries,
+                base_delay=base_delay,
+                sleep_fn=sleep_fn,
             )
         )
     return results

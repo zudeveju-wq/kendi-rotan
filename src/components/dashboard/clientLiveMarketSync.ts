@@ -13,6 +13,7 @@ export { formatMarketBadge, type MarketBadgeKind };
 
 export const LIVE_MARKET_INTERVAL_MS = 900_000;
 export const LIVE_FETCH_TIMEOUT_MS = 8_000;
+export const MARKET_RESUME_COOLDOWN_MS = 60_000;
 
 const LIVE_CRYPTO_TICKER_ENDPOINT = "https://data-api.binance.vision/api/v3/ticker/price";
 
@@ -43,12 +44,89 @@ export function endRefreshClick(lock: { current: boolean }): void {
   lock.current = false;
 }
 
-/** Sekme görünürken 15 dakikada bir yeniler. */
-export function installVisibleMarketRefresh(refresh: () => void): () => void {
-  const timer = window.setInterval(() => {
-    if (document.visibilityState === "visible") refresh();
-  }, LIVE_MARKET_INTERVAL_MS);
-  return () => window.clearInterval(timer);
+export interface VisibleMarketRefreshOptions {
+  cooldownMs?: number;
+  getLastSuccessAtMs?: () => number | null;
+  nowMs?: () => number;
+}
+
+/**
+ * Sekme gorunurken 15 dakikada bir yeniler.
+ * Arka planda (hidden/pagehide) zamanlayiciyi durdurur, on plana donuste cooldown uygular.
+ */
+export function installVisibleMarketRefresh(
+  refresh: () => void,
+  options?: VisibleMarketRefreshOptions,
+): () => void {
+  const cooldownMs = options?.cooldownMs ?? MARKET_RESUME_COOLDOWN_MS;
+  const nowFn = options?.nowMs ?? (() => Date.now());
+  let timer: number | null = null;
+  let lastRefreshAtMs: number | null = null;
+
+  const isForegroundOnline = () => {
+    const visible = typeof document === "undefined" || document.visibilityState === "visible";
+    const online = typeof navigator === "undefined" || navigator.onLine !== false;
+    return visible && online;
+  };
+
+  const triggerRefresh = () => {
+    if (!isForegroundOnline()) return;
+    lastRefreshAtMs = nowFn();
+    refresh();
+  };
+
+  const stopInterval = () => {
+    if (timer !== null) {
+      window.clearInterval(timer);
+      timer = null;
+    }
+  };
+
+  const startInterval = () => {
+    if (timer !== null) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    timer = window.setInterval(() => {
+      if (isForegroundOnline()) {
+        triggerRefresh();
+      }
+    }, LIVE_MARKET_INTERVAL_MS);
+  };
+
+  const handleResume = () => {
+    if (!isForegroundOnline()) {
+      stopInterval();
+      return;
+    }
+    startInterval();
+    const now = nowFn();
+    const externalLast = options?.getLastSuccessAtMs?.();
+    const lastSuccess = externalLast ?? lastRefreshAtMs;
+    if (lastSuccess === null || now - lastSuccess >= cooldownMs) {
+      triggerRefresh();
+    }
+  };
+
+  const handleBackground = () => {
+    stopInterval();
+  };
+
+  startInterval();
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", handleResume);
+  }
+  window.addEventListener("pagehide", handleBackground);
+  window.addEventListener("online", handleResume);
+  window.addEventListener("offline", handleBackground);
+
+  return () => {
+    stopInterval();
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", handleResume);
+    }
+    window.removeEventListener("pagehide", handleBackground);
+    window.removeEventListener("online", handleResume);
+    window.removeEventListener("offline", handleBackground);
+  };
 }
 
 function positiveDecimalText(raw: string | null | undefined): string | null {

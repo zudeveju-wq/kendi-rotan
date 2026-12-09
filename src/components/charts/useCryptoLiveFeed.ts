@@ -138,6 +138,7 @@ export function useCryptoLiveFeed(
   const [status, setStatus] = useState<CryptoFeedStatus>(enabled ? "connecting" : "fallback");
   const [lastUpdatedIso, setLastUpdatedIso] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const timerRef = useRef<number | null>(null);
 
   const setSymbol = useCallback((next: CryptoStreamSymbol) => {
     setSymbolState(normalizeCryptoStreamPair(next));
@@ -155,91 +156,151 @@ export function useCryptoLiveFeed(
     setPriceUsd(cached.cachedPriceUsd);
     setChange24hPct(cached.cachedChange24hPct);
 
+    const clearTimer = () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+
+    const closeSocket = () => {
+      clearTimer();
+      const activeWs = wsRef.current;
+      wsRef.current = null;
+      if (activeWs) {
+        try {
+          activeWs.close();
+        } catch {
+          // Temizlik sirasinda hata yoksayilir
+        }
+      }
+    };
+
     if (!enabled) {
+      closeSocket();
       setStatus("fallback");
       return;
     }
-
-    setStatus("connecting");
 
     if (typeof window === "undefined" || typeof WebSocket === "undefined") {
       applyFallback(symbol);
       return;
     }
 
-    let settled = false;
-    let closedByCleanup = false;
-    const streamUrl = `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@ticker`;
+    let disposed = false;
+    let socketSeq = 0;
 
-    let ws: WebSocket;
-    try {
-      ws = new WebSocket(streamUrl);
-      wsRef.current = ws;
-    } catch {
-      applyFallback(symbol);
-      return;
-    }
+    const isForegroundOnline = () => {
+      const visible = typeof document === "undefined" || document.visibilityState !== "hidden";
+      const online = typeof navigator === "undefined" || navigator.onLine !== false;
+      return visible && online;
+    };
 
-    const timer = window.setTimeout(() => {
-      if (!settled && !closedByCleanup) {
-        applyFallback(symbol);
-        try {
-          ws.close();
-        } catch {
-          // Sessizce kapat
+    const openSocket = () => {
+      if (disposed || wsRef.current || !isForegroundOnline()) {
+        if (!isForegroundOnline()) {
+          setStatus("fallback");
         }
+        return;
       }
-    }, CONNECT_TIMEOUT_MS);
 
-    ws.onmessage = (event) => {
-      if (closedByCleanup) return;
+      const currentSeq = ++socketSeq;
+      let settled = false;
+      setStatus("connecting");
+      const streamUrl = `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@ticker`;
+
+      let ws: WebSocket;
       try {
-        const data = JSON.parse(String(event.data)) as BinanceTickerPayload;
-        if (!data.c) return;
-        const closeDec = toDecimal(data.c);
-        if (!closeDec.isFinite() || closeDec.lte(0)) return;
-
-        settled = true;
-        window.clearTimeout(timer);
-        const priceScale = quoteFractionDigits(closeDec);
-        setPriceUsd(closeDec.toDecimalPlaces(priceScale).toFixed(priceScale));
-
-        const pct = tickerChangePct(data);
-        if (pct !== null) {
-          setChange24hPct(pct);
-        }
-        setStatus("live");
-        setLastUpdatedIso(new Date().toISOString());
+        ws = new WebSocket(streamUrl);
+        wsRef.current = ws;
       } catch {
-        // Gecersiz WebSocket mesaji yoksayilir
+        applyFallback(symbol);
+        return;
       }
+
+      clearTimer();
+      timerRef.current = window.setTimeout(() => {
+        if (!settled && !disposed && socketSeq === currentSeq) {
+          applyFallback(symbol);
+          closeSocket();
+        }
+      }, CONNECT_TIMEOUT_MS);
+
+      ws.onmessage = (event) => {
+        if (disposed || socketSeq !== currentSeq) return;
+        try {
+          const data = JSON.parse(String(event.data)) as BinanceTickerPayload;
+          if (!data.c) return;
+          const closeDec = toDecimal(data.c);
+          if (!closeDec.isFinite() || closeDec.lte(0)) return;
+
+          settled = true;
+          clearTimer();
+          const priceScale = quoteFractionDigits(closeDec);
+          setPriceUsd(closeDec.toDecimalPlaces(priceScale).toFixed(priceScale));
+
+          const pct = tickerChangePct(data);
+          if (pct !== null) {
+            setChange24hPct(pct);
+          }
+          setStatus("live");
+          setLastUpdatedIso(new Date().toISOString());
+        } catch {
+          // Gecersiz WebSocket mesaji yoksayilir
+        }
+      };
+
+      ws.onerror = () => {
+        if (!disposed && socketSeq === currentSeq) {
+          closeSocket();
+          applyFallback(symbol);
+        }
+      };
+
+      ws.onclose = () => {
+        if (wsRef.current === ws) {
+          wsRef.current = null;
+        }
+        if (!disposed && socketSeq === currentSeq && !settled) {
+          clearTimer();
+          applyFallback(symbol);
+        }
+      };
     };
 
-    ws.onerror = () => {
-      if (!closedByCleanup) {
-        window.clearTimeout(timer);
-        applyFallback(symbol);
-      }
+    const handleBackground = () => {
+      socketSeq += 1;
+      closeSocket();
+      setStatus("fallback");
     };
 
-    ws.onclose = () => {
-      if (!closedByCleanup && !settled) {
-        window.clearTimeout(timer);
-        applyFallback(symbol);
+    const handleVisibilityOrOnline = () => {
+      if (!isForegroundOnline()) {
+        handleBackground();
+        return;
       }
+      openSocket();
     };
+
+    openSocket();
+
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibilityOrOnline);
+    }
+    window.addEventListener("pagehide", handleBackground);
+    window.addEventListener("offline", handleBackground);
+    window.addEventListener("online", handleVisibilityOrOnline);
 
     return () => {
-      closedByCleanup = true;
-      window.clearTimeout(timer);
-      try {
-        ws.close();
-      } catch {
-        // Temizlik sirasinda hata yoksayilir
+      disposed = true;
+      socketSeq += 1;
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibilityOrOnline);
       }
-      if (wsRef.current === ws) {
-        wsRef.current = null;
-      }
+      window.removeEventListener("pagehide", handleBackground);
+      window.removeEventListener("offline", handleBackground);
+      window.removeEventListener("online", handleVisibilityOrOnline);
+      closeSocket();
     };
   }, [symbol, retryToken, enabled, applyFallback]);
   // Zaman aralığı bu etki alanına girmez; 1G/1H/1A/1Y/TÜMÜ soketi kapatmaz.

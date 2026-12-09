@@ -17,7 +17,11 @@ import { clearBesBasketTemplateBridge, publishBesBasketTemplate } from "./besBas
 import { generateDeviceId, parseStoredAppState } from "./portfolioStoreStorage";
 import { sameBesBasketTemplate, sanitizeBesBasketTemplate } from "./recordSanitizers";
 import { restoreStoredRecords } from "./recordCrud";
-import { formatMarketBadge, installVisibleMarketRefresh } from "./clientLiveMarketSync";
+import {
+  formatMarketBadge,
+  installVisibleMarketRefresh,
+  MARKET_RESUME_COOLDOWN_MS,
+} from "./clientLiveMarketSync";
 import { mergePricedHolding, syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync";
 import type { HoldingRecord } from "./recordTypes";
 import { listBesExistingPositions } from "./besPortfolioWrites";
@@ -46,6 +50,7 @@ export function usePortfolioStore() {
   });
   const initialSyncTriggeredRef = useRef(false);
   const refreshLockRef = useRef(false);
+  const lastSuccessfulSyncAtRef = useRef<number | null>(null);
   const skipNextPersistRef = useRef(false);
   const lastPersistedRawRef = useRef<string | null>(null);
   const latestStateRef = useRef<StoredAppState>(state);
@@ -151,6 +156,9 @@ export function usePortfolioStore() {
         loading: false,
         statusMessage: result.statusMessage,
       });
+      if (!result.statusMessage.startsWith("Çevrimdışı")) {
+        lastSuccessfulSyncAtRef.current = Date.now();
+      }
     } catch {
       setMarketSyncInfo((prev) => ({
         ...prev,
@@ -169,9 +177,15 @@ export function usePortfolioStore() {
       initialSyncTriggeredRef.current = true;
       void refreshMarketPrices();
     }
-    return installVisibleMarketRefresh(() => {
-      void refreshMarketPrices();
-    });
+    return installVisibleMarketRefresh(
+      () => {
+        void refreshMarketPrices();
+      },
+      {
+        cooldownMs: MARKET_RESUME_COOLDOWN_MS,
+        getLastSuccessAtMs: () => lastSuccessfulSyncAtRef.current,
+      },
+    );
   }, [hydrated, refreshMarketPrices]);
 
   const setUserState = useCallback(

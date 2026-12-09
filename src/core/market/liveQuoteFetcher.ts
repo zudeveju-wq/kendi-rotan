@@ -39,6 +39,7 @@ export const LOOKUP_MARKETS: readonly LookupMarket[] = [
 
 const LOOKUP_MARKET_SET = new Set<string>(LOOKUP_MARKETS);
 const SYMBOL_REGEX = /^[A-Z0-9.=^/-]{1,20}$/;
+const inFlightLookups = new Map<string, Promise<LookupQuoteResult>>();
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const OPEN_SESSION_TTL_MS = 10 * 60 * 1000;
 const TEFAS_PUBLISH_TTL_MS = 45 * 60 * 1000;
@@ -213,6 +214,41 @@ function isFreshCacheRow(row: AssetLookupRow, nowMs: number): boolean {
  * canli fiyat cekip yalnizca gecerli pozitif fiyat donerse Neon'a kaydeder.
  */
 export async function lookupAndCacheAssetQuote(
+  symbol: string,
+  market: LookupMarket,
+  options?: {
+    executorOverride?: SqlExecutor | null;
+    fetchFn?: FetchLike;
+    now?: Date;
+  },
+): Promise<LookupQuoteResult> {
+  const canDeduplicate =
+    options?.executorOverride === undefined &&
+    options?.fetchFn === undefined &&
+    options?.now === undefined;
+  const dedupeKey = `${market}::${symbol}`;
+  if (canDeduplicate) {
+    const existing = inFlightLookups.get(dedupeKey);
+    if (existing) {
+      return existing;
+    }
+  }
+
+  const run = lookupAndCacheAssetQuoteInternal(symbol, market, options);
+  if (!canDeduplicate) {
+    return run;
+  }
+  inFlightLookups.set(dedupeKey, run);
+  try {
+    return await run;
+  } finally {
+    if (inFlightLookups.get(dedupeKey) === run) {
+      inFlightLookups.delete(dedupeKey);
+    }
+  }
+}
+
+async function lookupAndCacheAssetQuoteInternal(
   symbol: string,
   market: LookupMarket,
   options?: {
