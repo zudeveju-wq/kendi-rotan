@@ -4,6 +4,7 @@ import React from "react";
 import { HowToUseLauncher } from "@/components/help/HowToUseModal";
 import { PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
 import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
+import { OfflineStatusBanner } from "@/components/pwa/OfflineStatusBanner";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import type { ThemePreference } from "@/components/theme/themeTokens";
 import { tr } from "@/content/tr";
@@ -246,6 +247,8 @@ export function DashboardChrome({
           />
         </div>
       </header>
+
+      <OfflineStatusBanner />
 
       <nav aria-label={tr.nav.ariaLabel} className="kr-bottom-nav">
         {LEFT_TAB_IDS.map(renderTabButton)}

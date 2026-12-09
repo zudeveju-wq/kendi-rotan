@@ -9,30 +9,22 @@ import {
   QUARTER_GOLD_PURE_GRAMS,
   TROY_OUNCE_GRAMS,
 } from "./commodityCatalog";
+import {
+  defaultCurrencyForMarket,
+  executeYahooWithDiscipline,
+  parseYahooChartPayload,
+  type LookupMarketLike,
+  type YahooDisciplineOptions,
+} from "./yahooRequestDiscipline";
 
 export { QUARTER_GOLD_PURE_GRAMS, TROY_OUNCE_GRAMS };
 
-export type LookupMarket =
-  | "BIST"
-  | "US"
-  | "TEFAS"
-  | "BEFAS"
-  | "CRYPTO"
-  | "COMMODITY"
-  | "EUROBOND"
-  | "BYF"
-  | "FX";
+export type LookupMarket = LookupMarketLike;
+export { defaultCurrencyForMarket };
 
 export type FetchLike = typeof fetch;
 
 const FETCH_TIMEOUT_MS = 8000;
-
-export function defaultCurrencyForMarket(market: LookupMarket): CurrencyCode {
-  if (market === "US" || market === "CRYPTO" || market === "COMMODITY" || market === "EUROBOND") {
-    return "USD";
-  }
-  return "TRY";
-}
 
 export const VERIFIED_YAHOO_CRYPTO_MAP: Readonly<Record<string, string>> = {
   BTCUSDT: "BTC-USD",
@@ -107,53 +99,26 @@ export async function fetchYahooQuote(
   querySymbol: string,
   market: LookupMarket,
   fetchFn: FetchLike,
+  disciplineOptions?: YahooDisciplineOptions,
 ): Promise<{ price: string; currency: CurrencyCode; priceSource: PriceSource } | null> {
+  const cleanSymbol = querySymbol.trim().toUpperCase();
+  const cacheKey = `${market}:${cleanSymbol}`;
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(querySymbol)}?interval=1d&range=1d`;
-  const response = await fetchWithTimeout(fetchFn, url, {
-    headers: { "User-Agent": "kendi-rotan-lookup/1.0" },
-  });
-  if (!response.ok) {
-    return null;
-  }
-  const json = (await response.json()) as {
-    chart?: { result?: Array<{ meta?: { regularMarketPrice?: unknown; chartPreviousClose?: unknown; currency?: unknown } }> };
-  };
-  const meta = json?.chart?.result?.[0]?.meta;
-  if (!meta) {
-    return null;
-  }
-  const rawPrice = meta.regularMarketPrice ?? meta.chartPreviousClose;
-  const validPrice = parsePositiveNumeric(rawPrice, 8);
-  if (!validPrice) {
-    return null;
-  }
-  const rawCurr = typeof meta.currency === "string" ? meta.currency.trim() : "";
-  const normalized = normalizeYahooMoney(rawCurr, validPrice, market);
-  if (!normalized) {
-    return null;
-  }
-  return { price: normalized.price, currency: normalized.currency, priceSource: "yahoo" };
-}
 
-function normalizeYahooMoney(
-  rawCurr: string,
-  price: string,
-  market: LookupMarket,
-): { price: string; currency: CurrencyCode } | null {
-  if (rawCurr === "GBp" || rawCurr.toUpperCase() === "GBX") {
-    const pounds = new Decimal(price).div(100);
-    const formatted = parsePositiveNumeric(pounds.toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toFixed(8), 8);
-    if (!formatted) return null;
-    return { price: formatted, currency: "GBP" };
-  }
-  const curr = rawCurr.toUpperCase();
-  if (curr === "TRY" || curr === "USD" || curr === "EUR" || curr === "GBP" || curr === "JPY" || curr === "CHF") {
-    return { price, currency: curr };
-  }
-  if (!curr) {
-    return { price, currency: defaultCurrencyForMarket(market) };
-  }
-  return null;
+  return executeYahooWithDiscipline(
+    cacheKey,
+    async () => {
+      const response = await fetchWithTimeout(fetchFn, url, {
+        headers: { "User-Agent": "kendi-rotan-lookup/1.0" },
+      });
+      if (!response.ok) {
+        return { response, parsed: null };
+      }
+      const parsed = parseYahooChartPayload(await response.json(), market);
+      return { response, parsed };
+    },
+    disciplineOptions,
+  );
 }
 
 function extractFonfiyatPrice(row: Record<string, unknown>): string | null {

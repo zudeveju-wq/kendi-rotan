@@ -270,8 +270,20 @@ export function usePortfolioChartFeed(
     [watchlist, selectedSymbol],
   );
 
+  const hasCryptoHolding = useMemo(
+    () =>
+      holdings.some((h) => {
+        if (h.assetClass !== "CRYPTO") return false;
+        try {
+          return toDecimal(h.quantity).gt(0);
+        } catch {
+          return false;
+        }
+      }),
+    [holdings],
+  );
   const isCrypto = activeItem.market === "CRYPTO";
-  const cryptoFeed = useCryptoLiveFeed(usdTryRate, activeItem.symbol, isCrypto);
+  const cryptoFeed = useCryptoLiveFeed(usdTryRate, activeItem.symbol, isCrypto && hasCryptoHolding);
 
   useEffect(() => {
     const controller = new AbortController();
