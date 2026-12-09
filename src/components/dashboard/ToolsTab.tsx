@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import type { BesSettings, StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import { DriveAndFileBackupCard } from "@/components/backup/DriveAndFileBackupCard";
+import type { DriveAutoSyncController } from "@/components/backup/useDriveAutoSync";
 import { NotificationPreferencesCard } from "@/components/notifications/NotificationPreferencesCard";
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
@@ -25,6 +26,7 @@ export interface ToolsTabProps {
   onRestoreState: (nextState: Partial<StoredAppState>) => void;
   onVaultVersionChange: (nextVersion: number, vaultDeviceId?: string) => void;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
+  driveAutoSync?: DriveAutoSyncController;
 }
 
 export function ToolsTab({
@@ -39,6 +41,7 @@ export function ToolsTab({
   onRestoreState,
   onVaultVersionChange,
   onCommitBulkAssets,
+  driveAutoSync,
 }: ToolsTabProps) {
   const syncedVaultId = state.syncedVaultDeviceId?.trim() ?? "";
   const [legacyVaultOpen, setLegacyVaultOpen] = useState<boolean>(
@@ -78,7 +81,11 @@ export function ToolsTab({
         </ul>
       </section>
 
-      <DriveAndFileBackupCard state={state} onRestoreState={onRestoreState} />
+      <DriveAndFileBackupCard
+        state={state}
+        onRestoreState={onRestoreState}
+        driveAutoSync={driveAutoSync}
+      />
 
       <TrMarketSummaryCard
         dividendSummary={insights.dividendSummary}

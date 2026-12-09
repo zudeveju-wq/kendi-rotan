@@ -9,7 +9,7 @@ import {
   toDecimal,
   type NetWorthSnapshot,
 } from "@/core/finance";
-import type { StoredAppState } from "./portfolioStoreDefaults";
+import { SSR_PLACEHOLDER_DEVICE_ID, type StoredAppState } from "./portfolioStoreDefaults";
 import { assertPositive, assertTradeDate, resolveHoldingCost } from "./recordCost";
 import { cloneRecord, insertAt } from "./recordList";
 import {
@@ -339,9 +339,17 @@ export function restoreStoredRecords(
     normalizedHoldings,
     incoming.portfolios ?? prev.portfolios,
   );
+  const incomingDeleted =
+    incoming.deletedRecords ??
+    (incoming as Partial<StoredAppState> & { deletedTombstones?: Record<string, string> })
+      .deletedTombstones;
+  const resolvedDeviceId =
+    isValidDeviceId(incoming.deviceId) && incoming.deviceId !== SSR_PLACEHOLDER_DEVICE_ID
+      ? (incoming.deviceId as string)
+      : prev.deviceId;
   return {
     version: 1,
-    deviceId: isValidDeviceId(incoming.deviceId) ? (incoming.deviceId as string) : prev.deviceId,
+    deviceId: resolvedDeviceId,
     vaultVersion: normalizeVaultVersion(incoming.vaultVersion, prev.vaultVersion),
     isDemoData: false,
     syncedVaultDeviceId: isValidDeviceId(incoming.syncedVaultDeviceId)
@@ -375,7 +383,7 @@ export function restoreStoredRecords(
     besPendingContributions: sanitizeBesPendingContributions(incoming.besPendingContributions),
     netWorthSnapshots: sanitizeSnapshots(incoming.netWorthSnapshots),
     quickEntries: sanitizeQuickEntries(incoming.quickEntries),
-    deletedRecords: sanitizeDeletedRecords(incoming.deletedRecords),
+    deletedRecords: sanitizeDeletedRecords(incomingDeleted),
     fireSettings: {
       annualExpense: incoming.fireSettings?.annualExpense ?? prev.fireSettings.annualExpense,
       withdrawalRate: incoming.fireSettings?.withdrawalRate ?? prev.fireSettings.withdrawalRate,

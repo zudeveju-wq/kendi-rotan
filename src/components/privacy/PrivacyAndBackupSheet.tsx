@@ -37,6 +37,7 @@ import {
   type VaultSheetUiState,
 } from "@/components/privacy/vaultSheetUi";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
+import { clearDriveSyncTracking } from "@/components/backup/driveAutoSyncState";
 import { clearGoogleDriveToken } from "@/lib/backup/googleDriveAuth";
 
 export interface PrivacyAndBackupSheetProps {
@@ -291,6 +292,7 @@ export function PrivacyAndBackupSheet({
             }
             onClearAll();
             clearGoogleDriveToken();
+            clearDriveSyncTracking();
             clearSessionVaultKey();
             void clearDeviceVaultKey();
             clearVaultOutbox();
