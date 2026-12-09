@@ -48,14 +48,14 @@ describe("Google Play Store TWA & Yasal Sayfa Uyumlulugu", () => {
     expect(data.categories).toEqual(["finance"]);
 
     const icons = data.icons ?? [];
-    expect(icons.some((icon) => icon.src === "/icons/icon-192.png" && icon.purpose === "any")).toBe(
+    expect(icons.some((icon) => icon.src === "/icons/icon-192.png?v=2" && icon.purpose === "any")).toBe(
       true,
     );
-    expect(icons.some((icon) => icon.src === "/icons/icon-512.png" && icon.purpose === "any")).toBe(
+    expect(icons.some((icon) => icon.src === "/icons/icon-512.png?v=2" && icon.purpose === "any")).toBe(
       true,
     );
     expect(
-      icons.some((icon) => icon.src === "/icons/icon-maskable-512.png" && icon.purpose === "maskable"),
+      icons.some((icon) => icon.src === "/icons/icon-maskable-512.png?v=2" && icon.purpose === "maskable"),
     ).toBe(true);
     expect(icons.every((icon) => icon.purpose !== ("any maskable" as never))).toBe(true);
   });

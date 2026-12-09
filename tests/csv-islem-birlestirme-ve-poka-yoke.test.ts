@@ -3,7 +3,7 @@
 import Decimal from "decimal.js";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   commitBulkAssetsToState,
   importedTxToCommitInput,
@@ -29,6 +29,12 @@ const PORTFOLIOS: CustomPortfolio[] = [
 ];
 
 const mounted: Root[] = [];
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify({ found: false }), { status: 404 })),
+  );
+});
 afterEach(() => {
   while (mounted.length > 0) {
     const root = mounted.pop();
@@ -36,6 +42,7 @@ afterEach(() => {
       root?.unmount();
     });
   }
+  vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
 

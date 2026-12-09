@@ -15,6 +15,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const ROOT = path.resolve(__dirname, "..");
 
 const PNG_SPECS = [
+  { relPath: "public/icons/favicon-32.png", width: 32, height: 32 },
   { relPath: "public/icons/icon-192.png", width: 192, height: 192 },
   { relPath: "public/icons/icon-512.png", width: 512, height: 512 },
   { relPath: "public/icons/icon-maskable-512.png", width: 512, height: 512 },
@@ -40,6 +41,8 @@ describe("Kilitli Rota Uygulama İkonu, İlk Açılış Güven Vaadi ve İskelet
 
     const svg = fs.readFileSync(svgPath, "utf8");
     expect(svg).toContain("<svg");
+    expect(svg).toContain('id="kilitli-rota-sembol"');
+    expect(svg).toContain("scale(0.88)");
     expect(svg.toLowerCase()).not.toContain("<script");
     expect(svg).not.toContain("https://");
     const withoutXmlns = svg.replace('xmlns="http://www.w3.org/2000/svg"', "");
@@ -63,6 +66,14 @@ describe("Kilitli Rota Uygulama İkonu, İlk Açılış Güven Vaadi ve İskelet
       expect(width, `${spec.relPath} genişlik`).toBe(spec.width);
       expect(height, `${spec.relPath} yükseklik`).toBe(spec.height);
     }
+
+    const icoPath = path.join(ROOT, "public", "favicon.ico");
+    expect(fs.existsSync(icoPath), "public/favicon.ico bulunamadı").toBe(true);
+    const ico = fs.readFileSync(icoPath);
+    expect(ico.length).toBeGreaterThan(64);
+    expect(ico.readUInt16LE(0)).toBe(0);
+    expect(ico.readUInt16LE(2)).toBe(1);
+    expect(ico.readUInt16LE(4)).toBeGreaterThanOrEqual(2);
   });
 
   it("manifest ve layout ikon referansları ile tema renkleri tutarlıdır", () => {
@@ -73,10 +84,10 @@ describe("Kilitli Rota Uygulama İkonu, İlk Açılış Güven Vaadi ve İskelet
     const manifestIcons = m.icons ?? [];
     expect(manifestIcons).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ src: "/icons/icon-192.png", sizes: "192x192", purpose: "any" }),
-        expect.objectContaining({ src: "/icons/icon-512.png", sizes: "512x512", purpose: "any" }),
+        expect.objectContaining({ src: "/icons/icon-192.png?v=2", sizes: "192x192", purpose: "any" }),
+        expect.objectContaining({ src: "/icons/icon-512.png?v=2", sizes: "512x512", purpose: "any" }),
         expect.objectContaining({
-          src: "/icons/icon-maskable-512.png",
+          src: "/icons/icon-maskable-512.png?v=2",
           sizes: "512x512",
           purpose: "maskable",
         }),
@@ -85,17 +96,23 @@ describe("Kilitli Rota Uygulama İkonu, İlk Açılış Güven Vaadi ve İskelet
 
     const layoutIcons = metadata.icons as {
       icon?: Array<{ url: string; sizes?: string }>;
+      shortcut?: Array<{ url: string }>;
       apple?: Array<{ url: string; sizes?: string }>;
     };
     expect(layoutIcons.icon).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ url: "/icons/icon-192.png", sizes: "192x192" }),
-        expect.objectContaining({ url: "/icons/icon-512.png", sizes: "512x512" }),
+        expect.objectContaining({ url: "/favicon.ico?v=2", sizes: "any" }),
+        expect.objectContaining({ url: "/icons/favicon-32.png?v=2", sizes: "32x32" }),
+        expect.objectContaining({ url: "/icons/icon-192.png?v=2", sizes: "192x192" }),
+        expect.objectContaining({ url: "/icons/icon-512.png?v=2", sizes: "512x512" }),
       ]),
+    );
+    expect(layoutIcons.shortcut).toEqual(
+      expect.arrayContaining([expect.objectContaining({ url: "/favicon.ico?v=2" })]),
     );
     expect(layoutIcons.apple).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ url: "/apple-touch-icon.png", sizes: "180x180" }),
+        expect.objectContaining({ url: "/apple-touch-icon.png?v=2", sizes: "180x180" }),
       ]),
     );
   });

@@ -20,19 +20,19 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["finance"],
     icons: [
       {
-        src: "/icons/icon-192.png",
+        src: "/icons/icon-192.png?v=2",
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/icon-512.png",
+        src: "/icons/icon-512.png?v=2",
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/icon-maskable-512.png",
+        src: "/icons/icon-maskable-512.png?v=2",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
@@ -43,25 +43,25 @@ export default function manifest(): MetadataRoute.Manifest {
         name: "Portföy & İşlem Ekle",
         short_name: "Portföy",
         url: "/?tab=portfoy",
-        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png" }],
       },
       {
         name: "FIRE & Nakit Akışı",
         short_name: "FIRE",
         url: "/?tab=fire",
-        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png" }],
       },
       {
         name: "Hızlı Gider Ekle",
         short_name: "Gider Ekle",
         url: "/?quick=expense",
-        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png" }],
       },
       {
         name: "Hızlı Gelir Ekle",
         short_name: "Gelir Ekle",
         url: "/?quick=income",
-        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png" }],
       },
     ],
   };

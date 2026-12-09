@@ -5,6 +5,7 @@ import {
   importedTxToCommitInput,
   type BulkHoldingCommitInput,
 } from "@/components/dashboard/bulkAssetCommit";
+import { fetchHistoricalUsdTryRates } from "@/components/dashboard/historicalFxClient";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import { MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
@@ -84,6 +85,7 @@ export function SimpleCsvImportPanel({
   const [selectedPortfolioId, setSelectedPortfolioId] = useState<string>(initialPortfolio);
   const [committedFingerprints, setCommittedFingerprints] = useState<string[]>([]);
   const [committedFiles, setCommittedFiles] = useState<string[]>([]);
+  const [fetchingFx, setFetchingFx] = useState(false);
   const [vaultStatus, setVaultStatus] = useState<string | null>(null);
   const { showToast } = useActionToast();
   const { isSubmitting, runGuarded } = useSubmitGuard();
@@ -142,26 +144,53 @@ export function SimpleCsvImportPanel({
   };
 
   const handleCommitCsv = () => {
-    runGuarded(() => {
+    void runGuarded(async () => {
       const plan = buildVaultImportPlan(csvPreview);
       if (plan.acceptedCount === 0) {
         return;
       }
 
-      const commitItems = plan.transactions.map(importedTxToCommitInput);
-      onCommitImportedTransactions?.(plan.transactions, commitItems);
+      const datesToFetch = Array.from(
+        new Set(plan.transactions.filter((tx) => !tx.fxRateFromCsv).map((tx) => tx.txDate)),
+      );
+      let enrichedTransactions = plan.transactions;
+      let failedFxDateCount = 0;
+
+      if (datesToFetch.length > 0) {
+        setFetchingFx(true);
+        try {
+          const fxBatch = await fetchHistoricalUsdTryRates(datesToFetch);
+          failedFxDateCount = fxBatch.failedDates.length;
+          if (fxBatch.ratesByDate.size > 0) {
+            enrichedTransactions = plan.transactions.map((tx) => {
+              if (tx.fxRateFromCsv) return tx;
+              const historicalRate = fxBatch.ratesByDate.get(tx.txDate);
+              if (!historicalRate) return tx;
+              return { ...tx, fxRateUsdTry: historicalRate, fxRateExplicit: true };
+            });
+          }
+        } finally {
+          setFetchingFx(false);
+        }
+      }
+
+      const enrichedPlan = { ...plan, transactions: enrichedTransactions };
+      const commitItems = enrichedTransactions.map(importedTxToCommitInput);
+      onCommitImportedTransactions?.(enrichedTransactions, commitItems);
       showToast(
-        `${plan.acceptedCount} işlem → ${groupingAnalysis.uniqueAssetCount} varlık CSV'den aktarıldı.`,
+        failedFxDateCount > 0
+          ? `${plan.acceptedCount} işlem → ${groupingAnalysis.uniqueAssetCount} varlık CSV'den aktarıldı (${failedFxDateCount} tarihte mevcut kur kullanıldı).`
+          : `${plan.acceptedCount} işlem → ${groupingAnalysis.uniqueAssetCount} varlık CSV'den aktarıldı.`,
         "success",
       );
 
-      const nextFingerprints = plan.transactions.map((tx) => tx.fingerprint);
+      const nextFingerprints = enrichedTransactions.map((tx) => tx.fingerprint);
       setCommittedFingerprints((prev) => Array.from(new Set([...prev, ...nextFingerprints])));
       if (plan.fileFingerprint) {
         setCommittedFiles((prev) => Array.from(new Set([...prev, plan.fileFingerprint as string])));
       }
 
-      void sealVaultImportPlan(plan, deviceId)
+      void sealVaultImportPlan(enrichedPlan, deviceId)
         .then(() => {
           setVaultStatus(
             `${plan.acceptedCount} geçerli işlem (${groupingAnalysis.uniqueAssetCount} varlık) aktarıldı ve şifreli kasaya alındı. ${plan.skippedCount} satır atlandı.`,
@@ -215,11 +244,14 @@ export function SimpleCsvImportPanel({
           <button
             type="button"
             onClick={handleCommitCsv}
-            disabled={isSubmitting || csvPreview.summary.importedCount === 0}
+            disabled={isSubmitting || fetchingFx || csvPreview.summary.importedCount === 0}
+            aria-busy={fetchingFx}
             data-testid="csv-commit-button"
             className="kr-touch-target rounded-md border border-slate-900 bg-slate-900 px-3 text-xs font-medium text-white disabled:opacity-50"
           >
-            {tr.simpleCsv.confirmCommitPrefix} ({csvPreview.summary.importedCount} yeni)
+            {fetchingFx
+              ? "Tarihsel kurlar alınıyor..."
+              : `${tr.simpleCsv.confirmCommitPrefix} (${csvPreview.summary.importedCount} yeni)`}
           </button>
           <button
             type="button"

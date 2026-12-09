@@ -24,9 +24,9 @@ function createSwHarness(options?: {
     for (const [key, res] of Object.entries(options.initialCache)) {
       store.set(key, res);
     }
-    cacheStores.set("kendi-rotan-v4", store);
+    cacheStores.set("kendi-rotan-v5", store);
   }
-  cacheStores.set("kendi-rotan-v3", new Map());
+  cacheStores.set("kendi-rotan-v4", new Map());
 
   const getStore = (name: string) => {
     let store = cacheStores.get(name);
@@ -145,7 +145,7 @@ describe("Cevrimdisi Service Worker ve Arayuz Guvencesi", () => {
     });
     await waitPromise;
 
-    expect(sw.cacheStores.has("kendi-rotan-v3")).toBe(false);
+    expect(sw.cacheStores.has("kendi-rotan-v4")).toBe(false);
     expect(sw.selfMock.clients.claim).toHaveBeenCalledTimes(1);
   });
 

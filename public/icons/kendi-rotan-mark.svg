@@ -17,27 +17,29 @@
   <rect width="512" height="512" fill="url(#kr-bg-grad)" />
 
   <g id="kilitli-rota-sembol">
-    <path
-      d="M 210 272.66 A 86 86 0 1 1 302 272.66 L 328 386 Q 331 398 318 398 L 194 398 Q 181 398 184 386 Z"
-      fill="#09101D"
-      stroke="#334155"
-      stroke-width="6"
-      stroke-linejoin="round"
-    />
+    <g transform="translate(256 256) scale(0.88) translate(-256 -256)">
+      <path
+        d="M 210 272.66 A 86 86 0 1 1 302 272.66 L 328 386 Q 331 398 318 398 L 194 398 Q 181 398 184 386 Z"
+        fill="#09101D"
+        stroke="#334155"
+        stroke-width="6"
+        stroke-linejoin="round"
+      />
 
-    <path
-      d="M 222 374 C 216 332, 294 314, 278 264 C 266 232, 246 226, 256 200"
-      fill="none"
-      stroke="url(#kr-route-grad)"
-      stroke-width="20"
-      stroke-linecap="round"
-    />
+      <path
+        d="M 222 374 C 216 332, 294 314, 278 264 C 266 232, 246 226, 256 200"
+        fill="none"
+        stroke="url(#kr-route-grad)"
+        stroke-width="20"
+        stroke-linecap="round"
+      />
 
-    <path
-      d="M 256 164 L 267 189 L 292 200 L 267 211 L 256 236 L 245 211 L 220 200 L 245 189 Z"
-      fill="url(#kr-star-grad)"
-    />
+      <path
+        d="M 256 164 L 267 189 L 292 200 L 267 211 L 256 236 L 245 211 L 220 200 L 245 189 Z"
+        fill="url(#kr-star-grad)"
+      />
 
-    <circle cx="256" cy="200" r="6.5" fill="#F59E0B" />
+      <circle cx="256" cy="200" r="6.5" fill="#F59E0B" />
+    </g>
   </g>
 </svg>

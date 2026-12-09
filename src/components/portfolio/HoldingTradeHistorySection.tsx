@@ -12,6 +12,8 @@ export interface HoldingTradeHistorySectionProps {
   formatQty: (raw: string) => string;
   onUpdateTrade?: (tradeId: string, patch: PortfolioTradeEditPatch) => void;
   onDeleteTrade?: (tradeId: string) => void;
+  onRefreshHistoricalFx?: () => Promise<unknown> | void;
+  refreshingHistoricalFx?: boolean;
 }
 
 export function HoldingTradeHistorySection({
@@ -19,17 +21,43 @@ export function HoldingTradeHistorySection({
   formatQty,
   onUpdateTrade,
   onDeleteTrade,
+  onRefreshHistoricalFx,
+  refreshingHistoricalFx = false,
 }: HoldingTradeHistorySectionProps) {
   const { isPrivacyMode } = usePrivacy();
   const [editingTradeId, setEditingTradeId] = useState<string | null>(null);
+  const [localRefreshingFx, setLocalRefreshingFx] = useState(false);
+  const isRefreshingFx = refreshingHistoricalFx || localRefreshingFx;
+
+  const handleRefreshHistoricalFx = () => {
+    if (!onRefreshHistoricalFx || isRefreshingFx || trades.length === 0) return;
+    setLocalRefreshingFx(true);
+    void Promise.resolve(onRefreshHistoricalFx()).finally(() => {
+      setLocalRefreshingFx(false);
+    });
+  };
 
   return (
     <div className="space-y-2 border-t border-slate-200 pt-3">
-      <div className="flex items-center justify-between">
-        <h4 className="text-xs font-semibold uppercase text-slate-500">
-          İşlem Geçmişi ({trades.length})
-        </h4>
-        <span className="text-[11px] text-slate-500">Yöntem: Ağırlıklı Ortalama (WAC)</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h4 className="text-xs font-semibold uppercase text-slate-500">
+            İşlem Geçmişi ({trades.length})
+          </h4>
+          <span className="text-[11px] text-slate-500">Yöntem: Ağırlıklı Ortalama (WAC)</span>
+        </div>
+        {onRefreshHistoricalFx && trades.length > 0 ? (
+          <button
+            type="button"
+            data-testid="holding-refresh-historical-fx-btn"
+            aria-busy={isRefreshingFx}
+            disabled={isRefreshingFx}
+            onClick={handleRefreshHistoricalFx}
+            className="kr-btn-secondary kr-touch-btn text-[11px] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isRefreshingFx ? "Kurlar Güncelleniyor..." : "Kurları Tarihten Güncelle"}
+          </button>
+        ) : null}
       </div>
 
       {trades.length === 0 ? (

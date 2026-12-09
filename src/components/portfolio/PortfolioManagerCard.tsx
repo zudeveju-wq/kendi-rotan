@@ -32,6 +32,7 @@ export interface PortfolioManagerCardProps {
   usdTryRate: string;
   marketSyncInfo?: MarketSyncInfo;
   onRefreshMarketPrices?: () => void | Promise<void>;
+  onRefreshHistoricalFx?: (holdingId?: string) => void | Promise<unknown>;
   onAddHolding?: (input: Omit<AssetHoldingInput, "id"> & { portfolioId?: string }) => void;
   onRecordTrade?: (input: PortfolioTradeSubmitInput) => void;
   onUpdateTrade?: (holdingId: string, tradeId: string, patch: PortfolioTradeEditPatch) => void;
@@ -66,6 +67,7 @@ export function PortfolioManagerCard({
   usdTryRate,
   marketSyncInfo,
   onRefreshMarketPrices,
+  onRefreshHistoricalFx,
   onAddHolding,
   onRecordTrade,
   onUpdateTrade,
@@ -120,6 +122,13 @@ export function PortfolioManagerCard({
   const [sortBy, setSortBy] = useState<PortfolioSortKey>("value_desc");
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
   const [viewMode, setViewMode] = useState<PortfolioViewMode>("value");
+  const [refreshingHistoricalFx, setRefreshingHistoricalFx] = useState(false);
+  const hasAnyTrades = useMemo(() => holdings.some((h) => (h.trades?.length ?? 0) > 0), [holdings]);
+  const handleRefreshHistoricalFx = (holdingId?: string) => {
+    if (!onRefreshHistoricalFx || refreshingHistoricalFx) return;
+    setRefreshingHistoricalFx(true);
+    return Promise.resolve(onRefreshHistoricalFx(holdingId)).finally(() => setRefreshingHistoricalFx(false));
+  };
   const dailyChanges = useDailyMarketChanges(
     holdings,
     marketSyncInfo?.lastUpdatedAt ?? marketSyncInfo?.statusMessage ?? null,
@@ -201,14 +210,9 @@ export function PortfolioManagerCard({
         input.currency === "USD" ? qtyDec.mul(priceDec).mul(fxDec) : qtyDec.mul(priceDec)
       ).toFixed(2);
       onAddHolding({
-        symbol: input.symbol,
-        name: input.name || input.symbol,
-        assetClass: input.assetClass,
-        subType: input.subType,
-        currency: input.currency,
-        quantity: input.quantity,
-        costTry,
-        marketValueTry: costTry,
+        symbol: input.symbol, name: input.name || input.symbol, assetClass: input.assetClass,
+        subType: input.subType, currency: input.currency, quantity: input.quantity,
+        costTry, marketValueTry: costTry,
       });
     }
   };
@@ -237,13 +241,20 @@ export function PortfolioManagerCard({
 
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {onRefreshMarketPrices ? (
-            <MarketRefreshBadge
-              statusMessage={marketSyncInfo?.statusMessage ?? null}
-              loading={Boolean(marketSyncInfo?.loading)}
-              onRefresh={onRefreshMarketPrices}
-            />
+            <MarketRefreshBadge statusMessage={marketSyncInfo?.statusMessage ?? null} loading={Boolean(marketSyncInfo?.loading)} onRefresh={onRefreshMarketPrices} />
           ) : null}
-
+          {onRefreshHistoricalFx ? (
+            <button
+              type="button"
+              data-testid="portfolio-refresh-historical-fx-btn"
+              aria-busy={refreshingHistoricalFx}
+              disabled={refreshingHistoricalFx || !hasAnyTrades}
+              onClick={() => void handleRefreshHistoricalFx()}
+              className="kr-btn-secondary kr-touch-btn text-xs disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {refreshingHistoricalFx ? "Kurlar Güncelleniyor..." : "Geçmiş Kurları Güncelle"}
+            </button>
+          ) : null}
           <button
             type="button"
             data-testid="open-trade-entry-button"
@@ -349,20 +360,11 @@ export function PortfolioManagerCard({
           onDeleteHolding={() => onRemoveHolding(detailHolding.id)}
           onUpdateTrade={onUpdateTrade ? (tradeId, patch) => onUpdateTrade(detailHolding.id, tradeId, patch) : undefined}
           onDeleteTrade={onDeleteTrade ? (tradeId) => handleDeleteTrade(detailHolding.id, tradeId) : undefined}
-          onOpenChart={
-            onOpenChart
-              ? (symbol) => {
-                  setDetailId(null);
-                  onOpenChart(symbol);
-                }
-              : undefined
-          }
+          onRefreshHistoricalFx={onRefreshHistoricalFx ? () => handleRefreshHistoricalFx(detailHolding.id) : undefined}
+          refreshingHistoricalFx={refreshingHistoricalFx}
+          onOpenChart={onOpenChart ? (symbol) => { setDetailId(null); onOpenChart(symbol); } : undefined}
           portfolios={safePortfolios}
-          onMovePortfolio={
-            onMoveHoldingPortfolio
-              ? (targetPortfolioId) => onMoveHoldingPortfolio(detailHolding.id, targetPortfolioId)
-              : undefined
-          }
+          onMovePortfolio={onMoveHoldingPortfolio ? (targetPortfolioId) => onMoveHoldingPortfolio(detailHolding.id, targetPortfolioId) : undefined}
         />
       ) : null}
 

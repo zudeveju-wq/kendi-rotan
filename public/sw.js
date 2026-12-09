@@ -1,13 +1,15 @@
-const CACHE_NAME = "kendi-rotan-v4";
+const CACHE_NAME = "kendi-rotan-v5";
 const NAVIGATION_TIMEOUT_MS = 4000;
 const MARKET_API_TIMEOUT_MS = 4500;
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/icon-maskable-512.png",
-  "/apple-touch-icon.png",
+  "/favicon.ico?v=2",
+  "/icons/favicon-32.png?v=2",
+  "/icons/icon-192.png?v=2",
+  "/icons/icon-512.png?v=2",
+  "/icons/icon-maskable-512.png?v=2",
+  "/apple-touch-icon.png?v=2",
 ];
 
 const OFFLINE_FALLBACK_HTML =
@@ -41,6 +43,7 @@ function hasSensitiveHeaders(request, response) {
 function isStaticSwrAsset(pathname) {
   return (
     pathname.startsWith("/icons/") ||
+    pathname === "/favicon.ico" ||
     pathname === "/apple-touch-icon.png" ||
     pathname === "/manifest.webmanifest"
   );

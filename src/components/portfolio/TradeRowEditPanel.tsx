@@ -1,14 +1,11 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { fetchHistoricalUsdTryRate } from "@/components/dashboard/historicalFxClient";
 import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
 import type { PortfolioTradeEditPatch } from "@/components/dashboard/recordTypes";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
-import {
-  FX_KEEP_NOTE,
-  FX_LOADING_LABEL,
-  fetchTradeDateFx,
-} from "@/components/records/holdingEditFx";
+import { FX_KEEP_NOTE, FX_LOADING_LABEL } from "@/components/records/holdingEditFx";
 import { PrivateNumberInput, pickDraft } from "@/components/records/recordUi";
 import { toDecimal, type CurrencyCode, type PortfolioTradeRecord } from "@/core/finance";
 
@@ -48,16 +45,17 @@ export function TradeRowEditPanel({ trade, onCancel, onSave }: TradeRowEditPanel
   const [fxNote, setFxNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fxRequestRef = useRef(0);
+  const fxManualOverrideRef = useRef(false);
 
-  const pullFx = (date: string) => {
+  const pullFx = (date: string, force = false) => {
     const reqId = ++fxRequestRef.current;
     setFxLoading(true);
     setFxNote(null);
-    void fetchTradeDateFx(date).then((res) => {
+    void fetchHistoricalUsdTryRate(date, { bypassCache: force }).then((rate) => {
       if (reqId !== fxRequestRef.current) return;
       setFxLoading(false);
-      if (res.ok && res.rate) {
-        setFxAtTradeDate(trimZeros(res.rate));
+      if (rate) {
+        setFxAtTradeDate(trimZeros(rate));
         return;
       }
       setFxNote(FX_KEEP_NOTE);
@@ -66,6 +64,9 @@ export function TradeRowEditPanel({ trade, onCancel, onSave }: TradeRowEditPanel
 
   const handleDateChange = (nextDate: string) => {
     setTradeDate(nextDate);
+    if (fxManualOverrideRef.current) {
+      return;
+    }
     if (nextDate === trade.tradeDate) {
       fxRequestRef.current += 1;
       setFxLoading(false);
@@ -73,7 +74,20 @@ export function TradeRowEditPanel({ trade, onCancel, onSave }: TradeRowEditPanel
       setFxAtTradeDate(isPrivacyMode ? "" : trimZeros(trade.fxAtTradeDate));
       return;
     }
-    pullFx(nextDate);
+    pullFx(nextDate, false);
+  };
+
+  const handleManualFxChange = (nextFx: string) => {
+    fxManualOverrideRef.current = true;
+    fxRequestRef.current += 1;
+    setFxLoading(false);
+    setFxNote(null);
+    setFxAtTradeDate(nextFx);
+  };
+
+  const handleForceRefreshFx = () => {
+    fxManualOverrideRef.current = false;
+    pullFx(tradeDate, true);
   };
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -164,12 +178,12 @@ export function TradeRowEditPanel({ trade, onCancel, onSave }: TradeRowEditPanel
                 value={fxAtTradeDate}
                 masked={isPrivacyMode}
                 testId="trade-edit-fx"
-                onChange={setFxAtTradeDate}
+                onChange={handleManualFxChange}
               />
             </div>
             <button
               type="button"
-              onClick={() => pullFx(tradeDate)}
+              onClick={handleForceRefreshFx}
               data-testid="trade-edit-fx-refresh"
               className="kr-touch-btn shrink-0 rounded-md border border-slate-300 px-2 text-[11px] font-semibold text-slate-800"
             >

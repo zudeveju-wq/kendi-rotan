@@ -25,6 +25,8 @@ describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
 
   it("zorunlu PWA ikonlari, service worker ve dinamik assetlinks route mevcuttur", () => {
     const requiredFiles = [
+      "public/favicon.ico",
+      "public/icons/favicon-32.png",
       "public/icons/icon-192.png",
       "public/icons/icon-512.png",
       "public/icons/icon-maskable-512.png",
@@ -49,7 +51,7 @@ describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
     expect(assetLinks[0]?.target?.sha256_cert_fingerprints).toEqual([sampleFp]);
 
     const swSource = fs.readFileSync(path.join(ROOT, "public/sw.js"), "utf8");
-    expect(swSource).toContain("kendi-rotan-v4");
+    expect(swSource).toContain("kendi-rotan-v5");
     expect(swSource).toContain("/_next/static/");
     expect(swSource).toContain("background:#0b0f14;color:#e6edf3");
     expect(swSource).toContain("prefers-color-scheme: light");

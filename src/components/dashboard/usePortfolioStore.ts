@@ -382,6 +382,7 @@ export function usePortfolioStore() {
     ...derived, marketSyncInfo, refreshMarketPrices, toggleCurrency,
     addHolding, addBulkAssets,
     recordTrade: trades.recordTrade, updateTrade: trades.updateTrade, deleteTrade: trades.deleteTrade,
+    refreshHistoricalFx: trades.refreshHistoricalFx,
     removeHolding: records.deleteHolding, deleteHolding: records.deleteHolding, updateHolding: records.updateHolding,
     addCashflow, removeCashflow: records.deleteCashflow, deleteCashflow: records.deleteCashflow, updateCashflow: records.updateCashflow,
     ...budgetTr, ...besContractsActions, ...customPortfolios,
