@@ -298,16 +298,14 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                   dailyPerformance={dailyPerformance}
                   marketSyncInfo={marketSyncInfo}
                   onRefreshMarketPrices={() => store.refreshMarketPrices()}
+                  onRefreshHistoricalFx={feedback.refreshHistoricalFx}
                   onAddHolding={feedback.addHolding}
                   onRecordTrade={feedback.recordTrade}
                   onUpdateTrade={feedback.updateTrade}
                   onDeleteTrade={feedback.deleteTrade}
                   onRemoveHolding={feedback.removeHolding}
                   onUpdateHolding={feedback.updateHolding}
-                  onOpenChart={(symbol) => {
-                    setFocusedChartSymbol(symbol);
-                    selectTab("ozet");
-                  }}
+                  onOpenChart={(symbol) => { setFocusedChartSymbol(symbol); selectTab("ozet"); }}
                   allocation={allocation}
                   besContracts={state.besContracts ?? []}
                   besPendingContributions={state.besPendingContributions ?? []}

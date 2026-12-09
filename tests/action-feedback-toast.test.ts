@@ -123,7 +123,7 @@ describe("Merkezi Onay Bandı (Toast) ve Çift Tıklama Kilidi", () => {
     );
   });
 
-  it("BulkAssetEntryForm, SimpleCsvImportPanel ve CashflowAddSheet çift tıklamada mükerrer kayıt yazmaz", () => {
+  it("BulkAssetEntryForm, SimpleCsvImportPanel ve CashflowAddSheet çift tıklamada mükerrer kayıt yazmaz", async () => {
     const portfolios = [createDefaultPortfolio()];
 
     // 1) BulkAssetEntryForm tekli kaydet çift tıklama
@@ -161,7 +161,7 @@ describe("Merkezi Onay Bandı (Toast) ve Çift Tıklama Kilidi", () => {
       ),
     );
     const csvBtn = csvMount.host.querySelector<HTMLButtonElement>('[data-testid="csv-commit-button"]')!;
-    act(() => {
+    await act(async () => {
       csvBtn.click();
       csvBtn.click();
     });

@@ -42,7 +42,7 @@ describe("Faz 10A — iOS PWA, TWA AssetLinks, Health, Cron ve Destek Guvenligi"
     expect(appleWebApp?.title).toBe("Kendi Rotan");
 
     const icons = metadata.icons as { apple?: Array<{ url: string; sizes?: string }> };
-    expect(icons?.apple?.[0]?.url).toBe("/apple-touch-icon.png");
+    expect(icons?.apple?.[0]?.url).toBe("/apple-touch-icon.png?v=2");
     expect(icons?.apple?.[0]?.sizes).toBe("180x180");
 
     const iconBuf = fs.readFileSync(path.join(ROOT, "public/apple-touch-icon.png"));

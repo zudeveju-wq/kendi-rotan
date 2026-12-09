@@ -293,6 +293,7 @@ export function validateImportRow(
   }
 
   const fxText = (raw.fxRateUsdTry ?? "").trim();
+  const fxRateFromCsv = Boolean(fxText);
   const fxRateExplicit = Boolean(fxText || options.defaultFxRateUsdTry);
   let fxDec: Decimal | null = null;
   if (!fxText && options.defaultFxRateUsdTry) {
@@ -370,6 +371,7 @@ export function validateImportRow(
       currency,
       fxRateUsdTry,
       fxRateExplicit,
+      fxRateFromCsv,
       notes: (raw.notes ?? "").trim(),
       externalId,
       portfolioId: resolvedPortfolio.portfolioId,

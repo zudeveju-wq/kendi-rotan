@@ -30,6 +30,8 @@ export interface HoldingDetailSheetProps {
   onDeleteHolding?: () => void;
   onUpdateTrade?: (tradeId: string, patch: PortfolioTradeEditPatch) => void;
   onDeleteTrade?: (tradeId: string) => void;
+  onRefreshHistoricalFx?: () => Promise<unknown> | void;
+  refreshingHistoricalFx?: boolean;
   onOpenChart?: (symbol: string) => void;
   portfolios?: readonly CustomPortfolio[];
   onMovePortfolio?: (targetPortfolioId: string) => void;
@@ -59,6 +61,8 @@ export function HoldingDetailSheet({
   onDeleteHolding,
   onUpdateTrade,
   onDeleteTrade,
+  onRefreshHistoricalFx,
+  refreshingHistoricalFx,
   onOpenChart,
   portfolios,
   onMovePortfolio,
@@ -237,6 +241,8 @@ export function HoldingDetailSheet({
           formatQty={formatQty}
           onUpdateTrade={onUpdateTrade}
           onDeleteTrade={onDeleteTrade}
+          onRefreshHistoricalFx={onRefreshHistoricalFx}
+          refreshingHistoricalFx={refreshingHistoricalFx}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">

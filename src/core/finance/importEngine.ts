@@ -60,6 +60,7 @@ export interface ImportedTransaction {
   currency: CurrencyCode;
   fxRateUsdTry: NumericString;
   fxRateExplicit?: boolean;
+  fxRateFromCsv?: boolean;
   notes: string;
   externalId: string | null;
   portfolioId: string | null;

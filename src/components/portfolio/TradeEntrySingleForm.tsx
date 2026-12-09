@@ -12,7 +12,11 @@ import {
 } from "@/core/finance";
 import { calculateShareQuantityFromTryAmount } from "@/core/finance/besAllocationBasket";
 import { SymbolAutocomplete, type SymbolSuggestionItem } from "./SymbolAutocomplete";
-import { TradeImpactPreview, useHistoricalFxLookup } from "./TradeImpactPreview";
+import {
+  TradeFxInputField,
+  TradeImpactPreview,
+  useHistoricalFxLookup,
+} from "./TradeImpactPreview";
 
 export interface TradeEntrySingleFormProps {
   holdings: HoldingRecord[];
@@ -95,10 +99,8 @@ export function TradeEntrySingleForm({
   const [error, setError] = useState<string | null>(null);
   const { isSubmitting, runGuarded } = useSubmitGuard();
 
-  const { fxAtTradeDate, setFxAtTradeDate, fxStatus, fxLoading } = useHistoricalFxLookup(
-    tradeDate,
-    usdTryRate,
-  );
+  const { fxAtTradeDate, setFxAtTradeDate, refreshHistoricalFx, fxStatus, fxLoading } =
+    useHistoricalFxLookup(tradeDate, usdTryRate);
 
   const openHoldings = useMemo(
     () =>
@@ -347,15 +349,13 @@ export function TradeEntrySingleForm({
           <input type="text" inputMode="decimal" value={feeAmount} onChange={(e) => setFeeAmount(e.target.value)} data-testid="trade-entry-fee" className="input-field kr-tabular mt-1 w-full" />
         </label>
 
-        <label className="block text-xs text-slate-600">
-          <span className="flex items-center justify-between gap-1">
-            <span>İşlem Tarihi USD/TRY</span>
-            <span className="text-[11px] text-slate-500" data-testid="trade-fx-status">
-              {fxLoading ? "Kur aranıyor..." : fxStatus}
-            </span>
-          </span>
-          <input type="text" inputMode="decimal" value={fxAtTradeDate} onChange={(e) => setFxAtTradeDate(e.target.value)} data-testid="trade-entry-fx" className="input-field kr-tabular mt-1 w-full" />
-        </label>
+        <TradeFxInputField
+          value={fxAtTradeDate}
+          onChange={setFxAtTradeDate}
+          onRefresh={refreshHistoricalFx}
+          status={fxStatus}
+          loading={fxLoading}
+        />
       </div>
 
       <label className="block text-xs text-slate-600">

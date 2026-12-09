@@ -3,6 +3,12 @@
 import { useCallback, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { toDecimal } from "@/core/finance";
 import { clearDemoState, markRealDataState } from "./demoDataMode";
+import { fetchHistoricalUsdTryRates } from "./historicalFxClient";
+import {
+  applyHistoricalFxRatesToState,
+  collectUniqueTradeDates,
+  type HistoricalFxRefreshSummary,
+} from "./historicalFxReprice";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import {
   applyPortfolioTrade,
@@ -86,5 +92,36 @@ export function useTradeActions(
     [refreshMarketPrices, setUserState, stateRef],
   );
 
-  return { recordTrade, updateTrade, deleteTrade };
+  const refreshHistoricalFx = useCallback(
+    async (holdingId?: string): Promise<HistoricalFxRefreshSummary> => {
+      const dates = collectUniqueTradeDates(stateRef.current.holdings, holdingId);
+      if (dates.length === 0) {
+        return {
+          updatedTradeCount: 0,
+          updatedHoldingCount: 0,
+          unchangedTradeCount: 0,
+          failedDateCount: 0,
+          totalTradeCount: 0,
+        };
+      }
+      const batch = await fetchHistoricalUsdTryRates(dates);
+      const preview = applyHistoricalFxRatesToState(stateRef.current, batch.ratesByDate, {
+        holdingId,
+        failedDateCount: batch.failedDates.length,
+      });
+      if (preview.summary.updatedTradeCount > 0) {
+        stateRef.current = preview.state;
+        setUserState((prev) =>
+          applyHistoricalFxRatesToState(prev, batch.ratesByDate, {
+            holdingId,
+            failedDateCount: batch.failedDates.length,
+          }).state,
+        );
+      }
+      return preview.summary;
+    },
+    [setUserState, stateRef],
+  );
+
+  return { recordTrade, updateTrade, deleteTrade, refreshHistoricalFx };
 }

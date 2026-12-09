@@ -11,6 +11,7 @@ import {
 import type { ActionToastTone } from "@/components/ui/ActionToastProvider";
 import { tr } from "@/content/tr";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
+import { formatHistoricalFxRefreshToast } from "./historicalFxReprice";
 import type { StoredAppState, usePortfolioStore } from "./usePortfolioStore";
 import type {
   CashflowEditPatch,
@@ -133,6 +134,15 @@ export function useDashboardFeedbackActions(
       deleteTrade: (holdingId: string, tradeId: string) => {
         store.deleteTrade(holdingId, tradeId);
         showToast("İşlem kaydı silindi.", "info");
+      },
+      refreshHistoricalFx: async (holdingId?: string) => {
+        const summary = await store.refreshHistoricalFx(holdingId);
+        const toast = formatHistoricalFxRefreshToast(
+          summary,
+          holdingId ? "holding" : "portfolio",
+        );
+        showToast(toast.message, toast.tone);
+        return summary;
       },
       createPortfolio: (name: string) => {
         const created = store.createPortfolio(name);
