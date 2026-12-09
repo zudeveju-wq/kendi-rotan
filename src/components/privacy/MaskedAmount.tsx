@@ -5,6 +5,7 @@ import {
   PRIVACY_MASK,
   formatMoney,
   formatPercentageMetric,
+  formatUnitPrice,
   type CurrencyCode,
   type DecimalInput,
 } from "@/core/finance";
@@ -19,7 +20,7 @@ export interface MaskedAmountProps {
 }
 
 /**
- * Parasal tutari gizlilik modu acikken DOM'a ham sayi sizdirmadan "****" olarak render eder.
+ * Parasal tutari deterministic bicimde formatlar; gizlilik modu acikken DOM'a ham sayi sizdirmadan "****" olarak render eder.
  */
 export function MaskedAmount({
   amount,
@@ -45,6 +46,44 @@ export function MaskedAmount({
   return (
     <span className={className} data-privacy-masked="false">
       {formatMoney(amount, currency, false)}
+    </span>
+  );
+}
+
+export interface MaskedUnitPriceProps extends MaskedAmountProps {
+  maxDigits?: number;
+}
+
+/**
+ * Birim fiyat ve ağırlıklı ortalama birim maliyeti (WAC) 2 ondalığa yuvarlamadan
+ * hassas biçimde (örn. 0,9985 USD / 0,0866 USD / 0,10981 USD) render eder;
+ * gizlilik modu açıkken DOM'a ham sayı sızdırmadan "****" gösterir.
+ */
+export function MaskedUnitPrice({
+  amount,
+  currency = "TRY",
+  className,
+  forcePrivate,
+  maxDigits = 8,
+}: MaskedUnitPriceProps) {
+  const { isPrivacyMode } = usePrivacy();
+  const masked = forcePrivate ?? isPrivacyMode;
+
+  if (masked) {
+    return (
+      <span
+        className={className}
+        data-privacy-masked="true"
+        aria-label="Gizli birim fiyat"
+      >
+        {PRIVACY_MASK}
+      </span>
+    );
+  }
+
+  return (
+    <span className={className} data-privacy-masked="false">
+      {formatUnitPrice(amount, currency, false, maxDigits)}
     </span>
   );
 }

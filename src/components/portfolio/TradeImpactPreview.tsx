@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { MaskedAmount, MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import {
   PRIVACY_MASK,
@@ -124,7 +124,7 @@ export function TradeImpactPreview({
             Tarihsel USD: <MaskedAmount amount={appliedTrade.costUsdHistorical} currency="USD" />
           </span>
           <span>
-            Yeni Ort. Maliyet (WAC): <MaskedAmount amount={replay.averageCostTry} currency="TRY" />
+            Yeni Ort. Maliyet (WAC): <MaskedUnitPrice amount={replay.averageCostTry} currency="TRY" />
           </span>
         </div>
       ) : (

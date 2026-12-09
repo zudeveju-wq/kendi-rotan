@@ -59,11 +59,17 @@ export interface ImportedTransaction {
   notional: NumericString | null;
   currency: CurrencyCode;
   fxRateUsdTry: NumericString;
+  fxRateExplicit?: boolean;
   notes: string;
   externalId: string | null;
   portfolioId: string | null;
   portfolioName: string;
   willCreatePortfolio: boolean;
+  quantityColumn?: {
+    columnIndex: number;
+    columnHeader: string;
+    rawValue: string;
+  };
   warnings: ProvenanceIssue[];
 }
 

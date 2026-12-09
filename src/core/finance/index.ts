@@ -189,8 +189,10 @@ export {
   formatMoney,
   formatPercentageMetric,
   formatQuotePrice,
+  formatUnitPrice,
   maskSensitiveValue,
   quoteFractionDigits,
+  unitPriceFractionDigits,
 } from "./privacyMask";
 
 export type {
@@ -368,3 +370,4 @@ export * from "./besContractEngine";
 export * from "./dailyPerformanceEngine";
 export * from "./customPortfolios";
 export * from "./importAssetMeta";
+export * from "./csvTradeGrouping";

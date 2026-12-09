@@ -10,6 +10,7 @@ import {
   calculateIpoCeilingScenarios,
   calculateRealPortfolioReturn,
   getBesVestingRate,
+  type CsvGroupHoldingLike,
   type CustomPortfolio,
 } from "@/core/finance";
 
@@ -26,12 +27,16 @@ export function TrCalculatorsPanel({
   initialTab = "IPO",
   deviceId = "local-device",
   portfolios,
+  holdings,
+  usdTryRate,
   defaultPortfolioId,
   onCommitBulkAssets,
 }: {
   initialTab?: CalcTab;
   deviceId?: string;
   portfolios?: readonly CustomPortfolio[];
+  holdings?: readonly CsvGroupHoldingLike[];
+  usdTryRate?: string;
   defaultPortfolioId?: string;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
 }) {
@@ -303,7 +308,9 @@ export function TrCalculatorsPanel({
             deviceId={deviceId}
             initialCsvText={SAMPLE_CSV}
             portfolios={portfolios}
+            existingHoldings={holdings}
             defaultPortfolioId={defaultPortfolioId}
+            defaultUsdTryRate={usdTryRate}
             onCommitImportedTransactions={(_txs, items) => onCommitBulkAssets?.(items)}
           />
         </div>

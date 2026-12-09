@@ -18,7 +18,10 @@ function trimZeros(raw: string): string {
     return trimmed;
   }
   try {
-    return toDecimal(trimmed).toString();
+    return toDecimal(trimmed)
+      .toFixed()
+      .replace(/(\.\d*?[1-9])0+$/, "$1")
+      .replace(/\.0+$/, "");
   } catch {
     return trimmed.replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
   }
