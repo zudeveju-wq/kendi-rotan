@@ -153,9 +153,27 @@ export function useDashboardFeedbackActions(
         store.renamePortfolio(portfolioId, nextName);
         showToast(`Portföy adı "${nextName.trim()}" olarak güncellendi.`, "success");
       },
-      deletePortfolio: (portfolioId: string, targetPortfolioId?: string) => {
-        store.deletePortfolio(portfolioId, targetPortfolioId);
-        showToast("Portföy silindi.", "info");
+      deletePortfolio: (
+        portfolioId: string,
+        targetPortfolioId?: string,
+        options?: { deleteHoldings?: boolean },
+      ) => {
+        const res = store.deletePortfolio(portfolioId, targetPortfolioId, options);
+        showToast(
+          options?.deleteHoldings && res.removedCount > 0
+            ? `Portföy ve içindeki ${res.removedCount} varlık silindi.`
+            : "Portföy silindi.",
+          "info",
+        );
+      },
+      clearPortfolio: (portfolioId: string) => {
+        const res = store.clearPortfolio(portfolioId);
+        showToast(
+          res.removedCount > 0
+            ? `Portföydeki ${res.removedCount} varlık temizlendi.`
+            : "Bu portföy zaten boş.",
+          "info",
+        );
       },
       moveHoldingPortfolio: (holdingId: string, targetPortfolioId: string) => {
         store.moveHoldingPortfolio(holdingId, targetPortfolioId);
