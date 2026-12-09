@@ -1,3 +1,4 @@
+import { isKendiRotanAndroidUserAgent } from "@/components/dashboard/androidAppUa";
 /** Tek ve sabit scope: yalnizca uygulamanin gizli appDataFolder alani. Baska scope ISTENMEZ. */
 export const DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata" as const;
 export const DRIVE_BACKUP_FILE_NAME = "kendi-rotan-yedek.json" as const;
@@ -102,6 +103,7 @@ function isIos(env: PlatformEnv): boolean {
 /** Android WebView (veya iOS uygulama ici tarayici): Google OAuth bu ortamlarda engellenir. */
 export function isEmbeddedWebView(env: PlatformEnv = readPlatformEnv()): boolean {
   const ua = env.userAgent ?? "";
+  if (isKendiRotanAndroidUserAgent(ua)) return false; // Native kabuk OAuth'u Custom Tabs'e tasir.
   if (/Android/i.test(ua)) {
     return /;\s*wv\)/i.test(ua) || (/Version\/\d+\.\d+/.test(ua) && /Chrome\//.test(ua));
   }
@@ -113,6 +115,7 @@ export function isEmbeddedWebView(env: PlatformEnv = readPlatformEnv()): boolean
 
 /** iOS Safari standalone PWA: popup guvenilir degildir, ayni origin /ayarlar donuslu akis kullanilir. */
 export function shouldUseRedirectAuth(env: PlatformEnv = readPlatformEnv()): boolean {
+  if (isKendiRotanAndroidUserAgent(env.userAgent)) return true; // Android kabuk: redirect akisi.
   return isIos(env) && (env.standalone === true || env.displayModeStandalone === true);
 }
 
