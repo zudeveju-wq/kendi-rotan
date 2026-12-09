@@ -12,6 +12,7 @@ import {
   mergeNetWorthSnapshot,
   resolveFallbackPortfolioId,
   sanitizeCustomPortfolios,
+  type CsvGroupHoldingLike,
   type CustomPortfolio,
   type NetWorthSnapshot,
   type QuickEntryKind,
@@ -34,6 +35,8 @@ export interface QuickEntryPanelProps {
   onUpdateQuickEntry?: (id: string, patch: QuickEntryEditPatch) => void;
   onDeleteQuickEntry?: (id: string) => void;
   portfolios?: readonly CustomPortfolio[];
+  holdings?: readonly CsvGroupHoldingLike[];
+  usdTryRate?: string;
   selectedPortfolioId?: string;
   onSelectPortfolio?: (portfolioId: string) => void;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
@@ -53,6 +56,8 @@ export function QuickEntryPanel({
   onUpdateQuickEntry,
   onDeleteQuickEntry,
   portfolios,
+  holdings,
+  usdTryRate,
   selectedPortfolioId,
   onSelectPortfolio,
   onCommitBulkAssets,
@@ -157,10 +162,12 @@ export function QuickEntryPanel({
         <div className="rounded-md border border-slate-200 bg-slate-50/40 p-3">
           <SimpleCsvImportPanel
             portfolios={safePortfolios}
+            existingHoldings={holdings}
             defaultPortfolioId={activePortfolioId}
+            defaultUsdTryRate={usdTryRate}
             onCommitImportedTransactions={(_txs, items) => {
               onCommitBulkAssets?.(items);
-              setStatus(`${items.length} varlık CSV üzerinden aktarıldı.`);
+              setStatus(`${items.length} işlem CSV üzerinden aktarıldı.`);
             }}
           />
         </div>

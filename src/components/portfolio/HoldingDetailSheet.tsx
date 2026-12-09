@@ -2,7 +2,7 @@
 
 import React from "react";
 import type { HoldingRecord, PortfolioTradeEditPatch } from "@/components/dashboard/recordTypes";
-import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { MaskedAmount, MaskedMetric, MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
@@ -10,7 +10,7 @@ import { tr } from "@/content/tr";
 import {
   ASSET_CLASS_LABELS,
   PRIVACY_MASK,
-  formatMoney,
+  quoteFractionDigits,
   resolveFallbackPortfolioId,
   sanitizeCustomPortfolios,
   toDecimal,
@@ -44,17 +44,9 @@ function formatQty(raw: string): string {
   }
 }
 
-function formatUnitUsd(raw: string): string | null {
-  try {
-    const dec = toDecimal(raw);
-    if (!dec.isFinite() || dec.lte(0)) return null;
-    if (dec.lt(1)) {
-      return `${dec.toFixed(4).replace(".", ",")} USD`;
-    }
-    return formatMoney(dec, "USD", false);
-  } catch {
-    return null;
-  }
+function formatDerivedUnit(value: ReturnType<typeof toDecimal>): string {
+  const scale = quoteFractionDigits(value);
+  return value.toDecimalPlaces(scale).toFixed(scale);
 }
 
 export function HoldingDetailSheet({
@@ -89,7 +81,7 @@ export function HoldingDetailSheet({
 
   const avgCostTry =
     holding.averageCostTry ??
-    (qtyDec.gt(0) ? costDec.div(qtyDec).toFixed(4) : "0.0000");
+    (qtyDec.gt(0) ? formatDerivedUnit(costDec.div(qtyDec)) : "0.0000");
 
   const realizedTryDec = toDecimal(holding.realizedPnlTry ?? "0");
   const realizedUsdDec = toDecimal(holding.realizedPnlUsd ?? "0");
@@ -103,11 +95,11 @@ export function HoldingDetailSheet({
     holding.averageCostUsdHistorical && toDecimal(holding.averageCostUsdHistorical).gt(0)
       ? holding.averageCostUsdHistorical
       : costUsdHist && toDecimal(costUsdHist).gt(0) && qtyDec.gt(0)
-        ? toDecimal(costUsdHist).div(qtyDec).toFixed(6)
+        ? formatDerivedUnit(toDecimal(costUsdHist).div(qtyDec))
         : fxDec.gt(0) && toDecimal(avgCostTry).gt(0)
-          ? toDecimal(avgCostTry).div(fxDec).toFixed(6)
+          ? formatDerivedUnit(toDecimal(avgCostTry).div(fxDec))
           : null;
-  const avgCostUsdFormatted = avgCostUsdRaw ? formatUnitUsd(avgCostUsdRaw) : null;
+  const hasAvgCostUsd = Boolean(avgCostUsdRaw && toDecimal(avgCostUsdRaw).gt(0));
   const trades = holding.trades ?? [];
 
   return (
@@ -183,11 +175,11 @@ export function HoldingDetailSheet({
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
             <p className="text-[11px] uppercase text-slate-500">Ağırlıklı Ort. Maliyet (WAC)</p>
             <p className="kr-tabular text-base font-bold text-slate-900" data-testid="detail-wac-try">
-              <MaskedAmount amount={avgCostTry} currency="TRY" />
+              <MaskedUnitPrice amount={avgCostTry} currency="TRY" />
             </p>
-            {avgCostUsdFormatted ? (
+            {hasAvgCostUsd && avgCostUsdRaw ? (
               <p className="kr-tabular text-xs font-medium text-slate-600" data-testid="detail-wac-usd">
-                ≈ {isPrivacyMode ? PRIVACY_MASK : avgCostUsdFormatted}
+                ≈ <MaskedUnitPrice amount={avgCostUsdRaw} currency="USD" />
               </p>
             ) : null}
             <p className="kr-tabular text-xs text-slate-500">

@@ -86,13 +86,20 @@ export function useDashboardFeedbackActions(
         if (items.length === 0) return;
         runOrAskDemo((clearDemoFirst) => {
           prepareDemoChoice(clearDemoFirst);
-          store.addBulkAssets(items);
-          showToast(
-            items.length === 1
-              ? `${items[0].symbol.trim().toUpperCase()} varlığı kaydedildi.`
-              : `${items.length} varlık portföye kaydedildi.`,
-            "success",
-          );
+          const result = store.addBulkAssets(items);
+          const assetCount = result
+            ? result.createdHoldings.length + result.updatedHoldings.length
+            : items.length;
+          const tradeCount = result?.importedTradeCount ?? items.length;
+          const warningSuffix =
+            result && result.warnings.length > 0 ? ` (${result.warnings.length} uyarı)` : "";
+          if (items.length === 1 && assetCount <= 1) {
+            showToast(`${items[0].symbol.trim().toUpperCase()} varlığı kaydedildi.${warningSuffix}`, "success");
+          } else if (tradeCount > assetCount && assetCount > 0) {
+            showToast(`${tradeCount} işlem ${assetCount} varlık altında kaydedildi.${warningSuffix}`, "success");
+          } else {
+            showToast(`${assetCount || items.length} varlık portföye kaydedildi.${warningSuffix}`, "success");
+          }
         });
       },
       updateHolding: (id: string, patch: HoldingEditPatch) => {

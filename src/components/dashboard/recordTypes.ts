@@ -35,6 +35,7 @@ export interface HoldingRecord {
   realizedPnlTry?: string;
   realizedPnlUsd?: string;
   trades?: PortfolioTradeRecord[];
+  importFingerprints?: string[];
   isBesStateContribution?: boolean;
   besContractId?: string;
   portfolioId?: string;

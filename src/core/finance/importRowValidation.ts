@@ -293,6 +293,7 @@ export function validateImportRow(
   }
 
   const fxText = (raw.fxRateUsdTry ?? "").trim();
+  const fxRateExplicit = Boolean(fxText || options.defaultFxRateUsdTry);
   let fxDec: Decimal | null = null;
   if (!fxText && options.defaultFxRateUsdTry) {
     fxDec = new Decimal(options.defaultFxRateUsdTry);
@@ -349,6 +350,8 @@ export function validateImportRow(
     externalId,
   });
 
+  const quantityCell = locateFieldCell(raw, "quantity", dataRowNumber);
+
   return {
     ok: true,
     value: {
@@ -366,11 +369,17 @@ export function validateImportRow(
       notional: priceDec ? formatScale(quantityDec.mul(priceDec), 8) : null,
       currency,
       fxRateUsdTry,
+      fxRateExplicit,
       notes: (raw.notes ?? "").trim(),
       externalId,
       portfolioId: resolvedPortfolio.portfolioId,
       portfolioName: resolvedPortfolio.portfolioName,
       willCreatePortfolio: resolvedPortfolio.willCreatePortfolio,
+      quantityColumn: {
+        columnIndex: quantityCell.columnIndex,
+        columnHeader: quantityCell.columnHeader,
+        rawValue: quantityCell.rawValue,
+      },
       warnings,
     },
   };

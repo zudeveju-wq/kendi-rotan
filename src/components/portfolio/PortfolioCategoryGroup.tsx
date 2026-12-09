@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
-import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
+import { MaskedAmount, MaskedMetric, MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { tr } from "@/content/tr";
 import {
@@ -257,8 +257,8 @@ export function PortfolioCategoryGroup({
                           {isPrivacyMode ? PRIVACY_MASK : formatQty(holding.quantity)} adet
                         </span>
                         {valueMode && toDecimal(unit).gt(0) ? (
-                          <span className="kr-tabular ml-1.5 text-[11px] opacity-80">
-                            · {unit.replace(".", ",")} TL
+                          <span className="kr-tabular ml-1.5 text-[11px] opacity-80" data-testid={`holding-unit-price-${holding.id}`}>
+                            · <MaskedUnitPrice amount={unit} currency="TRY" />
                           </span>
                         ) : null}
                         {portfolioShare || categoryShare ? (
@@ -292,7 +292,9 @@ export function PortfolioCategoryGroup({
                       <MaskedAmount amount={holding.marketValueTry} currency="TRY" className="kr-tabular" />
                     </span>
                     <span className="kr-tabular kr-holding-value-sub">
-                      <MaskedAmount amount={secondary.amount} currency={secondary.currency} className="kr-tabular" />
+                      {usdTryRate
+                        ? <MaskedAmount amount={secondary.amount} currency={secondary.currency} className="kr-tabular" />
+                        : <MaskedUnitPrice amount={secondary.amount} currency={secondary.currency} className="kr-tabular" />}
                     </span>
                   </span>
                   <span className="kr-holding-pnl">

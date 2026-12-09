@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { tr } from "@/content/tr";
 import type { BulkAssetDraftItem, CustomPortfolio } from "@/core/finance";
 
@@ -58,7 +58,7 @@ export function BulkDraftListSection({
               </p>
               <p className="text-slate-600">
                 {item.unitPrice ? (
-                  <MaskedAmount amount={item.unitPrice} currency={item.currency} className="kr-tabular" />
+                  <MaskedUnitPrice amount={item.unitPrice} currency={item.currency} className="kr-tabular" />
                 ) : (
                   <span>{tr.bulkAsset.pricePendingLabel}</span>
                 )}{" "}

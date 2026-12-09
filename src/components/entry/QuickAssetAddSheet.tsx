@@ -12,6 +12,7 @@ import { tr } from "@/content/tr";
 import {
   resolveFallbackPortfolioId,
   sanitizeCustomPortfolios,
+  type CsvGroupHoldingLike,
   type CustomPortfolio,
   type NetWorthSnapshot,
 } from "@/core/finance";
@@ -20,6 +21,8 @@ import { QuickEntryPanel } from "./QuickEntryPanel";
 
 export interface QuickAssetAddSheetProps {
   portfolios: readonly CustomPortfolio[];
+  holdings?: readonly CsvGroupHoldingLike[];
+  usdTryRate?: string;
   defaultPortfolioId?: string;
   snapshots: NetWorthSnapshot[];
   quickEntries?: QuickEntryRecord[];
@@ -35,6 +38,8 @@ export interface QuickAssetAddSheetProps {
 
 export function QuickAssetAddSheet({
   portfolios,
+  holdings,
+  usdTryRate,
   defaultPortfolioId,
   snapshots,
   quickEntries,
@@ -83,6 +88,8 @@ export function QuickAssetAddSheet({
               <QuickEntryPanel
                 initialKind="ASSET_BUY"
                 portfolios={safePortfolios}
+                holdings={holdings}
+                usdTryRate={usdTryRate}
                 selectedPortfolioId={selectedPortfolioId}
                 onSelectPortfolio={setSelectedPortfolioId}
                 snapshots={snapshots}

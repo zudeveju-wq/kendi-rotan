@@ -51,7 +51,21 @@ export function unitPriceTry(marketValueTry: string, quantity: string): string {
   const qty = money(quantity);
   const value = money(marketValueTry);
   if (qty.lte(0)) return "0.0000";
-  return value.div(qty).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4);
+  const unit = value.div(qty);
+  const abs = unit.abs();
+  if (abs.lt("0.01")) {
+    return unit.toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toFixed(8);
+  }
+  const fixed8 = unit.toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toFixed(8);
+  if (fixed8.endsWith("0")) {
+    const trimmed = fixed8.replace(/0+$/, "");
+    const dotIdx = trimmed.indexOf(".");
+    const sigDigits = dotIdx >= 0 ? trimmed.length - dotIdx - 1 : 0;
+    const digits = Math.max(abs.lt(1) ? 4 : 2, sigDigits);
+    return unit.toDecimalPlaces(digits, Decimal.ROUND_HALF_UP).toFixed(digits);
+  }
+  const fallbackScale = abs.lt(1) ? 4 : 2;
+  return unit.toDecimalPlaces(fallbackScale, Decimal.ROUND_HALF_UP).toFixed(fallbackScale);
 }
 
 export function unrealizedPnl(marketValueTry: string, costTry: string): {

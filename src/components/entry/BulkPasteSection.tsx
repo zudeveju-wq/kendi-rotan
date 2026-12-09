@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { tr } from "@/content/tr";
 import type { BulkPasteParseResult } from "@/core/finance";
 import { ImportIssuePanel } from "./ImportIssuePanel";
@@ -74,7 +74,7 @@ export function BulkPasteSection({
                     <td className="kr-tabular">{item.quantity.replace(/\.?0+$/, "")}</td>
                     <td className="kr-tabular">
                       {item.unitPrice ? (
-                        <MaskedAmount
+                        <MaskedUnitPrice
                           amount={item.unitPrice}
                           currency={item.currency}
                           className="kr-tabular"

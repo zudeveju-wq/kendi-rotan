@@ -101,6 +101,8 @@ export function ToolsTab({
       <TrCalculatorsPanel
         deviceId={state.deviceId}
         portfolios={state.portfolios}
+        holdings={state.holdings}
+        usdTryRate={state.usdTryRate}
         onCommitBulkAssets={onCommitBulkAssets}
       />
       <NotificationPreferencesCard isAndroidApp={isAndroidApp} />

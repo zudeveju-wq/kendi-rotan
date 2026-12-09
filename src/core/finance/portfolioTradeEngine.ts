@@ -21,6 +21,9 @@ export interface PortfolioTradeInput {
   currency: CurrencyCode;
   fxAtTradeDate: NumericString;
   note?: string;
+  externalId?: string;
+  importFingerprint?: string;
+  fileRowNumber?: number;
   updatedAt?: string;
 }
 
@@ -39,6 +42,8 @@ export interface PortfolioTradeRecord {
   realizedPnlUsd?: NumericString;
   proceedsTry?: NumericString;
   note?: string;
+  externalId?: string;
+  importFingerprint?: string;
   updatedAt?: string;
 }
 
@@ -103,21 +108,33 @@ function formatFixed(value: Decimal, scale: number): NumericString {
   return (rounded.isZero() ? ZERO : rounded).toFixed(scale);
 }
 
-function normalizeTradeCurrency(currency: CurrencyCode): "TRY" | "USD" {
-  if (currency === "TRY" || currency === "USD") {
-    return currency;
+function formatAverageCost(value: Decimal): NumericString {
+  if (value.isZero()) return "0.0000";
+  if (value.abs().lt("0.01")) return formatFixed(value, MONEY_SCALE);
+  const fixed8 = formatFixed(value, MONEY_SCALE);
+  if (fixed8.endsWith("0")) {
+    const trimmed = fixed8.replace(/0+$/, "");
+    const dotIdx = trimmed.indexOf(".");
+    const sigDigits = dotIdx >= 0 ? trimmed.length - dotIdx - 1 : 0;
+    return formatFixed(value, Math.max(4, sigDigits));
   }
-  return "TRY";
+  return formatFixed(value, 4);
+}
+
+function normalizeTradeCurrency(currency: CurrencyCode): "TRY" | "USD" {
+  return currency === "TRY" || currency === "USD" ? currency : "TRY";
 }
 
 function sortTradesChronologically(trades: ReadonlyArray<PortfolioTradeInput>): PortfolioTradeInput[] {
   return [...trades].sort((left, right) => {
-    if (left.tradeDate !== right.tradeDate) {
-      return left.tradeDate < right.tradeDate ? -1 : 1;
+    if (left.tradeDate !== right.tradeDate) return left.tradeDate < right.tradeDate ? -1 : 1;
+    const lExt = left.externalId?.trim() ?? "";
+    const rExt = right.externalId?.trim() ?? "";
+    if (lExt && rExt && lExt !== rExt) return lExt < rExt ? -1 : 1;
+    if (typeof left.fileRowNumber === "number" && typeof right.fileRowNumber === "number" && left.fileRowNumber !== right.fileRowNumber) {
+      return left.fileRowNumber - right.fileRowNumber;
     }
-    if (left.side !== right.side) {
-      return left.side === "buy" ? -1 : 1;
-    }
+    if (left.side !== right.side) return left.side === "buy" ? -1 : 1;
     return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
   });
 }
@@ -167,7 +184,15 @@ export function replayHoldingTrades(
     const feeStr = formatFixed(feeDec, MONEY_SCALE);
     const fxStr = formatFixed(fxDec, FX_SCALE);
     const cleanNote = raw.note?.trim() || undefined;
+    const cleanExt = raw.externalId?.trim() || undefined;
+    const cleanFp = raw.importFingerprint?.trim() || undefined;
     const cleanUpdatedAt = typeof raw.updatedAt === "string" && raw.updatedAt.trim() ? raw.updatedAt.trim() : undefined;
+    const metaFields = {
+      ...(cleanNote ? { note: cleanNote } : {}),
+      ...(cleanExt ? { externalId: cleanExt } : {}),
+      ...(cleanFp ? { importFingerprint: cleanFp } : {}),
+      ...(cleanUpdatedAt ? { updatedAt: cleanUpdatedAt } : {}),
+    };
 
     if (raw.side === "buy") {
       const bought = recordBuy(book, {
@@ -180,8 +205,7 @@ export function replayHoldingTrades(
         unitPrice: priceStr, feeAmount: feeStr, currency, fxAtTradeDate: fxStr,
         costTry: formatFixed(new Decimal(bought.sealed.costTry), 2),
         costUsdHistorical: formatFixed(new Decimal(bought.sealed.costUsdHistorical), 4),
-        ...(cleanNote ? { note: cleanNote } : {}),
-        ...(cleanUpdatedAt ? { updatedAt: cleanUpdatedAt } : {}),
+        ...metaFields,
       });
       continue;
     }
@@ -212,8 +236,7 @@ export function replayHoldingTrades(
       proceedsTry: formatFixed(proceedsTryDec, 2),
       realizedPnlTry: formatFixed(realizedTryDec, 2),
       realizedPnlUsd: formatFixed(realizedUsdDec, 4),
-      ...(cleanNote ? { note: cleanNote } : {}),
-      ...(cleanUpdatedAt ? { updatedAt: cleanUpdatedAt } : {}),
+      ...metaFields,
     });
   }
 
@@ -226,8 +249,8 @@ export function replayHoldingTrades(
     openQuantity: formatFixed(openQtyDec, QUANTITY_SCALE),
     openCostTry: formatFixed(new Decimal(summary.costTry), 2),
     openCostUsdHistorical: formatFixed(new Decimal(summary.costUsdHistorical), 4),
-    averageCostTry: formatFixed(new Decimal(summary.averageCostTry), 4),
-    averageCostUsdHistorical: formatFixed(new Decimal(summary.averageCostUsdHistorical), 4),
+    averageCostTry: formatAverageCost(new Decimal(summary.averageCostTry)),
+    averageCostUsdHistorical: formatAverageCost(new Decimal(summary.averageCostUsdHistorical)),
     totalRealizedPnlTry: formatFixed(totalRealizedPnlTry, 2),
     totalRealizedPnlUsd: formatFixed(totalRealizedPnlUsd, 4),
     isClosed: openQtyDec.isZero(),
@@ -290,13 +313,8 @@ function nearly(left: Decimal, right: Decimal): boolean {
 
 /** costTry ≈ adet × birim × kur × kur ise bir kur çarpanını geri alır. Defter varsa WAC esas. */
 function undoDoubleFxCost(holding: LegacyHoldingSeedInput, fallbackUsdTryRate: string): string | null {
-  if (holding.currency !== "USD" || !holding.unitPrice) {
-    return null;
-  }
-  let qty: Decimal;
-  let unit: Decimal;
-  let fx: Decimal;
-  let cost: Decimal;
+  if (holding.currency !== "USD" || !holding.unitPrice) return null;
+  let qty: Decimal, unit: Decimal, fx: Decimal, cost: Decimal;
   try {
     qty = new Decimal(holding.quantity);
     unit = new Decimal(holding.unitPrice);
@@ -305,25 +323,15 @@ function undoDoubleFxCost(holding: LegacyHoldingSeedInput, fallbackUsdTryRate: s
   } catch {
     return null;
   }
-  if (!qty.isFinite() || !unit.isFinite() || !fx.isFinite() || !cost.isFinite()) {
-    return null;
-  }
-  if (!qty.gt(0) || !unit.gt(0) || !fx.gt(0) || !cost.gt(0)) {
-    return null;
-  }
+  if (![qty, unit, fx, cost].every((d) => d.isFinite() && d.gt(0))) return null;
   const once = qty.mul(unit).mul(fx);
   const twice = once.mul(fx);
-  if (nearly(cost, twice) && once.gt(0) && !nearly(cost, once)) {
-    return once.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
-  }
-  return null;
+  return nearly(cost, twice) && once.gt(0) && !nearly(cost, once)
+    ? once.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)
+    : null;
 }
 
-/**
- * Açık pozisyonun net TL maliyetini işlem defterindeki WAC ile hizalar.
- * Defter yoksa kayıtlı costTry toplam kabul edilir; adet × son fiyat × kur ile ezilmez.
- * Çift kur uygulanmış USD maliyet bir kez geri alınır.
- */
+/** Açık pozisyonun net TL maliyetini işlem defterindeki WAC ile hizalar. */
 export function reconcileOpenCost<
   T extends LegacyHoldingSeedInput & {
     trades?: ReadonlyArray<PortfolioTradeInput>;
@@ -338,10 +346,7 @@ export function reconcileOpenCost<
   } catch {
     return holding;
   }
-  if (!qty.isFinite() || qty.lte(0)) {
-    return holding;
-  }
-
+  if (!qty.isFinite() || qty.lte(0)) return holding;
   if (holding.trades && holding.trades.length > 0) {
     try {
       const replay = replayHoldingTrades(holding.id, holding.trades);
@@ -357,25 +362,16 @@ export function reconcileOpenCost<
       // Bozuk defterde mühürlü toplam korunur
     }
   }
-
   const undone = undoDoubleFxCost(holding, fallbackUsdTryRate);
-  if (!undone || undone === holding.costTry) {
-    return holding;
-  }
-  return { ...holding, costTry: undone };
+  return undone && undone !== holding.costTry ? { ...holding, costTry: undone } : holding;
 }
 
-/**
- * Yeni islemin mevcut pozisyona etkisini (maliyet muhuru / WAC / gerceklesen K-Z) onizler.
- */
+/** Yeni islemin mevcut pozisyona etkisini (maliyet muhuru / WAC / gerceklesen K-Z) onizler. */
 export function previewTradeImpact(
   assetId: string,
   existingTrades: ReadonlyArray<PortfolioTradeInput>,
   candidate: PortfolioTradeInput,
-): {
-  replay: PortfolioTradeReplayResult;
-  appliedTrade: PortfolioTradeRecord;
-} {
+): { replay: PortfolioTradeReplayResult; appliedTrade: PortfolioTradeRecord } {
   const replay = replayHoldingTrades(assetId, [...existingTrades, candidate]);
   const safeId = sanitizeToken(candidate.id, "preview");
   const appliedTrade =

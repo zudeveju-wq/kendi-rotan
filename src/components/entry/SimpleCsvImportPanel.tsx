@@ -6,17 +6,20 @@ import {
   type BulkHoldingCommitInput,
 } from "@/components/dashboard/bulkAssetCommit";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
 import {
   SAMPLE_CSV_FILENAME,
+  analyzeCsvImportGrouping,
   buildSampleSimpleCsv,
   buildVaultImportPlan,
+  extractExistingImportFingerprints,
   importTransactionsFromCsv,
   resolveFallbackPortfolioId,
   sanitizeCustomPortfolios,
+  type CsvGroupHoldingLike,
   type CustomPortfolio,
   type ImportedTransaction,
 } from "@/core/finance";
@@ -27,8 +30,10 @@ export interface SimpleCsvImportPanelProps {
   deviceId?: string;
   initialCsvText?: string;
   portfolios?: readonly CustomPortfolio[];
+  existingHoldings?: readonly CsvGroupHoldingLike[];
   defaultPortfolioId?: string;
   defaultTxDate?: string;
+  defaultUsdTryRate?: string;
   marketPricesBySymbol?: Readonly<Record<string, string>>;
   onCommitImportedTransactions?: (
     transactions: readonly ImportedTransaction[],
@@ -52,12 +57,20 @@ export function triggerSampleCsvDownload(): void {
   URL.revokeObjectURL(url);
 }
 
+function txSideLabel(txType: ImportedTransaction["txType"]): { label: string; isSell: boolean } {
+  if (txType === "SELL") return { label: "SATIM", isSell: true };
+  if (txType === "DIVIDEND") return { label: "TEMETTÜ", isSell: false };
+  return { label: "ALIM", isSell: false };
+}
+
 export function SimpleCsvImportPanel({
   deviceId = "local-device",
   initialCsvText = "",
   portfolios,
+  existingHoldings,
   defaultPortfolioId,
   defaultTxDate = getTodayIsoDate(),
+  defaultUsdTryRate,
   marketPricesBySymbol,
   onCommitImportedTransactions,
 }: SimpleCsvImportPanelProps) {
@@ -75,30 +88,49 @@ export function SimpleCsvImportPanel({
   const { showToast } = useActionToast();
   const { isSubmitting, runGuarded } = useSubmitGuard();
 
+  const knownFingerprints = useMemo(() => {
+    const storeFps = extractExistingImportFingerprints(existingHoldings);
+    return Array.from(new Set([...committedFingerprints, ...storeFps]));
+  }, [committedFingerprints, existingHoldings]);
+
   const csvPreview = useMemo(
     () =>
       importTransactionsFromCsv(csvText, {
-        existingFingerprints: committedFingerprints,
+        existingFingerprints: knownFingerprints,
         existingFileFingerprints: committedFiles,
         defaultTxDate,
+        defaultFxRateUsdTry: defaultUsdTryRate,
         portfolios: safePortfolios,
         defaultPortfolioId: selectedPortfolioId,
         marketPricesBySymbol,
       }),
     [
       csvText,
-      committedFingerprints,
+      knownFingerprints,
       committedFiles,
       defaultTxDate,
+      defaultUsdTryRate,
       safePortfolios,
       selectedPortfolioId,
       marketPricesBySymbol,
     ],
   );
 
+  const groupingAnalysis = useMemo(
+    () =>
+      analyzeCsvImportGrouping(csvPreview.imported, {
+        existingHoldings,
+        portfolios: safePortfolios,
+        defaultPortfolioId: selectedPortfolioId,
+      }),
+    [csvPreview.imported, existingHoldings, safePortfolios, selectedPortfolioId],
+  );
+
   const warningCount = useMemo(
-    () => csvPreview.imported.reduce((acc, tx) => acc + tx.warnings.length, 0),
-    [csvPreview],
+    () =>
+      csvPreview.imported.reduce((acc, tx) => acc + tx.warnings.length, 0) +
+      groupingAnalysis.shortfallWarnings.length,
+    [csvPreview, groupingAnalysis.shortfallWarnings.length],
   );
 
   const handleCsvFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -118,7 +150,10 @@ export function SimpleCsvImportPanel({
 
       const commitItems = plan.transactions.map(importedTxToCommitInput);
       onCommitImportedTransactions?.(plan.transactions, commitItems);
-      showToast(`${plan.acceptedCount} satır CSV'den aktarıldı.`, "success");
+      showToast(
+        `${plan.acceptedCount} işlem → ${groupingAnalysis.uniqueAssetCount} varlık CSV'den aktarıldı.`,
+        "success",
+      );
 
       const nextFingerprints = plan.transactions.map((tx) => tx.fingerprint);
       setCommittedFingerprints((prev) => Array.from(new Set([...prev, ...nextFingerprints])));
@@ -129,12 +164,12 @@ export function SimpleCsvImportPanel({
       void sealVaultImportPlan(plan, deviceId)
         .then(() => {
           setVaultStatus(
-            `${plan.acceptedCount} geçerli satır aktarıldı ve şifreli kasaya alındı. ${plan.skippedCount} satır atlandı.`,
+            `${plan.acceptedCount} geçerli işlem (${groupingAnalysis.uniqueAssetCount} varlık) aktarıldı ve şifreli kasaya alındı. ${plan.skippedCount} satır atlandı.`,
           );
         })
         .catch(() => {
           setVaultStatus(
-            `${plan.acceptedCount} geçerli satır portföye eklendi; yerel kasa zarfı yazılamadı.`,
+            `${plan.acceptedCount} geçerli işlem portföye eklendi; yerel kasa zarfı yazılamadı.`,
           );
         });
     });
@@ -223,12 +258,21 @@ export function SimpleCsvImportPanel({
           className="space-y-2 rounded-md border border-slate-200 bg-slate-50/60 p-3"
           data-testid="csv-live-preview"
         >
-          <p className="text-xs font-semibold text-slate-800">{tr.simpleCsv.previewTitle}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-slate-800">{tr.simpleCsv.previewTitle}</p>
+            <span
+              className="kr-tabular rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-900"
+              data-testid="csv-merge-summary"
+            >
+              {groupingAnalysis.totalTransactions} işlem → {groupingAnalysis.uniqueAssetCount} varlık altında birleştirilecek
+            </span>
+          </div>
           <div className="overflow-x-auto">
             <table className="data-table text-xs">
               <thead>
                 <tr>
                   <th>Sembol</th>
+                  <th>İşlem</th>
                   <th>Adet</th>
                   <th>Birim Fiyat</th>
                   <th>Tarih</th>
@@ -236,31 +280,48 @@ export function SimpleCsvImportPanel({
                 </tr>
               </thead>
               <tbody>
-                {csvPreview.imported.map((tx) => (
-                  <tr key={tx.fingerprint}>
-                    <td className="font-semibold">{tx.symbol}</td>
-                    <td className="kr-tabular">{tx.quantity.replace(/\.?0+$/, "")}</td>
-                    <td className="kr-tabular">
-                      {tx.unitPrice ? (
-                        <MaskedAmount amount={tx.unitPrice} currency={tx.currency} className="kr-tabular" />
-                      ) : (
-                        <span className="text-amber-800">{tr.simpleCsv.pricePendingBadge}</span>
-                      )}
-                    </td>
-                    <td className="kr-tabular">{tx.txDate}</td>
-                    <td>
-                      <span>{tx.portfolioName}</span>
-                      {tx.willCreatePortfolio ? (
+                {csvPreview.imported.map((tx) => {
+                  const sideMeta = txSideLabel(tx.txType);
+                  return (
+                    <tr key={tx.fingerprint}>
+                      <td className="font-semibold">{tx.symbol}</td>
+                      <td>
                         <span
-                          className="ml-1.5 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-900"
-                          data-testid={`csv-new-portfolio-${tx.portfolioName}`}
+                          data-testid={`csv-row-side-${tx.fileRowNumber}`}
+                          className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                            sideMeta.isSell ? "kr-tone-negative" : "kr-tone-positive"
+                          }`}
                         >
-                          {tr.simpleCsv.newPortfolioBadge}
+                          {sideMeta.label}
                         </span>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="kr-tabular">{tx.quantity.replace(/\.?0+$/, "")}</td>
+                      <td className="kr-tabular">
+                        {tx.unitPrice ? (
+                          <MaskedUnitPrice
+                            amount={tx.unitPrice}
+                            currency={tx.currency}
+                            className="kr-tabular"
+                          />
+                        ) : (
+                          <span className="text-amber-800">{tr.simpleCsv.pricePendingBadge}</span>
+                        )}
+                      </td>
+                      <td className="kr-tabular">{tx.txDate}</td>
+                      <td>
+                        <span>{tx.portfolioName}</span>
+                        {tx.willCreatePortfolio ? (
+                          <span
+                            className="ml-1.5 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-900"
+                            data-testid={`csv-new-portfolio-${tx.portfolioName}`}
+                          >
+                            {tr.simpleCsv.newPortfolioBadge}
+                          </span>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -273,7 +334,7 @@ export function SimpleCsvImportPanel({
         </p>
       ) : null}
 
-      <ImportIssuePanel result={csvPreview} />
+      <ImportIssuePanel result={csvPreview} issues={groupingAnalysis.shortfallWarnings} />
     </div>
   );
 }

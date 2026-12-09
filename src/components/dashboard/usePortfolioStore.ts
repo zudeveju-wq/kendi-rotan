@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 import {
   createAssetHolding, createCashflowEntry, mergeNetWorthSnapshot,
-  resolveFallbackPortfolioId, sanitizeCustomPortfolios,
+  resolveFallbackPortfolioId, sanitizeCustomPortfolios, toDecimal,
   type AssetHoldingInput, type CashflowEntryInput, type NetWorthSnapshot,
 } from "@/core/finance";
 import { isValidDeviceId } from "@/core/finance/anonymousSession";
@@ -213,16 +213,15 @@ export function usePortfolioStore() {
   const customPortfolios = useCustomPortfolioActions(latestStateRef, setUserState, state.portfolios);
 
   const addBulkAssets = useCallback((items: readonly BulkHoldingCommitInput[]) => {
-    if (items.length === 0) return;
+    if (items.length === 0) return null;
     const base = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
     const idFactory = (prefix: string, idx: number) => `${prefix}-${base}-${idx}`;
     const preview = commitBulkAssetsToState(markRealDataState(latestStateRef.current), items, idFactory);
     latestStateRef.current = { ...preview.state, isDemoData: false };
-    setUserState((prev) => ({
-      ...commitBulkAssetsToState(markRealDataState(prev), items, idFactory).state,
-      isDemoData: false,
-    }));
-    if (preview.createdHoldings.length > 0) void refreshMarketPrices(preview.createdHoldings);
+    setUserState((prev) => ({ ...commitBulkAssetsToState(markRealDataState(prev), items, idFactory).state, isDemoData: false }));
+    const affectedOpen = [...preview.createdHoldings, ...preview.updatedHoldings].filter((h) => toDecimal(h.quantity).gt(0));
+    if (affectedOpen.length > 0) void refreshMarketPrices(affectedOpen);
+    return preview;
   }, [refreshMarketPrices, setUserState]);
 
   const toggleCurrency = useCallback(() => {

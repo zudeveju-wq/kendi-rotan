@@ -47,7 +47,8 @@ export function formatMoney(
 }
 
 /**
- * Fiyat < 1 ise 4, aksi halde 2 ondalik. Grafik ekseni ve kotasyon etiketi bu olcegi kullanir.
+ * Fiyat < 0.0001 ise 8, < 0.01 ise 6, < 1 ise 4, aksi halde 2 ondalik.
+ * Grafik ekseni ve kotasyon olcegi bunu kullanir.
  */
 export function quoteFractionDigits(amount: DecimalInput): number {
   try {
@@ -55,7 +56,43 @@ export function quoteFractionDigits(amount: DecimalInput): number {
     if (!parsed.isFinite()) {
       return 2;
     }
-    return parsed.abs().lt(1) ? 4 : 2;
+    const abs = parsed.abs();
+    if (abs.isZero()) {
+      return 2;
+    }
+    if (abs.lt("0.0001")) {
+      return 8;
+    }
+    if (abs.lt("0.01")) {
+      return 6;
+    }
+    return abs.lt(1) ? 4 : 2;
+  } catch {
+    return 2;
+  }
+}
+
+/**
+ * Birim fiyat ve birim maliyet (WAC) icin anlamli ondalik basamak sayisi.
+ * < 1 icin en az 4, >= 1 icin en az 2 hane gosterir; anlamli basamaklari 8 haneye kadar korur.
+ */
+export function unitPriceFractionDigits(amount: DecimalInput, maxDigits = 8): number {
+  try {
+    const parsed = new Decimal(amount);
+    if (!parsed.isFinite()) {
+      return 2;
+    }
+    const abs = parsed.abs();
+    if (abs.isZero()) {
+      return 2;
+    }
+    const minDigits = abs.lt(1) ? 4 : 2;
+    const boundedMax = Math.max(minDigits, Math.min(8, maxDigits));
+    const fixed = abs.toDecimalPlaces(boundedMax, Decimal.ROUND_HALF_UP).toFixed(boundedMax);
+    const trimmed = fixed.replace(/0+$/, "");
+    const dotIndex = trimmed.indexOf(".");
+    const significant = dotIndex >= 0 ? trimmed.length - dotIndex - 1 : 0;
+    return Math.max(minDigits, Math.min(boundedMax, significant));
   } catch {
     return 2;
   }
@@ -71,12 +108,14 @@ function formatGroupedAmount(parsed: Decimal, digits: number): string {
 }
 
 /**
- * Piyasa kotasyonunu dinamik hassasiyetle formatlar (0,0612 USD / 124,50 TL).
+ * Birim fiyat veya agirlikli ortalama birim maliyeti (WAC) hassas bicimde formatlar
+ * (0,9985 USD / 0,0866 USD / 0,10981 USD / 145,50 USD). Gizlilik modunda "****" doner.
  */
-export function formatQuotePrice(
+export function formatUnitPrice(
   amount: DecimalInput,
   currency: CurrencyCode = "TRY",
   isPrivate = false,
+  maxDigits = 8,
 ): string {
   if (isPrivate) {
     return PRIVACY_MASK;
@@ -90,7 +129,18 @@ export function formatQuotePrice(
   if (!parsed.isFinite()) {
     return PRIVACY_MASK;
   }
-  return `${formatGroupedAmount(parsed, quoteFractionDigits(parsed))} ${CURRENCY_LABELS[currency]}`;
+  return `${formatGroupedAmount(parsed, unitPriceFractionDigits(parsed, maxDigits))} ${CURRENCY_LABELS[currency]}`;
+}
+
+/**
+ * Piyasa kotasyonunu dinamik hassasiyetle formatlar (0,0612 USD / 0,10981 USD / 124,50 TL).
+ */
+export function formatQuotePrice(
+  amount: DecimalInput,
+  currency: CurrencyCode = "TRY",
+  isPrivate = false,
+): string {
+  return formatUnitPrice(amount, currency, isPrivate, 8);
 }
 
 const AXIS_SUFFIX: Record<CurrencyCode, string> = {

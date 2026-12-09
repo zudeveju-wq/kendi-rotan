@@ -55,7 +55,10 @@ function trimTrailingZeros(raw: string): string {
     return trimmed;
   }
   try {
-    return toDecimal(trimmed).toString();
+    return toDecimal(trimmed)
+      .toFixed()
+      .replace(/(\.\d*?[1-9])0+$/, "$1")
+      .replace(/\.0+$/, "");
   } catch {
     return trimmed.replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
   }
@@ -74,8 +77,13 @@ export function HoldingEditSheet({
 }) {
   const { isPrivacyMode } = usePrivacy();
   const fx = holding.fxAtTradeDate ?? usdTryRate;
+  const singleTradeUnit =
+    Array.isArray(holding.trades) && holding.trades.length === 1
+      ? holding.trades[0]?.unitPrice
+      : undefined;
   const unit =
     holding.unitPrice ??
+    singleTradeUnit ??
     suggestUnitPrice(holding.costTry, holding.quantity, holding.currency, fx);
   const [symbol, setSymbol] = useState(holding.symbol);
   const [name, setName] = useState(holding.name);

@@ -117,6 +117,8 @@ export function DashboardOverlays({
       {activeSheet === "quick_asset" ? (
         <QuickAssetAddSheet
           portfolios={portfolios}
+          holdings={holdings}
+          usdTryRate={usdTryRate}
           defaultPortfolioId={defaultPortfolioId}
           snapshots={snapshots}
           quickEntries={quickEntries}

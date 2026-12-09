@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import type { PortfolioTradeEditPatch } from "@/components/dashboard/recordTypes";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { MaskedAmount, MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { PRIVACY_MASK, toDecimal, type PortfolioTradeRecord } from "@/core/finance";
 import { TradeRowEditPanel } from "./TradeRowEditPanel";
@@ -62,7 +62,7 @@ export function HoldingTradeHistorySection({
                       <span className="kr-tabular font-medium text-slate-800">{trade.tradeDate}</span>
                       <span className="kr-tabular text-slate-600">
                         {isPrivacyMode ? PRIVACY_MASK : formatQty(trade.quantity)} adet ×{" "}
-                        <MaskedAmount amount={trade.unitPrice} currency={trade.currency} />
+                        <MaskedUnitPrice amount={trade.unitPrice} currency={trade.currency} />
                       </span>
                     </div>
                     <p className="kr-tabular text-[11px] text-slate-500">

@@ -14,6 +14,7 @@ export type ProvenanceIssueCode =
   | "BAD_TX_TYPE"
   | "BAD_MARKET"
   | "MISSING_PRICE_MARKET_TRACKING"
+  | "PRE_CSV_SELL_SHORTFALL"
   | "INVALID_ROW_FORMAT";
 
 export interface ProvenanceIssue {

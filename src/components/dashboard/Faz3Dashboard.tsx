@@ -259,7 +259,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 savingsRatePct={monthFlow.savingsRatePct}
                 quickEntrySlot={
                   <QuickEntryPanel
-                    portfolios={portfolios}
+                    portfolios={portfolios} holdings={state.holdings} usdTryRate={state.usdTryRate}
                     selectedPortfolioId={defaultPortfolioId}
                     snapshots={state.netWorthSnapshots}
                     quickEntries={state.quickEntries}
