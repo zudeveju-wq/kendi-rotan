@@ -359,7 +359,7 @@
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (196 satir): _sembol yok_
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
-- `tests/otomatik-drive-senkron-ve-koruma.test.ts` (336 satir): _sembol yok_
+- `tests/otomatik-drive-senkron-ve-koruma.test.ts` (359 satir): _sembol yok_
 - `tests/overview-and-transparency.test.ts` (259 satir): _sembol yok_
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (250 satir): _sembol yok_
 - `tests/pil-dostu-canli-piyasa.test.ts` (195 satir): _sembol yok_

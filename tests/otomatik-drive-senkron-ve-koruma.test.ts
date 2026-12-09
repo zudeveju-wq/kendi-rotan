@@ -89,6 +89,15 @@ async function flushAsyncIo(rounds = 6) {
   }
 }
 
+async function waitUntil(predicate: () => boolean, maxRounds = 200) {
+  for (let i = 0; i < maxRounds; i += 1) {
+    if (predicate()) return;
+    await act(async () => {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    });
+  }
+}
+
 beforeEach(() => {
   clearGoogleDriveToken();
   window.localStorage.clear();
@@ -158,7 +167,12 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
     expect(readDriveSyncMeta().dirtyAt).not.toBeNull();
 
     await act(async () => { await vi.advanceTimersByTimeAsync(600); });
-    await flushAsyncIo();
+    await waitUntil(
+      () =>
+        uploadCalls === 1 &&
+        readDriveSyncMeta().dirtyAt === null &&
+        controller.syncMeta.lastAutoSyncAt === "2026-12-09T12:00:05.000Z",
+    );
     expect(uploadCalls).toBe(1);
     expect(readDriveSyncMeta().dirtyAt).toBeNull();
     expect(controller.syncMeta.lastAutoSyncAt).toBe("2026-12-09T12:00:05.000Z");
@@ -219,7 +233,7 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
     });
 
     await act(async () => { await vi.advanceTimersByTimeAsync(3200); });
-    await flushAsyncIo();
+    await waitUntil(() => host.querySelector('[data-testid="drive-pending-changes-badge"]') !== null);
     expect(uploadCalls).toBe(0);
     expect(readDriveSyncMeta().dirtyAt).not.toBeNull();
     expect(host.querySelector('[data-testid="drive-pending-changes-badge"]')?.textContent).toContain(
@@ -228,7 +242,12 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
 
     setOnline(true);
     act(() => { window.dispatchEvent(new Event("online")); });
-    await flushAsyncIo();
+    await waitUntil(
+      () =>
+        uploadCalls === 1 &&
+        readDriveSyncMeta().dirtyAt === null &&
+        host.querySelector('[data-testid="drive-pending-changes-badge"]') === null,
+    );
     expect(uploadCalls).toBe(1);
     expect(seenPrompts).toContain("none");
     expect(readDriveSyncMeta().dirtyAt).toBeNull();
@@ -244,7 +263,11 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
       })));
     });
     await act(async () => { await vi.advanceTimersByTimeAsync(3200); });
-    await flushAsyncIo();
+    await waitUntil(
+      () =>
+        host.querySelector('[data-testid="drive-session-refresh-badge"]') !== null &&
+        host.querySelector('[data-testid="drive-pending-changes-badge"]') !== null,
+    );
     expect(host.querySelector('[data-testid="drive-session-refresh-badge"]')?.textContent).toContain(
       "Google Drive oturumu yenileme bekliyor",
     );
