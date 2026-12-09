@@ -317,6 +317,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                   onCreatePortfolio={feedback.createPortfolio}
                   onRenamePortfolio={feedback.renamePortfolio}
                   onDeletePortfolio={feedback.deletePortfolio}
+                  onClearPortfolio={feedback.clearPortfolio}
                   onMoveHoldingPortfolio={feedback.moveHoldingPortfolio}
                 />
               </div>

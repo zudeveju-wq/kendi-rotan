@@ -187,15 +187,20 @@ export function renameCustomPortfolio(
   return updated;
 }
 
+export type DeletePortfolioMode = "move" | "delete_holdings";
+
 export function deleteCustomPortfolio<T extends { portfolioId?: string }>(
   portfolios: readonly CustomPortfolio[],
   holdings: readonly T[],
   portfolioId: string,
   targetPortfolioId?: string,
+  options?: { mode?: DeletePortfolioMode },
 ): {
   portfolios: CustomPortfolio[];
   holdings: Array<T & { portfolioId: string }>;
+  removedHoldings: T[];
   movedCount: number;
+  removedCount: number;
   targetPortfolioId: string;
 } {
   const safe = sanitizeCustomPortfolios(portfolios);
@@ -205,30 +210,82 @@ export function deleteCustomPortfolio<T extends { portfolioId?: string }>(
   if (safe.length <= 1) {
     throw new Error("En az bir portföy bulunmalıdır.");
   }
+  const mode: DeletePortfolioMode = options?.mode === "delete_holdings" ? "delete_holdings" : "move";
   const remaining = safe.filter((item) => item.id !== portfolioId);
   const resolvedTarget =
     targetPortfolioId && remaining.some((item) => item.id === targetPortfolioId)
       ? targetPortfolioId
       : remaining[0]!.id;
 
+  const fallbackBeforeDelete = resolveFallbackPortfolioId(safe);
+  const validBeforeDeleteIds = new Set(safe.map((item) => item.id));
   const validRemainingIds = new Set(remaining.map((item) => item.id));
   let movedCount = 0;
+  const removedHoldings: T[] = [];
+  const updatedHoldings: Array<T & { portfolioId: string }> = [];
 
-  const updatedHoldings = holdings.map((holding) => {
+  for (const holding of holdings) {
     const currentId = typeof holding.portfolioId === "string" ? holding.portfolioId.trim() : "";
-    if (currentId === portfolioId) {
+    const effectiveId = currentId && validBeforeDeleteIds.has(currentId) ? currentId : fallbackBeforeDelete;
+    if (effectiveId === portfolioId) {
+      if (mode === "delete_holdings") {
+        removedHoldings.push(holding);
+        continue;
+      }
       movedCount += 1;
-      return { ...holding, portfolioId: resolvedTarget };
+      updatedHoldings.push({ ...holding, portfolioId: resolvedTarget });
+      continue;
     }
     const safeId = currentId && validRemainingIds.has(currentId) ? currentId : resolvedTarget;
-    return { ...holding, portfolioId: safeId };
-  });
+    updatedHoldings.push({ ...holding, portfolioId: safeId });
+  }
 
   return {
     portfolios: remaining,
     holdings: updatedHoldings,
+    removedHoldings,
     movedCount,
+    removedCount: removedHoldings.length,
     targetPortfolioId: resolvedTarget,
+  };
+}
+
+/**
+ * Seçili portföyün içindeki tüm varlıkları (portföy sepetini koruyarak) temizler.
+ * Tek portföy (ör. Genel Portföy) kaldığında da güvenle çalışır.
+ */
+export function clearPortfolioHoldings<T extends { portfolioId?: string }>(
+  portfolios: readonly CustomPortfolio[],
+  holdings: readonly T[],
+  portfolioId: string,
+): {
+  holdings: T[];
+  removedHoldings: T[];
+  removedCount: number;
+} {
+  const safe = sanitizeCustomPortfolios(portfolios);
+  if (!safe.some((item) => item.id === portfolioId)) {
+    throw new Error("Boşaltılacak portföy bulunamadı.");
+  }
+  const fallbackId = resolveFallbackPortfolioId(safe);
+  const validIds = new Set(safe.map((item) => item.id));
+  const remaining: T[] = [];
+  const removedHoldings: T[] = [];
+
+  for (const holding of holdings) {
+    const rawId = typeof holding.portfolioId === "string" ? holding.portfolioId.trim() : "";
+    const effectiveId = rawId && validIds.has(rawId) ? rawId : fallbackId;
+    if (effectiveId === portfolioId) {
+      removedHoldings.push(holding);
+    } else {
+      remaining.push(holding);
+    }
+  }
+
+  return {
+    holdings: remaining,
+    removedHoldings,
+    removedCount: removedHoldings.length,
   };
 }
 

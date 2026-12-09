@@ -2,6 +2,7 @@
 
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import {
+  clearPortfolioHoldings,
   createCustomPortfolio,
   deleteCustomPortfolio,
   moveHoldingToPortfolio,
@@ -10,7 +11,8 @@ import {
   type CustomPortfolio,
 } from "@/core/finance";
 import type { StoredAppState } from "./portfolioStoreDefaults";
-import type { HoldingRecord } from "./recordTypes";
+import { holdingTombstoneEntries, markDeletedRecords } from "./recordTombstones";
+import type { HoldingRecord, QuickEntryRecord } from "./recordTypes";
 
 function createPortfolioId(): string {
   const stamp = Date.now().toString(36);
@@ -27,6 +29,37 @@ function stampMovedHoldings(
   return next.map((item) =>
     prevById.get(item.id) !== item.portfolioId ? { ...item, updatedAt } : item,
   );
+}
+
+function purgeRemovedHoldings(
+  prev: StoredAppState,
+  removedHoldings: readonly HoldingRecord[],
+  deletedAtIso: string,
+): {
+  quickEntries: QuickEntryRecord[] | undefined;
+  deletedRecords: Record<string, string> | undefined;
+} {
+  if (removedHoldings.length === 0) {
+    return { quickEntries: prev.quickEntries, deletedRecords: prev.deletedRecords };
+  }
+  const removedIds = new Set(removedHoldings.map((item) => item.id));
+  const currentQuick = prev.quickEntries ?? [];
+  const removedQuickByHolding = new Map<string, QuickEntryRecord>();
+  const keptQuick: QuickEntryRecord[] = [];
+  for (const entry of currentQuick) {
+    if (removedIds.has(entry.holdingId)) {
+      removedQuickByHolding.set(entry.holdingId, entry);
+    } else {
+      keptQuick.push(entry);
+    }
+  }
+  const tombstones = removedHoldings.flatMap((holding) =>
+    holdingTombstoneEntries(holding, removedQuickByHolding.get(holding.id) ?? null),
+  );
+  return {
+    quickEntries: prev.quickEntries ? keptQuick : undefined,
+    deletedRecords: markDeletedRecords(prev.deletedRecords, tombstones, deletedAtIso),
+  };
 }
 
 export function useCustomPortfolioActions(
@@ -89,29 +122,86 @@ export function useCustomPortfolioActions(
   );
 
   const deletePortfolio = useCallback(
-    (portfolioId: string, targetPortfolioId?: string) => {
+    (
+      portfolioId: string,
+      targetPortfolioId?: string,
+      options?: { deleteHoldings?: boolean },
+    ): { movedCount: number; removedCount: number } => {
       const updatedAt = new Date().toISOString();
-      const apply = (prev: StoredAppState): StoredAppState => {
+      const mode = options?.deleteHoldings ? "delete_holdings" : "move";
+      const apply = (prev: StoredAppState) => {
         const res = deleteCustomPortfolio(
           sanitizeCustomPortfolios(prev.portfolios),
           prev.holdings,
           portfolioId,
           targetPortfolioId,
+          { mode },
         );
+        const purged = purgeRemovedHoldings(prev, res.removedHoldings, updatedAt);
         return {
-          ...prev,
-          portfolios: res.portfolios,
-          holdings: stampMovedHoldings(prev.holdings, res.holdings, updatedAt),
+          state: {
+            ...prev,
+            ...(res.removedCount > 0 ? { isDemoData: false } : {}),
+            portfolios: res.portfolios,
+            holdings: stampMovedHoldings(prev.holdings, res.holdings, updatedAt),
+            ...(purged.quickEntries !== undefined ? { quickEntries: purged.quickEntries } : {}),
+            deletedRecords: purged.deletedRecords,
+          },
+          movedCount: res.movedCount,
+          removedCount: res.removedCount,
         };
       };
-      stateRef.current = apply(stateRef.current);
+      const preview = apply(stateRef.current);
+      stateRef.current = preview.state;
       setState((prev) => {
         try {
-          return apply(prev);
+          return apply(prev).state;
         } catch {
           return prev;
         }
       });
+      return { movedCount: preview.movedCount, removedCount: preview.removedCount };
+    },
+    [setState, stateRef],
+  );
+
+  const clearPortfolio = useCallback(
+    (portfolioId: string): { removedCount: number } => {
+      const deletedAtIso = new Date().toISOString();
+      const apply = (prev: StoredAppState) => {
+        const res = clearPortfolioHoldings(
+          sanitizeCustomPortfolios(prev.portfolios),
+          prev.holdings,
+          portfolioId,
+        );
+        if (res.removedCount === 0) {
+          return { state: prev, removedCount: 0 };
+        }
+        const purged = purgeRemovedHoldings(prev, res.removedHoldings, deletedAtIso);
+        return {
+          state: {
+            ...prev,
+            isDemoData: false,
+            holdings: res.holdings,
+            ...(purged.quickEntries !== undefined ? { quickEntries: purged.quickEntries } : {}),
+            deletedRecords: purged.deletedRecords,
+          },
+          removedCount: res.removedCount,
+        };
+      };
+      const preview = apply(stateRef.current);
+      if (preview.removedCount === 0) {
+        return { removedCount: 0 };
+      }
+      stateRef.current = preview.state;
+      setState((prev) => {
+        try {
+          return apply(prev).state;
+        } catch {
+          return prev;
+        }
+      });
+      return { removedCount: preview.removedCount };
     },
     [setState, stateRef],
   );
@@ -148,6 +238,7 @@ export function useCustomPortfolioActions(
     createPortfolio,
     renamePortfolio,
     deletePortfolio,
+    clearPortfolio,
     moveHoldingPortfolio,
   };
 }

@@ -6,6 +6,7 @@ import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
 import { CreatePortfolioSheet } from "./CreatePortfolioSheet";
 import {
+  filterHoldingsByPortfolio,
   PORTFOLIO_FILTER_ALL,
   summarizeCustomPortfolios,
   toDecimal,
@@ -21,7 +22,12 @@ export interface CustomPortfolioBarProps {
   onSelectPortfolio: (id: PortfolioFilterId) => void;
   onCreatePortfolio?: (name: string) => CustomPortfolio | void;
   onRenamePortfolio?: (portfolioId: string, nextName: string) => void;
-  onDeletePortfolio?: (portfolioId: string, targetPortfolioId?: string) => void;
+  onDeletePortfolio?: (
+    portfolioId: string,
+    targetPortfolioId?: string,
+    options?: { deleteHoldings?: boolean },
+  ) => void;
+  onClearPortfolio?: (portfolioId: string) => void;
 }
 
 export function CustomPortfolioBar({
@@ -32,10 +38,12 @@ export function CustomPortfolioBar({
   onCreatePortfolio,
   onRenamePortfolio,
   onDeletePortfolio,
+  onClearPortfolio,
 }: CustomPortfolioBarProps) {
-  const [mode, setMode] = useState<"idle" | "create" | "rename" | "delete">("idle");
+  const [mode, setMode] = useState<"idle" | "create" | "rename" | "delete" | "clear">("idle");
   const [nameDraft, setNameDraft] = useState("");
   const [deleteTargetId, setDeleteTargetId] = useState("");
+  const [deleteMode, setDeleteMode] = useState<"move" | "delete_holdings">("move");
   const [error, setError] = useState<string | null>(null);
   const { isSubmitting, runGuarded } = useSubmitGuard();
 
@@ -58,6 +66,13 @@ export function CustomPortfolioBar({
   const activeSummary = activePortfolio
     ? summaries.find((item) => item.id === activePortfolio.id) ?? null
     : null;
+  const activeTotalHoldingCount = useMemo(
+    () =>
+      activePortfolio
+        ? filterHoldingsByPortfolio(holdings, portfolios, activePortfolio.id).length
+        : 0,
+    [activePortfolio, holdings, portfolios],
+  );
   const otherPortfolios = activePortfolio
     ? portfolios.filter((item) => item.id !== activePortfolio.id)
     : [];
@@ -65,6 +80,7 @@ export function CustomPortfolioBar({
   const resetForm = () => {
     setMode("idle");
     setNameDraft("");
+    setDeleteMode("move");
     setError(null);
   };
 
@@ -91,12 +107,29 @@ export function CustomPortfolioBar({
           deleteTargetId && otherPortfolios.some((item) => item.id === deleteTargetId)
             ? deleteTargetId
             : otherPortfolios[0]?.id;
-        onDeletePortfolio?.(activePortfolio.id, target);
+        onDeletePortfolio?.(
+          activePortfolio.id,
+          target,
+          deleteMode === "delete_holdings" ? { deleteHoldings: true } : undefined,
+        );
         onSelectPortfolio(PORTFOLIO_FILTER_ALL);
         resetForm();
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Portföy silinemedi.");
+    }
+  };
+
+  const handleClearConfirm = () => {
+    if (!activePortfolio) return;
+    setError(null);
+    try {
+      runGuarded(() => {
+        onClearPortfolio?.(activePortfolio.id);
+        resetForm();
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Portföy boşaltılamadı.");
     }
   };
 
@@ -183,12 +216,27 @@ export function CustomPortfolioBar({
             </button>
           ) : null}
 
+          {activePortfolio && onClearPortfolio && activeTotalHoldingCount > 0 ? (
+            <button
+              type="button"
+              data-testid="portfolio-clear-open-btn"
+              onClick={() => {
+                setError(null);
+                setMode(mode === "clear" ? "idle" : "clear");
+              }}
+              className="kr-btn-warning-soft kr-touch-btn text-xs"
+            >
+              {tr.customPortfolios.clearBtn}
+            </button>
+          ) : null}
+
           {activePortfolio && onDeletePortfolio && otherPortfolios.length > 0 ? (
             <button
               type="button"
               data-testid="portfolio-delete-open-btn"
               onClick={() => {
                 setError(null);
+                setDeleteMode("move");
                 setDeleteTargetId(otherPortfolios[0]?.id ?? "");
                 setMode(mode === "delete" ? "idle" : "delete");
               }}
@@ -232,6 +280,30 @@ export function CustomPortfolioBar({
         </form>
       ) : null}
 
+      {mode === "clear" && activePortfolio && activeTotalHoldingCount > 0 ? (
+        <div
+          data-testid="portfolio-clear-panel"
+          className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-slate-50 p-2.5 text-xs"
+        >
+          <span className="font-semibold text-slate-800">
+            &ldquo;{activePortfolio.name}&rdquo; içindeki {activeTotalHoldingCount} varlık ve işlem
+            geçmişi silinecek (portföy sepeti kalacak).
+          </span>
+          <button
+            type="button"
+            disabled={isSubmitting}
+            data-testid="portfolio-clear-confirm-btn"
+            onClick={handleClearConfirm}
+            className="kr-btn-danger-soft"
+          >
+            {tr.customPortfolios.clearConfirmBtn}
+          </button>
+          <button type="button" onClick={resetForm} className="kr-btn-secondary">
+            {tr.common.cancel}
+          </button>
+        </div>
+      ) : null}
+
       {mode === "delete" && activePortfolio && otherPortfolios.length > 0 ? (
         <div
           data-testid="portfolio-delete-panel"
@@ -240,22 +312,55 @@ export function CustomPortfolioBar({
           <span className="font-semibold text-slate-800">
             &ldquo;{activePortfolio.name}&rdquo; silinecek.
           </span>
-          {(activeSummary?.holdingCount ?? 0) > 0 ? (
-            <label className="flex flex-wrap items-center gap-1.5 text-slate-700">
-              <span>{tr.customPortfolios.deleteMoveLabel}</span>
-              <select
-                value={deleteTargetId}
-                onChange={(e) => setDeleteTargetId(e.target.value)}
-                data-testid="portfolio-delete-target-select"
-                className="input-field w-auto"
-              >
-                {otherPortfolios.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {(activeTotalHoldingCount > 0 || (activeSummary?.holdingCount ?? 0) > 0) ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-slate-600">{tr.customPortfolios.deleteActionLabel}</span>
+              <div className="inline-flex flex-wrap gap-1.5" role="group" aria-label={tr.customPortfolios.deleteActionLabel}>
+                <button
+                  type="button"
+                  data-testid="portfolio-delete-mode-move"
+                  aria-pressed={deleteMode === "move"}
+                  onClick={() => setDeleteMode("move")}
+                  className={`kr-touch-btn rounded-md border px-2.5 text-xs font-semibold ${
+                    deleteMode === "move" ? "kr-chip-active" : "kr-btn-secondary"
+                  }`}
+                >
+                  {tr.customPortfolios.deleteActionMove}
+                </button>
+                <button
+                  type="button"
+                  data-testid="portfolio-delete-mode-purge"
+                  aria-pressed={deleteMode === "delete_holdings"}
+                  onClick={() => setDeleteMode("delete_holdings")}
+                  className={`kr-touch-btn rounded-md border px-2.5 text-xs font-semibold ${
+                    deleteMode === "delete_holdings" ? "kr-btn-danger-soft" : "kr-btn-secondary"
+                  }`}
+                >
+                  {tr.customPortfolios.deleteActionPurge} ({activeTotalHoldingCount})
+                </button>
+              </div>
+              {deleteMode === "move" ? (
+                <label className="flex flex-wrap items-center gap-1.5 text-slate-700">
+                  <span>{tr.customPortfolios.deleteMoveLabel}</span>
+                  <select
+                    value={deleteTargetId}
+                    onChange={(e) => setDeleteTargetId(e.target.value)}
+                    data-testid="portfolio-delete-target-select"
+                    className="input-field w-auto"
+                  >
+                    {otherPortfolios.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <span className="font-medium text-rose-700" data-testid="portfolio-delete-purge-warning">
+                  İçindeki {activeTotalHoldingCount} varlık ve işlem geçmişi de kalıcı olarak silinecek.
+                </span>
+              )}
+            </div>
           ) : null}
           <button
             type="button"

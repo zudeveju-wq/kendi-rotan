@@ -53,7 +53,8 @@ export interface PortfolioManagerCardProps {
   onSelectPortfolio?: (id: PortfolioFilterId) => void;
   onCreatePortfolio?: (name: string) => CustomPortfolio | void;
   onRenamePortfolio?: (portfolioId: string, nextName: string) => void;
-  onDeletePortfolio?: (portfolioId: string, targetPortfolioId?: string) => void;
+  onDeletePortfolio?: (portfolioId: string, targetPortfolioId?: string, options?: { deleteHoldings?: boolean }) => void;
+  onClearPortfolio?: (portfolioId: string) => void;
   onMoveHoldingPortfolio?: (holdingId: string, targetPortfolioId: string) => void;
 }
 
@@ -89,6 +90,7 @@ export function PortfolioManagerCard({
   onCreatePortfolio,
   onRenamePortfolio,
   onDeletePortfolio,
+  onClearPortfolio,
   onMoveHoldingPortfolio,
 }: PortfolioManagerCardProps) {
   const [localPortfolioId, setLocalPortfolioId] = useState<PortfolioFilterId>(PORTFOLIO_FILTER_ALL);
@@ -274,6 +276,7 @@ export function PortfolioManagerCard({
         onCreatePortfolio={onCreatePortfolio}
         onRenamePortfolio={onRenamePortfolio}
         onDeletePortfolio={onDeletePortfolio}
+        onClearPortfolio={onClearPortfolio}
       />
 
       {scopedAllocation && categoryFilter === "ALL" ? (
