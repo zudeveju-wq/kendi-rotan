@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
 import { CashflowBarAndCategoryCard } from "@/components/fire/CashflowBarAndCategoryCard";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
+import { FireSettingsSheet } from "@/components/fire/FireSettingsSheet";
 import { HoldingDetailSheet } from "@/components/portfolio/HoldingDetailSheet";
 import { PortfolioCategoryGroup } from "@/components/portfolio/PortfolioCategoryGroup";
 import { StackedAllocationCard } from "@/components/portfolio/StackedAllocationCard";
@@ -230,6 +231,7 @@ describe("Faz 13E — Donut Grafiği, Gerçek USD Reel Getiri ve Tam Gizlilik Mo
           annualExpense: "543210",
           expectedRealReturn: "0.05",
           cashflows: [],
+          initialSubTab: "goal",
           onUpdateFireSettings: () => {},
           onAddCashflow: () => {},
           onRemoveCashflow: () => {},
@@ -237,8 +239,23 @@ describe("Faz 13E — Donut Grafiği, Gerçek USD Reel Getiri ve Tam Gizlilik Mo
         }),
       ),
     );
-    expect(firePanelHtml).toContain('placeholder="****"');
+    expect(firePanelHtml).toContain("****");
     expect(firePanelHtml).not.toContain("543210");
+
+    const settingsSheetHtml = renderToStaticMarkup(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: true },
+        createElement(FireSettingsSheet, {
+          annualExpense: "543210",
+          expectedRealReturn: "0.05",
+          onUpdateFireSettings: () => {},
+          onClose: () => {},
+        }),
+      ),
+    );
+    expect(settingsSheetHtml).toContain('placeholder="****"');
+    expect(settingsSheetHtml).not.toContain("543210");
 
     const cashflowCardHtml = renderToStaticMarkup(
       createElement(

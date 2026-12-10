@@ -171,6 +171,7 @@ describe("Faz 16C — FIRE ara kilometre taşları", () => {
           currentPortfolio: "1000000",
           monthlyContribution: "20000",
           cashflows: [],
+          initialSubTab: "goal",
           onUpdateFireSettings: noop,
           onAddCashflow: noop,
           onRemoveCashflow: noop,
