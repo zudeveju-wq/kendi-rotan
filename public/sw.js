@@ -3,7 +3,6 @@ const NAVIGATION_TIMEOUT_MS = 4000;
 const MARKET_API_TIMEOUT_MS = 4500;
 const APP_SHELL = [
   "/",
-  "/manifest.webmanifest",
   "/favicon.ico?v=2",
   "/icons/favicon-32.png?v=2",
   "/icons/icon-192.png?v=2",
@@ -40,12 +39,33 @@ function hasSensitiveHeaders(request, response) {
   return cacheControl.includes("no-store");
 }
 
+function isCacheableResponse(request, response) {
+  if (!response || !response.ok || response.status !== 200) {
+    return false;
+  }
+  if (response.redirected) {
+    return false;
+  }
+  if (response.type === "opaque" || response.type === "opaqueredirect") {
+    return false;
+  }
+  return !hasSensitiveHeaders(request, response);
+}
+
 function isStaticSwrAsset(pathname) {
   return (
     pathname.startsWith("/icons/") ||
     pathname === "/favicon.ico" ||
-    pathname === "/apple-touch-icon.png" ||
-    pathname === "/manifest.webmanifest"
+    pathname === "/apple-touch-icon.png"
+  );
+}
+
+function isNetworkOnlyPath(pathname) {
+  return (
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/sw.js" ||
+    pathname.startsWith("/.well-known/") ||
+    isNeverCachedApi(pathname)
   );
 }
 
@@ -63,7 +83,7 @@ function isNeverCachedApi(pathname) {
 async function handleMarketPricesRequest(request) {
   try {
     const response = await fetchWithTimeout(request, MARKET_API_TIMEOUT_MS);
-    if (response.ok && response.status === 200 && !hasSensitiveHeaders(request, response)) {
+    if (isCacheableResponse(request, response)) {
       try {
         const parsed = await response.clone().json();
         if (parsed && typeof parsed === "object") {
@@ -96,7 +116,7 @@ async function handleMarketPricesRequest(request) {
 async function handleNavigateRequest(request) {
   try {
     const response = await fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS);
-    if (response.ok && !hasSensitiveHeaders(request, response)) {
+    if (isCacheableResponse(request, response)) {
       const copy = response.clone();
       caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
       return response;
@@ -147,11 +167,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   const url = new URL(request.url);
-  if (
-    url.origin !== self.location.origin ||
-    url.pathname.startsWith("/.well-known/") ||
-    isNeverCachedApi(url.pathname)
-  ) {
+  if (url.origin !== self.location.origin || isNetworkOnlyPath(url.pathname)) {
     return;
   }
 
@@ -172,7 +188,7 @@ self.addEventListener("fetch", (event) => {
           cached ||
           fetch(request)
             .then((response) => {
-              if (response.ok && response.type === "basic" && !hasSensitiveHeaders(request, response)) {
+              if (isCacheableResponse(request, response) && response.type === "basic") {
                 const copy = response.clone();
                 caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
               }
@@ -189,7 +205,7 @@ self.addEventListener("fetch", (event) => {
       caches.match(request).then((cached) => {
         const networkPromise = fetch(request)
           .then((response) => {
-            if (response.ok && response.type === "basic" && !hasSensitiveHeaders(request, response)) {
+            if (isCacheableResponse(request, response) && response.type === "basic") {
               const copy = response.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
             }
@@ -212,7 +228,7 @@ self.addEventListener("fetch", (event) => {
         cached ||
         fetch(request)
           .then((response) => {
-            if (response.ok && response.type === "basic" && !hasSensitiveHeaders(request, response)) {
+            if (isCacheableResponse(request, response) && response.type === "basic") {
               const copy = response.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
             }

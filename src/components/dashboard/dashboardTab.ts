@@ -167,22 +167,44 @@ export function parseInitialTab(
  * Tek seferlik widget/sekme yönlendirme parametrelerini (tab, quick, action)
  * URL hash (#access_token vb.) ve diğer parametrelere dokunmadan temizler.
  */
-export function clearNavigationUrlParams(): boolean {
+export function clearNavigationUrlParams(targetTab?: AppTab): boolean {
   if (typeof window === "undefined" || typeof window.history?.replaceState !== "function") {
     return false;
   }
   const params = new URLSearchParams(window.location.search);
-  if (!params.has("tab") && !params.has("quick") && !params.has("action")) {
+  const hasNavParams = params.has("tab") || params.has("quick") || params.has("action");
+  const isSettingsPath =
+    window.location.pathname === "/ayarlar" || window.location.pathname === "/ayarlar/";
+  const shouldCleanSettingsPath = Boolean(targetTab && targetTab !== "araclar" && isSettingsPath);
+
+  if (!hasNavParams && !shouldCleanSettingsPath) {
     return false;
   }
   params.delete("tab");
   params.delete("quick");
   params.delete("action");
   const nextSearch = params.toString();
-  const nextUrl =
-    `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+  const nextPath = shouldCleanSettingsPath ? "/" : window.location.pathname;
+  const nextUrl = `${nextPath}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
   window.history.replaceState(window.history.state, "", nextUrl);
   return true;
+}
+
+/**
+ * Kullanıcı /ayarlar URL'sindeyken Özet, Varlıklarım veya Bütçe & Hedef sekmesine geçtiğinde
+ * URL'yi temiz "/" konumuna alır (tarayıcı yenilemesinde /ayarlar artığı kalmaz).
+ */
+export function cleanSettingsUrlForTab(tab: AppTab): boolean {
+  if (tab === "araclar") return false;
+  if (typeof window === "undefined" || typeof window.history?.replaceState !== "function") {
+    return false;
+  }
+  const pathname = window.location.pathname;
+  if (pathname === "/ayarlar" || pathname === "/ayarlar/") {
+    window.history.replaceState(window.history.state, "", "/");
+    return true;
+  }
+  return false;
 }
 
 /** Kullanıcı sekme değiştirdiğinde kaydırmayı üste alır. Çekmece açılışları bunu çağırmaz. */

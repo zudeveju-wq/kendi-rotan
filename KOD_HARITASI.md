@@ -4,6 +4,9 @@
 
 ## Route Haritasi
 
+- `API /api/auth/drive/disconnect` -> `src/app/api/auth/drive/disconnect/route.ts`
+- `API /api/auth/drive/exchange` -> `src/app/api/auth/drive/exchange/route.ts`
+- `API /api/auth/drive/refresh` -> `src/app/api/auth/drive/refresh/route.ts`
 - `API /api/health` -> `src/app/api/health/route.ts`
 - `API /api/market-prices/daily-changes` -> `src/app/api/market-prices/daily-changes/route.ts`
 - `API /api/market-prices/fx-rate` -> `src/app/api/market-prices/fx-rate/route.ts`
@@ -27,6 +30,9 @@
 - `scripts/kod_haritasi_uret.py` (97 satir): `harita_uret`, `main`
 - `src/app/.well-known/assetlinks.json/assetLinksService.ts` (46 satir): `DigitalAssetLinkStatement`, `buildAssetLinksPayload`
 - `src/app/.well-known/assetlinks.json/route.ts` (19 satir): `dynamic`, `GET`
+- `src/app/api/auth/drive/disconnect/route.ts` (38 satir): `runtime`, `dynamic`, `POST`
+- `src/app/api/auth/drive/exchange/route.ts` (123 satir): `runtime`, `dynamic`, `POST`
+- `src/app/api/auth/drive/refresh/route.ts` (126 satir): `runtime`, `dynamic`, `POST`
 - `src/app/api/health/healthService.ts` (121 satir): `HealthStatus`, `DatabaseHealthState`, `MarketCacheSummary`, `HealthPayload`, `buildHealthPayload`
 - `src/app/api/health/route.ts` (17 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/daily-changes/route.ts` (54 satir): `dynamic`, `GET`
@@ -63,13 +69,13 @@
 - `src/components/dashboard/DashboardOverlays.tsx` (175 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
 - `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
-- `src/components/dashboard/Faz3Dashboard.tsx` (398 satir): `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (394 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (320 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewTab.tsx` (346 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (213 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/SupportFooter.tsx` (119 satir): `SupportFooterProps`, `SupportFooter`
-- `src/components/dashboard/ToolsTab.tsx` (148 satir): `ToolsTabProps`, `ToolsTab`
+- `src/components/dashboard/ToolsTab.tsx` (159 satir): `ToolsTabProps`, `ToolsTab`
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
 - `src/components/dashboard/androidCashflowBridge.ts` (106 satir): `AndroidCashflowSummaryPayload`, `buildAndroidCashflowSummaryPayload`, `publishAndroidCashflowSummary`, `useAndroidCashflowWidgetBridge`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
@@ -81,7 +87,7 @@
 - `src/components/dashboard/clientLiveMarketSync.ts` (266 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `MARKET_RESUME_COOLDOWN_MS`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `beginRefreshClick`, `endRefreshClick`, `VisibleMarketRefreshOptions`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
 - `src/components/dashboard/dashboardInsights.ts` (340 satir): `ActiveMonthCashflowSummary`, `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `summarizeActiveMonthCashflow`, `buildDashboardInsights`, `buildLiveDashboardInsights`, `HumanOverviewSummaryInput`, `buildHumanOverviewSummary`
-- `src/components/dashboard/dashboardTab.ts` (192 satir): `AppTab`, `QuickActionKind`, `WidgetOverlayTarget`, `WidgetNavigationIntent`, `TAB_STORAGE_KEY`, `normalizeAppTab`, `readSavedTab`, `writeSavedTab`, `parseWidgetNavigationIntent`, `parseInitialQuickAction`, `parseInitialTab`, `clearNavigationUrlParams`, `scrollWindowToTop`
+- `src/components/dashboard/dashboardTab.ts` (214 satir): `AppTab`, `QuickActionKind`, `WidgetOverlayTarget`, `WidgetNavigationIntent`, `TAB_STORAGE_KEY`, `normalizeAppTab`, `readSavedTab`, `writeSavedTab`, `parseWidgetNavigationIntent`, `parseInitialQuickAction`, `parseInitialTab`, `clearNavigationUrlParams`, `cleanSettingsUrlForTab`, `scrollWindowToTop`
 - `src/components/dashboard/demoDataMode.ts` (57 satir): `isDemoDataActive`, `resolveParsedDemoFlag`, `clearDemoState`, `markRealDataState`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/historicalFxClient.ts` (202 satir): `MAX_HISTORICAL_FX_CONCURRENCY`, `HistoricalFxFetchOptions`, `HistoricalFxBatchResult`, `parsePositiveFxRate`, `extractHistoricalFxFromPayload`, `clearHistoricalFxCache`, `fetchHistoricalUsdTryRate`, `fetchHistoricalUsdTryRates`
@@ -164,7 +170,7 @@
 - `src/components/portfolio/useDailyMarketChanges.ts` (238 satir): `DailyMarketQuote`, `DailyChangeIndex`, `HoldingDailyChange`, `GroupDailySummary`, `DailyHoldingLike`, `EMPTY_DAILY_CHANGE_INDEX`, `extractQuoteChangePct`, `indexDailyChangeQuotes`, `resolveHoldingDailyChange`, `summarizeGroupDailyChange`, `buildDailyChangeQueryItems`, `useDailyMarketChanges`
 - `src/components/portfolio/useHoldingsSparklines.ts` (101 satir): `useHoldingsSparklines`
 - `src/components/privacy/MaskedAmount.tsx` (133 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedUnitPriceProps`, `MaskedUnitPrice`, `MaskedMetricProps`, `MaskedMetric`
-- `src/components/privacy/PrivacyAndBackupSheet.tsx` (326 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
+- `src/components/privacy/PrivacyAndBackupSheet.tsx` (342 satir): `PrivacyAndBackupSheetProps`, `PrivacyAndBackupSheet`
 - `src/components/privacy/PrivacyProvider.tsx` (140 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
 - `src/components/privacy/VaultAutoLockControls.tsx` (183 satir): `VaultAutoLockBannerProps`, `VaultAutoLockBanner`, `VaultAutoLockSectionProps`, `VaultAutoLockSection`
 - `src/components/privacy/VaultAutoSyncNoticeBanner.tsx` (47 satir): `VaultAutoSyncNoticeBannerProps`, `VaultAutoSyncNoticeBanner`
@@ -176,9 +182,9 @@
 - `src/components/privacy/VaultRecoveryCardPreview.tsx` (93 satir): `VaultRecoveryCardPreviewProps`, `VaultRecoveryCardPreview`
 - `src/components/privacy/VaultRestoreSection.tsx` (103 satir): `VaultRestoreSectionProps`, `VaultRestoreSection`
 - `src/components/privacy/VaultSheetPanels.tsx` (142 satir): `VaultEmptySyncWarningProps`, `VaultEmptySyncWarning`, `VaultSheetPanelsProps`, `VaultSheetPanels`
-- `src/components/privacy/VaultSyncStatusBadge.tsx` (132 satir): `VaultSyncBadgeStatus`, `VaultSyncBadgeStateInput`, `ResolvedVaultSyncBadge`, `resolveVaultSyncBadgeState`, `VaultSyncStatusBadgeProps`, `VaultSyncStatusBadge`
+- `src/components/privacy/VaultSyncStatusBadge.tsx` (179 satir): `VaultSyncBadgeStatus`, `DriveSyncBadgeState`, `VaultSyncBadgeStateInput`, `ResolvedVaultSyncBadge`, `resolveVaultSyncBadgeState`, `VaultSyncStatusBadgeProps`, `VaultSyncStatusBadge`
 - `src/components/privacy/useVaultAutoLock.ts` (233 satir): `UseVaultAutoLockResult`, `useVaultAutoLock`
-- `src/components/privacy/useVaultAutoSync.ts` (350 satir): `UseVaultAutoSyncOptions`, `UseVaultAutoSyncResult`, `useVaultAutoSync`
+- `src/components/privacy/useVaultAutoSync.ts` (387 satir): `UseVaultAutoSyncOptions`, `UseVaultAutoSyncResult`, `useVaultAutoSync`
 - `src/components/privacy/useVaultSyncStatus.ts` (130 satir): `UseVaultSyncStatusOptions`, `UseVaultSyncStatusResult`, `useVaultSyncStatus`
 - `src/components/privacy/vaultAutoLock.ts` (137 satir): `VAULT_AUTOLOCK_STORAGE_KEY`, `VAULT_LOCKED_EVENT`, `VAULT_AUTOLOCK_PREF_EVENT`, `VAULT_AUTOLOCK_OPTIONS`, `VaultAutoLockMinutes`, `DEFAULT_VAULT_AUTOLOCK_MINUTES`, `VaultLockReason`, `VaultLockedEventDetail`, `isVaultAutoLockMinutes`, `parseVaultAutoLockMinutes`, `readVaultAutoLockMinutes`, `writeVaultAutoLockMinutes`, `getVaultAutoLockDurationMs`, `isAutoLockExpired`, `shouldLockOnVisibilityReturn`, `getRemainingAutoLockMs`, `dispatchVaultLockedEvent`, `dispatchVaultAutoLockPrefEvent`
 - `src/components/privacy/vaultAutoSync.ts` (387 satir): `AUTO_PUSH_DEBOUNCE_MS`, `AUTO_PULL_THROTTLE_MS`, `AutoSyncResolutionKind`, `AutoPushVaultResult`, `AutoPullVaultResult`, `autoPushVaultWithDeviceKey`, `autoPullVaultWithDeviceKey`
@@ -279,12 +285,15 @@
 - `src/lib/backup/__tests__/backupFixtures.ts` (48 satir): `makePayload`
 - `src/lib/backup/__tests__/fileBackup.test.ts` (75 satir): _sembol yok_
 - `src/lib/backup/__tests__/googleDriveAndroidShell.test.ts` (22 satir): _sembol yok_
-- `src/lib/backup/__tests__/googleDriveBackup.test.ts` (313 satir): _sembol yok_
+- `src/lib/backup/__tests__/googleDriveBackup.test.ts` (328 satir): _sembol yok_
 - `src/lib/backup/backupEnvelope.ts` (305 satir): `BACKUP_FORMAT`, `BACKUP_SCHEMA_VERSION`, `MAX_BACKUP_BYTES`, `BackupPayload`, `BackupEnvelope`, `BackupSummary`, `BackupErrorCode`, `BackupError`, `CreateBackupOptions`, `validateBackupPayload`, `canonicalStringify`, `computePayloadChecksum`, `createBackupEnvelope`, `serializeBackupEnvelope`, `parseAndValidateBackupEnvelope`, `summarizeBackupEnvelope`
+- `src/lib/backup/driveOAuthCookie.ts` (162 satir): `DRIVE_REFRESH_COOKIE_NAME`, `DRIVE_REFRESH_COOKIE_PATH`, `DRIVE_REFRESH_COOKIE_MAX_AGE`, `DriveOAuthServerConfig`, `DriveOAuthServerConfigMissing`, `DriveOAuthServerConfigResult`, `parseDriveCookieSecretKey`, `getDriveOAuthServerConfig`, `encryptDriveRefreshToken`, `decryptDriveRefreshToken`, `setDriveRefreshCookie`, `clearDriveRefreshCookie`, `driveAuthJsonResponse`
 - `src/lib/backup/fileBackup.ts` (74 satir): `BACKUP_FILE_PREFIX`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
-- `src/lib/backup/googleDriveAuth.ts` (388 satir): `DRIVE_APPDATA_SCOPE`, `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `clearGoogleDriveToken`, `getCachedAccessToken`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `generateOAuthState`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`, `authorizeGoogleDrive`
+- `src/lib/backup/googleDriveAuth.ts` (388 satir): `DRIVE_APPDATA_SCOPE`, `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`, `disconnectGoogleDrive`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `authorizeGoogleDrive`
 - `src/lib/backup/googleDriveBackup.ts` (151 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `downloadBackupFromDrive`
-- `src/lib/backup/googleDrivePlatform.ts` (59 satir): `PlatformEnv`, `readPlatformEnv`, `isEmbeddedWebView`, `shouldUseRedirectAuth`
+- `src/lib/backup/googleDriveNativeBridge.ts` (131 satir): `AndroidDriveTokenPayload`, `AndroidDriveTokenRaw`, `KendiRotanAndroidBridge`, `AndroidDriveTokenResult`, `hasAndroidDriveBridge`, `requestAndroidDriveAccessToken`
+- `src/lib/backup/googleDrivePlatform.ts` (62 satir): `PlatformEnv`, `readPlatformEnv`, `isEmbeddedWebView`, `shouldUseRedirectAuth`
+- `src/lib/backup/googleDriveRedirect.ts` (126 satir): `generateOAuthState`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`
 - `src/middleware.ts` (57 satir): `middleware`, `config`
 - `tests/action-feedback-toast.test.ts` (240 satir): _sembol yok_
 - `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_
@@ -298,12 +307,14 @@
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cevrimdisi-sw-guvencesi.test.ts` (244 satir): _sembol yok_
 - `tests/ci-ve-guvenlik-kapisi.test.ts` (121 satir): _sembol yok_
+- `tests/cift-bulut-korumasi-ve-pwa-url.test.ts` (320 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
 - `tests/csp-google-drive-izinleri.test.ts` (92 satir): _sembol yok_
 - `tests/csv-islem-birlestirme-ve-poka-yoke.test.ts` (369 satir): _sembol yok_
 - `tests/custom-portfolios.test.ts` (364 satir): _sembol yok_
 - `tests/demo-real-data-separation.test.ts` (230 satir): _sembol yok_
-- `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (394 satir): _sembol yok_
+- `tests/drive-oauth-code-flow-ve-cerez.test.ts` (353 satir): _sembol yok_
+- `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (392 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
 - `tests/faz10-tek-kasa-anahtari.test.ts` (219 satir): _sembol yok_
 - `tests/faz10-vault-device-fk.test.ts` (198 satir): _sembol yok_
@@ -365,7 +376,7 @@
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (196 satir): _sembol yok_
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
-- `tests/otomatik-drive-senkron-ve-koruma.test.ts` (359 satir): _sembol yok_
+- `tests/otomatik-drive-senkron-ve-koruma.test.ts` (387 satir): _sembol yok_
 - `tests/overview-and-transparency.test.ts` (259 satir): _sembol yok_
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (250 satir): _sembol yok_
 - `tests/pil-dostu-canli-piyasa.test.ts` (195 satir): _sembol yok_

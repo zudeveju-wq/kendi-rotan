@@ -133,6 +133,17 @@ export function ToolsTab({
           </span>
         </button>
 
+        {driveAutoSync?.autoSyncEnabled ? (
+          <p
+            role="status"
+            data-testid="legacy-vault-paused-by-drive-notice"
+            className="kr-alert-info text-xs"
+          >
+            Google Drive otomatik yedekleme aktif olduğu için Eski Bulut Kasası otomatik senkronu
+            çift bulut çakışmasını önlemek amacıyla duraklatıldı. Mevcut verileriniz silinmedi.
+          </p>
+        ) : null}
+
         {legacyVaultOpen ? (
           <PrivacyAndBackupSheet
             state={state}

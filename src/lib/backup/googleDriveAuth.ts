@@ -1,18 +1,35 @@
+import {
+  hasAndroidDriveBridge,
+  requestAndroidDriveAccessToken,
+} from "./googleDriveNativeBridge";
 import { isEmbeddedWebView, shouldUseRedirectAuth } from "./googleDrivePlatform";
+import {
+  buildRedirectAuthUrl,
+  generateOAuthState,
+  handleRedirectAuthCallback,
+  startRedirectAuth,
+} from "./googleDriveRedirect";
 
-export { isEmbeddedWebView, shouldUseRedirectAuth };
+export {
+  buildRedirectAuthUrl,
+  generateOAuthState,
+  handleRedirectAuthCallback,
+  hasAndroidDriveBridge,
+  isEmbeddedWebView,
+  shouldUseRedirectAuth,
+  startRedirectAuth,
+};
 /** Tek ve sabit scope: yalnizca uygulamanin gizli appDataFolder alani. Baska scope ISTENMEZ. */
 export const DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata" as const;
 export const DRIVE_BACKUP_FILE_NAME = "kendi-rotan-yedek.json" as const;
 const GIS_SCRIPT_URL = "https://accounts.google.com/gsi/client";
-const OAUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
-const REDIRECT_PATH = "/ayarlar";
-const STATE_STORAGE_KEY = "kendi_rotan_oauth_state";
-const STATE_TTL_MS = 10 * 60 * 1000;
 const TOKEN_SAFETY_MARGIN_MS = 60 * 1000;
+const SERVER_NOT_CONFIGURED_FALLBACK_MSG =
+  "Google Drive sunucu OAuth yapılandırması eksik. Cihaza dosya yedeğini (.json) kullanabilirsiniz.";
 
 export type GoogleDriveErrorCode =
   | "NOT_CONFIGURED"
+  | "SERVER_NOT_CONFIGURED"
   | "EMBEDDED_WEBVIEW"
   | "AUTH_FAILED"
   | "STATE_MISMATCH"
@@ -46,6 +63,7 @@ export type DriveAuthResult =
 /* ---------------------------------------------------------------- Yapilandirma */
 
 export function isGoogleDriveConfigured(): boolean {
+  if (hasAndroidDriveBridge()) return true;
   const id = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   return typeof id === "string" && id.trim() !== "";
 }
@@ -66,7 +84,7 @@ export function requireGoogleClientId(): string {
 
 let memoryToken: { value: string; expiresAt: number } | null = null;
 
-function storeToken(token: string, expiresInSec: number, now: number): void {
+export function storeGoogleDriveToken(token: string, expiresInSec: number, now: number): void {
   const ttl = Number.isFinite(expiresInSec) && expiresInSec > 0 ? expiresInSec : 300;
   memoryToken = { value: token, expiresAt: now + ttl * 1000 };
 }
@@ -84,27 +102,111 @@ export function getCachedAccessToken(now: number = Date.now()): string | null {
   return null;
 }
 
-/* ------------------------------------------------------ GIS (popup) akisi */
+/* -------------------------------------------------- Sunucu OAuth Code/Refresh/Disconnect */
 
-interface GisTokenResponse {
-  access_token?: string;
-  expires_in?: number | string;
+interface ServerDriveTokenResponse {
+  accessToken?: string;
+  expiresIn?: number;
+  hasRefreshCookie?: boolean;
+  code?: string;
+  message?: string;
+}
+
+async function exchangeAuthorizationCode(code: string, now: number): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch("/api/auth/drive/exchange", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+  } catch {
+    throw new GoogleDriveError("NETWORK", "Google Drive oturum sunucusuna ulaşılamadı.");
+  }
+
+  const data = (await response.json().catch(() => null)) as ServerDriveTokenResponse | null;
+  if (response.status === 503 || data?.code === "OAUTH_SERVER_NOT_CONFIGURED") {
+    throw new GoogleDriveError(
+      "SERVER_NOT_CONFIGURED",
+      data?.message || SERVER_NOT_CONFIGURED_FALLBACK_MSG,
+    );
+  }
+  if (!response.ok || !data?.accessToken) {
+    throw new GoogleDriveError(
+      "AUTH_FAILED",
+      data?.message || "Google yetkilendirmesi tamamlanamadı. Lütfen yeniden deneyin.",
+    );
+  }
+  storeGoogleDriveToken(data.accessToken, Number(data.expiresIn), now);
+  return data.accessToken;
+}
+
+/** Sunucudaki HttpOnly kr_drive_rt cerezi uzerinden sifir flasli sessiz token yenilemesi. */
+async function refreshAccessTokenFromServer(now: number): Promise<string | null> {
+  let response: Response;
+  try {
+    response = await fetch("/api/auth/drive/refresh", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    return null;
+  }
+  const data = (await response.json().catch(() => null)) as ServerDriveTokenResponse | null;
+  if (response.status === 503 || data?.code === "OAUTH_SERVER_NOT_CONFIGURED") {
+    return null;
+  }
+  if (!response.ok || !data?.accessToken) {
+    return null;
+  }
+  storeGoogleDriveToken(data.accessToken, Number(data.expiresIn), now);
+  return data.accessToken;
+}
+
+/** Bellek ici token'i temizler ve sunucudaki sifreli refresh cerezini iptal eder. */
+export async function disconnectGoogleDrive(): Promise<void> {
+  clearGoogleDriveToken();
+  try {
+    await fetch("/api/auth/drive/disconnect", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    // Cevrimdisi veya ag hatasinda yerel temizlik tamamlanmis sayilir.
+  }
+}
+
+/* ------------------------------------------------------ GIS (Code Flow popup) akisi */
+
+interface GisCodeResponse {
+  code?: string;
   scope?: string;
   error?: string;
   error_description?: string;
 }
-interface GisTokenClient {
-  requestAccessToken(overrides?: { prompt?: string }): void;
+interface GisCodeClient {
+  requestCode(): void;
 }
-interface GisConfig {
+interface GisCodeConfig {
   client_id: string;
   scope: string;
+  ux_mode: "popup";
+  access_type?: "offline" | "online";
   include_granted_scopes?: boolean;
-  callback: (response: GisTokenResponse) => void;
+  prompt?: string;
+  callback: (response: GisCodeResponse) => void;
   error_callback?: (error: { type?: string }) => void;
 }
 interface GisGlobal {
-  accounts?: { oauth2?: { initTokenClient(config: GisConfig): GisTokenClient } };
+  accounts?: {
+    oauth2?: {
+      initCodeClient?(config: GisCodeConfig): GisCodeClient;
+    };
+  };
 }
 
 function getGis(): GisGlobal | undefined {
@@ -139,17 +241,18 @@ export function loadGoogleIdentityScript(): Promise<void> {
   return gisLoadPromise;
 }
 
-/** Popup ile erisim token'i ister. Sonuc yalnizca bellekte tutulur. */
+/** Manuel baglantida GIS initCodeClient ile code alir, /api/auth/drive/exchange ile takas eder. */
 export async function requestAccessTokenWithPopup(
   options: { prompt?: string; now?: number; timeoutMs?: number } = {},
 ): Promise<string> {
   const clientId = requireGoogleClientId();
   await loadGoogleIdentityScript();
   const oauth2 = getGis()?.accounts?.oauth2;
-  if (!oauth2) {
+  const initCodeClient = oauth2?.initCodeClient;
+  if (!oauth2 || typeof initCodeClient !== "function") {
     throw new GoogleDriveError("AUTH_FAILED", "Google oturum servisi başlatılamadı.");
   }
-  return new Promise<string>((resolve, reject) => {
+  const code = await new Promise<string>((resolve, reject) => {
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const finish = (fn: () => void) => {
@@ -164,27 +267,29 @@ export async function requestAccessTokenWithPopup(
     if (options.timeoutMs && options.timeoutMs > 0) {
       timer = setTimeout(() => {
         finish(() =>
-          reject(new GoogleDriveError("AUTH_FAILED", "Google sessiz oturum yenileme zaman aşımına uğradı.")),
+          reject(new GoogleDriveError("AUTH_FAILED", "Google oturum açma isteği zaman aşımına uğradı.")),
         );
       }, options.timeoutMs);
     }
-    const client = oauth2.initTokenClient({
+    const client = initCodeClient.call(oauth2, {
       client_id: clientId,
       scope: DRIVE_APPDATA_SCOPE,
+      ux_mode: "popup",
+      access_type: "offline",
       include_granted_scopes: false,
+      prompt: options.prompt ?? "consent",
       callback: (response) => {
-        if (response.error || !response.access_token) {
+        if (response.error || !response.code) {
           finish(() =>
             reject(new GoogleDriveError("AUTH_FAILED", "Google yetkilendirmesi reddedildi veya tamamlanamadı.")),
           );
           return;
         }
-        if (!(response.scope ?? "").split(/\s+/).includes(DRIVE_APPDATA_SCOPE)) {
+        if (response.scope && !response.scope.split(/\s+/).includes(DRIVE_APPDATA_SCOPE)) {
           finish(() => reject(new GoogleDriveError("AUTH_FAILED", "Gerekli Drive yedek izni verilmedi.")));
           return;
         }
-        storeToken(response.access_token, Number(response.expires_in), options.now ?? Date.now());
-        finish(() => resolve(response.access_token!));
+        finish(() => resolve(response.code!));
       },
       error_callback: (error) => {
         const popupBlocked = error?.type === "popup_failed_to_open";
@@ -200,171 +305,64 @@ export async function requestAccessTokenWithPopup(
         );
       },
     });
-    client.requestAccessToken({ prompt: options.prompt ?? "" });
+    client.requestCode();
   });
+
+  return exchangeAuthorizationCode(code, options.now ?? Date.now());
 }
 
 /**
- * Arka planda kullaniciyi rahatsiz etmeden (prompt: "none") sessiz token yenileme dener.
- * Basarisiz olursa hata firlatmaz; null dondurur (UI sakin yenileme rozeti gosterir).
+ * Sifir flasli sessiz token yenileme:
+ * 1) Bellek ici gecerli token, 2) Android native kopru (silent: true), 3) POST /api/auth/drive/refresh.
+ * GIS popup / prompt:"none" / iframe / redirect ASLA cagrilmaz.
  */
 export async function trySilentAccessToken(
   options: { now?: number; timeoutMs?: number } = {},
 ): Promise<string | null> {
-  if (!isGoogleDriveConfigured() || isEmbeddedWebView()) {
-    return null;
-  }
-  const cached = getCachedAccessToken(options.now);
+  const now = options.now ?? Date.now();
+  const cached = getCachedAccessToken(now);
   if (cached) {
     return cached;
   }
-  if (shouldUseRedirectAuth()) {
-    return null;
-  }
-  try {
-    return await requestAccessTokenWithPopup({
-      prompt: "none",
-      now: options.now,
-      timeoutMs: options.timeoutMs ?? 8000,
-    });
-  } catch {
-    return null;
-  }
-}
-
-/* ------------------------------------------- Redirect akisi + CSRF state korumasi */
-
-export function generateOAuthState(): string {
-  if (!globalThis.crypto?.getRandomValues) {
-    throw new GoogleDriveError("AUTH_FAILED", "Güvenli rastgele sayı üreteci bulunamadı; oturum açılamadı.");
-  }
-  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(32));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function safeSessionStorage(): Storage | null {
-  try {
-    return typeof sessionStorage === "undefined" ? null : sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
-export function buildRedirectAuthUrl(origin: string, state: string): string {
-  const params = new URLSearchParams({
-    client_id: requireGoogleClientId(),
-    redirect_uri: `${origin}${REDIRECT_PATH}`,
-    response_type: "token",
-    scope: DRIVE_APPDATA_SCOPE,
-    state,
-    include_granted_scopes: "false",
-  });
-  return `${OAUTH_ENDPOINT}?${params.toString()}`;
-}
-
-/** Kisa omurlu state'i sessionStorage'a yazip Google'a yonlendirir. */
-export function startRedirectAuth(now: number = Date.now()): void {
-  const storage = safeSessionStorage();
-  if (!storage || typeof window === "undefined") {
-    throw new GoogleDriveError("AUTH_FAILED", "Bu ortamda Google yönlendirmeli oturum açılamıyor.");
-  }
-  const state = generateOAuthState();
-  const url = buildRedirectAuthUrl(window.location.origin, state);
-  storage.setItem(STATE_STORAGE_KEY, JSON.stringify({ state, createdAt: now }));
-  window.location.assign(url);
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) {
-    return false;
-  }
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
-}
-
-function consumeStoredState(now: number): string | null {
-  const storage = safeSessionStorage();
-  if (!storage) {
-    return null;
-  }
-  const raw = storage.getItem(STATE_STORAGE_KEY);
-  storage.removeItem(STATE_STORAGE_KEY); // Donuste ANINDA silinir (tek kullanimlik).
-  if (!raw) {
-    return null;
-  }
-  try {
-    const parsed = JSON.parse(raw) as { state?: unknown; createdAt?: unknown };
-    if (
-      typeof parsed.state === "string" &&
-      typeof parsed.createdAt === "number" &&
-      now - parsed.createdAt >= 0 &&
-      now - parsed.createdAt <= STATE_TTL_MS
-    ) {
-      return parsed.state;
+  if (hasAndroidDriveBridge()) {
+    try {
+      const nativeRes = await requestAndroidDriveAccessToken({
+        silent: true,
+        timeoutMs: options.timeoutMs ?? 8000,
+      });
+      storeGoogleDriveToken(nativeRes.accessToken, nativeRes.expiresIn, now);
+      return nativeRes.accessToken;
+    } catch {
+      return null;
     }
-  } catch {
+  }
+  if (!isGoogleDriveConfigured() || isEmbeddedWebView()) {
     return null;
   }
-  return null;
+  return refreshAccessTokenFromServer(now);
 }
 
-/**
- * /ayarlar'a donuste URL fragment'ini isler. OAuth donusu degilse null dondurur.
- * State dogrulanmazsa token reddedilir ve bellege yazilmaz.
- */
-export function handleRedirectAuthCallback(hash: string, now: number = Date.now()): string | null {
-  const params = new URLSearchParams(hash.replace(/^#/, ""));
-  const returnedState = params.get("state");
-  const accessToken = params.get("access_token");
-  const oauthError = params.get("error");
-  if (!accessToken && !oauthError) {
-    return null;
-  }
-
-  scrubUrlFragment();
-  if (!returnedState) {
-    if (oauthError) {
-      throw new GoogleDriveError("AUTH_FAILED", "Google yetkilendirmesi reddedildi veya tamamlanamadı.");
-    }
-    return null;
-  }
-
-  const expected = consumeStoredState(now);
-  if (!expected || !constantTimeEqual(expected, returnedState)) {
-    throw new GoogleDriveError(
-      "STATE_MISMATCH",
-      "Güvenlik doğrulaması başarısız (geçersiz veya süresi dolmuş oturum isteği). Lütfen yeniden bağlanın.",
-    );
-  }
-  if (oauthError || !accessToken) {
-    throw new GoogleDriveError("AUTH_FAILED", "Google yetkilendirmesi reddedildi veya tamamlanamadı.");
-  }
-  if (!(params.get("scope") ?? "").split(/\s+/).includes(DRIVE_APPDATA_SCOPE)) {
-    throw new GoogleDriveError("AUTH_FAILED", "Gerekli Drive yedek izni verilmedi.");
-  }
-  storeToken(accessToken, Number(params.get("expires_in")), now);
-  return accessToken;
-}
-
-function scrubUrlFragment(): void {
-  if (typeof window === "undefined" || !window.history?.replaceState) {
-    return;
-  }
-  window.history.replaceState(null, "", window.location.pathname + window.location.search);
-}
-
-/** Platforma uygun yetkilendirme: bellek cache -> WebView uyarisi -> redirect -> popup (engellenirse redirect). */
+/** Platforma uygun yetkilendirme: cache -> Android native kopru -> WebView uyarisi -> redirect -> GIS Code Flow popup. */
 export async function authorizeGoogleDrive(
-  options: { preferRedirect?: boolean } = {},
+  options: { preferRedirect?: boolean; prompt?: string } = {},
 ): Promise<DriveAuthResult> {
-  requireGoogleClientId();
   const cached = getCachedAccessToken();
   if (cached) {
     return { status: "authorized", accessToken: cached };
   }
+  if (hasAndroidDriveBridge()) {
+    try {
+      const nativeRes = await requestAndroidDriveAccessToken({ silent: false });
+      storeGoogleDriveToken(nativeRes.accessToken, nativeRes.expiresIn, Date.now());
+      return { status: "authorized", accessToken: nativeRes.accessToken };
+    } catch (error) {
+      throw new GoogleDriveError(
+        "AUTH_FAILED",
+        error instanceof Error ? error.message : "Android Google Drive yetkilendirmesi tamamlanamadı.",
+      );
+    }
+  }
+  requireGoogleClientId();
   if (isEmbeddedWebView()) {
     throw new GoogleDriveError(
       "EMBEDDED_WEBVIEW",
@@ -376,7 +374,10 @@ export async function authorizeGoogleDrive(
     return { status: "redirecting" };
   }
   try {
-    return { status: "authorized", accessToken: await requestAccessTokenWithPopup() };
+    return {
+      status: "authorized",
+      accessToken: await requestAccessTokenWithPopup({ prompt: options.prompt ?? "consent" }),
+    };
   } catch (error) {
     if (error instanceof GoogleDriveError && /engelledi/.test(error.message)) {
       startRedirectAuth();
@@ -385,4 +386,3 @@ export async function authorizeGoogleDrive(
     throw error;
   }
 }
-

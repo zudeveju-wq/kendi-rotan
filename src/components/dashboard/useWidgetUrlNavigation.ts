@@ -48,14 +48,14 @@ export function useWidgetUrlNavigation({
             setOverviewSheet(intent.sheet);
           }
         }
-        clearNavigationUrlParams();
+        clearNavigationUrlParams("ozet");
         return;
       }
 
       if (intent.tab) {
         setActiveTab(intent.tab);
         writeSavedTab(intent.tab);
-        clearNavigationUrlParams();
+        clearNavigationUrlParams(intent.tab);
         return;
       }
 

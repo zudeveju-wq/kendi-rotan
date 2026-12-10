@@ -1,0 +1,126 @@
+import { type NextRequest } from "next/server";
+import {
+  DRIVE_REFRESH_COOKIE_NAME,
+  clearDriveRefreshCookie,
+  decryptDriveRefreshToken,
+  driveAuthJsonResponse,
+  encryptDriveRefreshToken,
+  getDriveOAuthServerConfig,
+  setDriveRefreshCookie,
+} from "@/lib/backup/driveOAuthCookie";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
+
+interface GoogleRefreshResponse {
+  access_token?: string;
+  expires_in?: number | string;
+  refresh_token?: string;
+  error?: string;
+}
+
+export async function POST(request: NextRequest) {
+  const config = getDriveOAuthServerConfig();
+  if (!config.configured) {
+    return driveAuthJsonResponse(
+      {
+        code: "OAUTH_SERVER_NOT_CONFIGURED",
+        message:
+          "Google Drive sunucu OAuth yapılandırması eksik. Cihaza dosya yedeğini (.json) kullanabilirsiniz.",
+      },
+      503,
+    );
+  }
+
+  const rawCookie = request.cookies.get(DRIVE_REFRESH_COOKIE_NAME)?.value;
+  if (!rawCookie) {
+    return driveAuthJsonResponse(
+      {
+        code: "REAUTH_REQUIRED",
+        message: "Google Drive oturumu bulunamadı. Lütfen yeniden bağlanın.",
+      },
+      401,
+    );
+  }
+
+  const refreshToken = decryptDriveRefreshToken(rawCookie, config.cookieKey);
+  if (!refreshToken) {
+    const res = driveAuthJsonResponse(
+      {
+        code: "REAUTH_REQUIRED",
+        message: "Google Drive oturum çerezi geçersiz. Lütfen yeniden bağlanın.",
+      },
+      401,
+    );
+    clearDriveRefreshCookie(res);
+    return res;
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await fetch(GOOGLE_TOKEN_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: config.clientId,
+        client_secret: config.clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token",
+      }).toString(),
+      cache: "no-store",
+    });
+  } catch {
+    return driveAuthJsonResponse(
+      {
+        code: "UPSTREAM_NETWORK_ERROR",
+        message: "Google oturum yenileme sunucusuna ulaşılamadı.",
+      },
+      502,
+    );
+  }
+
+  const data = (await upstreamRes.json().catch(() => null)) as GoogleRefreshResponse | null;
+  if (!upstreamRes.ok || !data?.access_token) {
+    const isRevoked =
+      data?.error === "invalid_grant" ||
+      data?.error === "unauthorized_client";
+    if (isRevoked) {
+      const res = driveAuthJsonResponse(
+        {
+          code: "REAUTH_REQUIRED",
+          message: "Google Drive oturumu iptal edilmiş veya süresi dolmuş. Lütfen yeniden bağlanın.",
+        },
+        401,
+      );
+      clearDriveRefreshCookie(res);
+      return res;
+    }
+    return driveAuthJsonResponse(
+      {
+        code: "REFRESH_FAILED",
+        message: "Google Drive oturumu yenilenemedi.",
+      },
+      502,
+    );
+  }
+
+  const expiresInRaw = Number(data.expires_in);
+  const expiresIn = Number.isFinite(expiresInRaw) && expiresInRaw > 0 ? expiresInRaw : 3600;
+  const response = driveAuthJsonResponse(
+    {
+      accessToken: data.access_token,
+      expiresIn,
+      hasRefreshCookie: true,
+    },
+    200,
+  );
+
+  const rotatedRefresh = typeof data.refresh_token === "string" ? data.refresh_token.trim() : "";
+  if (rotatedRefresh.length > 0) {
+    setDriveRefreshCookie(response, encryptDriveRefreshToken(rotatedRefresh, config.cookieKey));
+  }
+
+  return response;
+}

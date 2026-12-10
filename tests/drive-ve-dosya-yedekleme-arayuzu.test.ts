@@ -50,24 +50,12 @@ function makeUserState(overrides: Partial<StoredAppState> = {}): StoredAppState 
     holdings: [
       {
         ...base.holdings[0]!,
-        id: "user-h-1",
-        symbol: "THYAO.IS",
-        marketValueTry: "450000",
-        costTry: "300000",
-        trades: [
-          {
-            id: "tr-1",
-            side: "buy",
-            quantity: "100",
-            unitPrice: "300",
-            feeAmount: "0",
-            currency: "TRY",
-            tradeDate: "2026-02-01",
-            fxAtTradeDate: "36.00",
-            costTry: "30000",
-            costUsdHistorical: "833.33",
-          },
-        ],
+        id: "user-h-1", symbol: "THYAO.IS", marketValueTry: "450000", costTry: "300000",
+        trades: [{
+          id: "tr-1", side: "buy", quantity: "100", unitPrice: "300", feeAmount: "0",
+          currency: "TRY", tradeDate: "2026-02-01", fxAtTradeDate: "36.00",
+          costTry: "30000", costUsdHistorical: "833.33",
+        }],
       },
     ],
     ...overrides,
@@ -106,15 +94,14 @@ function mountToolsTab(state: StoredAppState, legacyVaultOpenSignal = 0) {
   );
 }
 
-function installFakeGis(token = "gis-tok-abc") {
+function installFakeGis(code = "gis-code-abc") {
   (globalThis as unknown as { google?: unknown }).google = {
     accounts: {
       oauth2: {
-        initTokenClient: (cfg: {
-          callback: (res: { access_token: string; expires_in: number; scope: string }) => void;
+        initCodeClient: (cfg: {
+          callback: (res: { code: string; scope: string }) => void;
         }) => ({
-          requestAccessToken: () =>
-            cfg.callback({ access_token: token, expires_in: 3600, scope: DRIVE_APPDATA_SCOPE }),
+          requestCode: () => cfg.callback({ code, scope: DRIVE_APPDATA_SCOPE }),
         }),
       },
     },
@@ -161,6 +148,12 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
 
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
+      if (url === "/api/auth/drive/exchange" || url === "/api/auth/drive/refresh") {
+        return new Response(
+          JSON.stringify({ accessToken: "drive-token-1", expiresIn: 3600, hasRefreshCookie: true }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
       if (url.includes("/upload/drive/v3/files") && init?.method === "POST") {
         return new Response(
           JSON.stringify({ id: "drive_file_001", modifiedTime: "2026-12-08T11:00:00.000Z" }),
@@ -357,8 +350,8 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     (globalThis as unknown as { google?: unknown }).google = {
       accounts: {
         oauth2: {
-          initTokenClient: (cfg: { error_callback?: (err: { type?: string }) => void }) => ({
-            requestAccessToken: () => cfg.error_callback?.({ type: "popup_closed" }),
+          initCodeClient: (cfg: { error_callback?: (err: { type?: string }) => void }) => ({
+            requestCode: () => cfg.error_callback?.({ type: "popup_closed" }),
           }),
         },
       },
@@ -381,8 +374,13 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     expect(String(assignSpy.mock.calls[0]?.[0])).toContain("accounts.google.com/o/oauth2/v2/auth");
     expect(window.sessionStorage.getItem(DRIVE_PENDING_INTENT_STORAGE_KEY)).toContain('"backup"');
 
-    // Tum Verileri Sil -> bellek ici Drive token'i temizlenmeli
-    installFakeGis("token-before-wipe");
+    // Tum Verileri Sil -> bellek ici Drive token'i temizlenmeli ve disconnect cagrilmali
+    installFakeGis("code-before-wipe");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+      String(input) === "/api/auth/drive/exchange"
+        ? new Response(JSON.stringify({ accessToken: "token-before-wipe", expiresIn: 3600, hasRefreshCookie: true }), { status: 200 })
+        : new Response(JSON.stringify({ disconnected: true }), { status: 200 }),
+    );
     await requestAccessTokenWithPopup();
     expect(getCachedAccessToken()).toBe("token-before-wipe");
     const toolsHost = mountToolsTab(makeUserState({ syncedVaultDeviceId: "11111111-1111-4111-8111-111111111111" }));
