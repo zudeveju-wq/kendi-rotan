@@ -38,7 +38,7 @@ import { DemoDataBanner } from "./DemoDataBanner";
 import type { QuickAddOptionKind } from "./QuickAddDrawer";
 import { useAndroidCashflowWidgetBridge } from "./androidCashflowBridge";
 import { buildLiveDashboardInsights } from "./dashboardInsights";
-import { scrollWindowToTop, writeSavedTab, type AppTab } from "./dashboardTab";
+import { cleanSettingsUrlForTab, scrollWindowToTop, writeSavedTab, type AppTab } from "./dashboardTab";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
 import { useDashboardFeedbackActions } from "./useDashboardFeedbackActions";
 import { useWidgetUrlNavigation } from "./useWidgetUrlNavigation";
@@ -51,6 +51,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
   const selectTab = (tabId: AppTab) => {
     setActiveTab(tabId);
     writeSavedTab(tabId);
+    cleanSettingsUrlForTab(tabId);
     scrollWindowToTop();
   };
   const [overviewSheet, setOverviewSheet] = useState<ActiveOverlaySheet>(null);
@@ -72,25 +73,26 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
 
   const { isVaultLocked, lockBannerVisible, dismissLockBanner, unlockPrivacyNow } = useVaultAutoLock();
   const vaultSync = useVaultSyncStatus({ onSyncedVersion: store.setVaultVersion });
+  const driveAutoSync = useDriveAutoSync({
+    state, hydrated, userMutationSeq: store.userMutationSeq, onRestoreState: feedback.restoreState,
+  });
   const autoSync = useVaultAutoSync({
     state, hydrated, userMutationSeq: store.userMutationSeq, isLocked: isVaultLocked,
+    pausedByDriveSync: driveAutoSync.autoSyncEnabled,
     onSyncedVersion: store.setVaultVersion,
     onRemotePulled: store.restoreState,
     onRemoteMerged: store.mergeRemoteVaultState,
   });
-  const driveAutoSync = useDriveAutoSync({
-    state, hydrated, userMutationSeq: store.userMutationSeq, onRestoreState: feedback.restoreState,
-  });
 
-  const openVaultPanel = () => {
+  const openSyncPanel = () => {
     setActiveTab("araclar");
-    setLegacyVaultOpenSignal((prev) => prev + 1);
+    if (!driveAutoSync.autoSyncEnabled) setLegacyVaultOpenSignal((prev) => prev + 1);
     if (typeof window !== "undefined") {
       window.setTimeout(() => {
-        const el =
-          document.querySelector<HTMLElement>('[data-testid="privacy-backup-sheet"]') ??
-          document.querySelector<HTMLElement>('[data-testid="legacy-vault-bridge-section"]');
-        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+        const selector = driveAutoSync.autoSyncEnabled
+          ? '[data-testid="drive-file-backup-card"]'
+          : '[data-testid="privacy-backup-sheet"], [data-testid="legacy-vault-bridge-section"]';
+        document.querySelector<HTMLElement>(selector)?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 80);
     }
   };
@@ -211,31 +213,25 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
           onToggleCurrency={store.toggleCurrency}
           syncBadge={
             <VaultSyncStatusBadge
-              vaultVersion={state.vaultVersion}
-              isDirty={vaultSync.meta.dirty}
-              queuedCount={vaultSync.outbox.length}
-              hasConflict={vaultSync.meta.lastConflict !== null}
-              isSyncing={vaultSync.isSyncing || autoSync.isAutoSyncing}
-              isOnline={vaultSync.isOnline}
-              onClick={openVaultPanel}
+              vaultVersion={state.vaultVersion} isDirty={vaultSync.meta.dirty}
+              queuedCount={vaultSync.outbox.length} hasConflict={vaultSync.meta.lastConflict !== null}
+              isSyncing={vaultSync.isSyncing || autoSync.isAutoSyncing} isOnline={vaultSync.isOnline}
+              driveSync={{
+                active: driveAutoSync.autoSyncEnabled, isSyncing: driveAutoSync.isAutoSyncing,
+                hasDirtyChanges: driveAutoSync.syncMeta.dirtyAt !== null,
+                sessionNeedsRefresh: driveAutoSync.syncMeta.sessionNeedsRefresh,
+              }}
+              onClick={openSyncPanel}
             />
           }
         />
 
-        {lockBannerVisible ? (
-          <VaultAutoLockBanner onDismiss={dismissLockBanner} onUnlock={unlockPrivacyNow} />
-        ) : null}
-        {autoSync.passphraseRequiredNotice ? (
-          <VaultAutoSyncNoticeBanner
-            message={autoSync.passphraseRequiredNotice}
-            onOpenVault={openVaultPanel}
-            onDismiss={autoSync.dismissPassphraseNotice}
-          />
+        {lockBannerVisible ? <VaultAutoLockBanner onDismiss={dismissLockBanner} onUnlock={unlockPrivacyNow} /> : null}
+        {!driveAutoSync.autoSyncEnabled && autoSync.passphraseRequiredNotice ? (
+          <VaultAutoSyncNoticeBanner message={autoSync.passphraseRequiredNotice} onOpenVault={openSyncPanel} onDismiss={autoSync.dismissPassphraseNotice} />
         ) : null}
         <DriveNewerBackupBanner driveAutoSync={driveAutoSync} />
-        {hydrated && store.isDemoData ? (
-          <DemoDataBanner onClearDemoAndStart={feedback.clearDemoAndStart} />
-        ) : null}
+        {hydrated && store.isDemoData ? <DemoDataBanner onClearDemoAndStart={feedback.clearDemoAndStart} /> : null}
 
         <p
           data-testid="tab-scope-banner"

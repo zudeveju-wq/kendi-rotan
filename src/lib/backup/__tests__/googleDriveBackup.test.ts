@@ -75,27 +75,38 @@ describe("Drive yapilandirma ve scope kilidi", () => {
   });
 });
 
-describe("GIS popup akisi ve token guvenligi", () => {
-  function installGis(response: Record<string, unknown>) {
-    const initTokenClient = vi.fn((config: { callback: (r: Record<string, unknown>) => void }) => ({
-      requestAccessToken: () => config.callback(response),
+describe("GIS Code Flow popup akisi ve token guvenligi", () => {
+  function installGis(response: Record<string, unknown>, exchangeToken = TOKEN) {
+    const initCodeClient = vi.fn((config: { callback: (r: Record<string, unknown>) => void }) => ({
+      requestCode: () => config.callback(response),
     }));
-    (globalThis as { google?: unknown }).google = { accounts: { oauth2: { initTokenClient } } };
-    return initTokenClient;
+    (globalThis as { google?: unknown }).google = { accounts: { oauth2: { initCodeClient } } };
+    mockFetch(({ url }) =>
+      url === "/api/auth/drive/exchange"
+        ? json({ accessToken: exchangeToken, expiresIn: 3600, hasRefreshCookie: true })
+        : json({}, 404),
+    );
+    return initCodeClient;
   }
 
-  it("yalnizca drive.appdata scope'u ve include_granted_scopes: false ile initTokenClient cagrilir", async () => {
-    const init = installGis({ access_token: TOKEN, expires_in: 3600, scope: DRIVE_APPDATA_SCOPE });
+  it("yalnizca drive.appdata scope'u, access_type: offline ve include_granted_scopes: false ile initCodeClient cagrilir", async () => {
+    const init = installGis({ code: "auth-code-123", scope: DRIVE_APPDATA_SCOPE });
     await expect(requestAccessTokenWithPopup()).resolves.toBe(TOKEN);
     expect(init).toHaveBeenCalledTimes(1);
-    const cfg = (init.mock.calls[0] as unknown as [{ scope: string; include_granted_scopes?: boolean }])[0];
+    const cfg = (
+      init.mock.calls[0] as unknown as [
+        { scope: string; include_granted_scopes?: boolean; ux_mode?: string; access_type?: string },
+      ]
+    )[0];
     expect(cfg.scope).toBe(DRIVE_APPDATA_SCOPE);
     expect(cfg.include_granted_scopes).toBe(false);
+    expect(cfg.ux_mode).toBe("popup");
+    expect(cfg.access_type).toBe("offline");
   });
 
   it("access token localStorage/sessionStorage'a yazilmaz, yalnizca bellekte durur", async () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
-    installGis({ access_token: TOKEN, expires_in: 3600, scope: DRIVE_APPDATA_SCOPE });
+    installGis({ code: "auth-code-123", scope: DRIVE_APPDATA_SCOPE });
     await requestAccessTokenWithPopup({ now: 1_000 });
     expect(setItem).not.toHaveBeenCalled();
     expect(JSON.stringify({ ...localStorage })).not.toContain(TOKEN);
@@ -104,7 +115,7 @@ describe("GIS popup akisi ve token guvenligi", () => {
   });
 
   it("suresi dolan token bellekten dusurulur (yenileme gerekir)", async () => {
-    installGis({ access_token: TOKEN, expires_in: 3600, scope: DRIVE_APPDATA_SCOPE });
+    installGis({ code: "auth-code-123", scope: DRIVE_APPDATA_SCOPE });
     await requestAccessTokenWithPopup({ now: 0 });
     expect(getCachedAccessToken(3_600_000 - 61_000)).toBe(TOKEN);
     expect(getCachedAccessToken(3_600_000 - 30_000)).toBeNull();
@@ -112,7 +123,7 @@ describe("GIS popup akisi ve token guvenligi", () => {
   });
 
   it("eksik scope veya hata yanitini reddeder ve token saklamaz", async () => {
-    installGis({ access_token: TOKEN, expires_in: 3600, scope: "https://www.googleapis.com/auth/drive" });
+    installGis({ code: "auth-code-123", scope: "https://www.googleapis.com/auth/drive" });
     await expect(requestAccessTokenWithPopup()).rejects.toMatchObject({ code: "AUTH_FAILED" });
     installGis({ error: "access_denied" });
     await expect(requestAccessTokenWithPopup()).rejects.toMatchObject({ code: "AUTH_FAILED" });
@@ -290,13 +301,17 @@ describe("Drive API v3 islemleri", () => {
     (globalThis as { google?: unknown }).google = {
       accounts: {
         oauth2: {
-          initTokenClient: (c: { callback: (r: unknown) => void }) => ({
-            requestAccessToken: () =>
-              c.callback({ access_token: TOKEN, expires_in: 3600, scope: DRIVE_APPDATA_SCOPE }),
+          initCodeClient: (c: { callback: (r: unknown) => void }) => ({
+            requestCode: () => c.callback({ code: "code-401-test", scope: DRIVE_APPDATA_SCOPE }),
           }),
         },
       },
     };
+    mockFetch(({ url }) =>
+      url === "/api/auth/drive/exchange"
+        ? json({ accessToken: TOKEN, expiresIn: 3600, hasRefreshCookie: true })
+        : json({}, 401),
+    );
     await requestAccessTokenWithPopup();
     mockFetch(() => json({}, 401));
     await expect(getDriveBackupMetadata(TOKEN)).rejects.toMatchObject({ code: "UNAUTHORIZED" });

@@ -49,25 +49,17 @@ function makeRealState(overrides: Partial<StoredAppState> = {}): StoredAppState 
   };
 }
 
-function installFakeGis(
-  options: { token?: string; failSilent?: boolean; onPrompt?: (prompt: string) => void } = {},
-) {
+function installFakeGis(options: { onCodeClient?: () => void } = {}) {
   (globalThis as unknown as { google?: unknown }).google = {
     accounts: {
       oauth2: {
-        initTokenClient: (cfg: {
-          callback: (res: { access_token?: string; expires_in?: number; scope?: string; error?: string }) => void;
+        initCodeClient: (cfg: {
+          callback: (res: { code?: string; scope?: string; error?: string }) => void;
         }) => ({
-          requestAccessToken: (overrides?: { prompt?: string }) => {
-            const prompt = overrides?.prompt ?? "";
-            options.onPrompt?.(prompt);
-            if (prompt === "none" && options.failSilent) {
-              cfg.callback({ error: "interaction_required" });
-              return;
-            }
+          requestCode: () => {
+            options.onCodeClient?.();
             cfg.callback({
-              access_token: options.token ?? "silent-drive-token-1",
-              expires_in: 3600,
+              code: "gis-auth-code-1",
               scope: DRIVE_APPDATA_SCOPE,
             });
           },
@@ -124,12 +116,18 @@ afterEach(() => {
 describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
   it("değişiklik sonrası 3 saniyelik debounce ile arka planda otomatik yedekler ve demo modunda asla gönderim yapmaz", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-    installFakeGis({ token: "auto-push-tok" });
+    installFakeGis();
     writeDriveAutoSyncEnabled(true);
 
     let uploadCalls = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
+      if (url === "/api/auth/drive/refresh") {
+        return new Response(
+          JSON.stringify({ accessToken: "auto-push-tok", expiresIn: 3600, hasRefreshCookie: true }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
       if (url.includes("/upload/drive/v3/files") && (init?.method === "POST" || init?.method === "PATCH")) {
         uploadCalls += 1;
         return new Response(
@@ -190,14 +188,29 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
 
   it("çevrimdışıyken bekleyen değişiklik (dirtyAt) rozetini saklar, internet gelince otomatik gönderir; sessiz token yenileme başarısızsa sakin oturum rozeti gösterir", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-    const seenPrompts: string[] = [];
-    installFakeGis({ token: "online-flush-tok", onPrompt: (p) => seenPrompts.push(p) });
+    let popupCalls = 0;
+    installFakeGis({ onCodeClient: () => { popupCalls += 1; } });
     writeDriveAutoSyncEnabled(true);
     setOnline(false);
 
     let uploadCalls = 0;
+    let refreshCalls = 0;
+    let failRefresh = false;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
+      if (url === "/api/auth/drive/refresh") {
+        refreshCalls += 1;
+        if (failRefresh) {
+          return new Response(JSON.stringify({ code: "REAUTH_REQUIRED" }), {
+            status: 401,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return new Response(
+          JSON.stringify({ accessToken: "online-flush-tok", expiresIn: 3600, hasRefreshCookie: true }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
       if (url.includes("/upload/drive/v3/files") && (init?.method === "POST" || init?.method === "PATCH")) {
         uploadCalls += 1;
         return new Response(
@@ -249,13 +262,14 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
         host.querySelector('[data-testid="drive-pending-changes-badge"]') === null,
     );
     expect(uploadCalls).toBe(1);
-    expect(seenPrompts).toContain("none");
+    expect(refreshCalls).toBeGreaterThanOrEqual(1);
+    expect(popupCalls).toBe(0);
     expect(readDriveSyncMeta().dirtyAt).toBeNull();
     expect(host.querySelector('[data-testid="drive-pending-changes-badge"]')).toBeNull();
 
     // Sessiz token yenileme basarisiz oldugunda sakin oturum rozeti gosterilmeli
     clearGoogleDriveToken();
-    installFakeGis({ failSilent: true });
+    failRefresh = true;
     expect(await trySilentAccessToken()).toBeNull();
     act(() => {
       root.render(createElement(ActionToastProvider, null, createElement(DriveAndFileBackupCard, {
@@ -277,7 +291,7 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
   });
 
   it("Senaryo A ve B: Drive daha yeniyse bildirim/tek tıkla yükleme sunar; cihaz daha yeniyse Poka-Yoke kırmızı/amber uyarısı gösterir", async () => {
-    installFakeGis({ token: "pull-tok-1" });
+    installFakeGis();
     writeDriveAutoSyncEnabled(true);
     writeLastDriveBackupAt("2026-12-08T09:00:00.000Z");
 
@@ -286,14 +300,21 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
     });
     const newerJson = serializeBackupEnvelope(newerEnvelope);
 
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
-      String(input).includes("spaces=appDataFolder")
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/api/auth/drive/refresh" || url === "/api/auth/drive/exchange") {
+        return new Response(
+          JSON.stringify({ accessToken: "pull-tok-1", expiresIn: 3600, hasRefreshCookie: true }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return url.includes("spaces=appDataFolder")
         ? new Response(
             JSON.stringify({ files: [{ id: "drive_newer_1", modifiedTime: "2026-12-09T14:30:00.000Z" }] }),
             { status: 200, headers: { "Content-Type": "application/json" } },
           )
-        : new Response(newerJson, { status: 200, headers: { "Content-Type": "application/json" } }),
-    );
+        : new Response(newerJson, { status: 200, headers: { "Content-Type": "application/json" } });
+    });
 
     const onRestoreA = vi.fn();
     const mountA = mountEl(
@@ -328,14 +349,21 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
       now: new Date("2026-12-08T08:00:00.000Z"),
     });
     const olderJson = serializeBackupEnvelope(olderEnvelope);
-    fetchSpy.mockImplementation(async (input) =>
-      String(input).includes("spaces=appDataFolder")
+    fetchSpy.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/api/auth/drive/refresh" || url === "/api/auth/drive/exchange") {
+        return new Response(
+          JSON.stringify({ accessToken: "pull-tok-2", expiresIn: 3600, hasRefreshCookie: true }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return url.includes("spaces=appDataFolder")
         ? new Response(
             JSON.stringify({ files: [{ id: "drive_old_1", modifiedTime: "2026-12-08T08:00:00.000Z" }] }),
             { status: 200, headers: { "Content-Type": "application/json" } },
           )
-        : new Response(olderJson, { status: 200, headers: { "Content-Type": "application/json" } }),
-    );
+        : new Response(olderJson, { status: 200, headers: { "Content-Type": "application/json" } });
+    });
 
     const onRestoreB = vi.fn();
     const mountB = mountEl(

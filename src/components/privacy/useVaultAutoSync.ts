@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  DRIVE_SYNC_META_EVENT,
+  readDriveAutoSyncEnabled,
+} from "@/components/backup/driveAutoSyncState";
 import type { StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import { VAULT_LOCKED_EVENT } from "@/components/privacy/vaultAutoLock";
 import {
@@ -32,11 +36,14 @@ export interface UseVaultAutoSyncOptions {
   debounceMs?: number;
   pullThrottleMs?: number;
   fetchImpl?: typeof fetch;
+  /** Google Drive oto-senkron aktifken cift bulut cakismasini onlemek icin eski kasayi frenler. */
+  pausedByDriveSync?: boolean;
 }
 
 export interface UseVaultAutoSyncResult {
   isAutoSyncing: boolean;
   hasDeviceKey: boolean;
+  pausedByDriveSync: boolean;
   passphraseRequiredNotice: string | null;
   dismissPassphraseNotice: () => void;
   triggerPullCheck: (force?: boolean) => Promise<void>;
@@ -60,10 +67,17 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
     debounceMs = AUTO_PUSH_DEBOUNCE_MS,
     pullThrottleMs = AUTO_PULL_THROTTLE_MS,
     fetchImpl,
+    pausedByDriveSync = false,
   } = options;
 
   const [isAutoSyncing, setIsAutoSyncing] = useState(false);
   const [hasDeviceKey, setHasDeviceKey] = useState(false);
+  const [driveSyncActiveInStorage, setDriveSyncActiveInStorage] = useState<boolean>(() =>
+    readDriveAutoSyncEnabled(),
+  );
+  const effectivePausedByDrive = pausedByDriveSync || driveSyncActiveInStorage;
+  const pausedByDriveRef = useRef(effectivePausedByDrive);
+  pausedByDriveRef.current = effectivePausedByDrive;
   const [passphraseRequiredNotice, setPassphraseRequiredNotice] = useState<string | null>(null);
 
   const stateRef = useRef(state);
@@ -111,11 +125,15 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
     return keyRecord;
   }, []);
 
+  const isSyncBlocked = () =>
+    isLockedRef.current ||
+    pausedByDriveRef.current ||
+    readDriveAutoSyncEnabled() ||
+    !isAutoSyncEnabled() ||
+    authPausedRef.current;
+
   const scheduleDebouncedPush = useCallback(() => {
-    if (isLockedRef.current || !isAutoSyncEnabled() || authPausedRef.current) {
-      return;
-    }
-    if (readVaultSyncMeta().lastConflict !== null) {
+    if (isSyncBlocked() || readVaultSyncMeta().lastConflict !== null) {
       return;
     }
 
@@ -127,7 +145,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
         return;
       }
       void (async () => {
-        if (isLockedRef.current || !isAutoSyncEnabled() || authPausedRef.current) return;
+        if (isSyncBlocked()) return;
         const keyRecord = deviceKeyRef.current ?? (await refreshDeviceKey());
         if (!keyRecord) return;
         if (readVaultSyncMeta().lastConflict !== null) return;
@@ -186,7 +204,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
 
   const triggerPullCheck = useCallback(
     async (force = false) => {
-      if (!hydrated || isLockedRef.current || !isAutoSyncEnabled() || inFlightRef.current || authPausedRef.current) {
+      if (!hydrated || isSyncBlocked() || inFlightRef.current) {
         return;
       }
       const now = Date.now();
@@ -265,14 +283,32 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
       setHasDeviceKey(false);
     };
 
+    const handleDriveMetaChanged = () => {
+      const nextPaused = readDriveAutoSyncEnabled();
+      setDriveSyncActiveInStorage(nextPaused);
+      if (nextPaused) {
+        cancelPendingPush();
+        pendingPushAfterFlightRef.current = false;
+      }
+    };
+
     window.addEventListener(VAULT_DEVICE_KEY_CHANGED_EVENT, handleKeyChanged);
     window.addEventListener(VAULT_LOCKED_EVENT, handleVaultLocked);
+    window.addEventListener(DRIVE_SYNC_META_EVENT, handleDriveMetaChanged);
     return () => {
       window.removeEventListener(VAULT_DEVICE_KEY_CHANGED_EVENT, handleKeyChanged);
       window.removeEventListener(VAULT_LOCKED_EVENT, handleVaultLocked);
+      window.removeEventListener(DRIVE_SYNC_META_EVENT, handleDriveMetaChanged);
       cancelPendingPush();
     };
   }, [cancelPendingPush, refreshDeviceKey]);
+
+  useEffect(() => {
+    if (effectivePausedByDrive) {
+      cancelPendingPush();
+      pendingPushAfterFlightRef.current = false;
+    }
+  }, [cancelPendingPush, effectivePausedByDrive]);
 
   // isLocked true oldugunda bekleyen zamanlayiciyi durdur; acildiginda anahtari yeniden yukleyip devam et
   useEffect(() => {
@@ -343,6 +379,7 @@ export function useVaultAutoSync(options: UseVaultAutoSyncOptions): UseVaultAuto
   return {
     isAutoSyncing,
     hasDeviceKey,
+    pausedByDriveSync: effectivePausedByDrive,
     passphraseRequiredNotice,
     dismissPassphraseNotice,
     triggerPullCheck,

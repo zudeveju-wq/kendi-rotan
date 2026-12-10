@@ -3,6 +3,10 @@
 import React from "react";
 
 export type VaultSyncBadgeStatus =
+  | "drive_reauth"
+  | "drive_syncing"
+  | "drive_pending"
+  | "drive_synced"
   | "conflict"
   | "syncing"
   | "offline_queued"
@@ -11,6 +15,13 @@ export type VaultSyncBadgeStatus =
   | "synced"
   | "local_only";
 
+export interface DriveSyncBadgeState {
+  active: boolean;
+  isSyncing: boolean;
+  hasDirtyChanges: boolean;
+  sessionNeedsRefresh: boolean;
+}
+
 export interface VaultSyncBadgeStateInput {
   vaultVersion: number;
   isDirty: boolean;
@@ -18,6 +29,7 @@ export interface VaultSyncBadgeStateInput {
   hasConflict: boolean;
   isSyncing: boolean;
   isOnline: boolean;
+  driveSync?: DriveSyncBadgeState;
 }
 
 export interface ResolvedVaultSyncBadge {
@@ -30,6 +42,39 @@ export interface ResolvedVaultSyncBadge {
 export function resolveVaultSyncBadgeState(
   input: VaultSyncBadgeStateInput,
 ): ResolvedVaultSyncBadge {
+  if (input.driveSync?.active) {
+    if (input.driveSync.sessionNeedsRefresh) {
+      return {
+        status: "drive_reauth",
+        label: "Drive · Yeniden Bağlan",
+        toneClass: "kr-tone-negative",
+        ariaLabel: "Google Drive senkron durumu: Yeniden bağlan gerekli. Yedekleme kartını aç.",
+      };
+    }
+    if (input.driveSync.isSyncing) {
+      return {
+        status: "drive_syncing",
+        label: "Drive · Kaydediliyor",
+        toneClass: "kr-tone-accent",
+        ariaLabel: "Google Drive senkron durumu: Kaydediliyor. Yedekleme kartını aç.",
+      };
+    }
+    if (input.driveSync.hasDirtyChanges) {
+      return {
+        status: "drive_pending",
+        label: "Drive · Bekliyor",
+        toneClass: "kr-tone-gold",
+        ariaLabel: "Google Drive senkron durumu: Bekleyen değişiklik var. Yedekleme kartını aç.",
+      };
+    }
+    return {
+      status: "drive_synced",
+      label: "Drive · Güncel",
+      toneClass: "kr-tone-positive",
+      ariaLabel: "Google Drive senkron durumu: Güncel. Yedekleme kartını aç.",
+    };
+  }
+
   if (input.hasConflict) {
     return {
       status: "conflict",
@@ -97,6 +142,7 @@ export function VaultSyncStatusBadge({
   hasConflict,
   isSyncing,
   isOnline,
+  driveSync,
   onClick,
 }: VaultSyncStatusBadgeProps) {
   const resolved = resolveVaultSyncBadgeState({
@@ -106,6 +152,7 @@ export function VaultSyncStatusBadge({
     hasConflict,
     isSyncing,
     isOnline,
+    driveSync,
   });
 
   const buttonToneClass =
