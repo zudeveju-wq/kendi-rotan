@@ -48,6 +48,7 @@ export interface PortfolioSelectorSheetProps {
   onCategoryFilterChange: (cat: AssetClass | "ALL") => void;
   onOpenCreate?: () => void;
   onOpenRename?: () => void;
+  onOpenRenameForPortfolio?: (portfolioId: string) => void;
   onOpenClear?: () => void;
   onOpenDelete?: () => void;
   onClose: () => void;
@@ -67,6 +68,7 @@ export function PortfolioSelectorSheet({
   onCategoryFilterChange,
   onOpenCreate,
   onOpenRename,
+  onOpenRenameForPortfolio,
   onOpenClear,
   onOpenDelete,
   onClose,
@@ -141,39 +143,57 @@ export function PortfolioSelectorSheet({
               const selected = activePortfolioId === item.id;
               const isItemPositive = toDecimal(item.pnlTry).gte(0);
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-testid={`portfolio-filter-${item.id}`}
-                  aria-pressed={selected}
-                  onClick={() => {
-                    onSelectPortfolio(item.id);
-                    onClose();
-                  }}
-                  className={`kr-touch-btn flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left text-xs font-semibold ${
-                    selected ? "kr-chip-active" : "kr-btn-secondary"
-                  }`}
-                >
-                  <span className="min-w-0 truncate">{item.name}</span>
-                  <span className="kr-tabular flex shrink-0 flex-col items-end" data-testid={`portfolio-total-${item.id}`}>
-                    <MaskedAmount amount={item.totalValueTry} currency="TRY" />
+                <div key={item.id} className="flex items-stretch gap-1.5">
+                  <button
+                    type="button"
+                    data-testid={`portfolio-filter-${item.id}`}
+                    aria-pressed={selected}
+                    onClick={() => {
+                      onSelectPortfolio(item.id);
+                      onClose();
+                    }}
+                    className={`kr-touch-btn flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left text-xs font-semibold ${
+                      selected ? "kr-chip-active" : "kr-btn-secondary"
+                    }`}
+                  >
+                    <span className="min-w-0 truncate">{item.name}</span>
                     <span
-                      data-testid={`portfolio-pnl-${item.id}`}
-                      className="text-[11px] font-semibold"
-                      style={{
-                        color: selected
-                          ? "currentColor"
-                          : isItemPositive
-                            ? "var(--positive-text)"
-                            : "var(--negative-text)",
-                        opacity: selected ? 0.9 : 1,
-                      }}
+                      className="kr-tabular flex shrink-0 flex-col items-end"
+                      data-testid={`portfolio-total-${item.id}`}
                     >
-                      <MaskedAmount amount={item.pnlTry} currency="TRY" /> (
-                      <MaskedMetric value={item.pnlPct} isPercentage maskWhenPrivate={false} />)
+                      <MaskedAmount amount={item.totalValueTry} currency="TRY" />
+                      <span
+                        data-testid={`portfolio-pnl-${item.id}`}
+                        className="text-[11px] font-semibold"
+                        style={{
+                          color: selected
+                            ? "currentColor"
+                            : isItemPositive
+                              ? "var(--positive-text)"
+                              : "var(--negative-text)",
+                          opacity: selected ? 0.9 : 1,
+                        }}
+                      >
+                        <MaskedAmount amount={item.pnlTry} currency="TRY" /> (
+                        <MaskedMetric value={item.pnlPct} isPercentage maskWhenPrivate={false} />)
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                  {onOpenRenameForPortfolio ? (
+                    <button
+                      type="button"
+                      data-testid={`portfolio-row-rename-${item.id}`}
+                      aria-label={`${item.name} adını değiştir`}
+                      onClick={() => {
+                        onClose();
+                        onOpenRenameForPortfolio(item.id);
+                      }}
+                      className="kr-btn-secondary kr-touch-btn min-h-[48px] min-w-[48px] shrink-0 rounded-lg px-2.5 text-xs font-semibold"
+                    >
+                      Adı Düzenle
+                    </button>
+                  ) : null}
+                </div>
               );
             })}
           </div>
