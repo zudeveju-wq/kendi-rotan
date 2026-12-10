@@ -10,9 +10,15 @@ import {
   sanitizeCustomPortfolios,
   type CustomPortfolio,
 } from "@/core/finance";
+import {
+  engageDriveWriteBrake,
+  PORTFOLIO_DELETE_UNDO_WINDOW_MS,
+} from "@/components/backup/driveAutoSyncState";
 import type { StoredAppState } from "./portfolioStoreDefaults";
+import { savePreRestoreEmergencySnapshot } from "./portfolioStoreStorage";
+import { cloneRecord } from "./recordList";
 import { holdingTombstoneEntries, markDeletedRecords } from "./recordTombstones";
-import type { HoldingRecord, QuickEntryRecord } from "./recordTypes";
+import type { HoldingRecord, QuickEntryRecord, UndoEntry } from "./recordTypes";
 
 function createPortfolioId(): string {
   const stamp = Date.now().toString(36);
@@ -66,6 +72,7 @@ export function useCustomPortfolioActions(
   stateRef: MutableRefObject<StoredAppState>,
   setState: Dispatch<SetStateAction<StoredAppState>>,
   renderedPortfolios?: readonly CustomPortfolio[],
+  onRegisterUndo?: (undo: UndoEntry) => void,
 ) {
   const portfolios = sanitizeCustomPortfolios(renderedPortfolios ?? stateRef.current.portfolios);
 
@@ -151,7 +158,26 @@ export function useCustomPortfolioActions(
           removedCount: res.removedCount,
         };
       };
-      const preview = apply(stateRef.current);
+      const beforeState = stateRef.current;
+      const targetPortfolio = sanitizeCustomPortfolios(beforeState.portfolios).find(
+        (p) => p.id === portfolioId,
+      );
+      const preview = apply(beforeState);
+      if (mode === "delete_holdings" || preview.removedCount > 0) {
+        savePreRestoreEmergencySnapshot(beforeState);
+        engageDriveWriteBrake(PORTFOLIO_DELETE_UNDO_WINDOW_MS);
+        onRegisterUndo?.({
+          kind: "portfolioAction",
+          actionType: "delete",
+          portfolioName: targetPortfolio?.name ?? "Portföy",
+          removedCount: preview.removedCount,
+          previousPortfolios: cloneRecord(sanitizeCustomPortfolios(beforeState.portfolios)),
+          previousHoldings: cloneRecord(beforeState.holdings),
+          previousQuickEntries: beforeState.quickEntries ? cloneRecord(beforeState.quickEntries) : undefined,
+          previousDeletedRecords: beforeState.deletedRecords ? { ...beforeState.deletedRecords } : undefined,
+          expiresInMs: PORTFOLIO_DELETE_UNDO_WINDOW_MS,
+        });
+      }
       stateRef.current = preview.state;
       setState((prev) => {
         try {
@@ -162,7 +188,7 @@ export function useCustomPortfolioActions(
       });
       return { movedCount: preview.movedCount, removedCount: preview.removedCount };
     },
-    [setState, stateRef],
+    [onRegisterUndo, setState, stateRef],
   );
 
   const clearPortfolio = useCallback(
@@ -189,10 +215,27 @@ export function useCustomPortfolioActions(
           removedCount: res.removedCount,
         };
       };
-      const preview = apply(stateRef.current);
+      const beforeState = stateRef.current;
+      const targetPortfolio = sanitizeCustomPortfolios(beforeState.portfolios).find(
+        (p) => p.id === portfolioId,
+      );
+      const preview = apply(beforeState);
       if (preview.removedCount === 0) {
         return { removedCount: 0 };
       }
+      savePreRestoreEmergencySnapshot(beforeState);
+      engageDriveWriteBrake(PORTFOLIO_DELETE_UNDO_WINDOW_MS);
+      onRegisterUndo?.({
+        kind: "portfolioAction",
+        actionType: "clear",
+        portfolioName: targetPortfolio?.name ?? "Portföy",
+        removedCount: preview.removedCount,
+        previousPortfolios: cloneRecord(sanitizeCustomPortfolios(beforeState.portfolios)),
+        previousHoldings: cloneRecord(beforeState.holdings),
+        previousQuickEntries: beforeState.quickEntries ? cloneRecord(beforeState.quickEntries) : undefined,
+        previousDeletedRecords: beforeState.deletedRecords ? { ...beforeState.deletedRecords } : undefined,
+        expiresInMs: PORTFOLIO_DELETE_UNDO_WINDOW_MS,
+      });
       stateRef.current = preview.state;
       setState((prev) => {
         try {
@@ -203,7 +246,7 @@ export function useCustomPortfolioActions(
       });
       return { removedCount: preview.removedCount };
     },
-    [setState, stateRef],
+    [onRegisterUndo, setState, stateRef],
   );
 
   const moveHoldingPortfolio = useCallback(

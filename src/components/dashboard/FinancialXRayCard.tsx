@@ -80,6 +80,9 @@ export function FinancialXRayCard({
   const inflationGapDec = toDecimal(xray.inflationGapTry);
   const hasCostBase = toDecimal(xray.ownContributionTry).gt(0);
   const hasNetWorth = toDecimal(xray.netWorthTry).gt(0);
+  const hasUnvestedBes = Boolean(
+    besBreakdown && toDecimal(besBreakdown.unvestedStateContributionTry).gt(0),
+  );
   const inflationTone = metricTone(xray.cpiRealReturnPct);
   const inflationColor =
     inflationTone === "positive"
@@ -123,6 +126,14 @@ export function FinancialXRayCard({
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
           <p className="text-xs font-medium uppercase text-slate-600">{tr.overview.totalNetWorth}</p>
+          {hasUnvestedBes ? (
+            <p
+              data-testid="xray-net-bes-label"
+              className="mt-0.5 text-[11px] font-medium text-slate-600"
+            >
+              {tr.overview.netWorthExcludingUnvestedBes}
+            </p>
+          ) : null}
           <p className="kr-tabular mt-1 text-xl font-bold text-slate-900">
             <MaskedAmount amount={displayNetWorth} currency={displayCurrency} />
           </p>

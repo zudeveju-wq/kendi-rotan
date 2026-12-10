@@ -28,6 +28,8 @@ import {
   DRIVE_PULL_THROTTLE_MS,
   DRIVE_SYNC_META_EVENT,
   enableDriveAutoSyncOnFirstConnect,
+  getDriveWriteBrakeRemainingMs,
+  isDriveWriteBrakeActive,
   isLocalDataNewerThanBackup,
   markLocalDataUpdatedAt,
   readDriveAutoSyncEnabled,
@@ -126,7 +128,7 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
   }, [cancelPendingPush, syncFromStorage]);
 
   const flushPendingPushNow = useCallback(async (accessTokenOverride?: string): Promise<boolean> => {
-    if (!active || inFlightRef.current) return false;
+    if (!active || inFlightRef.current || (!accessTokenOverride && isDriveWriteBrakeActive())) return false;
     inFlightRef.current = true;
     setIsAutoSyncing(true);
     try {
@@ -146,10 +148,11 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
       updateDriveSyncMeta({ dirtyAt: new Date().toISOString() });
     }
     cancelPendingPush();
+    const delayMs = Math.max(debounceMs, getDriveWriteBrakeRemainingMs());
     pushTimerRef.current = setTimeout(() => {
       pushTimerRef.current = null;
       void flushPendingPushNow();
-    }, debounceMs);
+    }, delayMs);
   }, [active, cancelPendingPush, debounceMs, flushPendingPushNow]);
 
   const triggerSmartPullCheck = useCallback(async (force = false) => {

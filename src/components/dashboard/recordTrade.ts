@@ -20,6 +20,8 @@ import type {
   PortfolioTradeSubmitInput,
 } from "./recordTypes";
 
+export { findDuplicateManualTrade, type DuplicateTradeCandidate, type DuplicateTradeMatch } from "./tradeDuplicateCheck";
+
 function resolveSubType(assetClass: AssetClass, subType?: AssetSubType): AssetSubType | undefined {
   if (assetClass === "FUND") {
     return subType ?? "MENKUL_KIYMET";

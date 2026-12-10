@@ -16,6 +16,7 @@ import {
   CASHFLOW_TYPE_OPTIONS,
   CATEGORY_LABELS,
   getQuickCashflowTags,
+  resolveCategoryAutoFixedType,
   resolveQuickCashflowNote,
   type QuickCashflowTag,
 } from "./cashflowLabels";
@@ -42,11 +43,15 @@ export function CashflowAddSheet({
 }: CashflowAddSheetProps) {
   const initialIsIncome = isIncomeFlowType(initialFlowType);
   const initialTags = getQuickCashflowTags(initialIsIncome);
-  const [flowType, setFlowType] = useState<CashflowType>(initialFlowType);
-  const [selectedTagId, setSelectedTagId] = useState<string | null>(initialTags[0]?.id ?? null);
-  const [category, setCategory] = useState<CashflowCategory>(
-    initialTags[0]?.category ?? (initialIsIncome ? "SALARY" : "FOOD"),
+  const initialCategory: CashflowCategory =
+    initialTags[0]?.category ?? (initialIsIncome ? "SALARY" : "FOOD");
+  const initialAutoPreset = resolveCategoryAutoFixedType(initialCategory);
+  const [flowType, setFlowType] = useState<CashflowType>(
+    initialAutoPreset ? initialAutoPreset.flowType : initialFlowType,
   );
+  const [autoFixedActive, setAutoFixedActive] = useState<boolean>(Boolean(initialAutoPreset));
+  const [selectedTagId, setSelectedTagId] = useState<string | null>(initialTags[0]?.id ?? null);
+  const [category, setCategory] = useState<CashflowCategory>(initialCategory);
   const [amount, setAmount] = useState("2500");
   const [flowDate, setFlowDate] = useState<string>(defaultDate);
   const [note, setNote] = useState("");
@@ -64,12 +69,34 @@ export function CashflowAddSheet({
   const handleFlowTypeChange = (next: CashflowType) => {
     const nextIsIncome = isIncomeFlowType(next);
     const nextTags = getQuickCashflowTags(nextIsIncome);
-    setFlowType(next);
     if (nextIsIncome !== isIncome) {
+      const nextCat = nextTags[0]?.category ?? (nextIsIncome ? "SALARY" : "FOOD");
+      const preset = resolveCategoryAutoFixedType(nextCat);
+      const resolvedFlowType = preset ? preset.flowType : next;
+      setFlowType(resolvedFlowType);
+      setAutoFixedActive(Boolean(preset));
       setSelectedTagId(nextTags[0]?.id ?? null);
-      setCategory(nextTags[0]?.category ?? (nextIsIncome ? "SALARY" : "FOOD"));
+      setCategory(nextCat);
+      if (resolvedFlowType !== "FIXED_INCOME" && resolvedFlowType !== "FIXED_EXPENSE") {
+        setRepeatMonthly(false);
+      }
+      return;
     }
+    setFlowType(next);
+    setAutoFixedActive(false);
     if (next !== "FIXED_INCOME" && next !== "FIXED_EXPENSE") {
+      setRepeatMonthly(false);
+    }
+  };
+
+  const applyCategoryFlowType = (nextCategory: CashflowCategory) => {
+    const preset = resolveCategoryAutoFixedType(nextCategory);
+    if (preset) {
+      setFlowType(preset.flowType);
+      setAutoFixedActive(true);
+    } else if (autoFixedActive) {
+      setFlowType(isIncome ? "INCOME" : "VARIABLE_EXPENSE");
+      setAutoFixedActive(false);
       setRepeatMonthly(false);
     }
   };
@@ -77,12 +104,14 @@ export function CashflowAddSheet({
   const handleSelectTag = (tag: QuickCashflowTag) => {
     setSelectedTagId(tag.id);
     setCategory(tag.category);
+    applyCategoryFlowType(tag.category);
   };
 
   const handleCategoryChange = (nextCategory: CashflowCategory) => {
     setCategory(nextCategory);
     const matched = quickTags.find((tag) => tag.category === nextCategory) ?? null;
     setSelectedTagId(matched?.id ?? null);
+    applyCategoryFlowType(nextCategory);
   };
 
   const handleAdd = (e: React.FormEvent) => {
@@ -105,12 +134,15 @@ export function CashflowAddSheet({
             note: resolvedNote,
           });
         } else {
+          const autoPreset = resolveCategoryAutoFixedType(category);
+          const recurring = isFixedType || Boolean(autoPreset?.isRecurring);
           onAddCashflow({
             flowType,
             category,
             amount,
             currency: "TRY",
             flowDate: effectiveDate,
+            ...(recurring ? { isRecurring: true } : {}),
             note: resolvedNote,
           });
         }

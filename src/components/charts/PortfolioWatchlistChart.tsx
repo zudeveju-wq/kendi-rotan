@@ -133,6 +133,7 @@ export function PortfolioWatchlistChart({
         statusBadge={feed.statusBadge}
         loading={feed.historyLoading}
         intervalLabel={CHART_INTERVAL_LABELS[feed.timeframe]}
+        showRangeMinMaxBar
         headerRightSlot={
           <div className="flex min-w-0 items-center gap-1">
             {canScrollLeft ? (

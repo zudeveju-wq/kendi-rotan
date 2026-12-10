@@ -158,7 +158,7 @@ describe("Faz 16E — BES kayıt bağlantısı ve görsel cila", () => {
     expect(contributed).toContain("AAA:16.673333:50.02:fon");
     expect(contributed).toContain("BBB:5.001667:30.01:fon");
     expect(contributed).toContain("CCC:2.857143:20.00:fon");
-    expect(contributed).toContain("AGK:15.005000:30.01:dk");
+    expect(contributed).toContain("AGK:10.005000:20.01:dk");
     const participantCost = ["50.02", "30.01", "20.00"].reduce(
       (sum, amount) => sum.plus(amount),
       new Decimal(0),

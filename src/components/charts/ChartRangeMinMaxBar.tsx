@@ -3,7 +3,12 @@
 import React, { useMemo } from "react";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { tr } from "@/content/tr";
-import { toDecimal, type CurrencyCode, type OhlcPoint } from "@/core/finance";
+import {
+  lockActiveChartSeries,
+  type ChartViewMode,
+  type CurrencyCode,
+  type OhlcPoint,
+} from "@/core/finance";
 
 export interface ChartPeriodRange {
   min: string;
@@ -12,42 +17,26 @@ export interface ChartPeriodRange {
 
 /**
  * Grafik noktalarının seçili dönemdeki En Düşük ve En Yüksek değerlerini
- * kayan nokta hatası olmadan `decimal.js` ile hesaplar.
+ * aktif grafik serisiyle birebir aynı kanonik noktalar üzerinden `decimal.js` ile hesaplar.
  */
 export function computeChartPeriodRange(
   points: ReadonlyArray<OhlcPoint>,
+  viewMode: ChartViewMode = "candlestick",
 ): ChartPeriodRange | null {
-  let minDec: ReturnType<typeof toDecimal> | null = null;
-  let maxDec: ReturnType<typeof toDecimal> | null = null;
-
-  for (const point of points) {
-    const lowRaw = Number.isFinite(point.low) ? point.low : point.value;
-    const highRaw = Number.isFinite(point.high) ? point.high : point.value;
-    if (!Number.isFinite(lowRaw) || !Number.isFinite(highRaw)) {
-      continue;
-    }
-    const lowDec = toDecimal(lowRaw);
-    const highDec = toDecimal(highRaw);
-    if (minDec === null || lowDec.lt(minDec)) {
-      minDec = lowDec;
-    }
-    if (maxDec === null || highDec.gt(maxDec)) {
-      maxDec = highDec;
-    }
-  }
-
-  if (!minDec || !maxDec) {
+  const locked = lockActiveChartSeries(points, viewMode);
+  if (locked.minValue === null || locked.maxValue === null) {
     return null;
   }
   return {
-    min: minDec.toFixed(2),
-    max: maxDec.toFixed(2),
+    min: locked.minValue,
+    max: locked.maxValue,
   };
 }
 
 export interface ChartRangeMinMaxBarProps {
   points: ReadonlyArray<OhlcPoint>;
   currency: CurrencyCode;
+  viewMode?: ChartViewMode;
   forcePrivate?: boolean;
 }
 
@@ -57,9 +46,10 @@ export interface ChartRangeMinMaxBarProps {
 export function ChartRangeMinMaxBar({
   points,
   currency,
+  viewMode = "candlestick",
   forcePrivate,
 }: ChartRangeMinMaxBarProps) {
-  const range = useMemo(() => computeChartPeriodRange(points), [points]);
+  const range = useMemo(() => computeChartPeriodRange(points, viewMode), [points, viewMode]);
   if (!range) {
     return null;
   }

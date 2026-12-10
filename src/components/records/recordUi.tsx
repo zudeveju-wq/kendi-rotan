@@ -215,7 +215,8 @@ export function UndoDeleteBanner({
     if (!undo) {
       return;
     }
-    const timer = window.setTimeout(onDismiss, 7000);
+    const timeoutMs = undo.kind === "portfolioAction" ? undo.expiresInMs : 7000;
+    const timer = window.setTimeout(onDismiss, timeoutMs);
     return () => window.clearTimeout(timer);
   }, [onDismiss, undo]);
 
@@ -226,7 +227,13 @@ export function UndoDeleteBanner({
   return (
     <div role="status" data-testid="undo-delete-banner" className="kr-undo-banner">
       <p className="text-sm font-medium text-slate-800">
-        Kayıt silindi — <MaskedAmount amount={money.amount} currency={money.currency} className="kr-tabular" />
+        {undo.kind === "portfolioAction" ? (
+          undo.actionType === "clear"
+            ? `"${undo.portfolioName}" portföyü boşaltıldı (${undo.removedCount} varlık).`
+            : `"${undo.portfolioName}" portföyü ve ${undo.removedCount} varlık silindi.`
+        ) : (
+          <>Kayıt silindi — <MaskedAmount amount={money.amount} currency={money.currency} className="kr-tabular" /></>
+        )}
       </p>
       <button type="button" data-testid="undo-delete-button" className="kr-touch-btn rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900" onClick={onUndo}>
         Geri Al

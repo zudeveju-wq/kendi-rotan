@@ -1,4 +1,5 @@
 import {
+  BES_2026_ANNUAL_GROSS_MIN_WAGE,
   calculateBesNetWorthBreakdown,
   calculateIpoCeilingScenarios,
   calculateRealPortfolioReturn,
@@ -6,6 +7,7 @@ import {
   createDividendRecord,
   isBesHolding,
   isIncomeFlowType,
+  materializeRecurringForMonth,
   mergeManualAndRecurringCashflows,
   summarizeBesPortfolio,
   summarizeCashflows,
@@ -34,6 +36,10 @@ export interface ActiveMonthCashflowSummary {
   savingsRatePct: string;
   totalIncome: string;
   monthlySavingsTry: string;
+  manualEntryCount?: number;
+  recurringTemplateCount?: number;
+  totalEntryCount?: number;
+  recurringTemplateNetImpactTry?: string;
 }
 
 export interface DashboardInsightsResult {
@@ -61,16 +67,52 @@ export interface LiveDashboardInsightsInput {
   annualInflationPct?: string;
 }
 
+function cashflowMatchKey(entry: Pick<CashflowEntry, "flowType" | "category" | "amount" | "currency">): string {
+  const dir = isIncomeFlowType(entry.flowType) ? "IN" : "OUT";
+  return `${dir}|${entry.category}|${toDecimal(entry.amount).toFixed(2)}|${entry.currency}`;
+}
+
 /**
- * FIRE & Bütçe aktif ayı ile aynı özet: tekil kayıtlar + aktif tekrarlayan şablonlar.
+ * FIRE & Bütçe aktif ayı ile aynı özet: tekil kayıtlar + o ay için henüz manuel işlenmemiş
+ * aktif tekrarlayan şablonlar (çift sayım yapmadan) birlikte hesaplanır.
  */
 export function summarizeActiveMonthCashflow(
   cashflows: ReadonlyArray<CashflowEntry>,
   recurringTemplates: ReadonlyArray<RecurringCashflowTemplate> = [],
   activeMonth = getTodayIsoDate().slice(0, 7),
 ): ActiveMonthCashflowSummary {
-  const merged = mergeManualAndRecurringCashflows(cashflows, recurringTemplates, [activeMonth]);
-  const monthEntries = merged.filter((entry) => entry.flowDate.startsWith(activeMonth));
+  const manualMonthEntries = cashflows.filter((entry) => entry.flowDate.startsWith(activeMonth));
+  const manualIds = new Set(manualMonthEntries.map((entry) => entry.id));
+  const manualKeyCounts = new Map<string, number>();
+  for (const entry of manualMonthEntries) {
+    const key = cashflowMatchKey(entry);
+    manualKeyCounts.set(key, (manualKeyCounts.get(key) ?? 0) + 1);
+  }
+
+  const materialized = recurringTemplates.length > 0
+    ? materializeRecurringForMonth(recurringTemplates, activeMonth)
+    : [];
+  const appliedTemplates: CashflowEntry[] = [];
+  let templateNetImpact = toDecimal("0");
+
+  for (const item of materialized) {
+    if (manualIds.has(item.id)) continue;
+    const key = cashflowMatchKey(item);
+    const remainingManual = manualKeyCounts.get(key) ?? 0;
+    if (remainingManual > 0) {
+      manualKeyCounts.set(key, remainingManual - 1);
+      continue;
+    }
+    appliedTemplates.push(item);
+    if (item.currency === "TRY") {
+      const amt = toDecimal(item.amount);
+      templateNetImpact = isIncomeFlowType(item.flowType)
+        ? templateNetImpact.plus(amt)
+        : templateNetImpact.minus(amt);
+    }
+  }
+
+  const monthEntries = [...manualMonthEntries, ...appliedTemplates];
   const summary = summarizeCashflows(monthEntries, { currency: "TRY" });
   const net = toDecimal(summary.netCashflow);
   return {
@@ -79,6 +121,10 @@ export function summarizeActiveMonthCashflow(
     savingsRatePct: summary.savingsRatePct,
     totalIncome: summary.totalIncome,
     monthlySavingsTry: net.gt(0) ? net.toFixed(2) : "0.00",
+    manualEntryCount: manualMonthEntries.length,
+    recurringTemplateCount: appliedTemplates.length,
+    totalEntryCount: monthEntries.length,
+    recurringTemplateNetImpactTry: templateNetImpact.toFixed(2),
   };
 }
 
@@ -123,7 +169,7 @@ export function buildDashboardInsights(annualExpense: string): DashboardInsights
           amount: "50000",
         }),
       ],
-      { defaultAnnualGrossMinimumWage: "240030", tenureYears: "4" },
+      { defaultAnnualGrossMinimumWage: BES_2026_ANNUAL_GROSS_MIN_WAGE, tenureYears: "4" },
     ),
     realReturn: calculateRealPortfolioReturn({
       initialValueTry: "1000000",

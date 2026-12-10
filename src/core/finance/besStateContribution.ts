@@ -1,7 +1,20 @@
 import Decimal from "decimal.js";
 import type { AssetClass, AssetSubType } from "./assetClasses";
 import { calculateContractVesting, type BesContract } from "./besContractEngine";
-import { getBesVestingRate } from "./besEngine";
+import {
+  BES_2026_ANNUAL_GROSS_MIN_WAGE,
+  BES_2026_ANNUAL_STATE_MATCH_CAP,
+  BES_2026_MONTHLY_GROSS_MIN_WAGE,
+  BES_STATE_MATCH_RATE,
+  getBesVestingRate,
+} from "./besEngine";
+
+export {
+  BES_2026_ANNUAL_GROSS_MIN_WAGE,
+  BES_2026_ANNUAL_STATE_MATCH_CAP,
+  BES_2026_MONTHLY_GROSS_MIN_WAGE,
+  BES_STATE_MATCH_RATE,
+};
 import type { DecimalInput } from "./index";
 import { formatScale, requireNonNegativeDecimal } from "./trValidation";
 import type { NumericString } from "./types";

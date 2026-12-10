@@ -6,6 +6,7 @@ import { SimpleCsvImportPanel } from "@/components/entry/SimpleCsvImportPanel";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { tr } from "@/content/tr";
 import {
+  BES_2026_ANNUAL_GROSS_MIN_WAGE,
   calculateBesContribution,
   calculateIpoCeilingScenarios,
   calculateRealPortfolioReturn,
@@ -48,9 +49,9 @@ export function TrCalculatorsPanel({
   const [ipoDays, setIpoDays] = useState("5");
   const [ipoComm, setIpoComm] = useState("0.001");
 
-  // BES %30 state
+  // BES %20 (2026) state
   const [besAmount, setBesAmount] = useState("60000");
-  const [besMinWage, setBesMinWage] = useState("240030");
+  const [besMinWage, setBesMinWage] = useState(BES_2026_ANNUAL_GROSS_MIN_WAGE);
   const [besPrior, setBesPrior] = useState("0");
   const [besYears, setBesYears] = useState("4");
   const [besRetired, setBesRetired] = useState(false);

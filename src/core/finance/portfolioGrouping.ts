@@ -3,8 +3,11 @@ import {
   ASSET_CLASSES,
   ASSET_CLASS_LABELS,
   type AssetClass,
+  type AssetSubType,
 } from "./assetClasses";
 import type { DecimalInput } from "./index";
+import { normalizeMatchSymbol } from "./marketValuation";
+import type { PortfolioTradeRecord } from "./portfolioTradeEngine";
 
 export type PortfolioSortKey =
   | "value_desc"
@@ -16,10 +19,25 @@ export interface GroupableHoldingLike {
   id: string;
   symbol: string;
   assetClass: AssetClass;
+  subType?: AssetSubType;
   quantity: DecimalInput;
   marketValueTry: DecimalInput;
   costTry: DecimalInput;
+  costUsdHistorical?: string;
+  averageCostTry?: string;
+  averageCostUsdHistorical?: string;
+  realizedPnlTry?: string;
+  realizedPnlUsd?: string;
+  trades?: PortfolioTradeRecord[];
+  portfolioId?: string;
+  priceAsOf?: string | null;
+  staleSince?: string | null;
 }
+
+export type ConsolidatedHolding<T extends GroupableHoldingLike> = T & {
+  isConsolidated?: boolean;
+  constituentHoldings?: T[];
+};
 
 export interface PortfolioHoldingGroup<T extends GroupableHoldingLike> {
   assetClass: AssetClass;
@@ -108,6 +126,103 @@ function compareGroups<T extends GroupableHoldingLike>(
   }
 }
 
+function pickOldestIso(values: ReadonlyArray<string | null | undefined>): string | null {
+  let oldestMs = Number.POSITIVE_INFINITY;
+  let oldestIso: string | null = null;
+  for (const raw of values) {
+    if (!raw) continue;
+    const ms = Date.parse(raw);
+    if (Number.isFinite(ms) && ms < oldestMs) {
+      oldestMs = ms;
+      oldestIso = raw;
+    }
+  }
+  return oldestIso;
+}
+
+/**
+ * "Tümü" portföy modunda farklı portföylerdeki aynı sembollü açık pozisyonları
+ * Decimal hassasiyetiyle tek konsolide satırda birleştirir; alt kırılımı constituentHoldings'te korur.
+ */
+export function consolidateHoldingsBySymbol<T extends GroupableHoldingLike>(
+  holdings: ReadonlyArray<T>,
+): Array<ConsolidatedHolding<T>> {
+  const openHoldings = holdings.filter((h) => safeDecimal(h.quantity).gt(0));
+  const buckets = new Map<string, T[]>();
+
+  for (const h of openHoldings) {
+    const norm = normalizeMatchSymbol(h.symbol, h.assetClass, h.subType) || h.symbol.trim().toUpperCase();
+    const key = `${h.assetClass}:${norm}`;
+    const list = buckets.get(key);
+    if (list) list.push(h);
+    else buckets.set(key, [h]);
+  }
+
+  const out: Array<ConsolidatedHolding<T>> = [];
+  for (const bucket of buckets.values()) {
+    if (bucket.length === 1) {
+      const only = bucket[0]!;
+      out.push({ ...only, isConsolidated: false, constituentHoldings: [only] });
+      continue;
+    }
+
+    const sorted = [...bucket].sort((a, b) => {
+      const diff = safeDecimal(b.marketValueTry).minus(safeDecimal(a.marketValueTry));
+      return diff.gt(0) ? 1 : diff.lt(0) ? -1 : a.id.localeCompare(b.id);
+    });
+    const lead = sorted[0]!;
+    let totalQty = ZERO;
+    let totalVal = ZERO;
+    let totalCost = ZERO;
+    let totalCostUsd = ZERO;
+    let hasCostUsd = false;
+    let totalRealizedTry = ZERO;
+    let totalRealizedUsd = ZERO;
+    const allTrades: PortfolioTradeRecord[] = [];
+
+    for (const item of sorted) {
+      totalQty = totalQty.plus(safeDecimal(item.quantity));
+      totalVal = totalVal.plus(safeDecimal(item.marketValueTry));
+      totalCost = totalCost.plus(safeDecimal(item.costTry));
+      if (item.costUsdHistorical) {
+        const usdDec = safeDecimal(item.costUsdHistorical);
+        if (usdDec.gt(0)) {
+          totalCostUsd = totalCostUsd.plus(usdDec);
+          hasCostUsd = true;
+        }
+      }
+      if (item.realizedPnlTry) totalRealizedTry = totalRealizedTry.plus(safeDecimal(item.realizedPnlTry));
+      if (item.realizedPnlUsd) totalRealizedUsd = totalRealizedUsd.plus(safeDecimal(item.realizedPnlUsd));
+      if (Array.isArray(item.trades)) allTrades.push(...item.trades);
+    }
+
+    allTrades.sort((a, b) => a.tradeDate.localeCompare(b.tradeDate));
+    const avgCostTry = totalQty.gt(0) ? totalCost.div(totalQty).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4) : "0.0000";
+    const avgCostUsd = hasCostUsd && totalQty.gt(0)
+      ? totalCostUsd.div(totalQty).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4)
+      : undefined;
+
+    out.push({
+      ...lead,
+      quantity: totalQty.toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toFixed(),
+      marketValueTry: totalVal.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+      costTry: totalCost.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+      averageCostTry: avgCostTry,
+      ...(hasCostUsd ? { costUsdHistorical: totalCostUsd.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) } : {}),
+      ...(avgCostUsd ? { averageCostUsdHistorical: avgCostUsd } : {}),
+      realizedPnlTry: totalRealizedTry.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+      realizedPnlUsd: totalRealizedUsd.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+      trades: allTrades,
+      priceAsOf: pickOldestIso(sorted.map((item) => item.priceAsOf)),
+      staleSince: pickOldestIso(sorted.map((item) => item.staleSince)),
+      isConsolidated: true,
+      constituentHoldings: sorted,
+    });
+  }
+
+  return out;
+}
+
 /**
  * Acik portfoy pozisyonlarini varlik sinifina gore gruplar, Decimal hassasiyetiyle
  * grup toplamlarini/agirliklarini hesaplar ve secilen olcute gore siralar.
@@ -117,12 +232,15 @@ export function groupPortfolioHoldings<T extends GroupableHoldingLike>(
   options?: {
     sortBy?: PortfolioSortKey;
     categoryFilter?: AssetClass | "ALL";
+    consolidateBySymbol?: boolean;
   },
 ): PortfolioHoldingGroup<T>[] {
   const sortBy = options?.sortBy ?? "value_desc";
   const categoryFilter = options?.categoryFilter ?? "ALL";
 
-  const openHoldings = holdings.filter((h) => safeDecimal(h.quantity).gt(0));
+  const openHoldings: T[] = options?.consolidateBySymbol
+    ? (consolidateHoldingsBySymbol(holdings) as T[])
+    : holdings.filter((h) => safeDecimal(h.quantity).gt(0));
   if (openHoldings.length === 0) {
     return [];
   }

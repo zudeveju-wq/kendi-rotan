@@ -11,12 +11,16 @@ import type { NumericString } from "./types";
 
 const ZERO = new Decimal(0);
 const HUNDRED = new Decimal(100);
-export const BES_STATE_MATCH_RATE = "0.30";
+/** 2026 Turkiye mevzuati: brut asgari ucret 33.030,00 TL/ay (396.360,00 TL/yil), devlet katkisi %20, tavan 79.272,00 TL/yil. */
+export const BES_2026_MONTHLY_GROSS_MIN_WAGE = "33030.00";
+export const BES_2026_ANNUAL_GROSS_MIN_WAGE = "396360.00";
+export const BES_STATE_MATCH_RATE = "0.20";
+export const BES_2026_ANNUAL_STATE_MATCH_CAP = "79272.00";
 const MATCH_RATE = new Decimal(BES_STATE_MATCH_RATE);
 
 export interface BesContributionInput {
   contributionAmount: DecimalInput;
-  annualGrossMinimumWage: DecimalInput;
+  annualGrossMinimumWage?: DecimalInput;
   priorYearContributions?: DecimalInput;
 }
 
@@ -56,7 +60,7 @@ export interface BesYearSummary {
 
 export interface BesPortfolioSummaryOptions {
   annualGrossMinimumWageByYear?: Record<number, DecimalInput>;
-  defaultAnnualGrossMinimumWage: DecimalInput;
+  defaultAnnualGrossMinimumWage?: DecimalInput;
   tenureYears?: DecimalInput;
   isRetired?: boolean;
   currentPortfolioValueTry?: DecimalInput;
@@ -119,14 +123,14 @@ export function createBesContributionRecord(
 }
 
 /**
- * Tekil BES katki payi icin %30 devlet katkisi ve yillik tavan hesabini yapar.
+ * Tekil BES katki payi icin %20 devlet katkisi ve yillik tavan hesabini yapar.
  */
 export function calculateBesContribution(
   input: BesContributionInput,
 ): BesContributionCalculation {
   const contribution = requirePositiveDecimal(input.contributionAmount, "BES katki tutari");
   const minWage = requirePositiveDecimal(
-    input.annualGrossMinimumWage,
+    input.annualGrossMinimumWage ?? BES_2026_ANNUAL_GROSS_MIN_WAGE,
     "Yillik brut asgari ucret",
   );
   const prior =
@@ -159,14 +163,14 @@ export function calculateBesContribution(
 }
 
 /**
- * Tum BES katkilarini yil bazinda %30 devlet katkisi tavanina gore ozetler ve hak edisi hesaplar.
+ * Tum BES katkilarini yil bazinda %20 devlet katkisi tavanina gore ozetler ve hak edisi hesaplar.
  */
 export function summarizeBesPortfolio(
   records: ReadonlyArray<BesContributionRecord>,
   options: BesPortfolioSummaryOptions,
 ): BesPortfolioSummary {
   const defaultMinWage = requirePositiveDecimal(
-    options.defaultAnnualGrossMinimumWage,
+    options.defaultAnnualGrossMinimumWage ?? BES_2026_ANNUAL_GROSS_MIN_WAGE,
     "Varsayilan yillik brut asgari ucret",
   );
   const vestingRate = new Decimal(

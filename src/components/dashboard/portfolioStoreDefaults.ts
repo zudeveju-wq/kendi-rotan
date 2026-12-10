@@ -1,4 +1,5 @@
 import {
+  BES_2026_ANNUAL_GROSS_MIN_WAGE,
   calculateBesNetWorthBreakdown,
   createAssetHolding,
   createCashflowEntry,
@@ -32,7 +33,7 @@ export interface BesSettings {
 export const DEFAULT_BES_SETTINGS: BesSettings = {
   tenureYears: "4",
   isRetired: false,
-  annualGrossMinimumWage: "240030",
+  annualGrossMinimumWage: BES_2026_ANNUAL_GROSS_MIN_WAGE,
 };
 
 /** Son geçerli BES fon dağılımı. Birim fiyat saklanmaz; açılışta güncel BEFAS fiyatı çekilir. */

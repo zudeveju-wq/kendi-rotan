@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
 import { tr } from "@/content/tr";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
@@ -8,8 +9,10 @@ import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { PrivateNumberInput } from "@/components/records/recordUi";
 import {
+  buildFireProgressSeries,
   groupCashflowsByMonth,
   mergeManualAndRecurringCashflows,
+  sanitizeSeriesPoints,
   shiftYearMonth,
   summarizeCashflows,
   type CashflowEntry,
@@ -122,6 +125,21 @@ export function FireAndCashflowPanel({
     [selectedMonthEntries],
   );
 
+  const fireSeries = useMemo(() => {
+    try {
+      return buildFireProgressSeries({
+        annualExpense,
+        currentPortfolio,
+        monthlyContribution,
+        withdrawalRate,
+        expectedRealReturn,
+        ...(monthlyIncome !== undefined ? { monthlyIncome } : {}),
+      });
+    } catch {
+      return sanitizeSeriesPoints([]);
+    }
+  }, [annualExpense, currentPortfolio, expectedRealReturn, monthlyContribution, monthlyIncome, withdrawalRate]);
+
   const handleAnnualExpenseChange = (raw: string) => {
     setAnnualExpenseDraft(raw);
     if (isPrivacyMode && raw.trim() === "") {
@@ -180,6 +198,14 @@ export function FireAndCashflowPanel({
         monthlyIncome={monthlyIncome}
         asOfIsoDate={todayIso}
       />
+
+      {!fireSeries.isEmpty ? (
+        <FinancialChartCard
+          title={tr.overview.fireProjectionTitle}
+          series={fireSeries}
+          currency="TRY"
+        />
+      ) : null}
 
       <section
         aria-label={tr.cashflow.monthlyBudgetAria}

@@ -210,7 +210,9 @@ export function usePortfolioStore() {
   const trades = useTradeActions(latestStateRef, setUserState, refreshMarketPrices);
   const budgetTr = useBudgetAndTrActions(setUserState);
   const besContractsActions = useBesContractActions(setUserState, latestStateRef);
-  const customPortfolios = useCustomPortfolioActions(latestStateRef, setUserState, state.portfolios);
+  const customPortfolios = useCustomPortfolioActions(
+    latestStateRef, setUserState, state.portfolios, records.registerUndo,
+  );
 
   const addBulkAssets = useCallback((items: readonly BulkHoldingCommitInput[]) => {
     if (items.length === 0) return null;

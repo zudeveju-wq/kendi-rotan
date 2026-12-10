@@ -161,7 +161,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
 
   const allocation = useMemo(() => summarizeAssetAllocation(holdingModels), [holdingModels]);
   const fireSeries = useMemo(() => {
-    try { return buildFireProgressSeries(fireInputForMonth, 12); } catch { return sanitizeSeriesPoints([]); }
+    try { return buildFireProgressSeries(fireInputForMonth); } catch { return sanitizeSeriesPoints([]); }
   }, [fireInputForMonth]);
 
   const totalCostTry = useMemo(

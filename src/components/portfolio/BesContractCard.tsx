@@ -6,9 +6,24 @@ import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { tr } from "@/content/tr";
 import {
   calculateContractVesting,
+  toDecimal,
   type BesContract,
+  type BesContractFund,
   type BesPendingContribution,
 } from "@/core/finance";
+
+/** Ağırlığı 0 veya negatif olan fonları sözleşme görünümünden gizler. */
+export function visibleBesContractFunds(
+  funds: ReadonlyArray<BesContractFund>,
+): BesContractFund[] {
+  return funds.filter((fund) => {
+    try {
+      return toDecimal(fund.weightPercent).gt(0);
+    } catch {
+      return false;
+    }
+  });
+}
 import { collectUnitPricesForSymbols, formatIsoToTrDate } from "./besUiHelpers";
 
 export interface BesContractCardProps {
@@ -136,9 +151,9 @@ export function BesContractCard({
       </div>
 
       <div className="flex flex-wrap gap-1.5 text-xs">
-        {contract.funds.map((fund) => (
+        {visibleBesContractFunds(contract.funds).map((fund) => (
           <span key={fund.symbol} className="kr-badge-neutral kr-tabular">
-            {fund.symbol} %{Number(fund.weightPercent).toFixed(0)}
+            {fund.symbol} %{toDecimal(fund.weightPercent).toDecimalPlaces(0).toFixed(0)}
           </span>
         ))}
       </div>

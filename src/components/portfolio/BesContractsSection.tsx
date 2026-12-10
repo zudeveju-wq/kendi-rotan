@@ -7,6 +7,7 @@ import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { tr } from "@/content/tr";
 import {
+  BES_2026_ANNUAL_GROSS_MIN_WAGE,
   summarizePersonAnnualBesCap,
   type BesContract,
   type BesPendingContribution,
@@ -47,7 +48,7 @@ export function BesContractsSection({
     return summarizePersonAnnualBesCap({
       contracts,
       contributionsInYear,
-      annualGrossMinimumWage: besSettings?.annualGrossMinimumWage ?? "312066.00",
+      annualGrossMinimumWage: besSettings?.annualGrossMinimumWage ?? BES_2026_ANNUAL_GROSS_MIN_WAGE,
       year: currentYear,
     });
   }, [besSettings?.annualGrossMinimumWage, contracts, currentYear, pendingContributions]);

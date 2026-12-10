@@ -18,6 +18,7 @@ import {
   type TradeSide,
 } from "@/core/finance";
 import { formatSharePctLabel, holdingPortfolioSharePct } from "./portfolioPresentation";
+import { HoldingDetailBreakdown } from "./HoldingDetailBreakdown";
 import { HoldingTradeHistorySection } from "./HoldingTradeHistorySection";
 
 export interface HoldingDetailSheetProps {
@@ -35,6 +36,8 @@ export interface HoldingDetailSheetProps {
   onOpenChart?: (symbol: string) => void;
   portfolios?: readonly CustomPortfolio[];
   onMovePortfolio?: (targetPortfolioId: string) => void;
+  portfolioBreakdown?: ReadonlyArray<HoldingRecord>;
+  onSelectBreakdownHolding?: (holdingId: string) => void;
 }
 
 function formatQty(raw: string): string {
@@ -66,6 +69,8 @@ export function HoldingDetailSheet({
   onOpenChart,
   portfolios,
   onMovePortfolio,
+  portfolioBreakdown,
+  onSelectBreakdownHolding,
 }: HoldingDetailSheetProps) {
   const { isPrivacyMode } = usePrivacy();
   const safePortfolios = portfolios ? sanitizeCustomPortfolios(portfolios) : [];
@@ -235,6 +240,15 @@ export function HoldingDetailSheet({
             </p>
           </div>
         </div>
+
+        {portfolioBreakdown && portfolioBreakdown.length > 1 ? (
+          <HoldingDetailBreakdown
+            items={portfolioBreakdown}
+            portfolios={safePortfolios}
+            formatQty={formatQty}
+            onSelectHolding={onSelectBreakdownHolding}
+          />
+        ) : null}
 
         <HoldingTradeHistorySection
           trades={trades}

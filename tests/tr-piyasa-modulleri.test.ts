@@ -85,9 +85,9 @@ describe("1. Temettu Kayit ve Getiri Modulu", () => {
   });
 });
 
-describe("2. BES %30 Devlet Katkisi ve Hak Edis Modulu", () => {
-  it("%30 devlet katkisi ve yillik asgari ucret tavanini dogru hesaplar", () => {
-    expect(BES_STATE_MATCH_RATE).toBe("0.30");
+describe("2. BES %20 Devlet Katkisi ve Hak Edis Modulu", () => {
+  it("%20 devlet katkisi ve yillik asgari ucret tavanini dogru hesaplar", () => {
+    expect(BES_STATE_MATCH_RATE).toBe("0.20");
 
     const calc = calculateBesContribution({
       contributionAmount: "100000",
@@ -95,13 +95,13 @@ describe("2. BES %30 Devlet Katkisi ve Hak Edis Modulu", () => {
       priorYearContributions: "180000",
     });
 
-    // Yillik devlet katkisi tavani: 240000 * 0.30 = 72000
-    // Onceki katki: 180000 * 0.30 = 54000 -> kalan tavan: 18000
-    // Yeni katki ham %30: 30000 -> hak edilen: 18000, tavan disi: 12000
-    expect(calc.annualStateMatchCap).toBe("72000.00");
-    expect(calc.rawStateMatch).toBe("30000.00");
-    expect(calc.eligibleStateMatch).toBe("18000.00");
-    expect(calc.cappedOutStateMatch).toBe("12000.00");
+    // Yillik devlet katkisi tavani: 240000 * 0.20 = 48000
+    // Onceki katki: 180000 * 0.20 = 36000 -> kalan tavan: 12000
+    // Yeni katki ham %20: 20000 -> hak edilen: 12000, tavan disi: 8000
+    expect(calc.annualStateMatchCap).toBe("48000.00");
+    expect(calc.rawStateMatch).toBe("20000.00");
+    expect(calc.eligibleStateMatch).toBe("12000.00");
+    expect(calc.cappedOutStateMatch).toBe("8000.00");
     expect(calc.remainingStateMatchCap).toBe("0.00");
     expect(calc.capUtilizationPct).toBe("100.00");
   });
@@ -124,14 +124,14 @@ describe("2. BES %30 Devlet Katkisi ve Hak Edis Modulu", () => {
       tenureYears: "6.5",
     });
 
-    // 2025: 100k * 0.30 = 30k (tavan 60k)
-    // 2026: 300k * 0.30 = 90k -> tavan 72k, tavan disi 18k
+    // 2025: 100k * 0.20 = 20k (tavan 40k)
+    // 2026: 300k * 0.20 = 60k -> tavan 48k, tavan disi 12k
     expect(summary.totalContribution).toBe("400000.00");
-    expect(summary.totalEligibleStateMatch).toBe("102000.00");
-    expect(summary.totalCappedOutStateMatch).toBe("18000.00");
+    expect(summary.totalEligibleStateMatch).toBe("68000.00");
+    expect(summary.totalCappedOutStateMatch).toBe("12000.00");
     expect(summary.vestingRatePct).toBe("35.00");
-    expect(summary.vestedStateMatch).toBe("35700.00");
-    expect(summary.totalWithVestedMatch).toBe("435700.00");
+    expect(summary.vestedStateMatch).toBe("23800.00");
+    expect(summary.totalWithVestedMatch).toBe("423800.00");
   });
 });
 

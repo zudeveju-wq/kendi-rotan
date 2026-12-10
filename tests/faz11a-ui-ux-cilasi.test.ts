@@ -98,7 +98,7 @@ describe("Faz 11A — Profesyonel UI/UX Cilası", () => {
     expect(html).toContain("Türkiye Piyasa Özeti");
     expect(html).toContain("Örnek Simülasyon");
     expect(html).toContain("Net Temettü");
-    expect(html).toContain("BES %30 Devlet Katkısı");
+    expect(html).toContain("BES %20 Devlet Katkısı");
     expect(html).toContain("Hak Ediş");
     expect(html).toContain("TÜFE Reel Getiri");
     expect(html).toContain("Reel Değer");

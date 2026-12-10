@@ -134,9 +134,11 @@ export type {
 } from "./fireEngine";
 
 export {
+  FIRE_TIMELINE_MAX_YEARS,
   calculateFireProjection,
   generateFireTimeline,
   parseFiniteDecimal,
+  resolveFireTimelineYears,
 } from "./fireEngine";
 
 export type {
@@ -153,10 +155,13 @@ export type {
 } from "./cashflowEngine";
 
 export {
+  AUTO_FIXED_EXPENSE_CATEGORIES,
+  AUTO_FIXED_INCOME_CATEGORIES,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   createCashflowEntry,
   groupCashflowsByMonth,
+  inferAutoFixedCashflowPreset,
   isIncomeFlowType,
   isValidIsoDate,
   normalizeCashflowType,
@@ -166,6 +171,8 @@ export {
 
 export type {
   ChartPoint,
+  LockedActiveChartSeries,
+  LockedChartSeriesDataPoint,
   PortfolioSnapshotInput,
   PreparedChartSeries,
   RawSeriesPoint,
@@ -178,6 +185,7 @@ export {
   buildFireProgressSeries,
   buildPortfolioSeries,
   computeSvgLineGeometry,
+  lockActiveChartSeries,
   sanitizeSeriesPoints,
 } from "./chartSeries";
 
@@ -248,6 +256,9 @@ export type {
 } from "./besEngine";
 
 export {
+  BES_2026_ANNUAL_GROSS_MIN_WAGE,
+  BES_2026_ANNUAL_STATE_MATCH_CAP,
+  BES_2026_MONTHLY_GROSS_MIN_WAGE,
   BES_STATE_MATCH_RATE,
   calculateBesContribution,
   createBesContributionRecord,
@@ -363,8 +374,8 @@ export {
   isBefasStateContributionFund,
   isBesHolding,
 } from "./besStateContribution";
-export type { GroupableHoldingLike, PortfolioHoldingGroup, PortfolioSortKey } from "./portfolioGrouping";
-export { groupPortfolioHoldings } from "./portfolioGrouping";
+export type { ConsolidatedHolding, GroupableHoldingLike, PortfolioHoldingGroup, PortfolioSortKey } from "./portfolioGrouping";
+export { consolidateHoldingsBySymbol, groupPortfolioHoldings } from "./portfolioGrouping";
 export * from "./portfolioHistoryEngine";
 export * from "./besContractEngine";
 export * from "./dailyPerformanceEngine";

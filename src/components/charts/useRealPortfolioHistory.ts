@@ -112,8 +112,11 @@ export function useRealPortfolioHistory({
   displayCurrency,
   assetClassFilter = "ALL",
 }: UseRealPortfolioHistoryInput): UseRealPortfolioHistoryResult {
-  const [priceHistories, setPriceHistories] = useState<Record<string, OhlcPoint[]>>({});
-  const [usdTryHistory, setUsdTryHistory] = useState<OhlcPoint[]>([]);
+  const [loadedState, setLoadedState] = useState<{
+    signature: string;
+    priceHistories: Record<string, OhlcPoint[]>;
+    usdTryHistory: OhlcPoint[];
+  }>({ signature: "", priceHistories: {}, usdTryHistory: [] });
   const [loading, setLoading] = useState<boolean>(false);
 
   const activeHoldings = useMemo(
@@ -161,8 +164,11 @@ export function useRealPortfolioHistory({
     const fxNeeded = needsUsdTryRef.current;
     const tf = timeframeRef.current;
     if (activeTargets.length === 0) {
-      setPriceHistories((prev) => (Object.keys(prev).length === 0 ? prev : {}));
-      setUsdTryHistory((prev) => (prev.length === 0 ? prev : []));
+      setLoadedState((prev) =>
+        prev.signature === targetsSignature && Object.keys(prev.priceHistories).length === 0
+          ? prev
+          : { signature: targetsSignature, priceHistories: {}, usdTryHistory: [] },
+      );
       setLoading((prev) => (prev ? false : prev));
       return;
     }
@@ -187,8 +193,11 @@ export function useRealPortfolioHistory({
         if (controller.signal.aborted) return;
         const nextMap: Record<string, OhlcPoint[]> = {};
         for (const [key, pts] of assetEntries) nextMap[key] = pts;
-        setPriceHistories(nextMap);
-        setUsdTryHistory(fxPoints);
+        setLoadedState({
+          signature: targetsSignature,
+          priceHistories: nextMap,
+          usdTryHistory: fxPoints,
+        });
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -197,19 +206,28 @@ export function useRealPortfolioHistory({
     return () => controller.abort();
   }, [targetsSignature]);
 
-  const points = useMemo(
-    () =>
-      buildRealPortfolioHistory({
-        holdings: activeHoldings,
-        priceHistories,
-        usdTryHistory,
-        currentUsdTryRate: usdTryRate,
-        currentPortfolioTry,
-        displayCurrency,
-        todayIsoDate: getTodayIsoDate(),
-      }),
-    [activeHoldings, priceHistories, usdTryHistory, usdTryRate, currentPortfolioTry, displayCurrency],
-  );
+  const points = useMemo(() => {
+    if (targets.length > 0 && loadedState.signature !== targetsSignature) {
+      return [];
+    }
+    return buildRealPortfolioHistory({
+      holdings: activeHoldings,
+      priceHistories: loadedState.priceHistories,
+      usdTryHistory: loadedState.usdTryHistory,
+      currentUsdTryRate: usdTryRate,
+      currentPortfolioTry,
+      displayCurrency,
+      todayIsoDate: getTodayIsoDate(),
+    });
+  }, [
+    activeHoldings,
+    currentPortfolioTry,
+    displayCurrency,
+    loadedState,
+    targets.length,
+    targetsSignature,
+    usdTryRate,
+  ]);
 
   return { points, loading };
 }

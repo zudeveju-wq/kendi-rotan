@@ -13,6 +13,7 @@ import {
 import { readLastDriveBackupAt, writeLastDriveBackupAt } from "./backupUiHelpers";
 import {
   evaluateDriveSyncFreshness,
+  isDriveWriteBrakeActive,
   readDriveAutoSyncEnabled,
   readDriveSyncMeta,
   updateDriveSyncMeta,
@@ -67,6 +68,9 @@ export async function runDriveAutoPush(
   if (!readDriveAutoSyncEnabled() || !isGoogleDriveConfigured() || isEmbeddedWebView()) {
     return { pushed: false, savedAt: null };
   }
+  if (isDriveWriteBrakeActive()) {
+    return { pushed: false, savedAt: null };
+  }
   if (!canAutoPushState(state)) {
     return { pushed: false, savedAt: null };
   }
@@ -77,6 +81,9 @@ export async function runDriveAutoPush(
   }
   try {
     const token = accessTokenOverride ?? (await trySilentAccessToken());
+    if (!readDriveAutoSyncEnabled() || isDriveWriteBrakeActive()) {
+      return { pushed: false, savedAt: null };
+    }
     if (!token) {
       const current = readDriveSyncMeta();
       updateDriveSyncMeta({
@@ -86,7 +93,13 @@ export async function runDriveAutoPush(
       return { pushed: false, savedAt: null };
     }
     const envelope = await createBackupEnvelope(state);
+    if (!readDriveAutoSyncEnabled() || isDriveWriteBrakeActive()) {
+      return { pushed: false, savedAt: null };
+    }
     const meta = await uploadBackupToDrive(token, envelope);
+    if (!readDriveAutoSyncEnabled()) {
+      return { pushed: false, savedAt: null };
+    }
     const savedAt = meta.modifiedTime || envelope.exportedAt;
     writeLastDriveBackupAt(savedAt);
     updateDriveSyncMeta({
@@ -97,6 +110,9 @@ export async function runDriveAutoPush(
     });
     return { pushed: true, savedAt };
   } catch (error) {
+    if (!readDriveAutoSyncEnabled()) {
+      return { pushed: false, savedAt: null };
+    }
     const current = readDriveSyncMeta();
     const isAuthErr =
       error instanceof GoogleDriveError &&
@@ -124,15 +140,21 @@ export async function runDriveSmartPullCheck(
   }
   try {
     const token = await trySilentAccessToken();
+    if (!readDriveAutoSyncEnabled()) {
+      return { status: "skipped" };
+    }
     if (!token) {
       updateDriveSyncMeta({ sessionNeedsRefresh: true });
       return { status: "session_refresh_required" };
     }
     const meta = await getDriveBackupMetadata(token);
+    if (!readDriveAutoSyncEnabled()) {
+      return { status: "skipped" };
+    }
     updateDriveSyncMeta({ sessionNeedsRefresh: false });
     const currentMeta = readDriveSyncMeta();
     if (!meta) {
-      return currentMeta.dirtyAt && canAutoPushState(currentState)
+      return currentMeta.dirtyAt && canAutoPushState(currentState) && !isDriveWriteBrakeActive()
         ? { status: "should_push_local", accessToken: token }
         : { status: "in_sync" };
     }
@@ -153,11 +175,19 @@ export async function runDriveSmartPullCheck(
         isDeviceDemoOrEmpty: isDemoOrEmpty,
       };
     }
-    if (freshness === "local_newer" && currentMeta.dirtyAt && canAutoPushState(currentState)) {
+    if (
+      freshness === "local_newer" &&
+      currentMeta.dirtyAt &&
+      canAutoPushState(currentState) &&
+      !isDriveWriteBrakeActive()
+    ) {
       return { status: "should_push_local", accessToken: token };
     }
     return { status: "in_sync" };
   } catch (error) {
+    if (!readDriveAutoSyncEnabled()) {
+      return { status: "skipped" };
+    }
     if (error instanceof GoogleDriveError && error.code === "UNAUTHORIZED") {
       updateDriveSyncMeta({ sessionNeedsRefresh: true });
       return { status: "session_refresh_required" };
