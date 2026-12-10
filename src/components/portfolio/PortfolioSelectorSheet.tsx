@@ -1,11 +1,13 @@
 "use client";
 
 import React from "react";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import Decimal from "decimal.js";
+import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { tr } from "@/content/tr";
 import {
   PORTFOLIO_FILTER_ALL,
+  toDecimal,
   type AssetClass,
   type CustomPortfolioSummary,
   type PortfolioFilterId,
@@ -69,6 +71,21 @@ export function PortfolioSelectorSheet({
   onOpenDelete,
   onClose,
 }: PortfolioSelectorSheetProps) {
+  const grandCostDec = summaries.reduce(
+    (acc, item) => acc.plus(toDecimal(item.totalCostTry)),
+    new Decimal(0),
+  );
+  const grandPnlDec = summaries.reduce(
+    (acc, item) => acc.plus(toDecimal(item.pnlTry)),
+    new Decimal(0),
+  );
+  const grandPnlTry = grandPnlDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+  const grandPnlPct = grandCostDec.gt(0)
+    ? grandPnlDec.div(grandCostDec).mul(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)
+    : "0.00";
+  const isGrandPositive = grandPnlDec.gte(0);
+  const isAllSelected = activePortfolioId === PORTFOLIO_FILTER_ALL;
+
   return (
     <RecordEditSheet
       title="Portföy & Görünüm"
@@ -90,23 +107,39 @@ export function PortfolioSelectorSheet({
             <button
               type="button"
               data-testid="portfolio-filter-ALL"
-              aria-pressed={activePortfolioId === PORTFOLIO_FILTER_ALL}
+              aria-pressed={isAllSelected}
               onClick={() => {
                 onSelectPortfolio(PORTFOLIO_FILTER_ALL);
                 onClose();
               }}
               className={`kr-touch-btn flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left text-xs font-semibold ${
-                activePortfolioId === PORTFOLIO_FILTER_ALL ? "kr-chip-active" : "kr-btn-secondary"
+                isAllSelected ? "kr-chip-active" : "kr-btn-secondary"
               }`}
             >
               <span className="min-w-0 truncate">{tr.customPortfolios.allLabel}</span>
-              <span className="kr-tabular shrink-0">
+              <span className="kr-tabular flex shrink-0 flex-col items-end">
                 <MaskedAmount amount={grandTotalTry} currency="TRY" />
+                <span
+                  data-testid="portfolio-pnl-ALL"
+                  className="text-[11px] font-semibold"
+                  style={{
+                    color: isAllSelected
+                      ? "currentColor"
+                      : isGrandPositive
+                        ? "var(--positive-text)"
+                        : "var(--negative-text)",
+                    opacity: isAllSelected ? 0.9 : 1,
+                  }}
+                >
+                  <MaskedAmount amount={grandPnlTry} currency="TRY" /> (
+                  <MaskedMetric value={grandPnlPct} isPercentage maskWhenPrivate={false} />)
+                </span>
               </span>
             </button>
 
             {summaries.map((item) => {
               const selected = activePortfolioId === item.id;
+              const isItemPositive = toDecimal(item.pnlTry).gte(0);
               return (
                 <button
                   key={item.id}
@@ -122,8 +155,23 @@ export function PortfolioSelectorSheet({
                   }`}
                 >
                   <span className="min-w-0 truncate">{item.name}</span>
-                  <span className="kr-tabular shrink-0" data-testid={`portfolio-total-${item.id}`}>
+                  <span className="kr-tabular flex shrink-0 flex-col items-end" data-testid={`portfolio-total-${item.id}`}>
                     <MaskedAmount amount={item.totalValueTry} currency="TRY" />
+                    <span
+                      data-testid={`portfolio-pnl-${item.id}`}
+                      className="text-[11px] font-semibold"
+                      style={{
+                        color: selected
+                          ? "currentColor"
+                          : isItemPositive
+                            ? "var(--positive-text)"
+                            : "var(--negative-text)",
+                        opacity: selected ? 0.9 : 1,
+                      }}
+                    >
+                      <MaskedAmount amount={item.pnlTry} currency="TRY" /> (
+                      <MaskedMetric value={item.pnlPct} isPercentage maskWhenPrivate={false} />)
+                    </span>
                   </span>
                 </button>
               );

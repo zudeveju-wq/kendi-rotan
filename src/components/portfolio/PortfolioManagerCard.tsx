@@ -352,6 +352,7 @@ export function PortfolioManagerCard({
             usdTryRate={usdTryRate} totalPortfolioTry={totalPortfolioTry} besContracts={besContracts}
             dailyChanges={dailyChanges} displayCurrency={displayCurrency} dailyPerformance={dailyPerformance}
             portfolios={safePortfolios} onMoveHoldingPortfolio={onMoveHoldingPortfolio}
+            rawScopedHoldings={scopedHoldings} isAllPortfolios={isAllPortfolios}
           />
         )}
 

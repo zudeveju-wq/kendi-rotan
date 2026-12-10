@@ -84,10 +84,10 @@ export function PortfolioAllocationStrip({
               data-testid={`allocation-strip-item-${item.assetClass}`}
               aria-pressed={isSelected}
               onClick={() => onSelectAssetClass(isSelected ? null : item.assetClass)}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-md border-0 px-2 py-1 text-xs font-medium transition-colors ${
                 isSelected
                   ? "kr-chip-active"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                  : "bg-slate-100 text-slate-700"
               }`}
             >
               <span

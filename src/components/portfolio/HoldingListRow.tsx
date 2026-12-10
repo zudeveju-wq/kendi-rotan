@@ -184,17 +184,8 @@ export function HoldingListRow({
                 {holdingQuoteSuffix(holding.assetClass, holding.currency)}
               </span>
             </span>
-            <span className="kr-holding-sub flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              {metaParts.map((part, idx) => (
-                <React.Fragment key={idx}>
-                  {idx > 0 ? (
-                    <span aria-hidden="true" className="opacity-60">
-                      ·
-                    </span>
-                  ) : null}
-                  {part}
-                </React.Fragment>
-              ))}
+            <span className="kr-holding-sub flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              {metaParts}
               {isBefasStateContributionFund(holding) ? (
                 <span
                   data-testid={`holding-bes-state-badge-${holding.id}`}

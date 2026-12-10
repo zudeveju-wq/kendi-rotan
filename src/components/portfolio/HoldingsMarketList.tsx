@@ -52,6 +52,8 @@ export interface HoldingsMarketListProps {
   dailyPerformance?: PortfolioDailyPerformanceReport;
   portfolios?: readonly CustomPortfolio[];
   onMoveHoldingPortfolio?: (holdingId: string, targetPortfolioId: string) => void;
+  rawScopedHoldings?: ReadonlyArray<HoldingRecord>;
+  isAllPortfolios?: boolean;
 }
 
 export function HoldingsMarketList({
@@ -76,6 +78,8 @@ export function HoldingsMarketList({
   dailyPerformance,
   portfolios,
   onMoveHoldingPortfolio,
+  rawScopedHoldings,
+  isAllPortfolios = false,
 }: HoldingsMarketListProps) {
   const safePortfolios = useMemo(
     () => (portfolios && portfolios.length > 1 ? sanitizeCustomPortfolios(portfolios) : []),
@@ -182,7 +186,7 @@ export function HoldingsMarketList({
                 aria-label="Sıralama ölçütü"
                 value={sortBy}
                 onChange={(event) => onSort(event.target.value as PortfolioSortKey)}
-                className="min-h-[48px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+                className="input-field min-h-[48px] w-auto text-xs font-semibold"
               >
                 {SORT_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -233,6 +237,9 @@ export function HoldingsMarketList({
               dailyPerformance={dailyPerformance}
               portfolios={portfolios}
               onMoveHoldingPortfolio={onMoveHoldingPortfolio}
+              rawScopedHoldings={rawScopedHoldings}
+              isAllPortfolios={isAllPortfolios}
+              sortBy={sortBy}
             />
           ))}
         </div>
