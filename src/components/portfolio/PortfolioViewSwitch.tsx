@@ -36,7 +36,7 @@ export function PortfolioViewSwitch({
       role="group"
       aria-label={tr.portfolio.viewSwitchAria}
       data-testid="portfolio-view-switch"
-      className="inline-flex rounded-md border border-slate-300 p-0.5"
+      className="kr-view-switch inline-flex rounded-lg p-0.5"
     >
       {OPTIONS.map((option) => {
         const active = mode === option.id;
@@ -49,7 +49,7 @@ export function PortfolioViewSwitch({
             aria-pressed={active}
             onClick={() => onChange(option.id)}
             className={`kr-touch-target inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md px-3 text-xs font-semibold ${
-              active ? "kr-chip-active" : "text-slate-700 hover:bg-slate-100"
+              active ? "kr-chip-active" : "border-0 bg-transparent text-slate-800 hover:bg-slate-100"
             }`}
           >
             {option.label}

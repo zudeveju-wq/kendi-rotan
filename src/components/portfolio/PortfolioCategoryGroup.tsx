@@ -15,7 +15,12 @@ import {
   type DailyDisplayCurrency,
   type PortfolioDailyPerformanceReport,
   type PortfolioHoldingGroup,
+  type PortfolioSortKey,
 } from "@/core/finance";
+import {
+  buildCategoryPortfolioBuckets,
+  CategoryPortfolioFilterBar,
+} from "./CategoryPortfolioFilterBar";
 import { buildFundFilterBuckets, FundContractFilterBar, type FundFilterKey } from "./FundContractFilterBar";
 import { HoldingListRow } from "./HoldingListRow";
 import {
@@ -44,6 +49,9 @@ export interface PortfolioCategoryGroupProps {
   dailyPerformance?: PortfolioDailyPerformanceReport;
   portfolios?: readonly CustomPortfolio[];
   onMoveHoldingPortfolio?: (holdingId: string, targetPortfolioId: string) => void;
+  rawScopedHoldings?: ReadonlyArray<HoldingRecord>;
+  isAllPortfolios?: boolean;
+  sortBy?: PortfolioSortKey;
 }
 
 function toneTextColor(tone: MetricTone): string {
@@ -68,6 +76,9 @@ export function PortfolioCategoryGroup({
   dailyPerformance,
   portfolios,
   onMoveHoldingPortfolio,
+  rawScopedHoldings,
+  isAllPortfolios = false,
+  sortBy = "value_desc",
 }: PortfolioCategoryGroupProps) {
   const safePortfolios = useMemo(
     () => (portfolios && portfolios.length > 1 ? sanitizeCustomPortfolios(portfolios) : []),
@@ -76,10 +87,42 @@ export function PortfolioCategoryGroup({
   const fallbackPortfolioId =
     safePortfolios.length > 0 ? resolveFallbackPortfolioId(safePortfolios) : "";
   const { isPrivacyMode } = usePrivacy();
+  const [portfolioFilter, setPortfolioFilter] = useState<string>("ALL");
   const [fundFilter, setFundFilter] = useState<FundFilterKey>("ALL");
   const groupPnlDec = toDecimal(group.pnlTry);
   const isGroupPositive = groupPnlDec.gte(0);
   const valueMode = viewMode === "value";
+
+  const portfolioBuckets = useMemo(
+    () =>
+      isAllPortfolios && safePortfolios.length > 1 && rawScopedHoldings
+        ? buildCategoryPortfolioBuckets(rawScopedHoldings, group.assetClass, safePortfolios, sortBy)
+        : [],
+    [group.assetClass, isAllPortfolios, rawScopedHoldings, safePortfolios, sortBy],
+  );
+
+  const effectivePortfolioFilter =
+    portfolioFilter === "ALL" || portfolioBuckets.length < 2
+      ? "ALL"
+      : portfolioBuckets.some((bucket) => bucket.portfolioId === portfolioFilter)
+        ? portfolioFilter
+        : "ALL";
+
+  useEffect(() => {
+    if (
+      portfolioFilter !== "ALL" &&
+      !portfolioBuckets.some((bucket) => bucket.portfolioId === portfolioFilter)
+    ) {
+      setPortfolioFilter("ALL");
+    }
+  }, [portfolioBuckets, portfolioFilter]);
+
+  const activePortfolioBucket =
+    effectivePortfolioFilter === "ALL"
+      ? null
+      : portfolioBuckets.find((bucket) => bucket.portfolioId === effectivePortfolioFilter) ?? null;
+
+  const baseHoldings = activePortfolioBucket ? activePortfolioBucket.holdings : group.holdings;
 
   const localDailyReport = useMemo(
     () =>
@@ -90,6 +133,16 @@ export function PortfolioCategoryGroup({
       }),
     [dailyChanges, dailyPerformance, displayCurrency, group.holdings, usdTryRate],
   );
+  const rowDailyReport = useMemo(
+    () =>
+      activePortfolioBucket
+        ? calculatePortfolioDailyPerformance(activePortfolioBucket.holdings, dailyChanges, {
+            displayCurrency,
+            usdTryRate,
+          })
+        : localDailyReport,
+    [activePortfolioBucket, dailyChanges, displayCurrency, localDailyReport, usdTryRate],
+  );
   const dailyCurrency = localDailyReport.currency;
   const groupDaily = localDailyReport.byAssetClass.get(group.assetClass) ?? null;
   const groupDailyTone: MetricTone = groupDaily ? metricTone(groupDaily.dailyChangePct) : "flat";
@@ -97,8 +150,8 @@ export function PortfolioCategoryGroup({
     groupDaily && !isPrivacyMode && toDecimal(groupDaily.dailyDelta).gt(0) ? "+" : "";
 
   const fundBuckets = useMemo(
-    () => (group.assetClass === "FUND" ? buildFundFilterBuckets(group.holdings, besContracts) : []),
-    [besContracts, group.assetClass, group.holdings],
+    () => (group.assetClass === "FUND" ? buildFundFilterBuckets(baseHoldings, besContracts) : []),
+    [baseHoldings, besContracts, group.assetClass],
   );
 
   const effectiveFundFilter: FundFilterKey =
@@ -117,9 +170,9 @@ export function PortfolioCategoryGroup({
   const displayedHoldings = useMemo(
     () =>
       effectiveFundFilter === "ALL"
-        ? group.holdings
-        : (fundBuckets.find((b) => b.key === effectiveFundFilter)?.holdings ?? group.holdings),
-    [effectiveFundFilter, fundBuckets, group.holdings],
+        ? baseHoldings
+        : (fundBuckets.find((b) => b.key === effectiveFundFilter)?.holdings ?? baseHoldings),
+    [baseHoldings, effectiveFundFilter, fundBuckets],
   );
 
   return (
@@ -221,10 +274,23 @@ export function PortfolioCategoryGroup({
 
       {isExpanded ? (
         <>
+          {portfolioBuckets.length >= 2 ? (
+            <CategoryPortfolioFilterBar
+              assetClass={group.assetClass}
+              assetClassLabel={group.label}
+              totalCount={group.holdingCount}
+              buckets={portfolioBuckets}
+              selectedPortfolioId={effectivePortfolioFilter}
+              onSelectPortfolio={setPortfolioFilter}
+              dailyChanges={dailyChanges}
+              displayCurrency={displayCurrency}
+              usdTryRate={usdTryRate}
+            />
+          ) : null}
           {group.assetClass === "FUND" && fundBuckets.length >= 2 ? (
             <FundContractFilterBar
               buckets={fundBuckets}
-              totalCount={group.holdings.length}
+              totalCount={baseHoldings.length}
               selectedKey={effectiveFundFilter}
               onSelect={setFundFilter}
             />
@@ -235,13 +301,15 @@ export function PortfolioCategoryGroup({
                 key={holding.id}
                 holding={holding}
                 groupLabel={group.label}
-                groupTotalValueTry={group.totalValueTry}
-                isSingleInCategory={group.holdings.length === 1}
+                groupTotalValueTry={
+                  activePortfolioBucket ? activePortfolioBucket.totalValueTry : group.totalValueTry
+                }
+                isSingleInCategory={baseHoldings.length === 1}
                 totalPortfolioTry={totalPortfolioTry}
                 usdTryRate={usdTryRate}
                 viewMode={viewMode}
-                dailyCurrency={dailyCurrency}
-                holdingDaily={localDailyReport.byHoldingId.get(holding.id) ?? null}
+                dailyCurrency={rowDailyReport.currency}
+                holdingDaily={rowDailyReport.byHoldingId.get(holding.id) ?? null}
                 safePortfolios={safePortfolios}
                 fallbackPortfolioId={fallbackPortfolioId}
                 onSelectDetail={onSelectDetail}
