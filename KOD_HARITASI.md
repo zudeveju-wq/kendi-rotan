@@ -124,13 +124,16 @@
 - `src/components/entry/QuickRecordEditor.tsx` (92 satir): `SnapshotEditSheet`, `QuickEntryEditSheet`
 - `src/components/entry/SimpleCsvImportPanel.tsx` (372 satir): `SimpleCsvImportPanelProps`, `triggerSampleCsvDownload`, `SimpleCsvImportPanel`
 - `src/components/entry/localImportVault.ts` (54 satir): `sealVaultImportPlan`
+- `src/components/fire/BudgetUnifiedListCard.tsx` (161 satir): `BudgetUnifiedListCardProps`, `BudgetUnifiedListCard`
 - `src/components/fire/CashflowAddSheet.tsx` (326 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
-- `src/components/fire/CashflowBarAndCategoryCard.tsx` (270 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
-- `src/components/fire/FireAndCashflowPanel.tsx` (340 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
+- `src/components/fire/CashflowBarAndCategoryCard.tsx` (273 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
+- `src/components/fire/FireAndCashflowPanel.tsx` (359 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
-- `src/components/fire/ManualCashflowSection.tsx` (131 satir): `ManualCashflowSectionProps`, `ManualCashflowSection`
-- `src/components/fire/RecurringTemplatesSection.tsx` (350 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
-- `src/components/fire/cashflowLabels.ts` (207 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `QuickCashflowTag`, `QUICK_EXPENSE_TAGS`, `QUICK_INCOME_TAGS`, `getQuickCashflowTags`, `resolveCategoryAutoFixedType`, `resolveQuickCashflowNote`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
+- `src/components/fire/FireSettingsSheet.tsx` (117 satir): `FireSettingsSheetProps`, `FireSettingsSheet`
+- `src/components/fire/ManualCashflowSection.tsx` (153 satir): `ManualCashflowSectionProps`, `ManualCashflowSection`
+- `src/components/fire/RecurringTemplateSheet.tsx` (307 satir): `RecurringTemplateSheetProps`, `RecurringTemplateSheet`
+- `src/components/fire/RecurringTemplatesSection.tsx` (206 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
+- `src/components/fire/cashflowLabels.ts` (208 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `QuickCashflowTag`, `QUICK_EXPENSE_TAGS`, `QUICK_INCOME_TAGS`, `getQuickCashflowTags`, `resolveCategoryAutoFixedType`, `resolveQuickCashflowNote`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
 - `src/components/help/HowToUseModal.tsx` (201 satir): `HowToUseModal`, `HowToUseLauncher`
 - `src/components/help/OnboardingGuideCard.tsx` (195 satir): `OnboardingGuideCardProps`, `OnboardingGuideCard`
 - `src/components/notifications/NotificationPreferencesCard.tsx` (335 satir): `NotificationPreferencesCardProps`, `NotificationPreferencesCard`
@@ -224,7 +227,7 @@
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
 - `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
-- `src/content/tr.ts` (389 satir): `tr`, `TrDictionary`
+- `src/content/tr.ts` (390 satir): `tr`, `TrDictionary`
 - `src/content/trOverviewAndPrivacy.ts` (53 satir): `trDemoMode`, `trOverviewPolish`, `trTransparency`
 - `src/content/trPortfolios.ts` (93 satir): `trCustomPortfolios`, `trQuickAdd`, `trBulkAsset`, `trSimpleCsv`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
@@ -338,12 +341,12 @@
 - `tests/faz12a-tefas-altin-arama.test.ts` (240 satir): _sembol yok_
 - `tests/faz12b-kasa-guvenlik-anahtar-gecisi.test.ts` (332 satir): _sembol yok_
 - `tests/faz12c-portfoy-islem-kurgusu.test.ts` (357 satir): _sembol yok_
-- `tests/faz12d-butce-nakit-akisi-bes.test.ts` (391 satir): _sembol yok_
+- `tests/faz12d-butce-nakit-akisi-bes.test.ts` (394 satir): _sembol yok_
 - `tests/faz13a-tasarim-navigasyon-ve-sheet.test.ts` (233 satir): _sembol yok_
 - `tests/faz13b-guvenlik-ve-otomatik-kilit.test.ts` (144 satir): _sembol yok_
 - `tests/faz13c-bulut-senkron-kuyruk-ve-coklu-sekme.test.ts` (379 satir): _sembol yok_
 - `tests/faz13d-kategorili-portfoy-ve-gercek-grafik.test.ts` (184 satir): _sembol yok_
-- `tests/faz13e-donut-gizlilik-ve-pwa.test.ts` (282 satir): _sembol yok_
+- `tests/faz13e-donut-gizlilik-ve-pwa.test.ts` (299 satir): _sembol yok_
 - `tests/faz14a-kritik-yerlesim-ve-grafik.test.ts` (111 satir): _sembol yok_
 - `tests/faz14b-veri-akis.test.ts` (221 satir): _sembol yok_
 - `tests/faz15a-katki-ve-grafik.test.ts` (279 satir): _sembol yok_
@@ -355,7 +358,7 @@
 - `tests/faz15h-kategori-degerleme-ve-rozet.test.ts` (244 satir): _sembol yok_
 - `tests/faz16a-otomatik-e2ee-senkron.test.ts` (394 satir): _sembol yok_
 - `tests/faz16b-portfoy-gorunum.test.ts` (235 satir): _sembol yok_
-- `tests/faz16c-fire-kilometre-taslari.test.ts` (185 satir): _sembol yok_
+- `tests/faz16c-fire-kilometre-taslari.test.ts` (186 satir): _sembol yok_
 - `tests/faz16d-bes-rebalance-ve-tutar-girisi.test.ts` (245 satir): _sembol yok_
 - `tests/faz16e-bes-kayit-ve-gorsel-cila.test.ts` (360 satir): _sembol yok_
 - `tests/faz16f-bes-otomatik-fiyat-ve-hafiza.test.ts` (273 satir): _sembol yok_
@@ -397,6 +400,7 @@
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (250 satir): _sembol yok_
 - `tests/paket-b1-veri-dogrulugu-ve-koruma.test.ts` (391 satir): _sembol yok_
 - `tests/paket-b2a-ozet-varliklarim-sadelestirme.test.ts` (371 satir): _sembol yok_
+- `tests/paket-b2b-butce-ve-hedef.test.ts` (332 satir): _sembol yok_
 - `tests/pil-dostu-canli-piyasa.test.ts` (195 satir): _sembol yok_
 - `tests/piyasa-canli-fiyat-tazelik.test.ts` (231 satir): _sembol yok_
 - `tests/piyasa-gunluk-degisim-dogrulugu.test.ts` (285 satir): _sembol yok_

@@ -246,31 +246,34 @@ describe("Faz 12D — Arayüz ve Kasa Geri Yükleme Doğrulaması", () => {
         PrivacyProvider,
         { defaultPrivate: false },
         createElement(FireAndCashflowPanel, {
-          annualExpense: "420000",
-          expectedRealReturn: "0.05",
-          cashflows: [],
-          recurringTemplates: [tpl],
-          onUpdateFireSettings: noop,
-          onAddCashflow: noop,
-          onRemoveCashflow: noop,
-          onUpdateCashflow: noop,
-          onAddRecurringTemplate: noop,
-          onReviseRecurringTemplate: noop,
-          onToggleRecurringTemplate: noop,
-          onRemoveRecurringTemplate: noop,
+          annualExpense: "420000", expectedRealReturn: "0.05", cashflows: [], recurringTemplates: [tpl],
+          onUpdateFireSettings: noop, onAddCashflow: noop, onRemoveCashflow: noop, onUpdateCashflow: noop,
+          onAddRecurringTemplate: noop, onReviseRecurringTemplate: noop, onToggleRecurringTemplate: noop, onRemoveRecurringTemplate: noop,
         }),
       ),
     );
 
-    expect(html).toContain("Beklenen Yıllık Reel Getiri (%)");
-    expect(html).toContain('value="5"');
     expect(html).toContain("budget-add-cashflow-btn");
     expect(html).toContain("manual-cashflow-list-section");
     expect(html).toContain("budget-month-picker");
     expect(html).toContain("cashflow-bar-chart-card");
     expect(html).toContain("cashflow-category-breakdown-card");
-    expect(html).toContain("recurring-templates-section");
+    expect(html).toContain("budget-list-tab-recurring");
     expect(html).toContain("90.000,00 TL");
+
+    const goalHtml = renderToStaticMarkup(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(FireAndCashflowPanel, {
+          annualExpense: "420000", expectedRealReturn: "0.05", cashflows: [],
+          recurringTemplates: [tpl], initialSubTab: "goal",
+          onUpdateFireSettings: noop, onAddCashflow: noop, onRemoveCashflow: noop, onUpdateCashflow: noop,
+        }),
+      ),
+    );
+    expect(goalHtml).toContain("Beklenen Yıllık Reel Getiri (%)");
+    expect(goalHtml).toContain("%5");
 
     const sheetHtml = renderToStaticMarkup(
       createElement(CashflowAddSheet, {

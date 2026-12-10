@@ -29,20 +29,20 @@ function MilestoneRow({ milestone }: { milestone: FireMilestone }) {
   return (
     <li
       data-testid={`fire-milestone-${milestone.pct}`}
-      className="rounded-md border border-slate-100 bg-slate-50 p-3"
+      className="min-w-0 rounded-md border border-slate-100 bg-slate-50 p-2.5 sm:p-3"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-1.5">
         <p className="text-sm font-semibold text-slate-900">%{milestone.pct}</p>
         {milestone.isCompleted ? (
-          <span className="kr-badge-emerald" data-testid={`fire-milestone-${milestone.pct}-done`}>
+          <span className="kr-badge-emerald shrink-0" data-testid={`fire-milestone-${milestone.pct}-done`}>
             Tamamlandı
           </span>
         ) : null}
       </div>
-      <p className="kr-tabular mt-1 text-sm font-semibold text-slate-900">
+      <p className="kr-tabular mt-1 break-words text-sm font-semibold text-slate-900">
         <MaskedAmount amount={milestone.targetAmount} currency="TRY" className="kr-tabular" />
       </p>
-      <p className="kr-tabular mt-1 text-xs text-slate-600">
+      <p className="kr-tabular mt-1 break-words text-xs text-slate-600">
         <MaskedMetric
           value={milestone.completionPct}
           isPercentage
@@ -58,7 +58,7 @@ function MilestoneRow({ milestone }: { milestone: FireMilestone }) {
 }
 
 /**
- * FIRE ara kilometre taslari ve ana kayitlari degistirmeyen Ne Olur simülasyonu.
+ * Hedef ara kilometre taşları ve ana kayıtları değiştirmeyen Ne Olur simülasyonu.
  */
 export function FireMilestonesCard({
   annualExpense,
@@ -139,7 +139,7 @@ export function FireMilestonesCard({
       </div>
 
       {comparison ? (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-2 gap-2.5">
           {comparison.simulatedPlan.milestones.map((milestone) => (
             <MilestoneRow key={milestone.pct} milestone={milestone} />
           ))}
@@ -212,7 +212,7 @@ export function FireMilestonesCard({
 
         {comparison ? (
           <div data-testid="fire-whatif-result" className="rounded-md bg-slate-50 p-3">
-            <p className="text-[11px] uppercase text-slate-500">Yeni tahmini FIRE süresi</p>
+            <p className="text-[11px] uppercase text-slate-500">{tr.planning.whatIfHorizonLabel}</p>
             <p className="kr-tabular mt-1 text-base font-semibold text-slate-900" data-testid="fire-whatif-horizon">
               {comparison.simulatedHorizonLabel}
               {comparison.simulatedEstimatedYear !== null ? ` · ${comparison.simulatedEstimatedYear}` : ""}

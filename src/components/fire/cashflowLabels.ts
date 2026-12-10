@@ -152,7 +152,8 @@ export function resolveOpeningBudgetMonth(
     .map((cf) => cf.flowDate.slice(0, 7))
     .filter((month) => /^\d{4}-\d{2}$/.test(month))
     .sort();
-  return manual.at(-1) ?? todayMonth;
+  const pastOrCurrent = manual.filter((month) => month <= todayMonth);
+  return pastOrCurrent.at(-1) ?? manual.at(-1) ?? todayMonth;
 }
 
 export function formatYearMonthTr(ym: string): string {
@@ -172,7 +173,7 @@ export function formatShortMonthTr(ym: string): string {
   const yearShort = ym.slice(2, 4);
   const idx = Number(ym.slice(5, 7)) - 1;
   const label = TR_MONTHS_SHORT[idx] ?? ym.slice(5, 7);
-  return `${label} ${yearShort}`;
+  return `${label} '${yearShort}`;
 }
 
 /**

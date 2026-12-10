@@ -33,7 +33,10 @@ export function CashflowBarAndCategoryCard({
   const masked = forcePrivate ?? isPrivacyMode;
   const [breakdownMode, setBreakdownMode] = useState<"EXPENSE" | "INCOME">("EXPENSE");
 
-  const visibleMonths = useMemo(() => monthlySummaries.slice(-6), [monthlySummaries]);
+  const visibleMonths = useMemo(
+    () => monthlySummaries.filter((item) => item.period <= selectedMonth).slice(-6),
+    [monthlySummaries, selectedMonth],
+  );
 
   const maxAbsValue = useMemo(() => {
     let max = toDecimal("1");

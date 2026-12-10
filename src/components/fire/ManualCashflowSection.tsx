@@ -26,6 +26,7 @@ export interface ManualCashflowSectionProps {
   onRemoveCashflow: (id: string) => void;
   onUpdateCashflow: (id: string, patch: CashflowEditPatch) => void;
   onOpenAddSheet?: () => void;
+  embedded?: boolean;
 }
 
 /**
@@ -38,31 +39,30 @@ export function ManualCashflowSection({
   onRemoveCashflow,
   onUpdateCashflow,
   onOpenAddSheet,
+  embedded = false,
 }: ManualCashflowSectionProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = allManualCashflows.find((item) => item.id === editingId) ?? null;
 
-  return (
-    <section
-      aria-label={tr.cashflow.manualSectionAria}
-      data-testid="manual-cashflow-list-section"
-      className="rounded-lg border border-slate-200 bg-white p-4 space-y-3"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold uppercase text-slate-500">
-          {formatYearMonthTr(selectedMonth)} Nakit Akışları ({selectedMonthEntries.length})
-        </h3>
-        {onOpenAddSheet ? (
-          <button
-            type="button"
-            onClick={onOpenAddSheet}
-            data-testid="cashflow-list-add-btn"
-            className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100"
-          >
-            + Tekil Kayıt Ekle
-          </button>
-        ) : null}
-      </div>
+  const content = (
+    <>
+      {!embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold uppercase text-slate-500">
+            {formatYearMonthTr(selectedMonth)} Nakit Akışları ({selectedMonthEntries.length})
+          </h3>
+          {onOpenAddSheet ? (
+            <button
+              type="button"
+              onClick={onOpenAddSheet}
+              data-testid="cashflow-list-add-btn"
+              className="kr-touch-btn rounded-md border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+            >
+              + Tekil Kayıt Ekle
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {selectedMonthEntries.length === 0 ? (
         <EmptyStateCard
@@ -126,6 +126,28 @@ export function ManualCashflowSection({
           onSave={(patch) => onUpdateCashflow(editing.id, patch)}
         />
       ) : null}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div
+        aria-label={tr.cashflow.manualSectionAria}
+        data-testid="manual-cashflow-list-section"
+        className="space-y-3"
+      >
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <section
+      aria-label={tr.cashflow.manualSectionAria}
+      data-testid="manual-cashflow-list-section"
+      className="rounded-lg border border-slate-200 bg-white p-4 space-y-3"
+    >
+      {content}
     </section>
   );
 }
