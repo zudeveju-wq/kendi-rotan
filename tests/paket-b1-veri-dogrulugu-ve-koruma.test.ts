@@ -31,7 +31,8 @@ import {
 import { runDriveAutoPush, runDriveSmartPullCheck } from "@/components/backup/driveAutoSyncEngine";
 import { readLastDriveBackupAt } from "@/components/backup/backupUiHelpers";
 import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
-import { BesContractCard, visibleBesContractFunds } from "@/components/portfolio/BesContractCard";
+import { visibleBesContractFunds } from "@/components/portfolio/BesContractCard";
+import { BesContractDetailSheet } from "@/components/portfolio/BesContractDetailSheet";
 import { HoldingDetailSheet } from "@/components/portfolio/HoldingDetailSheet";
 import { PortfolioBesGrossBanner } from "@/components/portfolio/PortfolioBesGrossBanner";
 import { PortfolioCategoryGroup } from "@/components/portfolio/PortfolioCategoryGroup";
@@ -154,15 +155,16 @@ describe("Paket B1 — 2. 2026 BES Mevzuati ve %0 Fon Gizleme", () => {
       recurringPlan: { enabled: false, paused: false, amountTry: "0.00", dayOfMonth: 1, paymentMethod: "BANK_ACCOUNT", settlementDays: 2, processedMonths: [] },
     };
     expect(visibleBesContractFunds(contract.funds).map((f) => f.symbol)).toEqual(["AET", "AEA"]);
-    const { host } = mount(createElement(BesContractCard, {
+    mount(createElement(BesContractDetailSheet, {
       contract, asOfDate: "2026-12-10",
       balances: { participantTry: "100000", stateTry: "20000", totalTry: "120000" },
-      pendingItems: [], onEdit: vi.fn(), onDelete: vi.fn(), onTogglePause: vi.fn(),
+      pendingItems: [], onClose: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onTogglePause: vi.fn(),
       onOpenOpening: vi.fn(), onOpenExtra: vi.fn(), onOpenAllocation: vi.fn(), onSettlePending: vi.fn(),
     }));
-    expect(host.textContent).toContain("AET %60");
-    expect(host.textContent).toContain("AEA %40");
-    expect(host.textContent).not.toContain("LKT");
+    const detail = document.body.querySelector('[data-testid="bes-contract-detail-sheet"]');
+    expect(detail?.textContent).toContain("AET %60");
+    expect(detail?.textContent).toContain("AEA %40");
+    expect(detail?.textContent).not.toContain("LKT");
   });
 });
 

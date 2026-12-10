@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DashboardChrome } from "@/components/dashboard/DashboardChrome";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
-import { BesContractCard } from "@/components/portfolio/BesContractCard";
+import { BesContractDetailSheet } from "@/components/portfolio/BesContractDetailSheet";
 import { BesContractsSection } from "@/components/portfolio/BesContractsSection";
 import { HoldingDetailSheet } from "@/components/portfolio/HoldingDetailSheet";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
@@ -270,11 +270,12 @@ describe("Portföy: varsayılan kapalı akordeon, Bugün/Toplam K-Z ayrımı ve 
               settlePendingBesContribution: () => {},
             },
           }),
-          createElement(BesContractCard, {
+          createElement(BesContractDetailSheet, {
             contract,
             asOfDate: "2026-04-02",
             balances: { participantTry: "10000", stateTry: "3000", totalTry: "13000" },
             pendingItems: [pendingItem],
+            onClose: () => {},
             onEdit: () => {},
             onDelete: () => {},
             onTogglePause: () => {},

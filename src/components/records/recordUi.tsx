@@ -9,11 +9,15 @@ export function RecordEditSheet({
   title,
   testId,
   onClose,
+  headerRightExtra,
+  closeButtonVariant = "text",
   children,
 }: {
   title: string;
   testId: string;
   onClose: () => void;
+  headerRightExtra?: React.ReactNode;
+  closeButtonVariant?: "text" | "icon";
   children?: React.ReactNode;
 }) {
   const [mounted, setMounted] = useState(false);
@@ -117,16 +121,24 @@ export function RecordEditSheet({
       >
         <div className="kr-sheet-handle" aria-hidden="true" />
         <div className="flex items-center justify-between gap-2 border-b pb-2.5">
-          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            data-testid={`${testId}-close`}
-            className="kr-touch-btn rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100"
-            onClick={() => onCloseRef.current()}
-          >
-            Vazgeç
-          </button>
+          <h3 className="min-w-0 truncate text-base font-semibold text-slate-900">{title}</h3>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {headerRightExtra}
+            <button
+              ref={closeButtonRef}
+              type="button"
+              data-testid={`${testId}-close`}
+              aria-label={closeButtonVariant === "icon" ? "Kapat" : undefined}
+              className={
+                closeButtonVariant === "icon"
+                  ? "kr-touch-btn inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md border border-slate-300 text-lg font-semibold leading-none text-slate-800 hover:bg-slate-100"
+                  : "kr-touch-btn rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+              }
+              onClick={() => onCloseRef.current()}
+            >
+              {closeButtonVariant === "icon" ? "×" : "Vazgeç"}
+            </button>
+          </div>
         </div>
         {children}
       </div>

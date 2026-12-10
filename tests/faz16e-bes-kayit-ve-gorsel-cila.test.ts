@@ -209,7 +209,7 @@ describe("Faz 16E — BES kayıt bağlantısı ve görsel cila", () => {
     expect(host.querySelector('[data-testid="holding-row-thyao"]')?.getAttribute("data-symbol")).toBe("THYAO.IS");
     expect(rowText(host, "holding-row-thyao")).toContain("/USDT");
     expect(rowText(host, "holding-row-thyao")).toContain("Türk Hava Yolları");
-    expect(host.querySelector('[data-testid="holding-row-thyao"] .ml-2')).not.toBeNull();
+    expect(host.querySelector('[data-testid="holding-row-thyao"] .truncate')).not.toBeNull();
 
     await act(async () => {
       root.render(

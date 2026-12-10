@@ -114,10 +114,11 @@ describe("Demo ve Gerçek Veri Ayrımı", () => {
     await flushAsync();
     await flushAsync();
 
-    const addCashflowBtn = host.querySelector<HTMLButtonElement>('[data-testid="overview-add-cashflow-btn"]');
-    expect(addCashflowBtn).not.toBeNull();
     act(() => {
-      addCashflowBtn?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="desktop-quick-add-button"]')?.click();
+    });
+    act(() => {
+      document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-cashflow"]')?.click();
     });
 
     const amountInput = document.querySelector<HTMLInputElement>('[data-testid="cashflow-amount-input"]')!;
@@ -160,7 +161,10 @@ describe("Demo ve Gerçek Veri Ayrımı", () => {
     await flushAsync();
 
     act(() => {
-      host.querySelector<HTMLButtonElement>('[data-testid="overview-add-cashflow-btn"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="desktop-quick-add-button"]')?.click();
+    });
+    act(() => {
+      document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-cashflow"]')?.click();
     });
     act(() => {
       setInputValue(document.querySelector<HTMLInputElement>('[data-testid="cashflow-amount-input"]')!, "420");

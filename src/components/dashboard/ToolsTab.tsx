@@ -12,6 +12,7 @@ import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupShee
 import { readSessionVaultKey } from "@/components/privacy/vaultRecoveryHelpers";
 import { tr } from "@/content/tr";
 import type { BesContract } from "@/core/finance";
+import { SupportFooter } from "./SupportFooter";
 import type { buildLiveDashboardInsights } from "./dashboardInsights";
 
 export interface ToolsTabProps {
@@ -154,6 +155,8 @@ export function ToolsTab({
           />
         ) : null}
       </section>
+
+      <SupportFooter hideSupport />
     </div>
   );
 }

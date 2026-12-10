@@ -222,7 +222,6 @@ export function DashboardChrome({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold text-slate-900">{tr.brand.name}</h1>
-            <span className="kr-badge-emerald">{tr.brand.badge}</span>
             <HowToUseLauncher />
           </div>
           <p className="text-xs text-slate-600">{tr.brand.tagline}</p>

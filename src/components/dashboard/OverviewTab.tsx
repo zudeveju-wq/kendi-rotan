@@ -1,14 +1,13 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
 import { LightweightMarketChart } from "@/components/charts/LightweightMarketChart";
-import { PortfolioWatchlistChart } from "@/components/charts/PortfolioWatchlistChart";
 import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveFeed";
 import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
 import { buildHumanOverviewSummary } from "@/components/dashboard/dashboardInsights";
 import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
 import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
+import { RealPerformanceInflationCard } from "@/components/dashboard/RealPerformanceInflationCard";
 import { OnboardingGuideCard } from "@/components/help/OnboardingGuideCard";
 import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
@@ -52,7 +51,7 @@ export interface OverviewTabProps {
   cryptoOhlcPoints?: ReadonlyArray<OhlcPoint>;
   cryptoTimeframe?: ChartTimeframe;
   onCryptoTimeframeChange?: (tf: ChartTimeframe) => void;
-  fireSeries: PreparedChartSeries;
+  fireSeries?: PreparedChartSeries;
   allocation: PortfolioAllocationSummary;
   onOpenPortfolioTab: () => void;
   onOpenFireTab: () => void;
@@ -81,10 +80,14 @@ export function CategoryValuationSummaryStrip({
       data-testid="category-valuation-summary"
       className="kr-tabular mb-3 flex flex-wrap items-center gap-x-2 text-xs text-slate-600"
     >
-      <span>{tr.overview.valuationSummaryValue} <MaskedAmount amount={valueTry} currency="TRY" /></span>
-      <span aria-hidden="true">•</span>
-      <span>{tr.overview.valuationSummaryCost} <MaskedAmount amount={costTry} currency="TRY" /></span>
-      <span aria-hidden="true">•</span>
+      <span>
+        {tr.overview.valuationSummaryValue} <MaskedAmount amount={valueTry} currency="TRY" />
+      </span>
+      <span aria-hidden="true">·</span>
+      <span>
+        {tr.overview.valuationSummaryCost} <MaskedAmount amount={costTry} currency="TRY" />
+      </span>
+      <span aria-hidden="true">·</span>
       <span
         data-testid="category-valuation-pnl"
         className="font-semibold"
@@ -98,9 +101,12 @@ export function CategoryValuationSummaryStrip({
 }
 
 /**
- * Özet sekmesi ("ilk 3 saniye"):
- * Finansal Röntgen, dağılım + değer eğrisi, kompakt aksiyon şeridi,
- * ardından piyasa grafiği ve FIRE projeksiyonu.
+ * Özet sekmesi ("ilk 3 saniye" Calm Fintech):
+ * Tam 4 ana kart:
+ * 1) Net Varlık
+ * 2) Portföy Değer Eğrisi (yalnızca Alan / Çizgi)
+ * 3) Gerçek Performans & Enflasyon
+ * 4) Varlık Sınıfı Dağılımı
  */
 export function OverviewTab({
   financialXRay,
@@ -109,15 +115,12 @@ export function OverviewTab({
   usdTryRate,
   displayNetCashflow,
   savingsRatePct,
-  quickEntrySlot,
   portfolioOhlcPoints = [],
   portfolioHistoryLoading = false,
   currentPortfolioTry,
   portfolioTimeframe,
   onPortfolioTimeframeChange,
   holdings = [],
-  focusedChartSymbol = null,
-  fireSeries,
   allocation,
   onOpenPortfolioTab,
   onOpenFireTab,
@@ -128,12 +131,12 @@ export function OverviewTab({
   hasCashflows = false,
   dailySummary = null,
 }: OverviewTabProps) {
-  const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
-  const [quickEntryOpen, setQuickEntryOpen] = useState(false);
   const [curveCategory, setCurveCategory] = useState<AssetClass | "ALL">("ALL");
   const categories = useMemo(() => listOpenCategoryValuations(holdings), [holdings]);
   const selectedCategory =
-    curveCategory === "ALL" ? null : (categories.find((item) => item.assetClass === curveCategory) ?? null);
+    curveCategory === "ALL"
+      ? null
+      : (categories.find((item) => item.assetClass === curveCategory) ?? null);
 
   useEffect(() => {
     if (curveCategory !== "ALL" && !selectedCategory) setCurveCategory("ALL");
@@ -161,51 +164,8 @@ export function OverviewTab({
     [allocation, financialXRay.netWorthTry, financialXRay.ownContributionTry],
   );
 
-  const hasWatchableHoldings = useMemo(
-    () =>
-      holdings.some((h) => {
-        if (h.assetClass === "TL_CASH") return false;
-        try {
-          return toDecimal(h.quantity).gt(0);
-        } catch {
-          return false;
-        }
-      }),
-    [holdings],
-  );
-
-  const showWatchlistDirectly = hasWatchableHoldings || Boolean(focusedChartSymbol);
-
-  const watchlistNode = (
-    <PortfolioWatchlistChart
-      holdings={holdings}
-      usdTryRate={usdTryRate}
-      focusedSymbol={focusedChartSymbol}
-    />
-  );
-
-  const marketBlock = showWatchlistDirectly ? (
-    watchlistNode
-  ) : (
-    <div className="kr-card min-w-0 space-y-3 p-3" data-testid="crypto-watch-card">
-      <button
-        type="button"
-        data-testid="crypto-watch-toggle"
-        aria-expanded={isWatchlistOpen}
-        onClick={() => setIsWatchlistOpen((prev) => !prev)}
-        className="kr-touch-target flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm font-semibold text-slate-900 hover:bg-slate-100"
-      >
-        <span>{tr.overview.cryptoWatchToggleTitle}</span>
-        <span className="text-xs font-medium text-slate-600">
-          {isWatchlistOpen ? tr.common.hide : tr.common.show}
-        </span>
-      </button>
-      {isWatchlistOpen ? watchlistNode : null}
-    </div>
-  );
-
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-4" data-testid="overview-tab-root">
       {onRefreshMarketPrices ? (
         <div className="flex min-w-0 max-w-full justify-end">
           <MarketRefreshBadge
@@ -215,6 +175,7 @@ export function OverviewTab({
           />
         </div>
       ) : null}
+
       <OnboardingGuideCard
         hasHoldings={holdings.length > 0}
         hasCashflows={hasCashflows}
@@ -223,6 +184,8 @@ export function OverviewTab({
         onOpenPortfolioTab={onOpenPortfolioTab}
         onOpenFireTab={onOpenFireTab}
       />
+
+      {/* 1. Net Varlık */}
       <FinancialXRayCard
         xray={financialXRay}
         besBreakdown={besBreakdown}
@@ -233,113 +196,79 @@ export function OverviewTab({
         dailySummary={dailySummary}
         humanSummary={humanSummary}
       />
-      <AssetAllocationCard
-        summary={allocation}
-        onAddAsset={onOpenTradeSheet ?? onOpenPortfolioTab}
-      />
 
+      {/* 2. Portföy Değer Eğrisi */}
       <section
         aria-label={tr.overview.portfolioCurveAria}
         data-testid="overview-primary-visuals"
+        data-overview-card="true"
         className="min-w-0"
       >
-          <LightweightMarketChart
-            title={tr.overview.portfolioCurveTitle}
-            subtitle={
-              selectedCategory
-                ? `${selectedCategory.label} ${tr.overview.portfolioCurveCategorySuffix}`
-                : tr.overview.portfolioCurveDefaultSubtitle
-            }
-            points={curvePoints}
-            loading={curveLoading}
-            currency={displayCurrency}
-            timeframe={portfolioTimeframe}
-            onTimeframeChange={onPortfolioTimeframeChange}
-            defaultViewMode="area"
-            leadingSlot={
-              <>
-                <div
-                  role="group"
-                  aria-label={tr.overview.curveCategoryFilterAria}
-                  data-testid="portfolio-curve-category-filter"
-                  className="mb-3 flex gap-1.5 overflow-x-auto"
+        <LightweightMarketChart
+          title={tr.overview.portfolioCurveTitle}
+          subtitle={
+            selectedCategory
+              ? `${selectedCategory.label} ${tr.overview.portfolioCurveCategorySuffix}`
+              : tr.overview.portfolioCurveDefaultSubtitle
+          }
+          points={curvePoints}
+          loading={curveLoading}
+          currency={displayCurrency}
+          timeframe={portfolioTimeframe}
+          onTimeframeChange={onPortfolioTimeframeChange}
+          defaultViewMode="area"
+          allowedViewModes={["area", "line"]}
+          leadingSlot={
+            <>
+              <div
+                role="group"
+                aria-label={tr.overview.curveCategoryFilterAria}
+                data-testid="portfolio-curve-category-filter"
+                className="mb-3 flex gap-1.5 overflow-x-auto"
+              >
+                <button
+                  type="button"
+                  data-testid="portfolio-curve-filter-ALL"
+                  aria-pressed={curveCategory === "ALL"}
+                  onClick={() => setCurveCategory("ALL")}
+                  className={curveChipClass(curveCategory === "ALL")}
                 >
+                  {tr.common.all}
+                </button>
+                {categories.map((item) => (
                   <button
+                    key={item.assetClass}
                     type="button"
-                    data-testid="portfolio-curve-filter-ALL"
-                    aria-pressed={curveCategory === "ALL"}
-                    onClick={() => setCurveCategory("ALL")}
-                    className={curveChipClass(curveCategory === "ALL")}
+                    data-testid={`portfolio-curve-filter-${item.assetClass}`}
+                    aria-pressed={curveCategory === item.assetClass}
+                    onClick={() => setCurveCategory(item.assetClass)}
+                    className={curveChipClass(curveCategory === item.assetClass)}
                   >
-                    {tr.common.all}
+                    {item.label}
                   </button>
-                  {categories.map((item) => (
-                    <button
-                      key={item.assetClass}
-                      type="button"
-                      data-testid={`portfolio-curve-filter-${item.assetClass}`}
-                      aria-pressed={curveCategory === item.assetClass}
-                      onClick={() => setCurveCategory(item.assetClass)}
-                      className={curveChipClass(curveCategory === item.assetClass)}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                {selectedCategory ? <CategoryValuationSummaryStrip {...selectedCategory} /> : null}
-              </>
-            }
-            showRangeMinMaxBar
-          />
+                ))}
+              </div>
+              {selectedCategory ? <CategoryValuationSummaryStrip {...selectedCategory} /> : null}
+            </>
+          }
+          showRangeMinMaxBar
+        />
       </section>
 
-      <section
-        aria-label={tr.overview.quickActionsAria}
-        data-testid="overview-action-strip"
-        className="kr-card grid min-w-0 grid-cols-2 gap-2 p-3 sm:flex sm:flex-wrap sm:items-center"
-      >
-        <button
-          type="button"
-          data-testid="overview-add-asset-btn"
-          onClick={onOpenTradeSheet ?? onOpenPortfolioTab}
-          className="kr-btn-primary kr-touch-btn kr-tabular col-span-2 sm:col-span-1"
-        >
-          {tr.overview.addAssetBtn}
-        </button>
-        <button
-          type="button"
-          data-testid="overview-add-cashflow-btn"
-          onClick={onOpenCashflowSheet ?? onOpenFireTab}
-          aria-label={tr.overview.addCashflowAria}
-          className="kr-touch-target kr-tabular rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
-        >
-          {tr.overview.addCashflowBtn}
-        </button>
-        <button
-          type="button"
-          data-testid="overview-quick-entry-toggle"
-          aria-expanded={quickEntryOpen}
-          aria-controls="overview-quick-entry-panel"
-          onClick={() => setQuickEntryOpen((prev) => !prev)}
-          className="kr-touch-target kr-tabular rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
-        >
-          {tr.overview.quickEntryBtn}
-        </button>
-      </section>
-      <div id="overview-quick-entry-panel" hidden={!quickEntryOpen}>
-        {quickEntryOpen ? quickEntrySlot : null}
+      {/* 3. Gerçek Performans & Enflasyon */}
+      <RealPerformanceInflationCard
+        xray={financialXRay}
+        displayCurrency={displayCurrency}
+        usdTryRate={usdTryRate}
+      />
+
+      {/* 4. Varlık Sınıfı Dağılımı */}
+      <div data-overview-card="true" className="min-w-0">
+        <AssetAllocationCard
+          summary={allocation}
+          onAddAsset={onOpenTradeSheet ?? onOpenPortfolioTab}
+        />
       </div>
-
-      <section
-        aria-label={tr.overview.secondaryBlockAria}
-        data-testid="overview-secondary-block"
-        className="grid min-w-0 gap-4 lg:grid-cols-2"
-      >
-        <div className="min-w-0">{marketBlock}</div>
-        <div className="min-w-0">
-          <FinancialChartCard title={tr.overview.fireProjectionTitle} series={fireSeries} currency="TRY" />
-        </div>
-      </section>
     </div>
   );
 }

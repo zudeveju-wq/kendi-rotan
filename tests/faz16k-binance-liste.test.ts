@@ -96,12 +96,13 @@ describe("Faz 16K — üst dağılım ve Binance liste", () => {
     document.body.innerHTML = "";
   });
 
-  it("özette dağılım kartı röntgenden sonra ve değer eğrisinden önce durur; tekrar varlık listesi yer almaz", () => {
+  it("özette Net Varlık, Portföy Değer Eğrisi, Performans & Enflasyon ve Dağılım 4 kart sırasını korur; tekrar varlık listesi yer almaz", () => {
     const html = renderToStaticMarkup(overview());
     const order = [
       'data-testid="financial-xray-card"',
-      'data-testid="asset-allocation-card"',
       'data-testid="overview-primary-visuals"',
+      'data-testid="overview-performance-inflation-card"',
+      'data-testid="asset-allocation-card"',
     ].map((token) => html.indexOf(token));
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);

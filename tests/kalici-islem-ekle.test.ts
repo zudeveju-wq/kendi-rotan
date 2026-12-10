@@ -34,8 +34,8 @@ function read(rel: string): string {
   return fs.readFileSync(path.join(ROOT, rel), "utf8");
 }
 
-function scopeText(): string {
-  return document.querySelector('[data-testid="tab-scope-banner"]')?.textContent ?? "";
+function activeTabLabel(): string {
+  return document.querySelector('button.kr-nav-item[data-active="true"]')?.textContent?.trim() ?? "";
 }
 
 function addButton(testId: string): HTMLButtonElement {
@@ -125,22 +125,22 @@ describe("Kalıcı hızlı ekle ve işlem akışı — sözlük, yerleşim ve te
       );
       expect(target).toBeDefined();
       await click(target!);
-      expect(scopeText()).toContain(tr.nav.tabs[tabId].scope);
+      expect(activeTabLabel()).toBe(tr.nav.tabs[tabId].label);
 
       scrollTo.mockClear();
       await openTradeViaQuickAdd("desktop-quick-add-button");
       expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeTruthy();
-      expect(scopeText()).toContain(tr.nav.tabs[tabId].scope);
+      expect(activeTabLabel()).toBe(tr.nav.tabs[tabId].label);
       expect(scrollTo).not.toHaveBeenCalled();
 
       await click(document.querySelector<HTMLButtonElement>('[data-testid="trade-entry-sheet-close"]')!);
       expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeNull();
-      expect(scopeText()).toContain(tr.nav.tabs[tabId].scope);
+      expect(activeTabLabel()).toBe(tr.nav.tabs[tabId].label);
 
       scrollTo.mockClear();
       await openTradeViaQuickAdd("mobile-quick-add-button");
       expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeTruthy();
-      expect(scopeText()).toContain(tr.nav.tabs[tabId].scope);
+      expect(activeTabLabel()).toBe(tr.nav.tabs[tabId].label);
       expect(scrollTo).not.toHaveBeenCalled();
       await click(document.querySelector<HTMLButtonElement>('[data-testid="trade-entry-sheet-close"]')!);
     }
@@ -168,7 +168,7 @@ describe("Kalıcı hızlı ekle ve işlem akışı — sözlük, yerleşim ve te
     }
 
     expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeNull();
-    expect(scopeText()).toContain(tr.nav.tabs.portfoy.scope);
+    expect(activeTabLabel()).toBe(tr.nav.tabs.portfoy.label);
     const bistToggle = document.querySelector<HTMLButtonElement>('[data-testid="category-group-toggle-BIST"]');
     if (bistToggle && bistToggle.getAttribute("aria-expanded") === "false") {
       await click(bistToggle);
@@ -195,7 +195,7 @@ describe("Kalıcı hızlı ekle ve işlem akışı — sözlük, yerleşim ve te
     }
     expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();
     expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeNull();
-    expect(scopeText()).toContain(tr.nav.tabs.ozet.scope);
+    expect(activeTabLabel()).toBe(tr.nav.tabs.ozet.label);
   });
 
   it("alt çubuk mobilde 5 sütun (+ ortada), masaüstünde 4 sütun ve safe-area boşluğunu korur", () => {

@@ -134,13 +134,28 @@ export function formatUnitPrice(
 
 /**
  * Piyasa kotasyonunu dinamik hassasiyetle formatlar (0,0612 USD / 0,10981 USD / 124,50 TL).
+ * IEEE-754 float32/float64 artıklarını (ör. 7.230000019 -> 7,23 TL) decimal.js ile temizler.
  */
 export function formatQuotePrice(
   amount: DecimalInput,
   currency: CurrencyCode = "TRY",
   isPrivate = false,
 ): string {
-  return formatUnitPrice(amount, currency, isPrivate, 8);
+  if (isPrivate) {
+    return PRIVACY_MASK;
+  }
+  let parsed: Decimal;
+  try {
+    parsed = new Decimal(amount);
+  } catch {
+    return PRIVACY_MASK;
+  }
+  if (!parsed.isFinite()) {
+    return PRIVACY_MASK;
+  }
+  const abs = parsed.abs();
+  const maxDigits = abs.gte(1) ? 4 : abs.gte("0.0001") ? 6 : 8;
+  return formatUnitPrice(parsed, currency, false, maxDigits);
 }
 
 const AXIS_SUFFIX: Record<CurrencyCode, string> = {

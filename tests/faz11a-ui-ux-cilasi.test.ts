@@ -220,8 +220,8 @@ describe("Faz 11A — Profesyonel UI/UX Cilası", () => {
       ),
     );
 
-    expect(noCryptoHtml).toContain("crypto-watch-toggle");
-    expect(noCryptoHtml).toContain('aria-expanded="false"');
+    expect(noCryptoHtml).not.toContain("crypto-watch-toggle");
+    expect(noCryptoHtml).not.toContain("portfolio-watchlist-chart");
     expect(noCryptoHtml).not.toContain("Toplam Portföy");
     expect(noCryptoHtml).not.toContain("Tahmini FIRE Süresi");
     expect(noCryptoHtml).toContain("Net Nakit Akışı");

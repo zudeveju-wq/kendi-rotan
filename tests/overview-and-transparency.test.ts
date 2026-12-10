@@ -7,6 +7,7 @@ import {
   computeChartPeriodRange,
 } from "@/components/charts/ChartRangeMinMaxBar";
 import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
+import { RealPerformanceInflationCard } from "@/components/dashboard/RealPerformanceInflationCard";
 import { ToolsTab } from "@/components/dashboard/ToolsTab";
 import {
   buildDashboardInsights,
@@ -87,12 +88,21 @@ describe("Özet Ana Kart Cilası, Grafik En Düşük/En Yüksek ve Ayarlar Şeff
       createElement(
         PrivacyProvider,
         { defaultPrivate: false },
-        createElement(FinancialXRayCard, {
-          xray,
-          displayCurrency: "TRY",
-          usdTryRate: "36.00",
-          humanSummary: summaryLines,
-        }),
+        createElement(
+          "div",
+          null,
+          createElement(FinancialXRayCard, {
+            xray,
+            displayCurrency: "TRY",
+            usdTryRate: "36.00",
+            humanSummary: summaryLines,
+          }),
+          createElement(RealPerformanceInflationCard, {
+            xray,
+            displayCurrency: "TRY",
+            usdTryRate: "36.00",
+          }),
+        ),
       ),
     );
 
@@ -117,12 +127,21 @@ describe("Özet Ana Kart Cilası, Grafik En Düşük/En Yüksek ve Ayarlar Şeff
       createElement(
         PrivacyProvider,
         { defaultPrivate: true },
-        createElement(FinancialXRayCard, {
-          xray,
-          displayCurrency: "TRY",
-          usdTryRate: "36.00",
-          humanSummary: summaryLines,
-        }),
+        createElement(
+          "div",
+          null,
+          createElement(FinancialXRayCard, {
+            xray,
+            displayCurrency: "TRY",
+            usdTryRate: "36.00",
+            humanSummary: summaryLines,
+          }),
+          createElement(RealPerformanceInflationCard, {
+            xray,
+            displayCurrency: "TRY",
+            usdTryRate: "36.00",
+          }),
+        ),
       ),
     );
 

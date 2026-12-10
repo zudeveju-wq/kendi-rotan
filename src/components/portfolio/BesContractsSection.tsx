@@ -13,6 +13,7 @@ import {
   type BesPendingContribution,
 } from "@/core/finance";
 import { BesContractCard } from "./BesContractCard";
+import { BesContractDetailSheet } from "./BesContractDetailSheet";
 import { BesContractModal, type BesModalMode } from "./BesContractModal";
 import {
   collectAnnualBesContributions,
@@ -41,6 +42,7 @@ export function BesContractsSection({
   const effectiveDate = asOfDate ?? getTodayIso();
   const currentYear = Number(effectiveDate.slice(0, 4));
   const [modalMode, setModalMode] = useState<BesModalMode | null>(null);
+  const [detailContractId, setDetailContractId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const annualCap = useMemo(() => {
@@ -68,6 +70,10 @@ export function BesContractsSection({
     }
     return out;
   }, [balancesById]);
+
+  const detailContract = detailContractId
+    ? contracts.find((item) => item.id === detailContractId) ?? null
+    : null;
 
   const utilizationWidth = Math.min(100, Math.max(0, Number(annualCap.capUtilizationPct) || 0));
 
@@ -163,7 +169,7 @@ export function BesContractsSection({
           compact
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {contracts.map((contract) => {
             const pendingItems = pendingContributions.filter(
               (item) => item.contractId === contract.id && item.status === "PENDING",
@@ -181,42 +187,68 @@ export function BesContractsSection({
                   }
                 }
                 pendingItems={pendingItems}
-                onEdit={() => {
+                onOpenDetail={() => {
                   setFeedback(null);
-                  setModalMode({ type: "edit", contractId: contract.id });
-                }}
-                onDelete={() => {
-                  actions.removeBesContract(contract.id);
-                }}
-                onTogglePause={() => {
-                  actions.toggleBesContractPause(contract.id);
-                }}
-                onOpenOpening={() => {
-                  setFeedback(null);
-                  setModalMode({ type: "opening", contractId: contract.id });
-                }}
-                onOpenExtra={() => {
-                  setFeedback(null);
-                  setModalMode({ type: "extra", contractId: contract.id });
-                }}
-                onOpenAllocation={() => {
-                  setFeedback(null);
-                  setModalMode({ type: "allocation", contractId: contract.id });
-                }}
-                onSettlePending={(pendingId, unitPricesBySymbol) => {
-                  actions.settlePendingBesContribution({
-                    pendingId,
-                    asOfDate: effectiveDate,
-                    forceSettle: true,
-                    unitPricesBySymbol,
-                  });
-                  setFeedback(tr.bes.successSettled);
+                  setDetailContractId(contract.id);
                 }}
               />
             );
           })}
         </div>
       )}
+
+      {detailContract ? (
+        <BesContractDetailSheet
+          contract={detailContract}
+          asOfDate={effectiveDate}
+          balances={
+            balancesById[detailContract.id] ?? {
+              participantTry: "0.00",
+              stateTry: "0.00",
+              totalTry: "0.00",
+            }
+          }
+          pendingItems={pendingContributions.filter(
+            (item) => item.contractId === detailContract.id && item.status === "PENDING",
+          )}
+          onClose={() => setDetailContractId(null)}
+          onEdit={() => {
+            const id = detailContract.id;
+            setDetailContractId(null);
+            setFeedback(null);
+            setModalMode({ type: "edit", contractId: id });
+          }}
+          onDelete={() => actions.removeBesContract(detailContract.id)}
+          onTogglePause={() => actions.toggleBesContractPause(detailContract.id)}
+          onOpenOpening={() => {
+            const id = detailContract.id;
+            setDetailContractId(null);
+            setFeedback(null);
+            setModalMode({ type: "opening", contractId: id });
+          }}
+          onOpenExtra={() => {
+            const id = detailContract.id;
+            setDetailContractId(null);
+            setFeedback(null);
+            setModalMode({ type: "extra", contractId: id });
+          }}
+          onOpenAllocation={() => {
+            const id = detailContract.id;
+            setDetailContractId(null);
+            setFeedback(null);
+            setModalMode({ type: "allocation", contractId: id });
+          }}
+          onSettlePending={(pendingId, unitPricesBySymbol) => {
+            actions.settlePendingBesContribution({
+              pendingId,
+              asOfDate: effectiveDate,
+              forceSettle: true,
+              unitPricesBySymbol,
+            });
+            setFeedback(tr.bes.successSettled);
+          }}
+        />
+      ) : null}
 
       {modalMode ? (
         <BesContractModal
