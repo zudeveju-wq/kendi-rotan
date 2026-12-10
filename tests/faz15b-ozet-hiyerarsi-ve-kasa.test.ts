@@ -62,24 +62,19 @@ describe("Faz 15B — Özet hiyerarşisi", () => {
 
     const order = [
       'data-testid="financial-xray-card"',
-      'data-testid="asset-allocation-card"',
       'data-testid="overview-primary-visuals"',
       "Portföy Değer Eğrisi",
-      'data-testid="overview-action-strip"',
-      'data-testid="overview-secondary-block"',
-      "crypto-watch-toggle",
-      "Birikim Hedef Projeksiyonu",
+      'data-testid="overview-performance-inflation-card"',
+      'data-testid="asset-allocation-card"',
     ].map((token) => html.indexOf(token));
 
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain("+ Varlık Ekle");
-    expect(html).toContain("+ Gelir / Gider");
-    expect(html).not.toContain("Gelir / Gider Ekle");
-    expect(html).not.toContain("Detaylı İşlem");
+    expect(html).not.toContain('data-testid="overview-action-strip"');
+    expect(html).not.toContain('data-testid="overview-secondary-block"');
+    expect(html).not.toContain("crypto-watch-toggle");
+    expect(html).not.toContain("Birikim Hedef Projeksiyonu");
     expect(html).not.toContain("quick-entry-marker");
-    expect(html).toContain("lg:grid-cols-2");
     expect(html).not.toContain("stacked-allocation-card");
     expect(html).not.toContain('data-testid="holdings-market-list"');
     expect(html).not.toContain('data-testid="overview-holdings"');

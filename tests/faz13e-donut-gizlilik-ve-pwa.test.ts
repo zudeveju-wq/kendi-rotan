@@ -180,7 +180,7 @@ describe("Faz 13E — Donut Grafiği, Gerçek USD Reel Getiri ve Tam Gizlilik Mo
         }),
       ),
     );
-    expect(detailHtml).toContain(`Açık: ${PRIVACY_MASK} adet`);
+    expect(detailHtml).toContain(`data-testid="detail-quantity">${PRIVACY_MASK}<`);
     expect(detailHtml).not.toContain("1234.56");
 
     const previewHtml = renderToStaticMarkup(

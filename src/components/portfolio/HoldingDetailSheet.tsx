@@ -1,11 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import type { HoldingRecord, PortfolioTradeEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric, MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { RecordEditSheet } from "@/components/records/recordUi";
-import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { tr } from "@/content/tr";
 import {
   ASSET_CLASS_LABELS,
@@ -17,8 +16,14 @@ import {
   type CustomPortfolio,
   type TradeSide,
 } from "@/core/finance";
-import { formatSharePctLabel, holdingPortfolioSharePct } from "./portfolioPresentation";
+import {
+  formatSharePctLabel,
+  holdingPortfolioSharePct,
+  portfolioHoldingTitle,
+} from "./portfolioPresentation";
 import { HoldingDetailBreakdown } from "./HoldingDetailBreakdown";
+import { HoldingDetailMenu } from "./HoldingDetailMenu";
+import { HoldingInlineChart } from "./HoldingInlineChart";
 import { HoldingTradeHistorySection } from "./HoldingTradeHistorySection";
 
 export interface HoldingDetailSheetProps {
@@ -42,8 +47,7 @@ export interface HoldingDetailSheetProps {
 
 function formatQty(raw: string): string {
   try {
-    const dec = toDecimal(raw);
-    return dec.toDecimalPlaces(4).toString();
+    return toDecimal(raw).toDecimalPlaces(4).toString();
   } catch {
     return raw;
   }
@@ -73,6 +77,13 @@ export function HoldingDetailSheet({
   onSelectBreakdownHolding,
 }: HoldingDetailSheetProps) {
   const { isPrivacyMode } = usePrivacy();
+  const [chartOpen, setChartOpen] = useState(false);
+
+  const titleParts = portfolioHoldingTitle(holding.symbol, holding.name);
+  const sheetTitle = titleParts.secondaryName
+    ? `${titleParts.symbol} — ${titleParts.secondaryName}`
+    : titleParts.symbol;
+
   const safePortfolios = portfolios ? sanitizeCustomPortfolios(portfolios) : [];
   const currentPortfolioId =
     holding.portfolioId && safePortfolios.some((item) => item.id === holding.portfolioId)
@@ -80,6 +91,7 @@ export function HoldingDetailSheet({
       : safePortfolios.length > 0
         ? resolveFallbackPortfolioId(safePortfolios)
         : "";
+
   const qtyDec = toDecimal(holding.quantity);
   const isClosed = qtyDec.lte(0);
   const marketDec = toDecimal(holding.marketValueTry);
@@ -92,9 +104,11 @@ export function HoldingDetailSheet({
     holding.averageCostTry ??
     (qtyDec.gt(0) ? formatDerivedUnit(costDec.div(qtyDec)) : "0.0000");
 
+  const trades = holding.trades ?? [];
   const realizedTryDec = toDecimal(holding.realizedPnlTry ?? "0");
   const realizedUsdDec = toDecimal(holding.realizedPnlUsd ?? "0");
-  const hasRealized = !realizedTryDec.isZero() || !realizedUsdDec.isZero();
+  const hasSellOrRealized =
+    trades.some((t) => t.side === "sell") || !realizedTryDec.isZero() || !realizedUsdDec.isZero();
   const isPositiveRealized = realizedTryDec.gte(0);
 
   const fxDec = toDecimal(usdTryRate);
@@ -109,68 +123,124 @@ export function HoldingDetailSheet({
           ? formatDerivedUnit(toDecimal(avgCostTry).div(fxDec))
           : null;
   const hasAvgCostUsd = Boolean(avgCostUsdRaw && toDecimal(avgCostUsdRaw).gt(0));
-  const trades = holding.trades ?? [];
+  const canShowChart = holding.assetClass !== "TL_CASH";
+  const shareLabel =
+    !isClosed && totalPortfolioTry && toDecimal(totalPortfolioTry).gt(0)
+      ? formatSharePctLabel(holdingPortfolioSharePct(holding.marketValueTry, totalPortfolioTry))
+      : null;
 
   return (
     <RecordEditSheet
-      title={`${holding.symbol} — ${holding.name}`}
+      title={sheetTitle}
       testId="holding-detail-sheet"
+      closeButtonVariant="icon"
+      headerRightExtra={
+        <HoldingDetailMenu
+          hasTrades={trades.length > 0}
+          refreshingHistoricalFx={refreshingHistoricalFx}
+          portfolios={safePortfolios}
+          currentPortfolioId={currentPortfolioId}
+          onEditHolding={onEditHolding}
+          onMovePortfolio={onMovePortfolio}
+          onRefreshHistoricalFx={onRefreshHistoricalFx}
+          onDeleteHolding={onDeleteHolding}
+          onCloseSheet={onClose}
+        />
+      }
       onClose={onClose}
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700">
-              {ASSET_CLASS_LABELS[holding.assetClass]}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700">
+            {ASSET_CLASS_LABELS[holding.assetClass]}
+          </span>
+          {isClosed ? (
+            <span className="rounded-full border bg-slate-200 px-2.5 py-0.5 font-medium text-slate-700">
+              Kapanmış Pozisyon
             </span>
+          ) : null}
+          {shareLabel ? (
             <span
-              className={`rounded-full border px-2.5 py-0.5 font-medium ${
-                isClosed
-                  ? "bg-slate-200 text-slate-700"
-                  : "kr-tone-positive"
-              }`}
+              data-testid="detail-portfolio-share"
+              className="kr-tabular rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700"
             >
-              {isClosed
-                ? "Kapanmış Pozisyon"
-                : `Açık: ${isPrivacyMode ? PRIVACY_MASK : formatQty(holding.quantity)} adet`}
+              {tr.portfolio.detailSharePrefix} {shareLabel}
             </span>
-            {!isClosed && totalPortfolioTry && toDecimal(totalPortfolioTry).gt(0) ? (
-              <span
-                data-testid="detail-portfolio-share"
-                className="kr-tabular rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700"
-              >
-                {tr.portfolio.detailSharePrefix}{" "}
-                {formatSharePctLabel(
-                  holdingPortfolioSharePct(holding.marketValueTry, totalPortfolioTry),
-                )}
-              </span>
-            ) : null}
-          </div>
-          {onAddTrade ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="detail-add-buy-button"
-                onClick={() => onAddTrade("buy")}
-                className="kr-btn-positive-soft kr-touch-btn"
-              >
-                + Alım Ekle
-              </button>
-              {!isClosed ? (
-                <button
-                  type="button"
-                  data-testid="detail-add-sell-button"
-                  onClick={() => onAddTrade("sell")}
-                  className="kr-btn-danger-soft kr-touch-btn"
-                >
-                  - Satım Ekle
-                </button>
-              ) : null}
-            </div>
           ) : null}
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        {/* Kompakt 3 butonluk üst aksiyon çubuğu: + Alım, - Satım, Grafik */}
+        <div
+          data-testid="holding-detail-action-bar"
+          className="grid grid-cols-3 gap-2"
+        >
+          {onAddTrade ? (
+            <button
+              type="button"
+              data-testid="detail-add-buy-button"
+              onClick={() => onAddTrade("buy")}
+              className="kr-btn-positive-soft kr-touch-btn text-xs font-semibold"
+            >
+              + Alım
+            </button>
+          ) : null}
+          {onAddTrade && !isClosed ? (
+            <button
+              type="button"
+              data-testid="detail-add-sell-button"
+              onClick={() => onAddTrade("sell")}
+              className="kr-btn-danger-soft kr-touch-btn text-xs font-semibold"
+            >
+              - Satım
+            </button>
+          ) : null}
+          {canShowChart ? (
+            <button
+              type="button"
+              aria-label={`${holding.symbol} grafiğini aç`}
+              aria-pressed={chartOpen}
+              data-testid={`holding-chart-${holding.id}`}
+              onClick={() => {
+                setChartOpen((prev) => !prev);
+                onOpenChart?.(holding.symbol);
+              }}
+              className={`kr-touch-btn rounded-md border text-xs font-semibold ${
+                chartOpen ? "kr-chip-active" : "kr-btn-secondary"
+              }`}
+            >
+              Grafik
+            </button>
+          ) : null}
+        </div>
+
+        {chartOpen && canShowChart ? (
+          <HoldingInlineChart holding={holding} usdTryRate={usdTryRate} />
+        ) : null}
+
+        {/* 2x2 Özet Grid: Adet, Ortalama Maliyet, Güncel Değer, Toplam K/Z */}
+        <div data-testid="holding-detail-summary-grid" className="grid grid-cols-2 gap-2.5">
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+            <p className="text-[11px] uppercase text-slate-500">Adet</p>
+            <p className="kr-tabular text-base font-bold text-slate-900" data-testid="detail-quantity">
+              {isPrivacyMode ? PRIVACY_MASK : formatQty(holding.quantity)}
+            </p>
+            <p className="kr-tabular text-xs text-slate-500">
+              {shareLabel ? `${tr.portfolio.detailSharePrefix} ${shareLabel}` : ASSET_CLASS_LABELS[holding.assetClass]}
+            </p>
+          </div>
+
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+            <p className="text-[11px] uppercase text-slate-500">Ortalama Maliyet</p>
+            <p className="kr-tabular text-base font-bold text-slate-900" data-testid="detail-wac-try">
+              <MaskedUnitPrice amount={avgCostTry} currency="TRY" />
+            </p>
+            {hasAvgCostUsd && avgCostUsdRaw ? (
+              <p className="kr-tabular text-xs font-medium text-slate-600" data-testid="detail-wac-usd">
+                ≈ <MaskedUnitPrice amount={avgCostUsdRaw} currency="USD" />
+              </p>
+            ) : null}
+          </div>
+
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
             <p className="text-[11px] uppercase text-slate-500">Güncel Değer</p>
             <p className="kr-tabular text-base font-bold text-slate-900">
@@ -182,31 +252,12 @@ export function HoldingDetailSheet({
           </div>
 
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <p className="text-[11px] uppercase text-slate-500">Ağırlıklı Ort. Maliyet (WAC)</p>
-            <p className="kr-tabular text-base font-bold text-slate-900" data-testid="detail-wac-try">
-              <MaskedUnitPrice amount={avgCostTry} currency="TRY" />
-            </p>
-            {hasAvgCostUsd && avgCostUsdRaw ? (
-              <p className="kr-tabular text-xs font-medium text-slate-600" data-testid="detail-wac-usd">
-                ≈ <MaskedUnitPrice amount={avgCostUsdRaw} currency="USD" />
-              </p>
-            ) : null}
-            <p className="kr-tabular text-xs text-slate-500">
-              Toplam Maliyet: <MaskedAmount amount={holding.costTry} currency="TRY" />
-              {costUsdHist ? (
-                <>
-                  {" "}
-                  (<MaskedAmount amount={costUsdHist} currency="USD" />)
-                </>
-              ) : null}
-            </p>
-          </div>
-
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <p className="text-[11px] uppercase text-slate-500">Gerçekleşmemiş Kâr / Zarar</p>
+            <p className="text-[11px] uppercase text-slate-500">Toplam K/Z</p>
             <p
               className="kr-tabular text-base font-bold"
-              style={{ color: isPositiveUnrealized ? "var(--positive-text)" : "var(--negative-text)" }}
+              style={{
+                color: isPositiveUnrealized ? "var(--positive-text)" : "var(--negative-text)",
+              }}
             >
               <MaskedAmount amount={unrealizedTry.toFixed(2)} currency="TRY" />
             </p>
@@ -219,27 +270,31 @@ export function HoldingDetailSheet({
               />
             </p>
           </div>
-
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <p className="text-[11px] uppercase text-slate-500">Gerçekleşen Kâr / Zarar</p>
-            <p
-              data-testid="detail-realized-pnl"
-              className="kr-tabular text-base font-bold"
-              style={{
-                color: !hasRealized
-                  ? "var(--foreground)"
-                  : isPositiveRealized
-                    ? "var(--positive-text)"
-                    : "var(--negative-text)",
-              }}
-            >
-              <MaskedAmount amount={realizedTryDec.toFixed(2)} currency="TRY" />
-            </p>
-            <p className="kr-tabular text-xs text-slate-500">
-              Tarihsel USD: <MaskedAmount amount={realizedUsdDec.toFixed(2)} currency="USD" />
-            </p>
-          </div>
         </div>
+
+        {/* Satış işlemi yoksa Gerçekleşen K/Z gizlenir */}
+        {hasSellOrRealized ? (
+          <div
+            data-testid="detail-realized-pnl-box"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+          >
+            <span className="font-medium text-slate-600">Gerçekleşen K/Z</span>
+            <span className="kr-tabular flex items-center gap-2">
+              <strong
+                data-testid="detail-realized-pnl"
+                className="font-bold"
+                style={{
+                  color: isPositiveRealized ? "var(--positive-text)" : "var(--negative-text)",
+                }}
+              >
+                <MaskedAmount amount={realizedTryDec.toFixed(2)} currency="TRY" />
+              </strong>
+              <span className="text-slate-500">
+                (<MaskedAmount amount={realizedUsdDec.toFixed(2)} currency="USD" />)
+              </span>
+            </span>
+          </div>
+        ) : null}
 
         {portfolioBreakdown && portfolioBreakdown.length > 1 ? (
           <HoldingDetailBreakdown
@@ -255,66 +310,7 @@ export function HoldingDetailSheet({
           formatQty={formatQty}
           onUpdateTrade={onUpdateTrade}
           onDeleteTrade={onDeleteTrade}
-          onRefreshHistoricalFx={onRefreshHistoricalFx}
-          refreshingHistoricalFx={refreshingHistoricalFx}
         />
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {onOpenChart && holding.assetClass !== "TL_CASH" ? (
-              <button
-                type="button"
-                aria-label={`${holding.symbol} grafiğini aç`}
-                data-testid={`holding-chart-${holding.id}`}
-                onClick={() => onOpenChart(holding.symbol)}
-                className="kr-btn-secondary kr-touch-btn"
-              >
-                Grafik
-              </button>
-            ) : null}
-            {onEditHolding ? (
-              <button
-                type="button"
-                onClick={onEditHolding}
-                className="kr-btn-secondary kr-touch-btn"
-              >
-                Varlığı Düzenle
-              </button>
-            ) : null}
-            {onMovePortfolio && safePortfolios.length > 1 ? (
-              <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                <span>{tr.customPortfolios.moveLabel}:</span>
-                <select
-                  aria-label={tr.customPortfolios.moveAria}
-                  data-testid="detail-move-portfolio-select"
-                  value={currentPortfolioId}
-                  onChange={(e) => onMovePortfolio(e.target.value)}
-                  className="input-field min-h-[48px] w-auto"
-                >
-                  {safePortfolios.map((pf) => (
-                    <option key={pf.id} value={pf.id}>
-                      {pf.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-          </div>
-          {onDeleteHolding ? (
-            <InlineConfirmButton
-              label="Varlığı Sil"
-              confirmLabel="Emin misin? Varlığı Sil"
-              cancelLabel="Vazgeç"
-              testId="holding-delete-btn"
-              confirmTestId="holding-delete-confirm-btn"
-              cancelTestId="holding-delete-cancel-btn"
-              onConfirm={() => {
-                onDeleteHolding();
-                onClose();
-              }}
-            />
-          ) : null}
-        </div>
       </div>
     </RecordEditSheet>
   );

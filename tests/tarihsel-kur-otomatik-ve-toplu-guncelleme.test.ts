@@ -16,7 +16,7 @@ import {
 } from "@/components/dashboard/historicalFxReprice";
 import { createDefaultState, type StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { SimpleCsvImportPanel } from "@/components/entry/SimpleCsvImportPanel";
-import { HoldingTradeHistorySection } from "@/components/portfolio/HoldingTradeHistorySection";
+import { HoldingDetailSheet } from "@/components/portfolio/HoldingDetailSheet";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { TradeEntrySingleForm } from "@/components/portfolio/TradeEntrySingleForm";
 import { TradeRowEditPanel } from "@/components/portfolio/TradeRowEditPanel";
@@ -246,9 +246,10 @@ describe("Tarihsel USD/TRY Kuru — Otomatik Çekim, Önbellek, Poka-Yoke ve Top
       return createElement(
         "div",
         null,
-        createElement(HoldingTradeHistorySection, {
-          trades: appState.holdings[0].trades ?? [],
-          formatQty: (raw) => raw,
+        createElement(HoldingDetailSheet, {
+          holding: appState.holdings[0],
+          usdTryRate: appState.usdTryRate,
+          onClose: () => {},
           onRefreshHistoricalFx: () => refreshHistoricalFx("h-usd"),
         }),
         createElement(PortfolioManagerCard, {
@@ -267,7 +268,10 @@ describe("Tarihsel USD/TRY Kuru — Otomatik Çekim, Önbellek, Poka-Yoke ve Top
     );
 
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="holding-refresh-historical-fx-btn"]')!.click();
+      document.body.querySelector<HTMLButtonElement>('[data-testid="holding-detail-more-btn"]')!.click();
+    });
+    await act(async () => {
+      document.body.querySelector<HTMLButtonElement>('[data-testid="holding-refresh-historical-fx-btn"]')!.click();
     });
     await flushAsync();
 
@@ -281,6 +285,9 @@ describe("Tarihsel USD/TRY Kuru — Otomatik Çekim, Önbellek, Poka-Yoke ve Top
     expect(updatedVoo.averageCostTry).toBe(new Decimal(expectedCostTry).div("25").toFixed(4));
     expect(host.querySelector('[data-testid="action-toast-banner"]')?.textContent).toContain("2 işlemin tarihsel kuru güncellendi");
 
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="portfolio-more-menu-btn"]')!.click();
+    });
     await act(async () => {
       host.querySelector<HTMLButtonElement>('[data-testid="portfolio-refresh-historical-fx-btn"]')!.click();
     });

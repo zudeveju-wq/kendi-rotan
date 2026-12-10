@@ -221,7 +221,7 @@ describe("Faz 16D — BES rebalance ve tutar girişi", () => {
     expect(openHtml).toContain("BES Sözleşmelerim");
     expect(openHtml).toContain("AgeSA");
     expect(openHtml).toContain("12.500,50 TL");
-    expect(openHtml).toContain("4.500,00 TL");
+    expect(openHtml).toContain("Hak Ediş");
     expect(openHtml).toContain("kr-tabular");
 
     const privateHtml = renderToStaticMarkup(

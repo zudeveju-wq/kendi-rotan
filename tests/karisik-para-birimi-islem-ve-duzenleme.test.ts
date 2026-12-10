@@ -295,6 +295,9 @@ describe("Karışık Para Birimi İşlemler, Tarih Kalıcılığı ve Tekil İş
     });
 
     await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="trade-row-toggle-tr-btc-2"]')!.click();
+    });
+    await act(async () => {
       document.querySelector<HTMLButtonElement>('[data-testid="trade-edit-btn-tr-btc-2"]')!.click();
     });
     await act(async () => {

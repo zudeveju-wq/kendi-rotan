@@ -356,27 +356,23 @@ describe("Faz 15D — Gerçek Tarihsel Portföy Değer Eğrisi", () => {
     )));
     await act(async () => { draw(points); });
     const slot = container.querySelector('[data-testid="chart-readout-slot"]');
-    const date = container.querySelector('[data-testid="chart-hover-time"]');
     const priceCol = container.querySelector('[data-testid="chart-price-column"]');
     const header = container.querySelector('[data-testid="lightweight-chart-card"] > div');
-    const dateClass = String(date?.className);
     expect(header?.className).toContain("justify-between");
     expect(header?.className).not.toContain("flex-wrap");
-    expect(String(slot?.className)).toContain("min-h-[2.75rem]");
-    expect(slot?.childElementCount).toBe(2);
-    expect(date?.textContent).toBe("Tarih: —");
-    expect(dateClass).toContain("invisible");
-    expect(dateClass).toContain("whitespace-nowrap");
-    expect(dateClass).toContain("kr-tabular");
+    // Crosshair seçili değilken Tarih: — satırı tamamen gizlenir
+    expect(container.querySelector('[data-testid="chart-hover-time"]')).toBeNull();
+    expect(container.textContent).not.toContain("Tarih: —");
+    expect(slot?.childElementCount).toBe(1);
     expect(priceCol?.className).toContain("shrink-0");
-    const kids = priceCol?.childElementCount ?? 0;
     await act(async () => {
       onCrosshair?.({ time: "2026-11-10", seriesData: { get: (key) => (key === series ? { value: 105 } : undefined) } });
     });
-    expect(priceCol?.childElementCount).toBe(kids);
+    const date = container.querySelector('[data-testid="chart-hover-time"]');
     expect(slot?.childElementCount).toBe(2);
-    expect(String(date?.className)).not.toContain("invisible");
     expect(date?.textContent).toBe("Tarih: 2026-11-10");
+    expect(String(date?.className)).toContain("whitespace-nowrap");
+    expect(String(date?.className)).toContain("kr-tabular");
     const before = [
       chartCreateMock.mock.calls.length, remove.mock.calls.length, setData.mock.calls.length, fitContent.mock.calls.length,
     ];
@@ -386,8 +382,7 @@ describe("Faz 15D — Gerçek Tarihsel Portföy Değer Eğrisi", () => {
     expect(remove).toHaveBeenCalledTimes(before[1]!);
     expect(setData.mock.calls.length).toBeGreaterThan(before[2]!);
     expect(fitContent).toHaveBeenCalledTimes(before[3]!);
-    expect(date?.textContent).toBe("Tarih: 2026-11-10");
-    expect(String(slot?.className)).toContain("min-h-[2.75rem]");
+    expect(container.querySelector('[data-testid="chart-hover-time"]')?.textContent).toBe("Tarih: 2026-11-10");
     await act(async () => { root.unmount(); });
     expect(remove).toHaveBeenCalledTimes(before[1]! + 1);
     container.remove();

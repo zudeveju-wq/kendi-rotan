@@ -333,6 +333,7 @@ describe("Kullanıcı tanımlı portföyler — UI filtresi, tek tık taşıma v
     };
 
     await renderCard(false);
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="portfolio-selector-trigger"]')!);
     expect(document.querySelector('[data-testid="portfolio-filter-ALL"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="portfolio-filter-pf-gold"]')?.textContent).toContain("Evdeki Altınlar");
     expect(document.querySelector('[data-testid="portfolio-total-pf-gold"]')?.textContent).toContain("40.000");
@@ -343,6 +344,7 @@ describe("Kullanıcı tanımlı portföyler — UI filtresi, tek tık taşıma v
     expect(document.querySelector('[data-testid="category-group-BIST"]')).toBeNull();
 
     // Tümü'ne dön, BIST grubunu aç ve tek tıkla THYAO'yu Evdeki Altınlar'a taşı
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="portfolio-selector-trigger"]')!);
     await click(document.querySelector<HTMLButtonElement>('[data-testid="portfolio-filter-ALL"]')!);
     await click(document.querySelector<HTMLButtonElement>('[data-testid="category-group-toggle-BIST"]')!);
     const moveSelect = document.querySelector<HTMLSelectElement>('[data-testid="holding-move-portfolio-h-bist"]');
@@ -354,11 +356,12 @@ describe("Kullanıcı tanımlı portföyler — UI filtresi, tek tık taşıma v
     await renderCard(false);
 
     expect(holdings.find((h) => h.id === "h-bist")?.portfolioId).toBe("pf-gold");
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="portfolio-selector-trigger"]')!);
     expect(document.querySelector('[data-testid="portfolio-total-pf-gold"]')?.textContent).toContain("70.000");
 
     // Gizlilik modunda portföy toplamları **** olarak maskelenmeli
     await renderCard(true);
-    expect(document.querySelector('[data-testid="portfolio-total-pf-gold"]')?.textContent).toContain(PRIVACY_MASK);
-    expect(document.querySelector('[data-testid="portfolio-total-pf-gold"]')?.textContent).not.toContain("70.000");
+    expect(document.querySelector('[data-testid="portfolio-selector-total"]')?.textContent).toContain(PRIVACY_MASK);
+    expect(document.querySelector('[data-testid="portfolio-selector-total"]')?.textContent).not.toContain("70.000");
   });
 });

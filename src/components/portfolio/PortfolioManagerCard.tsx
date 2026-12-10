@@ -4,7 +4,9 @@ import React, { useMemo, useState } from "react";
 import { tr } from "@/content/tr";
 import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
 import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
-import type { HoldingEditPatch, HoldingRecord, PortfolioTradeEditPatch, PortfolioTradeSubmitInput } from "@/components/dashboard/recordTypes";
+import type {
+  HoldingEditPatch, HoldingRecord, PortfolioTradeEditPatch, PortfolioTradeSubmitInput,
+} from "@/components/dashboard/recordTypes";
 import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import {
@@ -19,11 +21,13 @@ import {
 import type { BesSettings } from "@/components/dashboard/portfolioStoreDefaults";
 import { BesContractsSection } from "./BesContractsSection";
 import { ClosedHoldingsList } from "./ClosedHoldingsList";
-import { CustomPortfolioBar } from "./CustomPortfolioBar";
+import { CustomPortfolioBar, type PortfolioBarActionMode } from "./CustomPortfolioBar";
 import { HoldingDetailSheet } from "./HoldingDetailSheet";
 import { HoldingsMarketList } from "./HoldingsMarketList";
 import { PortfolioAllocationStrip } from "./PortfolioAllocationStrip";
 import { PortfolioBesGrossBanner } from "./PortfolioBesGrossBanner";
+import { PortfolioHeaderMenu } from "./PortfolioHeaderMenu";
+import type { PortfolioGroupingMode } from "./PortfolioSelectorSheet";
 import { TradeEntrySheet } from "./TradeEntrySheet";
 import type { PortfolioViewMode } from "./portfolioPresentation";
 import type { BesContractsActions } from "./besUiHelpers";
@@ -60,40 +64,13 @@ export interface PortfolioManagerCardProps {
   onMoveHoldingPortfolio?: (holdingId: string, targetPortfolioId: string) => void;
 }
 
-/**
- * Kategoriye gore gruplu portfoy ekrani:
- * yatay kategori filtre cipleri, siralama secici, satir ici SVG mini sparkline
- * ve varlik satirina tiklaninca WAC + Gerceklesen K/Z detay gorunumu.
- */
 export function PortfolioManagerCard({
-  holdings,
-  usdTryRate,
-  marketSyncInfo,
-  onRefreshMarketPrices,
-  onRefreshHistoricalFx,
-  onAddHolding,
-  onRecordTrade,
-  onUpdateTrade,
-  onDeleteTrade,
-  onRemoveHolding,
-  onUpdateHolding,
-  onOpenChart,
-  allocation,
-  besContracts = [],
-  besPendingContributions = [],
-  besSettings,
-  besActions,
-  displayCurrency = "TRY",
-  dailyChanges: externalDailyChanges,
-  dailyPerformance: externalDailyPerformance,
-  portfolios: rawPortfolios,
-  activePortfolioId: controlledPortfolioId,
-  onSelectPortfolio,
-  onCreatePortfolio,
-  onRenamePortfolio,
-  onDeletePortfolio,
-  onClearPortfolio,
-  onMoveHoldingPortfolio,
+  holdings, usdTryRate, marketSyncInfo, onRefreshMarketPrices, onRefreshHistoricalFx,
+  onAddHolding, onRecordTrade, onUpdateTrade, onDeleteTrade, onRemoveHolding, onUpdateHolding,
+  onOpenChart, allocation, besContracts = [], besPendingContributions = [], besSettings, besActions,
+  displayCurrency = "TRY", dailyChanges: externalDailyChanges, dailyPerformance: externalDailyPerformance,
+  portfolios: rawPortfolios, activePortfolioId: controlledPortfolioId, onSelectPortfolio,
+  onCreatePortfolio, onRenamePortfolio, onDeletePortfolio, onClearPortfolio, onMoveHoldingPortfolio,
 }: PortfolioManagerCardProps) {
   const [localPortfolioId, setLocalPortfolioId] = useState<PortfolioFilterId>(PORTFOLIO_FILTER_ALL);
   const safePortfolios = useMemo(() => sanitizeCustomPortfolios(rawPortfolios), [rawPortfolios]);
@@ -114,26 +91,30 @@ export function PortfolioManagerCard({
     activePortfolioId !== PORTFOLIO_FILTER_ALL
       ? activePortfolioId
       : resolveFallbackPortfolioId(safePortfolios);
-  const [tradeSheetState, setTradeSheetState] = useState<{
-    open: boolean;
-    holdingId?: string;
-    side: TradeSide;
-  }>({ open: false, side: "buy" });
+  const [tradeSheetState, setTradeSheetState] = useState<{ open: boolean; holdingId?: string; side: TradeSide }>({ open: false, side: "buy" });
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detailIndividualMode, setDetailIndividualMode] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<AssetClass | "ALL">("ALL");
   const [sortBy, setSortBy] = useState<PortfolioSortKey>("value_desc");
+  const [groupingMode, setGroupingMode] = useState<PortfolioGroupingMode>("category");
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
   const [viewMode, setViewMode] = useState<PortfolioViewMode>("value");
   const [refreshingHistoricalFx, setRefreshingHistoricalFx] = useState(false);
+  const [barAction, setBarAction] = useState<{ mode: Exclude<PortfolioBarActionMode, "idle">; nonce: number } | null>(null);
+
+  const triggerBarAction = (mode: Exclude<PortfolioBarActionMode, "idle">) => {
+    setBarAction((prev) => ({ mode, nonce: (prev?.nonce ?? 0) + 1 }));
+  };
+
   const hasAnyTrades = useMemo(() => holdings.some((h) => (h.trades?.length ?? 0) > 0), [holdings]);
   const handleRefreshHistoricalFx = (holdingId?: string) => {
     if (!onRefreshHistoricalFx || refreshingHistoricalFx) return;
     setRefreshingHistoricalFx(true);
     return Promise.resolve(onRefreshHistoricalFx(holdingId)).finally(() => setRefreshingHistoricalFx(false));
   };
+
   const dailyChanges = useDailyMarketChanges(
     holdings,
     marketSyncInfo?.lastUpdatedAt ?? marketSyncInfo?.statusMessage ?? null,
@@ -172,6 +153,12 @@ export function PortfolioManagerCard({
     setCategoryFilter(next);
     if (next !== "ALL") setExpandedMap((prev) => ({ ...prev, [next]: true }));
   };
+  const handleGroupingModeChange = (next: PortfolioGroupingMode) => {
+    setGroupingMode(next);
+    if (next === "alpha") setSortBy("symbol_asc");
+    else if (next === "value" || next === "share") setSortBy("value_desc");
+  };
+
   const openCount = useMemo(() => allGroups.reduce((acc, g) => acc + g.holdingCount, 0), [allGroups]);
   const scopedAllocation = useMemo(() => {
     if (activePortfolioId === PORTFOLIO_FILTER_ALL) return allocation;
@@ -191,7 +178,6 @@ export function PortfolioManagerCard({
   const toggleGroup = (assetClass: AssetClass) => {
     setExpandedMap((prev) => ({ ...prev, [assetClass]: !Boolean(prev[assetClass]) }));
   };
-
   const closedHoldings = useMemo(
     () => scopedHoldings.filter((item) => { try { return toDecimal(item.quantity).lte(0); } catch { return false; } }),
     [scopedHoldings],
@@ -224,167 +210,148 @@ export function PortfolioManagerCard({
 
   const handleDeleteTrade = (holdingId: string, tradeId: string) => {
     setActionError(null);
-    try {
-      onDeleteTrade?.(holdingId, tradeId);
-    } catch (err) {
+    try { onDeleteTrade?.(holdingId, tradeId); } catch (err) {
       setActionError(err instanceof Error ? err.message : tr.errors.tradeDeleteFailed);
     }
   };
 
   return (
     <>
-    <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">
-            {tr.portfolio.titlePrefix} ({openCount})
-          </h2>
-          <p className="text-xs text-slate-500">
-            {tr.portfolio.subtitle}
-          </p>
-        </div>
+      <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-slate-900">
+              {tr.portfolio.titlePrefix} ({openCount})
+            </h2>
+            <p className="text-xs text-slate-500">{tr.portfolio.subtitle}</p>
+          </div>
 
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          {onRefreshMarketPrices ? (
-            <MarketRefreshBadge statusMessage={marketSyncInfo?.statusMessage ?? null} loading={Boolean(marketSyncInfo?.loading)} onRefresh={onRefreshMarketPrices} />
-          ) : null}
-          {onRefreshHistoricalFx ? (
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            {onRefreshMarketPrices ? (
+              <MarketRefreshBadge
+                statusMessage={marketSyncInfo?.statusMessage ?? null}
+                loading={Boolean(marketSyncInfo?.loading)}
+                onRefresh={onRefreshMarketPrices}
+              />
+            ) : null}
             <button
               type="button"
-              data-testid="portfolio-refresh-historical-fx-btn"
-              aria-busy={refreshingHistoricalFx}
-              disabled={refreshingHistoricalFx || !hasAnyTrades}
-              onClick={() => void handleRefreshHistoricalFx()}
-              className="kr-btn-secondary kr-touch-btn text-xs disabled:cursor-not-allowed disabled:opacity-60"
+              data-testid="open-trade-entry-button"
+              onClick={() => setTradeSheetState({ open: true, side: "buy" })}
+              className="kr-btn-primary kr-desktop-only hidden min-h-[48px] min-w-[48px] items-center justify-center md:inline-flex"
             >
-              {refreshingHistoricalFx ? "Kurlar Güncelleniyor..." : "Geçmiş Kurları Güncelle"}
+              {tr.portfolio.addTradeBtn}
             </button>
-          ) : null}
-          <button
-            type="button"
-            data-testid="open-trade-entry-button"
-            onClick={() => setTradeSheetState({ open: true, side: "buy" })}
-            className="kr-btn-primary kr-desktop-only min-h-[48px] min-w-[48px] items-center justify-center hidden md:inline-flex"
-          >
-            {tr.portfolio.addTradeBtn}
-          </button>
+            <PortfolioHeaderMenu
+              isAllPortfolios={isAllPortfolios}
+              hasAnyTrades={hasAnyTrades}
+              hasScopedHoldings={scopedHoldings.length > 0}
+              canDeleteActive={safePortfolios.length > 1}
+              refreshingHistoricalFx={refreshingHistoricalFx}
+              onRefreshHistoricalFx={onRefreshHistoricalFx ? () => void handleRefreshHistoricalFx() : undefined}
+              onTriggerPortfolioAction={triggerBarAction}
+              hasCreatePortfolio={Boolean(onCreatePortfolio)}
+              hasRenamePortfolio={Boolean(onRenamePortfolio)}
+              hasClearPortfolio={Boolean(onClearPortfolio)}
+              hasDeletePortfolio={Boolean(onDeletePortfolio)}
+            />
+          </div>
         </div>
-      </div>
 
-      <CustomPortfolioBar
-        portfolios={safePortfolios}
-        holdings={holdings}
-        activePortfolioId={activePortfolioId}
-        onSelectPortfolio={handleSelectPortfolio}
-        onCreatePortfolio={onCreatePortfolio}
-        onRenamePortfolio={onRenamePortfolio}
-        onDeletePortfolio={onDeletePortfolio}
-        onClearPortfolio={onClearPortfolio}
-      />
-
-      <PortfolioBesGrossBanner besBreakdown={scopedBesBreakdown} />
-
-      {scopedAllocation && categoryFilter === "ALL" ? (
-        <PortfolioAllocationStrip
-          summary={scopedAllocation}
-          selectedAssetClass={null}
-          onSelectAssetClass={(assetClass) => handleCategoryFilter(assetClass ?? "ALL")}
-        />
-      ) : null}
-
-      {actionError ? <p className="kr-alert-error">{actionError}</p> : null}
-
-      {tradeSheetState.open ? (
-        <TradeEntrySheet
+        <CustomPortfolioBar
+          portfolios={safePortfolios}
           holdings={holdings}
-          usdTryRate={usdTryRate}
-          presetHolding={presetTradeHolding}
-          initialSide={tradeSheetState.side}
-          besContracts={besContracts}
-          besActions={besActions}
-          portfolios={safePortfolios}
-          defaultPortfolioId={defaultTradePortfolioId}
-          onClose={() => setTradeSheetState({ open: false, side: "buy" })}
-          onSubmitTrade={handleTradeSubmit}
-        />
-      ) : null}
-
-      {openCount === 0 ? (
-        <EmptyStateCard
-          testId="portfolio-empty-state"
-          title={activePortfolioId === PORTFOLIO_FILTER_ALL ? tr.emptyStates.portfolioTitle : tr.customPortfolios.emptyPortfolioTitle}
-          description={activePortfolioId === PORTFOLIO_FILTER_ALL ? `${tr.emptyStates.portfolioHintPrefix} ${tr.emptyStates.portfolioHintAction} ${tr.emptyStates.portfolioHintSuffix}` : tr.customPortfolios.emptyPortfolioHint}
-          actionLabel={tr.emptyStates.portfolioCta}
-          onAction={() => setTradeSheetState({ open: true, side: "buy" })}
-          actionTestId="portfolio-empty-add-btn"
-        />
-      ) : (
-        <HoldingsMarketList
-          allGroups={allGroups}
-          visibleGroups={visibleGroups}
-          openCount={openCount}
+          activePortfolioId={activePortfolioId}
+          onSelectPortfolio={handleSelectPortfolio}
+          groupingMode={groupingMode}
+          onGroupingModeChange={handleGroupingModeChange}
           categoryFilter={categoryFilter}
-          onCategoryFilter={handleCategoryFilter}
-          sortBy={sortBy}
-          onSort={setSortBy}
-          isExpanded={(assetClass) => Boolean(expandedMap[assetClass])}
-          onToggle={toggleGroup}
-          onSelectDetail={openDetail}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          usdTryRate={usdTryRate}
-          totalPortfolioTry={totalPortfolioTry}
-          besContracts={besContracts}
-          dailyChanges={dailyChanges}
-          displayCurrency={displayCurrency}
-          dailyPerformance={dailyPerformance}
-          portfolios={safePortfolios}
-          onMoveHoldingPortfolio={onMoveHoldingPortfolio}
+          onCategoryFilterChange={handleCategoryFilter}
+          externalAction={barAction}
+          onCreatePortfolio={onCreatePortfolio}
+          onRenamePortfolio={onRenamePortfolio}
+          onDeletePortfolio={onDeletePortfolio}
+          onClearPortfolio={onClearPortfolio}
         />
-      )}
 
-      <ClosedHoldingsList holdings={closedHoldings} onSelectDetail={openDetail} onRemove={onRemoveHolding} />
+        <PortfolioBesGrossBanner besBreakdown={scopedBesBreakdown} />
 
-      {detailHolding ? (
-        <HoldingDetailSheet
-          holding={detailHolding}
-          usdTryRate={usdTryRate}
-          totalPortfolioTry={totalPortfolioTry}
-          onClose={() => { setDetailId(null); setDetailIndividualMode(false); }}
-          onAddTrade={(side) => { const targetId = detailHolding.id; setDetailId(null); setTradeSheetState({ open: true, holdingId: targetId, side }); }}
-          onEditHolding={() => { const targetId = detailHolding.id; setDetailId(null); setEditingId(targetId); }}
-          onDeleteHolding={() => onRemoveHolding(detailHolding.id)}
-          onUpdateTrade={onUpdateTrade ? (tradeId, patch) => onUpdateTrade(detailHolding.id, tradeId, patch) : undefined}
-          onDeleteTrade={onDeleteTrade ? (tradeId) => handleDeleteTrade(detailHolding.id, tradeId) : undefined}
-          onRefreshHistoricalFx={onRefreshHistoricalFx ? () => handleRefreshHistoricalFx(detailHolding.id) : undefined}
-          refreshingHistoricalFx={refreshingHistoricalFx}
-          onOpenChart={onOpenChart ? (symbol) => { setDetailId(null); onOpenChart(symbol); } : undefined}
-          portfolios={safePortfolios}
-          onMovePortfolio={onMoveHoldingPortfolio && (!detailBreakdown || detailBreakdown.length <= 1) ? (targetPortfolioId) => onMoveHoldingPortfolio(detailHolding.id, targetPortfolioId) : undefined}
-          portfolioBreakdown={detailBreakdown}
-          onSelectBreakdownHolding={(id) => { setDetailIndividualMode(true); setDetailId(id); }}
+        {scopedAllocation && categoryFilter === "ALL" && groupingMode === "category" ? (
+          <PortfolioAllocationStrip
+            summary={scopedAllocation}
+            selectedAssetClass={null}
+            onSelectAssetClass={(assetClass) => handleCategoryFilter(assetClass ?? "ALL")}
+          />
+        ) : null}
+
+        {actionError ? <p className="kr-alert-error">{actionError}</p> : null}
+
+        {tradeSheetState.open ? (
+          <TradeEntrySheet
+            holdings={holdings} usdTryRate={usdTryRate} presetHolding={presetTradeHolding}
+            initialSide={tradeSheetState.side} besContracts={besContracts} besActions={besActions}
+            portfolios={safePortfolios} defaultPortfolioId={defaultTradePortfolioId}
+            onClose={() => setTradeSheetState({ open: false, side: "buy" })}
+            onSubmitTrade={handleTradeSubmit}
+          />
+        ) : null}
+
+        {openCount === 0 ? (
+          <EmptyStateCard
+            testId="portfolio-empty-state"
+            title={activePortfolioId === PORTFOLIO_FILTER_ALL ? tr.emptyStates.portfolioTitle : tr.customPortfolios.emptyPortfolioTitle}
+            description={activePortfolioId === PORTFOLIO_FILTER_ALL ? `${tr.emptyStates.portfolioHintPrefix} ${tr.emptyStates.portfolioHintAction} ${tr.emptyStates.portfolioHintSuffix}` : tr.customPortfolios.emptyPortfolioHint}
+            actionLabel={tr.emptyStates.portfolioCta}
+            onAction={() => setTradeSheetState({ open: true, side: "buy" })}
+            actionTestId="portfolio-empty-add-btn"
+          />
+        ) : (
+          <HoldingsMarketList
+            allGroups={allGroups} visibleGroups={visibleGroups} openCount={openCount}
+            groupingMode={groupingMode} categoryFilter={categoryFilter} onCategoryFilter={handleCategoryFilter}
+            sortBy={sortBy} onSort={setSortBy} isExpanded={(assetClass) => Boolean(expandedMap[assetClass])}
+            onToggle={toggleGroup} onSelectDetail={openDetail} viewMode={viewMode} onViewModeChange={setViewMode}
+            usdTryRate={usdTryRate} totalPortfolioTry={totalPortfolioTry} besContracts={besContracts}
+            dailyChanges={dailyChanges} displayCurrency={displayCurrency} dailyPerformance={dailyPerformance}
+            portfolios={safePortfolios} onMoveHoldingPortfolio={onMoveHoldingPortfolio}
+          />
+        )}
+
+        <ClosedHoldingsList holdings={closedHoldings} onSelectDetail={openDetail} onRemove={onRemoveHolding} />
+
+        {detailHolding ? (
+          <HoldingDetailSheet
+            holding={detailHolding} usdTryRate={usdTryRate} totalPortfolioTry={totalPortfolioTry}
+            onClose={() => { setDetailId(null); setDetailIndividualMode(false); }}
+            onAddTrade={(side) => { const targetId = detailHolding.id; setDetailId(null); setTradeSheetState({ open: true, holdingId: targetId, side }); }}
+            onEditHolding={() => { const targetId = detailHolding.id; setDetailId(null); setEditingId(targetId); }}
+            onDeleteHolding={() => onRemoveHolding(detailHolding.id)}
+            onUpdateTrade={onUpdateTrade ? (tradeId, patch) => onUpdateTrade(detailHolding.id, tradeId, patch) : undefined}
+            onDeleteTrade={onDeleteTrade ? (tradeId) => handleDeleteTrade(detailHolding.id, tradeId) : undefined}
+            onRefreshHistoricalFx={onRefreshHistoricalFx ? () => handleRefreshHistoricalFx(detailHolding.id) : undefined}
+            refreshingHistoricalFx={refreshingHistoricalFx}
+            onOpenChart={onOpenChart}
+            portfolios={safePortfolios}
+            onMovePortfolio={onMoveHoldingPortfolio && (!detailBreakdown || detailBreakdown.length <= 1) ? (targetPortfolioId) => onMoveHoldingPortfolio(detailHolding.id, targetPortfolioId) : undefined}
+            portfolioBreakdown={detailBreakdown}
+            onSelectBreakdownHolding={(id) => { setDetailIndividualMode(true); setDetailId(id); }}
+          />
+        ) : null}
+
+        {editingHolding ? (
+          <HoldingEditSheet
+            holding={editingHolding} usdTryRate={usdTryRate}
+            onClose={() => setEditingId(null)} onSave={(patch) => onUpdateHolding(editingHolding.id, patch)}
+          />
+        ) : null}
+      </section>
+
+      {besActions ? (
+        <BesContractsSection
+          contracts={besContracts} pendingContributions={besPendingContributions}
+          holdings={holdings} besSettings={besSettings} actions={besActions}
         />
       ) : null}
-
-      {editingHolding ? (
-        <HoldingEditSheet
-          holding={editingHolding}
-          usdTryRate={usdTryRate}
-          onClose={() => setEditingId(null)}
-          onSave={(patch) => onUpdateHolding(editingHolding.id, patch)}
-        />
-      ) : null}
-    </section>
-
-    {besActions ? (
-      <BesContractsSection
-        contracts={besContracts}
-        pendingContributions={besPendingContributions}
-        holdings={holdings}
-        besSettings={besSettings}
-        actions={besActions}
-      />
-    ) : null}
     </>
   );
 }

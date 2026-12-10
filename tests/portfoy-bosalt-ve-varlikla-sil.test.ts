@@ -238,9 +238,11 @@ describe("Portföy Boşaltma ve Varlıklarla Birlikte Silme — Motor, Tombstone
     );
 
     // 1) Tek portföy (Genel Portföy) seç -> Portföyü Sil yok ama İçindekileri Boşalt görünür
-    await click(host.querySelector<HTMLButtonElement>(`[data-testid="portfolio-filter-${DEFAULT_PORTFOLIO_ID}"]`)!);
-    expect(host.querySelector('[data-testid="portfolio-delete-open-btn"]')).toBeNull();
-    const clearOpenBtn = host.querySelector<HTMLButtonElement>('[data-testid="portfolio-clear-open-btn"]');
+    await click(host.querySelector<HTMLButtonElement>('[data-testid="portfolio-selector-trigger"]')!);
+    await click(document.body.querySelector<HTMLButtonElement>(`[data-testid="portfolio-filter-${DEFAULT_PORTFOLIO_ID}"]`)!);
+    await click(host.querySelector<HTMLButtonElement>('[data-testid="portfolio-selector-trigger"]')!);
+    expect(document.body.querySelector('[data-testid="portfolio-delete-open-btn"]')).toBeNull();
+    const clearOpenBtn = document.body.querySelector<HTMLButtonElement>('[data-testid="portfolio-clear-open-btn"]');
     expect(clearOpenBtn).not.toBeNull();
 
     await click(clearOpenBtn!);
@@ -248,7 +250,9 @@ describe("Portföy Boşaltma ve Varlıklarla Birlikte Silme — Motor, Tombstone
     await click(host.querySelector<HTMLButtonElement>('[data-testid="portfolio-clear-confirm-btn"]')!);
 
     expect(currentState.holdings).toEqual([]);
-    expect(host.querySelector('[data-testid="portfolio-clear-open-btn"]')).toBeNull();
+    await click(host.querySelector<HTMLButtonElement>('[data-testid="portfolio-selector-trigger"]')!);
+    expect(document.body.querySelector('[data-testid="portfolio-clear-open-btn"]')).toBeNull();
+    await click(document.body.querySelector<HTMLButtonElement>('[data-testid="portfolio-selector-sheet-close"]')!);
 
     // 2) İki portföy varken Genel Portföy'ü varlıklarla birlikte silme akışı
     const twoPortfolioState: StoredAppState = {
@@ -284,8 +288,10 @@ describe("Portföy Boşaltma ve Varlıklarla Birlikte Silme — Motor, Tombstone
       createElement(ActionToastProvider, null, createElement(PrivacyProvider, { defaultPrivate: false }, createElement(TwoPortfolioHarness))),
     );
 
-    await click(host2.querySelector<HTMLButtonElement>(`[data-testid="portfolio-filter-${DEFAULT_PORTFOLIO_ID}"]`)!);
-    await click(host2.querySelector<HTMLButtonElement>('[data-testid="portfolio-delete-open-btn"]')!);
+    await click(host2.querySelector<HTMLButtonElement>('[data-testid="portfolio-selector-trigger"]')!);
+    await click(document.body.querySelector<HTMLButtonElement>(`[data-testid="portfolio-filter-${DEFAULT_PORTFOLIO_ID}"]`)!);
+    await click(host2.querySelector<HTMLButtonElement>('[data-testid="portfolio-selector-trigger"]')!);
+    await click(document.body.querySelector<HTMLButtonElement>('[data-testid="portfolio-delete-open-btn"]')!);
 
     // Varsayılan güvenli mod: Başka portföye aktar
     expect(host2.querySelector('[data-testid="portfolio-delete-mode-move"]')?.getAttribute("aria-pressed")).toBe("true");

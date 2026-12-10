@@ -188,8 +188,11 @@ describe("Faz 13A — Özet Tek Tıkla Drawer ve Bütçe Drawer Akışı", () =>
       ),
     );
 
-    expect(html).toContain('data-testid="overview-add-asset-btn"');
-    expect(html).toContain('data-testid="overview-add-cashflow-btn"');
+    expect(html).toContain('data-testid="financial-xray-card"');
+    expect(html).toContain('data-testid="overview-primary-visuals"');
+    expect(html).toContain('data-testid="overview-performance-inflation-card"');
+    expect(html).toContain('data-testid="asset-allocation-card"');
+    expect(html).not.toContain('data-testid="overview-action-strip"');
   });
 
   it("FireAndCashflowPanel bütçe ekleme düğmesini başlıkta, nakit akış listesini grafiğin üstünde sunar", () => {

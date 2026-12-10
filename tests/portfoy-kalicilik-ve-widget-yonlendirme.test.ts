@@ -283,7 +283,7 @@ describe("Portföy Kalıcılık Zırhı ve Widget Yönlendirmesi", () => {
 
     // Aktif sekme zorunlu olarak ozet olmali ve localStorage'a yazilmali
     expect(readSavedTab()).toBe("ozet");
-    expect(host.querySelector('[data-testid="tab-scope-banner"]')?.textContent).toContain("Özet:");
+    expect(host.querySelector('button.kr-nav-item[data-active="true"]')?.textContent?.trim()).toBe("Özet");
     // Gider cekmecesi dogrudan acik olmali
     expect(document.querySelector('[data-testid="cashflow-amount-input"]')).not.toBeNull();
     // Tek seferlik URL parametresi temizlenmis olmali
@@ -306,7 +306,7 @@ describe("Portföy Kalıcılık Zırhı ve Widget Yönlendirmesi", () => {
     await flushAsync(20);
 
     expect(readSavedTab()).toBe("ozet");
-    expect(incomeMount.host.querySelector('[data-testid="tab-scope-banner"]')?.textContent).toContain("Özet:");
+    expect(incomeMount.host.querySelector('button.kr-nav-item[data-active="true"]')?.textContent?.trim()).toBe("Özet");
     expect(document.querySelector('[data-testid="cashflow-amount-input"]')).not.toBeNull();
     expect(window.location.search).toBe("");
 
@@ -324,7 +324,7 @@ describe("Portföy Kalıcılık Zırhı ve Widget Yönlendirmesi", () => {
     await flushAsync(20);
 
     expect(readSavedTab()).toBe("portfoy");
-    expect(portfolioMount.host.querySelector('[data-testid="tab-scope-banner"]')?.textContent).toContain("Varlıklarım:");
+    expect(portfolioMount.host.querySelector('button.kr-nav-item[data-active="true"]')?.textContent?.trim()).toBe("Varlıklarım");
     expect(window.location.search).toBe("");
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}") as StoredAppState;
     expect(saved.isDemoData).toBe(false);

@@ -1,9 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { tr } from "@/content/tr";
 import {
+  calculatePortfolioDailyPerformance,
+  resolveFallbackPortfolioId,
+  sanitizeCustomPortfolios,
   toDecimal,
   type AssetClass,
   type BesContract,
@@ -13,10 +16,12 @@ import {
   type PortfolioHoldingGroup,
   type PortfolioSortKey,
 } from "@/core/finance";
+import { HoldingListRow } from "./HoldingListRow";
 import { PortfolioCategoryGroup } from "./PortfolioCategoryGroup";
+import type { PortfolioGroupingMode } from "./PortfolioSelectorSheet";
 import { PortfolioViewSwitch } from "./PortfolioViewSwitch";
 import type { PortfolioViewMode } from "./portfolioPresentation";
-import type { DailyChangeIndex } from "./useDailyMarketChanges";
+import { EMPTY_DAILY_CHANGE_INDEX, type DailyChangeIndex } from "./useDailyMarketChanges";
 
 const SORT_OPTIONS: ReadonlyArray<{ value: PortfolioSortKey; label: string }> = [
   { value: "value_desc", label: "Güncel Değer (Azalan)" },
@@ -29,6 +34,7 @@ export interface HoldingsMarketListProps {
   allGroups: ReadonlyArray<PortfolioHoldingGroup<HoldingRecord>>;
   visibleGroups: ReadonlyArray<PortfolioHoldingGroup<HoldingRecord>>;
   openCount: number;
+  groupingMode?: PortfolioGroupingMode;
   categoryFilter: AssetClass | "ALL";
   onCategoryFilter: (value: AssetClass | "ALL") => void;
   sortBy: PortfolioSortKey;
@@ -52,6 +58,7 @@ export function HoldingsMarketList({
   allGroups,
   visibleGroups,
   openCount,
+  groupingMode = "category",
   categoryFilter,
   onCategoryFilter,
   sortBy,
@@ -64,19 +71,53 @@ export function HoldingsMarketList({
   usdTryRate,
   totalPortfolioTry,
   besContracts = [],
-  dailyChanges,
+  dailyChanges = EMPTY_DAILY_CHANGE_INDEX,
   displayCurrency = "TRY",
   dailyPerformance,
   portfolios,
   onMoveHoldingPortfolio,
 }: HoldingsMarketListProps) {
-  if (openCount === 0) return null;
+  const safePortfolios = useMemo(
+    () => (portfolios && portfolios.length > 1 ? sanitizeCustomPortfolios(portfolios) : []),
+    [portfolios],
+  );
+  const fallbackPortfolioId =
+    safePortfolios.length > 0 ? resolveFallbackPortfolioId(safePortfolios) : "";
 
   const resolvedTotalPortfolioTry =
     totalPortfolioTry ??
     allGroups
       .reduce((acc, item) => acc.plus(toDecimal(item.totalValueTry)), toDecimal("0"))
       .toFixed(2);
+
+  const flatHoldings = useMemo(() => {
+    if (groupingMode === "category") return [];
+    const items = visibleGroups.flatMap((group) =>
+      group.holdings.map((holding) => ({ holding, groupLabel: group.label })),
+    );
+    return items.sort((a, b) => {
+      if (groupingMode === "alpha") {
+        return a.holding.symbol.localeCompare(b.holding.symbol, "tr");
+      }
+      const diff = toDecimal(b.holding.marketValueTry).minus(toDecimal(a.holding.marketValueTry));
+      if (!diff.isZero()) return diff.gt(0) ? 1 : -1;
+      return a.holding.symbol.localeCompare(b.holding.symbol, "tr");
+    });
+  }, [groupingMode, visibleGroups]);
+
+  const flatDailyReport = useMemo(() => {
+    if (groupingMode === "category") return null;
+    return (
+      dailyPerformance ??
+      calculatePortfolioDailyPerformance(
+        flatHoldings.map((item) => item.holding),
+        dailyChanges,
+        { displayCurrency, usdTryRate },
+      )
+    );
+  }, [dailyChanges, dailyPerformance, displayCurrency, flatHoldings, groupingMode, usdTryRate]);
+
+  if (openCount === 0) return null;
 
   const columnSorts: ReadonlyArray<{ key: PortfolioSortKey; label: string; testId: string }> = [
     { key: "symbol_asc", label: "Varlık / Adet", testId: "portfolio-sort-symbol" },
@@ -89,59 +130,77 @@ export function HoldingsMarketList({
   ];
 
   return (
-    <div className="kr-market-board" data-testid="holdings-market-list">
+    <div className="kr-market-board" data-testid="holdings-market-list" data-grouping-mode={groupingMode}>
       <div className="kr-market-toolbar">
-        <div
-          role="group"
-          aria-label="Kategori filtresi"
-          data-testid="portfolio-category-tabs"
-          className="kr-market-tabs scrollbar-none"
-        >
-          <button
-            type="button"
-            data-testid="category-filter-ALL"
-            aria-pressed={categoryFilter === "ALL"}
-            onClick={() => onCategoryFilter("ALL")}
-            className="kr-market-tab"
+        {groupingMode === "category" ? (
+          <div
+            role="group"
+            aria-label="Kategori filtresi"
+            data-testid="portfolio-category-tabs"
+            className="kr-market-tabs scrollbar-none"
           >
-            Tümü
-          </button>
-          {allGroups.map((group) => (
             <button
-              key={group.assetClass}
               type="button"
-              data-testid={`category-filter-${group.assetClass}`}
-              aria-pressed={categoryFilter === group.assetClass}
-              onClick={() => onCategoryFilter(group.assetClass)}
+              data-testid="category-filter-ALL"
+              aria-pressed={categoryFilter === "ALL"}
+              onClick={() => onCategoryFilter("ALL")}
               className="kr-market-tab"
             >
-              {group.label}
+              Tümü
             </button>
-          ))}
-        </div>
+            {allGroups.map((group) => (
+              <button
+                key={group.assetClass}
+                type="button"
+                data-testid={`category-filter-${group.assetClass}`}
+                aria-pressed={categoryFilter === group.assetClass}
+                onClick={() => onCategoryFilter(group.assetClass)}
+                className="kr-market-tab"
+              >
+                {group.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="text-xs font-semibold text-slate-600" data-testid="portfolio-flat-list-caption">
+            {groupingMode === "alpha"
+              ? "A–Z Sıralı Liste"
+              : groupingMode === "share"
+                ? "Portföy Payı (%) Sıralı Liste"
+                : "Güncel Değere Göre Sıralı Liste"}
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           {onViewModeChange ? (
             <PortfolioViewSwitch mode={viewMode} onChange={onViewModeChange} />
           ) : null}
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
-            <span className="sr-only">Sıralama</span>
-            <select
-              data-testid="portfolio-sort-select"
-              aria-label="Sıralama ölçütü"
-              value={sortBy}
-              onChange={(event) => onSort(event.target.value as PortfolioSortKey)}
-              className="min-h-[48px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
-            >
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {groupingMode === "category" ? (
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
+              <span className="sr-only">Sıralama</span>
+              <select
+                data-testid="portfolio-sort-select"
+                aria-label="Sıralama ölçütü"
+                value={sortBy}
+                onChange={(event) => onSort(event.target.value as PortfolioSortKey)}
+                className="min-h-[48px] rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
         </div>
       </div>
-      <div role="group" aria-label="Sıralama başlıkları" data-testid="portfolio-column-header" className="kr-sort-strip">
+
+      <div
+        role="group"
+        aria-label="Sıralama başlıkları"
+        data-testid="portfolio-column-header"
+        className="kr-sort-strip"
+      >
         {columnSorts.map((column) => (
           <button
             key={column.key}
@@ -155,26 +214,54 @@ export function HoldingsMarketList({
           </button>
         ))}
       </div>
-      <div className="space-y-3">
-        {visibleGroups.map((group) => (
-          <PortfolioCategoryGroup
-            key={group.assetClass}
-            group={group}
-            isExpanded={isExpanded(group.assetClass)}
-            onToggle={() => onToggle(group.assetClass)}
-            onSelectDetail={onSelectDetail}
-            viewMode={viewMode}
-            usdTryRate={usdTryRate}
-            totalPortfolioTry={resolvedTotalPortfolioTry}
-            besContracts={besContracts}
-            dailyChanges={dailyChanges}
-            displayCurrency={displayCurrency}
-            dailyPerformance={dailyPerformance}
-            portfolios={portfolios}
-            onMoveHoldingPortfolio={onMoveHoldingPortfolio}
-          />
-        ))}
-      </div>
+
+      {groupingMode === "category" ? (
+        <div className="space-y-3">
+          {visibleGroups.map((group) => (
+            <PortfolioCategoryGroup
+              key={group.assetClass}
+              group={group}
+              isExpanded={isExpanded(group.assetClass)}
+              onToggle={() => onToggle(group.assetClass)}
+              onSelectDetail={onSelectDetail}
+              viewMode={viewMode}
+              usdTryRate={usdTryRate}
+              totalPortfolioTry={resolvedTotalPortfolioTry}
+              besContracts={besContracts}
+              dailyChanges={dailyChanges}
+              displayCurrency={displayCurrency}
+              dailyPerformance={dailyPerformance}
+              portfolios={portfolios}
+              onMoveHoldingPortfolio={onMoveHoldingPortfolio}
+            />
+          ))}
+        </div>
+      ) : (
+        <section
+          data-testid="portfolio-flat-holdings-list"
+          className="kr-market-group overflow-hidden"
+        >
+          <ul className="kr-holding-list">
+            {flatHoldings.map(({ holding, groupLabel }) => (
+              <HoldingListRow
+                key={holding.id}
+                holding={holding}
+                groupLabel={groupLabel}
+                isSingleInCategory
+                totalPortfolioTry={resolvedTotalPortfolioTry}
+                usdTryRate={usdTryRate}
+                viewMode={viewMode}
+                dailyCurrency={flatDailyReport?.currency ?? displayCurrency}
+                holdingDaily={flatDailyReport?.byHoldingId.get(holding.id) ?? null}
+                safePortfolios={safePortfolios}
+                fallbackPortfolioId={fallbackPortfolioId}
+                onSelectDetail={onSelectDetail}
+                onMoveHoldingPortfolio={onMoveHoldingPortfolio}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

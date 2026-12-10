@@ -44,6 +44,7 @@ export interface LightweightMarketChartProps {
   timeframe: ChartTimeframe;
   onTimeframeChange: (tf: ChartTimeframe) => void;
   defaultViewMode?: ChartViewMode;
+  allowedViewModes?: ReadonlyArray<ChartViewMode>;
   statusBadge?: {
     label: string;
     tone: "live" | "connecting" | "fallback";
@@ -94,6 +95,7 @@ export function LightweightMarketChart({
   timeframe,
   onTimeframeChange,
   defaultViewMode = "area",
+  allowedViewModes,
   statusBadge,
   loading = false,
   intervalLabel,
@@ -108,12 +110,24 @@ export function LightweightMarketChart({
   const { resolvedTheme } = useTheme();
   const masked = forcePrivate ?? isPrivacyMode;
 
-  const [viewMode, setViewMode] = useState<ChartViewMode>(defaultViewMode);
+  const visibleViewModes = useMemo(() => {
+    if (!allowedViewModes || allowedViewModes.length === 0) return CHART_VIEW_MODES;
+    const filtered = CHART_VIEW_MODES.filter((mode) => allowedViewModes.includes(mode.id));
+    return filtered.length > 0 ? filtered : CHART_VIEW_MODES;
+  }, [allowedViewModes]);
+
+  const resolvedDefaultViewMode: ChartViewMode = visibleViewModes.some(
+    (m) => m.id === defaultViewMode,
+  )
+    ? defaultViewMode
+    : (visibleViewModes[0]?.id ?? "area");
+
+  const [viewMode, setViewMode] = useState<ChartViewMode>(resolvedDefaultViewMode);
   const [hovered, setHovered] = useState<CrosshairReadout | null>(null);
 
   useEffect(() => {
-    setViewMode(defaultViewMode);
-  }, [defaultViewMode]);
+    setViewMode(resolvedDefaultViewMode);
+  }, [resolvedDefaultViewMode]);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ChartSeriesHandle | null>(null);
@@ -292,13 +306,15 @@ export function LightweightMarketChart({
               {approxTryLabel ?? "≈ —"}
             </span>
           ) : null}
-          <div data-testid="chart-readout-slot" className="flex min-h-[2.75rem] flex-col items-end gap-1">
-            <span
-              data-testid="chart-hover-time"
-              className={`kr-tabular whitespace-nowrap text-xs leading-4 text-slate-600 ${hovered ? "" : "invisible"}`}
-            >
-              {hovered ? `Tarih: ${hovered.time}` : "Tarih: —"}
-            </span>
+          <div data-testid="chart-readout-slot" className="flex flex-col items-end gap-1">
+            {hovered && hovered.time ? (
+              <span
+                data-testid="chart-hover-time"
+                className="kr-tabular whitespace-nowrap text-xs leading-4 text-slate-600"
+              >
+                {`Tarih: ${hovered.time}`}
+              </span>
+            ) : null}
             <span
               data-testid="chart-period-change"
               data-trend={isNegativePeriod ? "negative" : "positive"}
@@ -334,7 +350,7 @@ export function LightweightMarketChart({
           ))}
         </div>
         <div role="group" aria-label="Grafik görünüm modu" className="flex flex-wrap gap-1.5">
-          {CHART_VIEW_MODES.map((mode) => (
+          {visibleViewModes.map((mode) => (
             <button key={mode.id} type="button" onClick={() => setViewMode(mode.id)} aria-pressed={viewMode === mode.id} data-testid={`view-mode-${mode.id}`} className={`kr-touch-target rounded-md border px-3 text-xs font-semibold ${viewMode === mode.id ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"}`}>
               {mode.label}
             </button>

@@ -228,7 +228,10 @@ describe("Merkezi Onay Bandı (Toast) ve Çift Tıklama Kilidi", () => {
       }),
     );
     act(() => {
-      pfMount.host.querySelector<HTMLButtonElement>('[data-testid="portfolio-delete-open-btn"]')!.click();
+      pfMount.host.querySelector<HTMLButtonElement>('[data-testid="portfolio-selector-trigger"]')!.click();
+    });
+    act(() => {
+      document.body.querySelector<HTMLButtonElement>('[data-testid="portfolio-delete-open-btn"]')!.click();
     });
     const confirmDeleteBtn = pfMount.host.querySelector<HTMLButtonElement>('[data-testid="portfolio-delete-confirm-btn"]')!;
     act(() => {

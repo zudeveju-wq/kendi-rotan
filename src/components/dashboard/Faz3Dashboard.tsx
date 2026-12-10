@@ -1,10 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { QuickEntryPanel } from "@/components/entry/QuickEntryPanel";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
 import { DashboardHydratingSkeleton } from "@/components/dashboard/DashboardHydratingSkeleton";
-import { SupportFooter } from "@/components/dashboard/SupportFooter";
 import {
   convertTryToDisplay,
   usePortfolioStore,
@@ -31,7 +29,6 @@ import {
   sanitizeSeriesPoints, summarizeAssetAllocation, toDecimal,
   type ChartTimeframe, type PortfolioFilterId,
 } from "@/core/finance";
-import { tr } from "@/content/tr";
 import { DashboardChrome } from "./DashboardChrome";
 import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays";
 import { DemoDataBanner } from "./DemoDataBanner";
@@ -58,7 +55,6 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [activePortfolioId, setActivePortfolioId] = useState<PortfolioFilterId>(PORTFOLIO_FILTER_ALL);
   const [portfolioTimeframe, setPortfolioTimeframe] = useState<ChartTimeframe>("1A");
-  const [focusedChartSymbol, setFocusedChartSymbol] = useState<string | null>(null);
   const { showToast } = useActionToast();
   const store = usePortfolioStore();
   const feedback = useDashboardFeedbackActions(store, showToast);
@@ -233,14 +229,6 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
         <DriveNewerBackupBanner driveAutoSync={driveAutoSync} />
         {hydrated && store.isDemoData ? <DemoDataBanner onClearDemoAndStart={feedback.clearDemoAndStart} /> : null}
 
-        <p
-          data-testid="tab-scope-banner"
-          className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600"
-        >
-          <span className="font-semibold text-slate-800">{tr.nav.tabs[activeTab].label}:</span>{" "}
-          {tr.nav.tabs[activeTab].scope}
-        </p>
-
         {!hydrated || !pricesReady ? (
           <DashboardHydratingSkeleton />
         ) : (
@@ -253,24 +241,10 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 usdTryRate={state.usdTryRate}
                 displayNetCashflow={displayNetCashflow}
                 savingsRatePct={monthFlow.savingsRatePct}
-                quickEntrySlot={
-                  <QuickEntryPanel
-                    portfolios={portfolios} holdings={state.holdings} usdTryRate={state.usdTryRate}
-                    selectedPortfolioId={defaultPortfolioId}
-                    snapshots={state.netWorthSnapshots}
-                    quickEntries={state.quickEntries}
-                    onAddSnapshot={feedback.addNetWorthSnapshot}
-                    onUpdateSnapshot={feedback.updateNetWorthSnapshot}
-                    onDeleteSnapshot={feedback.deleteNetWorthSnapshot}
-                    onAddQuickEntry={feedback.addQuickEntry} onUpdateQuickEntry={feedback.updateQuickEntry}
-                    onDeleteQuickEntry={feedback.deleteQuickEntry} onCommitBulkAssets={feedback.addBulkAssets}
-                  />
-                }
                 currentPortfolioTry={vestedPortfolioTry}
                 portfolioTimeframe={portfolioTimeframe}
                 onPortfolioTimeframeChange={setPortfolioTimeframe}
                 holdings={reconciledHoldings}
-                focusedChartSymbol={focusedChartSymbol}
                 fireSeries={fireSeries}
                 allocation={allocation}
                 onOpenPortfolioTab={() => selectTab("portfoy")}
@@ -301,7 +275,6 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                   onDeleteTrade={feedback.deleteTrade}
                   onRemoveHolding={feedback.removeHolding}
                   onUpdateHolding={feedback.updateHolding}
-                  onOpenChart={(symbol) => { setFocusedChartSymbol(symbol); selectTab("ozet"); }}
                   allocation={allocation}
                   besContracts={state.besContracts ?? []}
                   besPendingContributions={state.besPendingContributions ?? []}
@@ -353,8 +326,6 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
             ) : null}
           </>
         )}
-
-        <SupportFooter hideSupport />
       </main>
 
       <DashboardOverlays

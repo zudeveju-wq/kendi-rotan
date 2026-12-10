@@ -123,14 +123,17 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
     expect(card!.textContent).toContain("40 ay sistemde");
     expect(card!.textContent).toContain("Hak Ediş %15");
 
-    // 2. Düzenli ödemeyi dondur / aktif et
+    // 2. Detay çekmecesini aç ve düzenli ödemeyi dondur / aktif et
+    await act(async () => {
+      getEl<HTMLButtonElement>(`bes-contract-open-${contractId}`).click();
+    });
     const pauseBtn = getEl<HTMLButtonElement>(`bes-toggle-pause-${contractId}`);
     expect(pauseBtn.getAttribute("aria-pressed")).toBe("false");
     await act(async () => {
       pauseBtn.click();
     });
     expect(getEl(`bes-toggle-pause-${contractId}`).getAttribute("aria-pressed")).toBe("true");
-    expect(card!.textContent).toContain("Donduruldu");
+    expect(getEl("bes-contract-detail-sheet").textContent).toContain("Donduruldu");
 
     // 3. Mevcut Bakiye gir: BEFAS fiyatı yokken bile kilitlemez, devlet katkısı varsayılan kapalı
     await act(async () => {
@@ -163,23 +166,15 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
     expect(savedHoldings.some((h) => h.symbol === "AEY" && h.marketValueTry === "25000.00")).toBe(true);
     expect(savedHoldings.some((h) => h.isBesStateContribution && h.marketValueTry === "7500.00")).toBe(true);
 
-    // Modalı kapat ve Ek Ödeme -> Blokaj -> Fona Geçti (Şimdi İşle) test et
-    await act(async () => {
-      document.querySelector<HTMLButtonElement>('[aria-label="Kapat"]')?.click();
-    });
-    await act(async () => {
-      getEl<HTMLButtonElement>(`bes-action-extra-${contractId}`).click();
-    });
-    await act(async () => {
-      setInput(getEl<HTMLInputElement>("bes-extra-amount"), "5000");
-    });
-    await act(async () => {
-      getEl<HTMLButtonElement>("bes-extra-submit").click();
-    });
+    // Modalı kapat, BES detay çekmecesini aç ve Ek Ödeme -> Blokaj -> Fona Geçti (Şimdi İşle) test et
+    await act(async () => { document.querySelector<HTMLButtonElement>('[data-testid="bes-modal-opening-close"]')?.click(); });
+    await act(async () => { getEl<HTMLButtonElement>(`bes-contract-open-${contractId}`).click(); });
+    await act(async () => { getEl<HTMLButtonElement>(`bes-action-extra-${contractId}`).click(); });
+    await act(async () => { setInput(getEl<HTMLInputElement>("bes-extra-amount"), "5000"); });
+    await act(async () => { getEl<HTMLButtonElement>("bes-extra-submit").click(); });
     expect(getEl("bes-extra-success").className).toContain("kr-alert-success");
-    await act(async () => {
-      document.querySelector<HTMLButtonElement>('[aria-label="Kapat"]')?.click();
-    });
+    await act(async () => { document.querySelector<HTMLButtonElement>('[data-testid="bes-modal-extra-close"]')?.click(); });
+    await act(async () => { getEl<HTMLButtonElement>(`bes-contract-open-${contractId}`).click(); });
 
     const settleBtn = document.querySelector<HTMLButtonElement>('[data-testid^="bes-settle-"]');
     expect(settleBtn).not.toBeNull();
@@ -223,6 +218,9 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
     localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
 
     const { root } = await mount(createElement(BesLiveHarness));
+    await act(async () => {
+      getEl<HTMLButtonElement>("bes-contract-open-c-agesa").click();
+    });
     await act(async () => {
       getEl<HTMLButtonElement>("bes-action-allocation-c-agesa").click();
     });
