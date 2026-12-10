@@ -197,6 +197,7 @@ interface GisCodeConfig {
   ux_mode: "popup";
   access_type?: "offline" | "online";
   include_granted_scopes?: boolean;
+  select_account?: boolean;
   prompt?: string;
   callback: (response: GisCodeResponse) => void;
   error_callback?: (error: { type?: string }) => void;
@@ -243,7 +244,7 @@ export function loadGoogleIdentityScript(): Promise<void> {
 
 /** Manuel baglantida GIS initCodeClient ile code alir, /api/auth/drive/exchange ile takas eder. */
 export async function requestAccessTokenWithPopup(
-  options: { prompt?: string; now?: number; timeoutMs?: number } = {},
+  options: { prompt?: string; selectAccount?: boolean; now?: number; timeoutMs?: number } = {},
 ): Promise<string> {
   const clientId = requireGoogleClientId();
   await loadGoogleIdentityScript();
@@ -277,6 +278,7 @@ export async function requestAccessTokenWithPopup(
       ux_mode: "popup",
       access_type: "offline",
       include_granted_scopes: false,
+      select_account: options.selectAccount ?? true,
       prompt: options.prompt ?? "consent",
       callback: (response) => {
         if (response.error || !response.code) {
@@ -344,7 +346,7 @@ export async function trySilentAccessToken(
 
 /** Platforma uygun yetkilendirme: cache -> Android native kopru -> WebView uyarisi -> redirect -> GIS Code Flow popup. */
 export async function authorizeGoogleDrive(
-  options: { preferRedirect?: boolean; prompt?: string } = {},
+  options: { preferRedirect?: boolean; prompt?: string; selectAccount?: boolean } = {},
 ): Promise<DriveAuthResult> {
   const cached = options.prompt?.includes("select_account") ? null : getCachedAccessToken();
   if (cached) {
@@ -376,7 +378,10 @@ export async function authorizeGoogleDrive(
   try {
     return {
       status: "authorized",
-      accessToken: await requestAccessTokenWithPopup({ prompt: options.prompt ?? "consent" }),
+      accessToken: await requestAccessTokenWithPopup({
+        prompt: options.prompt ?? "consent",
+        selectAccount: options.selectAccount,
+      }),
     };
   } catch (error) {
     if (error instanceof GoogleDriveError && /engelledi/.test(error.message)) {
