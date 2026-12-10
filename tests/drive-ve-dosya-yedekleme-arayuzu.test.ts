@@ -70,41 +70,19 @@ function mountBackupCard(state: StoredAppState, onRestoreState = vi.fn()) {
 }
 
 function mountToolsTab(state: StoredAppState, legacyVaultOpenSignal = 0) {
-  return mount(
-    createElement(
-      PrivacyProvider,
-      { defaultPrivate: false },
-      createElement(
-        ActionToastProvider,
-        null,
-        createElement(ToolsTab, {
-          state,
-          insights: buildDashboardInsights("420000"),
-          besSettings: state.besSettings!,
-          isAndroidApp: false,
-          legacyVaultOpenSignal,
-          onUpdateBesSettings: vi.fn(),
-          onResetToDemo: vi.fn(),
-          onClearAll: vi.fn(),
-          onRestoreState: vi.fn(),
-          onVaultVersionChange: vi.fn(),
-        }),
-      ),
-    ),
-  );
+  return mount(createElement(PrivacyProvider, { defaultPrivate: false }, createElement(ActionToastProvider, null,
+    createElement(ToolsTab, {
+      state, insights: buildDashboardInsights("420000"), besSettings: state.besSettings!,
+      isAndroidApp: false, legacyVaultOpenSignal, onUpdateBesSettings: vi.fn(),
+      onResetToDemo: vi.fn(), onClearAll: vi.fn(), onRestoreState: vi.fn(), onVaultVersionChange: vi.fn(),
+    }))));
 }
 
 function installFakeGis(code = "gis-code-abc") {
   (globalThis as unknown as { google?: unknown }).google = {
-    accounts: {
-      oauth2: {
-        initCodeClient: (cfg: {
-          callback: (res: { code: string; scope: string }) => void;
-        }) => ({
-          requestCode: () => cfg.callback({ code, scope: DRIVE_APPDATA_SCOPE }),
-        }),
-      },
-    },
+    accounts: { oauth2: { initCodeClient: (cfg: { callback: (res: { code: string; scope: string }) => void }) => ({
+      requestCode: () => cfg.callback({ code, scope: DRIVE_APPDATA_SCOPE }),
+    }) } },
   };
 }
 
@@ -149,26 +127,17 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
       if (url === "/api/auth/drive/exchange" || url === "/api/auth/drive/refresh") {
-        return new Response(
-          JSON.stringify({ accessToken: "drive-token-1", expiresIn: 3600, hasRefreshCookie: true }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
+        return new Response(JSON.stringify({ accessToken: "drive-token-1", expiresIn: 3600, hasRefreshCookie: true }), { status: 200 });
       }
       if (url.includes("/upload/drive/v3/files") && init?.method === "POST") {
-        return new Response(
-          JSON.stringify({ id: "drive_file_001", modifiedTime: "2026-12-08T11:00:00.000Z" }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
+        return new Response(JSON.stringify({ id: "drive_file_001", modifiedTime: "2026-12-08T11:00:00.000Z" }), { status: 200 });
       }
       if (url.includes("spaces=appDataFolder")) {
         const hasBackup = window.localStorage.getItem(DRIVE_LAST_BACKUP_STORAGE_KEY) !== null;
-        return new Response(
-          JSON.stringify({ files: hasBackup ? [{ id: "drive_file_001", modifiedTime: "2026-12-08T11:00:00.000Z" }] : [] }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
+        return new Response(JSON.stringify({ files: hasBackup ? [{ id: "drive_file_001", modifiedTime: "2026-12-08T11:00:00.000Z" }] : [] }), { status: 200 });
       }
       if (url.includes("alt=media")) {
-        return new Response(remoteJson, { status: 200, headers: { "Content-Type": "application/json" } });
+        return new Response(remoteJson, { status: 200 });
       }
       return new Response("not found", { status: 404 });
     });
@@ -214,7 +183,9 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
 
     expect(onRestoreState).toHaveBeenCalledTimes(1);
     expect(onRestoreState.mock.calls[0]?.[0]).toMatchObject({ usdTryRate: "39.50" });
-    expect(host.querySelector('[data-testid="action-toast-message"]')?.textContent).toContain("geri yüklendi");
+    expect(host.querySelector('[data-testid="action-toast-message"]')?.textContent).toContain(
+      "Drive yedeği geri yüklendi (1 varlık, 1 işlem).",
+    );
   });
 
   it("dosya yedeği indirir, geçerli dosyayı onaylı geri yükler ve bozuk SHA-256 dosyasında veriyi korur", async () => {
@@ -224,9 +195,7 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
 
     const { host, onRestoreState } = mountBackupCard(makeUserState());
 
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="file-backup-export-btn"]')!.click();
-    });
+    await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="file-backup-export-btn"]')!.click(); });
     await waitMs();
     expect(createUrlSpy).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
@@ -235,10 +204,7 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     await waitMs(350);
     const validEnvelope = await createBackupEnvelope(makeUserState({ usdTryRate: "41.25" }));
     const tampered = { ...validEnvelope, payload: { ...validEnvelope.payload, usdTryRate: "99.99" } };
-    await selectBackupFile(
-      host,
-      new File([JSON.stringify(tampered)], "bozuk-yedek.json", { type: "application/json" }),
-    );
+    await selectBackupFile(host, new File([JSON.stringify(tampered)], "bozuk-yedek.json", { type: "application/json" }));
 
     expect(host.querySelector('[data-testid="backup-restore-preview"]')).toBeNull();
     const errorText = host.querySelector('[data-testid="backup-error-banner"]')?.textContent ?? "";
@@ -247,16 +213,11 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     expect(onRestoreState).not.toHaveBeenCalled();
 
     await waitMs(350);
-    await selectBackupFile(
-      host,
-      new File([serializeBackupEnvelope(validEnvelope)], "saglam-yedek.json", { type: "application/json" }),
-    );
+    await selectBackupFile(host, new File([serializeBackupEnvelope(validEnvelope)], "saglam-yedek.json", { type: "application/json" }));
     expect(host.querySelector('[data-testid="backup-restore-preview"]')).not.toBeNull();
     expect(onRestoreState).not.toHaveBeenCalled();
 
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="backup-restore-confirm-btn"]')!.click();
-    });
+    await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="backup-restore-confirm-btn"]')!.click(); });
     await waitMs();
     expect(onRestoreState).toHaveBeenCalledTimes(1);
     expect(onRestoreState.mock.calls[0]?.[0]).toMatchObject({ usdTryRate: "41.25" });
@@ -290,21 +251,14 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     const envelopeJson = serializeBackupEnvelope(await createBackupEnvelope(makeUserState({ usdTryRate: "42.00" })));
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
       String(input).includes("spaces=appDataFolder")
-        ? new Response(JSON.stringify({ files: [{ id: "drive_redirect_1", modifiedTime: "2026-12-08T12:00:00.000Z" }] }), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          })
-        : new Response(envelopeJson, { status: 200, headers: { "Content-Type": "application/json" } }),
+        ? new Response(JSON.stringify({ files: [{ id: "drive_redirect_1", modifiedTime: "2026-12-08T12:00:00.000Z" }] }), { status: 200 })
+        : new Response(envelopeJson, { status: 200 }),
     );
 
     const stateToken = "a".repeat(64);
     window.sessionStorage.setItem("kendi_rotan_oauth_state", JSON.stringify({ state: stateToken, createdAt: Date.now() }));
     savePendingDriveIntent("restore");
-    window.history.replaceState(
-      null,
-      "",
-      `/ayarlar#access_token=redirect-tok-99&expires_in=3600&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${stateToken}`,
-    );
+    window.history.replaceState(null, "", `/ayarlar#access_token=redirect-tok-99&expires_in=3600&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${stateToken}`);
 
     const { host: redirectHost, onRestoreState: onRestoreRedirect } = mountBackupCard(makeUserState());
     await waitMs();
@@ -348,13 +302,9 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
 
   it("popup kapandiginda ayni sekmede redirect dugmesini gosterir ve Tum Verileri Sil akisinda Drive token'ini temizler", async () => {
     (globalThis as unknown as { google?: unknown }).google = {
-      accounts: {
-        oauth2: {
-          initCodeClient: (cfg: { error_callback?: (err: { type?: string }) => void }) => ({
-            requestCode: () => cfg.error_callback?.({ type: "popup_closed" }),
-          }),
-        },
-      },
+      accounts: { oauth2: { initCodeClient: (cfg: { error_callback?: (err: { type?: string }) => void }) => ({
+        requestCode: () => cfg.error_callback?.({ type: "popup_closed" }),
+      }) } },
     };
     const assignSpy = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
     const { host } = mountBackupCard(makeUserState());
@@ -388,5 +338,59 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     await act(async () => { toolsHost.querySelector<HTMLButtonElement>('[data-testid="confirm-clear-btn"]')!.click(); });
     await waitMs();
     expect(getCachedAccessToken()).toBeNull();
+  });
+
+  it("Geri Yükle yükleniyor/çift tıklama kilidi, boş Drive uyarısı ve ağ/503/401 hatalarını kart + toastta gösterir", async () => {
+    installFakeGis("drive-err-code");
+    let resolveList!: (res: Response) => void;
+    let listCalls = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/api/auth/drive/exchange") {
+        return new Response(JSON.stringify({ accessToken: "tok-empty-1", expiresIn: 3600 }), { status: 200 });
+      }
+      if (url.includes("spaces=appDataFolder")) {
+        listCalls += 1;
+        return new Promise<Response>((r) => { resolveList = r; });
+      }
+      return new Response("not found", { status: 404 });
+    });
+
+    const { host } = mountBackupCard(makeUserState());
+    const restoreBtn = host.querySelector<HTMLButtonElement>('[data-testid="drive-restore-btn"]')!;
+    await act(async () => { restoreBtn.click(); restoreBtn.click(); });
+    await waitMs();
+
+    expect(restoreBtn.disabled).toBe(true);
+    expect(restoreBtn.textContent).toContain("Drive kontrol ediliyor...");
+    expect(listCalls).toBe(1);
+
+    await act(async () => {
+      resolveList(new Response(JSON.stringify({ files: [] }), { status: 200 }));
+    });
+    await waitMs();
+    const emptyMsg = "Google Drive'da kayıtlı yedek bulunamadı. Önce 'Şimdi Yedekle' ile yedek oluşturun.";
+    expect(host.querySelector('[data-testid="backup-error-banner"]')?.textContent).toContain(emptyMsg);
+    expect(host.querySelector('[data-testid="action-toast-message"]')?.textContent).toContain(emptyMsg);
+
+    clearGoogleDriveToken();
+    await waitMs(480);
+    const err503 = new Response(JSON.stringify({ code: "OAUTH_SERVER_NOT_CONFIGURED", message: "Sunucu OAuth yapılandırması eksik." }), { status: 503 });
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("{}", { status: 401 }))
+      .mockResolvedValueOnce(err503);
+    await act(async () => { restoreBtn.click(); });
+    await waitMs();
+    expect(host.querySelector('[data-testid="backup-error-banner"]')?.textContent).toContain("Sunucu OAuth yapılandırması eksik.");
+    expect(host.querySelector('[data-testid="action-toast-message"]')?.textContent).toContain("Sunucu OAuth yapılandırması eksik.");
+
+    await waitMs(480);
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("{}", { status: 401 }))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await act(async () => { restoreBtn.click(); });
+    await waitMs();
+    expect(host.querySelector('[data-testid="backup-error-banner"]')?.textContent).toContain("ulaşılamadı");
+    expect(host.querySelector('[data-testid="action-toast-message"]')?.textContent).toContain("ulaşılamadı");
   });
 });

@@ -9,7 +9,7 @@ export const DRIVE_LAST_BACKUP_STORAGE_KEY = "kendi_rotan_drive_last_backup_at";
 export const DRIVE_PENDING_INTENT_STORAGE_KEY = "kendi_rotan_drive_pending_intent";
 const PENDING_INTENT_TTL_MS = 10 * 60 * 1000;
 
-export type DrivePendingIntent = "backup" | "restore" | "refresh";
+export type DrivePendingIntent = "backup" | "restore" | "refresh" | "switch";
 
 export interface PendingRestorePreview {
   source: "drive" | "file";
@@ -95,7 +95,10 @@ export function consumePendingDriveIntent(now: number = Date.now()): DrivePendin
   try {
     const parsed = JSON.parse(raw) as { intent?: unknown; createdAt?: unknown };
     const validIntent =
-      parsed.intent === "backup" || parsed.intent === "restore" || parsed.intent === "refresh";
+      parsed.intent === "backup" ||
+      parsed.intent === "restore" ||
+      parsed.intent === "refresh" ||
+      parsed.intent === "switch";
     const validTime =
       typeof parsed.createdAt === "number" &&
       now - parsed.createdAt >= 0 &&

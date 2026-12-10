@@ -1,0 +1,115 @@
+import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
+import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { hasPersonalVaultData } from "@/components/dashboard/vaultConflictMerge";
+import {
+  summarizeBackupEnvelope,
+  type BackupEnvelope,
+} from "@/lib/backup/backupEnvelope";
+import {
+  authorizeGoogleDrive,
+  disconnectGoogleDrive,
+  downloadBackupFromDrive,
+  trySilentAccessToken,
+  type DriveAuthResult,
+} from "@/lib/backup/googleDriveBackup";
+import {
+  savePendingDriveIntent,
+  type PendingRestorePreview,
+} from "./backupUiHelpers";
+import {
+  enableDriveAutoSyncOnFirstConnect,
+  isLocalDataNewerThanBackup,
+  readDriveSyncMeta,
+  resetDriveAccountSessionMeta,
+  updateDriveSyncMeta,
+  writeDriveAutoSyncEnabled,
+} from "./driveAutoSyncState";
+
+export type DriveRestoreOutcome =
+  | { kind: "immediate"; envelope: BackupEnvelope }
+  | { kind: "preview"; preview: PendingRestorePreview };
+
+/** Cihazdaki portfoy/islem verilerine dokunmadan Drive baglantisini keser. */
+export async function performDriveDisconnect(): Promise<void> {
+  await disconnectGoogleDrive();
+  writeDriveAutoSyncEnabled(false);
+  resetDriveAccountSessionMeta();
+}
+
+/** Mevcut Drive oturumunu kapatip hesap secici ile yeni oturum baslatir. */
+export async function performDriveSwitchAccount(
+  preferRedirect = false,
+): Promise<DriveAuthResult> {
+  await disconnectGoogleDrive();
+  resetDriveAccountSessionMeta();
+  savePendingDriveIntent("switch");
+  return authorizeGoogleDrive({
+    prompt: "select_account consent",
+    ...(preferRedirect ? { preferRedirect: true } : {}),
+  });
+}
+
+/** Sessiz token varsa onu, yoksa popup/redirect ile yeni access token dondurur (redirecting ise null). */
+export async function resolveDriveAccessToken(preferRedirect: boolean): Promise<string | null> {
+  const silentToken = preferRedirect ? null : await trySilentAccessToken();
+  if (silentToken) return silentToken;
+  const auth = await authorizeGoogleDrive(preferRedirect ? { preferRedirect: true } : undefined);
+  return auth.status === "redirecting" ? null : auth.accessToken;
+}
+
+/** Oturum yenileme sonrasi bekleyen yerel degisiklikleri gonderir ve bildirim gosterir. */
+export async function completeDriveRefresh(
+  flushPendingPushNow: (token?: string) => Promise<boolean>,
+  accessToken: string,
+  showToast: (message: string, variant: "success" | "info" | "warning") => void,
+): Promise<void> {
+  enableDriveAutoSyncOnFirstConnect();
+  updateDriveSyncMeta({ sessionNeedsRefresh: false });
+  const pushed = await flushPendingPushNow(accessToken);
+  showToast(
+    pushed ? "Bekleyen değişiklikler Google Drive'a yedeklendi." : "Google Drive oturumu yenilendi.",
+    "success",
+  );
+}
+
+/** Yeni hesap baglandiginda oto-senkronu acip uzak yedek kontrolunu baslatir. */
+export function completeDriveSwitch(
+  triggerSmartPullCheck: (force?: boolean) => Promise<void>,
+  showToast: (message: string, variant: "success" | "info" | "warning") => void,
+): void {
+  enableDriveAutoSyncOnFirstConnect();
+  updateDriveSyncMeta({ sessionNeedsRefresh: false });
+  showToast("Yeni Google Drive hesabı bağlandı.", "success");
+  void triggerSmartPullCheck(true);
+}
+
+/** Drive yedegini indirir; cihaz bos/demo ise dogrudan, dolu ise onay onizlemesi dondurur. */
+export async function resolveDriveRestoreOutcome(
+  accessToken: string,
+  currentState: StoredAppState,
+): Promise<DriveRestoreOutcome> {
+  const envelope = await downloadBackupFromDrive(accessToken);
+  const summary = summarizeBackupEnvelope(envelope);
+  enableDriveAutoSyncOnFirstConnect();
+  updateDriveSyncMeta({ sessionNeedsRefresh: false });
+
+  if (isDemoDataActive(currentState) || !hasPersonalVaultData(currentState)) {
+    return { kind: "immediate", envelope };
+  }
+
+  const freshnessCheck = isLocalDataNewerThanBackup({
+    backupExportedAt: envelope.exportedAt,
+    state: currentState,
+    meta: readDriveSyncMeta(),
+  });
+  return {
+    kind: "preview",
+    preview: {
+      source: "drive",
+      envelope,
+      summary,
+      localNewerWarning: freshnessCheck.isLocalNewer,
+      localUpdatedAt: freshnessCheck.localTimestamp,
+    },
+  };
+}

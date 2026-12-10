@@ -382,6 +382,6 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
     );
     expect(onRestoreB).not.toHaveBeenCalled();
     expect(readDriveAutoSyncEnabled()).toBe(false);
-    expect(window.localStorage.getItem(DRIVE_LAST_BACKUP_STORAGE_KEY)).toBe("2026-12-08T08:00:00.000Z");
+    expect(window.localStorage.getItem(DRIVE_LAST_BACKUP_STORAGE_KEY)).toBe("2026-12-09T14:30:00.000Z");
   });
 });
