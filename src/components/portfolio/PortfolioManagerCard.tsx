@@ -189,6 +189,44 @@ export function PortfolioManagerCard({
       : null;
   const detailHolding = detailConsolidated ?? holdings.find((item) => item.id === detailId) ?? null;
   const detailBreakdown = detailConsolidated?.constituentHoldings;
+  const isConsolidatedDetail = Boolean(detailBreakdown && detailBreakdown.length > 1);
+  const { tradeOwnerMap, tradePortfolioNames } = useMemo(() => {
+    const ownerMap = new Map<string, string>();
+    const portfolioNames: Record<string, string> = {};
+    if (!detailBreakdown || detailBreakdown.length <= 1) {
+      return { tradeOwnerMap: ownerMap, tradePortfolioNames: portfolioNames };
+    }
+    const fallbackId = safePortfolios.length > 0 ? resolveFallbackPortfolioId(safePortfolios) : undefined;
+    for (const item of detailBreakdown) {
+      const pfId =
+        item.portfolioId && safePortfolios.some((p) => p.id === item.portfolioId)
+          ? item.portfolioId
+          : fallbackId;
+      const pfName = pfId ? safePortfolios.find((p) => p.id === pfId)?.name : undefined;
+      for (const t of item.trades ?? []) {
+        ownerMap.set(t.id, item.id);
+        if (pfName) portfolioNames[t.id] = pfName;
+      }
+    }
+    return { tradeOwnerMap: ownerMap, tradePortfolioNames: portfolioNames };
+  }, [detailBreakdown, safePortfolios]);
+
+  const handleRefreshDetailHistoricalFx = () => {
+    if (!onRefreshHistoricalFx || refreshingHistoricalFx || !detailHolding) return;
+    if (!isConsolidatedDetail || !detailBreakdown) {
+      return handleRefreshHistoricalFx(detailHolding.id);
+    }
+    const targets = detailBreakdown.filter((item) => (item.trades?.length ?? 0) > 0);
+    if (targets.length === 0) return;
+    setRefreshingHistoricalFx(true);
+    return targets
+      .reduce<Promise<unknown>>(
+        (chain, item) => chain.then(() => Promise.resolve(onRefreshHistoricalFx(item.id))),
+        Promise.resolve(),
+      )
+      .finally(() => setRefreshingHistoricalFx(false));
+  };
+
   const openDetail = (id: string) => { setDetailIndividualMode(false); setDetailId(id); };
   const editingHolding = holdings.find((item) => item.id === editingId) ?? null;
   const presetTradeHolding = tradeSheetState.holdingId
@@ -324,16 +362,18 @@ export function PortfolioManagerCard({
             holding={detailHolding} usdTryRate={usdTryRate} totalPortfolioTry={totalPortfolioTry}
             onClose={() => { setDetailId(null); setDetailIndividualMode(false); }}
             onAddTrade={(side) => { const targetId = detailHolding.id; setDetailId(null); setTradeSheetState({ open: true, holdingId: targetId, side }); }}
-            onEditHolding={() => { const targetId = detailHolding.id; setDetailId(null); setEditingId(targetId); }}
-            onDeleteHolding={() => onRemoveHolding(detailHolding.id)}
-            onUpdateTrade={onUpdateTrade ? (tradeId, patch) => onUpdateTrade(detailHolding.id, tradeId, patch) : undefined}
-            onDeleteTrade={onDeleteTrade ? (tradeId) => handleDeleteTrade(detailHolding.id, tradeId) : undefined}
-            onRefreshHistoricalFx={onRefreshHistoricalFx ? () => handleRefreshHistoricalFx(detailHolding.id) : undefined}
+            onEditHolding={!isConsolidatedDetail ? () => { const targetId = detailHolding.id; setDetailId(null); setEditingId(targetId); } : undefined}
+            onDeleteHolding={!isConsolidatedDetail ? () => onRemoveHolding(detailHolding.id) : undefined}
+            onUpdateTrade={onUpdateTrade ? (tradeId, patch) => onUpdateTrade(tradeOwnerMap.get(tradeId) ?? detailHolding.id, tradeId, patch) : undefined}
+            onDeleteTrade={onDeleteTrade ? (tradeId) => handleDeleteTrade(tradeOwnerMap.get(tradeId) ?? detailHolding.id, tradeId) : undefined}
+            onRefreshHistoricalFx={onRefreshHistoricalFx ? handleRefreshDetailHistoricalFx : undefined}
             refreshingHistoricalFx={refreshingHistoricalFx}
             onOpenChart={onOpenChart}
             portfolios={safePortfolios}
-            onMovePortfolio={onMoveHoldingPortfolio && (!detailBreakdown || detailBreakdown.length <= 1) ? (targetPortfolioId) => onMoveHoldingPortfolio(detailHolding.id, targetPortfolioId) : undefined}
+            onMovePortfolio={onMoveHoldingPortfolio && !isConsolidatedDetail ? (targetPortfolioId) => onMoveHoldingPortfolio(detailHolding.id, targetPortfolioId) : undefined}
             portfolioBreakdown={detailBreakdown}
+            isConsolidated={isConsolidatedDetail}
+            tradePortfolioNames={isConsolidatedDetail ? tradePortfolioNames : undefined}
             onSelectBreakdownHolding={(id) => { setDetailIndividualMode(true); setDetailId(id); }}
           />
         ) : null}

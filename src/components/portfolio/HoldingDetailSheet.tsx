@@ -43,6 +43,8 @@ export interface HoldingDetailSheetProps {
   onMovePortfolio?: (targetPortfolioId: string) => void;
   portfolioBreakdown?: ReadonlyArray<HoldingRecord>;
   onSelectBreakdownHolding?: (holdingId: string) => void;
+  isConsolidated?: boolean;
+  tradePortfolioNames?: Record<string, string>;
 }
 
 function formatQty(raw: string): string {
@@ -75,6 +77,8 @@ export function HoldingDetailSheet({
   onMovePortfolio,
   portfolioBreakdown,
   onSelectBreakdownHolding,
+  isConsolidated,
+  tradePortfolioNames,
 }: HoldingDetailSheetProps) {
   const { isPrivacyMode } = usePrivacy();
   const [chartOpen, setChartOpen] = useState(false);
@@ -140,6 +144,7 @@ export function HoldingDetailSheet({
           refreshingHistoricalFx={refreshingHistoricalFx}
           portfolios={safePortfolios}
           currentPortfolioId={currentPortfolioId}
+          isConsolidated={Boolean(isConsolidated || (portfolioBreakdown && portfolioBreakdown.length > 1))}
           onEditHolding={onEditHolding}
           onMovePortfolio={onMovePortfolio}
           onRefreshHistoricalFx={onRefreshHistoricalFx}
@@ -308,6 +313,7 @@ export function HoldingDetailSheet({
         <HoldingTradeHistorySection
           trades={trades}
           formatQty={formatQty}
+          tradePortfolioNames={tradePortfolioNames}
           onUpdateTrade={onUpdateTrade}
           onDeleteTrade={onDeleteTrade}
         />

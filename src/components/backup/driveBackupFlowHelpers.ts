@@ -7,6 +7,7 @@ import {
 } from "@/lib/backup/backupEnvelope";
 import {
   authorizeGoogleDrive,
+  clearGoogleDriveToken,
   disconnectGoogleDrive,
   downloadBackupFromDrive,
   trySilentAccessToken,
@@ -19,10 +20,10 @@ import {
 import {
   enableDriveAutoSyncOnFirstConnect,
   isLocalDataNewerThanBackup,
+  markDriveDisconnected,
   readDriveSyncMeta,
   resetDriveAccountSessionMeta,
   updateDriveSyncMeta,
-  writeDriveAutoSyncEnabled,
 } from "./driveAutoSyncState";
 
 export type DriveRestoreOutcome =
@@ -32,19 +33,21 @@ export type DriveRestoreOutcome =
 /** Cihazdaki portfoy/islem verilerine dokunmadan Drive baglantisini keser. */
 export async function performDriveDisconnect(): Promise<void> {
   await disconnectGoogleDrive();
-  writeDriveAutoSyncEnabled(false);
+  markDriveDisconnected();
   resetDriveAccountSessionMeta();
 }
 
-/** Mevcut Drive oturumunu kapatip hesap secici ile yeni oturum baslatir. */
-export async function performDriveSwitchAccount(
+/** Mevcut Drive oturumunu kesip hesap secici ile yeni oturum baslatir (user-gesture korunur). */
+export function performDriveSwitchAccount(
   preferRedirect = false,
 ): Promise<DriveAuthResult> {
-  await disconnectGoogleDrive();
+  clearGoogleDriveToken();
   resetDriveAccountSessionMeta();
   savePendingDriveIntent("switch");
+  const disconnectTask = disconnectGoogleDrive().catch(() => undefined);
   return authorizeGoogleDrive({
     prompt: "select_account consent",
+    beforeExchange: () => disconnectTask,
     ...(preferRedirect ? { preferRedirect: true } : {}),
   });
 }

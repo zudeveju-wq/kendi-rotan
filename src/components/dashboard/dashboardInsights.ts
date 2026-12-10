@@ -67,9 +67,14 @@ export interface LiveDashboardInsightsInput {
   annualInflationPct?: string;
 }
 
-function cashflowMatchKey(entry: Pick<CashflowEntry, "flowType" | "category" | "amount" | "currency">): string {
-  const dir = isIncomeFlowType(entry.flowType) ? "IN" : "OUT";
-  return `${dir}|${entry.category}|${toDecimal(entry.amount).toFixed(2)}|${entry.currency}`;
+function cashflowGroupKey(entry: Pick<CashflowEntry, "flowType" | "category" | "currency">): string {
+  return `${isIncomeFlowType(entry.flowType) ? "IN" : "OUT"}|${entry.category}|${entry.currency}`;
+}
+
+function notesMatch(manualRaw?: string, tplRaw?: string): boolean {
+  const m = (manualRaw ?? "").trim().toLocaleLowerCase("tr-TR");
+  const t = (tplRaw ?? "").trim().toLocaleLowerCase("tr-TR");
+  return Boolean(m && t && (m === t || t.split(" — ").some((p) => p.trim() === m)));
 }
 
 /**
@@ -82,35 +87,39 @@ export function summarizeActiveMonthCashflow(
   activeMonth = getTodayIsoDate().slice(0, 7),
 ): ActiveMonthCashflowSummary {
   const manualMonthEntries = cashflows.filter((entry) => entry.flowDate.startsWith(activeMonth));
-  const manualIds = new Set(manualMonthEntries.map((entry) => entry.id));
-  const manualKeyCounts = new Map<string, number>();
-  for (const entry of manualMonthEntries) {
-    const key = cashflowMatchKey(entry);
-    manualKeyCounts.set(key, (manualKeyCounts.get(key) ?? 0) + 1);
-  }
-
   const materialized = recurringTemplates.length > 0
     ? materializeRecurringForMonth(recurringTemplates, activeMonth)
     : [];
+  const usedManual = new Set<number>();
+  const matchedTpl = new Set<number>();
+
+  materialized.forEach((item, tIdx) => {
+    const byId = manualMonthEntries.findIndex((m, idx) => !usedManual.has(idx) && m.id === item.id);
+    if (byId >= 0) { usedManual.add(byId); matchedTpl.add(tIdx); return; }
+    const grp = cashflowGroupKey(item);
+    const amt = toDecimal(item.amount).toFixed(2);
+    const exact = manualMonthEntries.findIndex((m, idx) => !usedManual.has(idx) && cashflowGroupKey(m) === grp && toDecimal(m.amount).toFixed(2) === amt);
+    if (exact >= 0) { usedManual.add(exact); matchedTpl.add(tIdx); }
+  });
+
+  materialized.forEach((item, tIdx) => {
+    if (matchedTpl.has(tIdx)) return;
+    const grp = cashflowGroupKey(item);
+    const tAmt = toDecimal(item.amount);
+    const fuzzy = manualMonthEntries.findIndex((m, idx) => !usedManual.has(idx) && cashflowGroupKey(m) === grp && (toDecimal(m.amount).minus(tAmt).abs().lte("1.00") || notesMatch(m.note, item.note)));
+    if (fuzzy >= 0) { usedManual.add(fuzzy); matchedTpl.add(tIdx); }
+  });
+
   const appliedTemplates: CashflowEntry[] = [];
   let templateNetImpact = toDecimal("0");
-
-  for (const item of materialized) {
-    if (manualIds.has(item.id)) continue;
-    const key = cashflowMatchKey(item);
-    const remainingManual = manualKeyCounts.get(key) ?? 0;
-    if (remainingManual > 0) {
-      manualKeyCounts.set(key, remainingManual - 1);
-      continue;
-    }
+  materialized.forEach((item, tIdx) => {
+    if (matchedTpl.has(tIdx)) return;
     appliedTemplates.push(item);
     if (item.currency === "TRY") {
       const amt = toDecimal(item.amount);
-      templateNetImpact = isIncomeFlowType(item.flowType)
-        ? templateNetImpact.plus(amt)
-        : templateNetImpact.minus(amt);
+      templateNetImpact = isIncomeFlowType(item.flowType) ? templateNetImpact.plus(amt) : templateNetImpact.minus(amt);
     }
-  }
+  });
 
   const monthEntries = [...manualMonthEntries, ...appliedTemplates];
   const summary = summarizeCashflows(monthEntries, { currency: "TRY" });

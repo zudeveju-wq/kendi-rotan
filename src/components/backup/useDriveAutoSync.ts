@@ -27,6 +27,7 @@ import {
   DRIVE_AUTO_PUSH_DEBOUNCE_MS,
   DRIVE_PULL_THROTTLE_MS,
   DRIVE_SYNC_META_EVENT,
+  clearDriveDisconnectedFlag,
   enableDriveAutoSyncOnFirstConnect,
   getDriveWriteBrakeRemainingMs,
   isDriveWriteBrakeActive,
@@ -74,6 +75,7 @@ export interface DriveAutoSyncController {
   ) => void;
   triggerSmartPullCheck: (force?: boolean) => Promise<void>;
   flushPendingPushNow: (accessTokenOverride?: string) => Promise<boolean>;
+  cancelPendingPush?: () => void;
 }
 
 export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyncController {
@@ -113,9 +115,11 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
   }, []);
 
   const syncFromStorage = useCallback(() => {
-    setAutoSyncEnabled(readDriveAutoSyncEnabled());
+    const enabled = readDriveAutoSyncEnabled();
+    setAutoSyncEnabled(enabled);
+    if (!enabled) { cancelPendingPush(); setNewerRemoteBackup(null); }
     setSyncMeta(readDriveSyncMeta());
-  }, []);
+  }, [cancelPendingPush]);
 
   useEffect(() => {
     syncFromStorage();
@@ -250,6 +254,7 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
   }, [active, flushPendingPushNow, hydrated, triggerSmartPullCheck]);
 
   const toggleAutoSync = useCallback((enabled: boolean) => {
+    if (!enabled) clearDriveDisconnectedFlag();
     writeDriveAutoSyncEnabled(enabled);
     if (!enabled) {
       cancelPendingPush();
@@ -387,6 +392,6 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
     autoSyncEnabled, syncMeta, isAutoSyncing, newerRemoteBackup, pendingRemotePreview,
     remoteActionBusy, remoteActionError, toggleAutoSync, refreshDriveSession,
     dismissNewerRemoteBackup, loadNewerRemoteBackup, confirmRemotePreview,
-    cancelRemotePreview, notifyManualSyncComplete, triggerSmartPullCheck, flushPendingPushNow,
+    cancelRemotePreview, notifyManualSyncComplete, triggerSmartPullCheck, flushPendingPushNow, cancelPendingPush,
   };
 }

@@ -244,10 +244,10 @@ export function loadGoogleIdentityScript(): Promise<void> {
 
 /** Manuel baglantida GIS initCodeClient ile code alir, /api/auth/drive/exchange ile takas eder. */
 export async function requestAccessTokenWithPopup(
-  options: { prompt?: string; selectAccount?: boolean; now?: number; timeoutMs?: number } = {},
+  options: { prompt?: string; selectAccount?: boolean; now?: number; timeoutMs?: number; beforeExchange?: () => Promise<void> } = {},
 ): Promise<string> {
   const clientId = requireGoogleClientId();
-  await loadGoogleIdentityScript();
+  if (!getGis()?.accounts?.oauth2) await loadGoogleIdentityScript();
   const oauth2 = getGis()?.accounts?.oauth2;
   const initCodeClient = oauth2?.initCodeClient;
   if (!oauth2 || typeof initCodeClient !== "function") {
@@ -310,6 +310,7 @@ export async function requestAccessTokenWithPopup(
     client.requestCode();
   });
 
+  if (options.beforeExchange) await options.beforeExchange();
   return exchangeAuthorizationCode(code, options.now ?? Date.now());
 }
 
@@ -346,7 +347,7 @@ export async function trySilentAccessToken(
 
 /** Platforma uygun yetkilendirme: cache -> Android native kopru -> WebView uyarisi -> redirect -> GIS Code Flow popup. */
 export async function authorizeGoogleDrive(
-  options: { preferRedirect?: boolean; prompt?: string; selectAccount?: boolean } = {},
+  options: { preferRedirect?: boolean; prompt?: string; selectAccount?: boolean; beforeExchange?: () => Promise<void> } = {},
 ): Promise<DriveAuthResult> {
   const cached = options.prompt?.includes("select_account") ? null : getCachedAccessToken();
   if (cached) {
@@ -381,6 +382,7 @@ export async function authorizeGoogleDrive(
       accessToken: await requestAccessTokenWithPopup({
         prompt: options.prompt ?? "consent",
         selectAccount: options.selectAccount,
+        beforeExchange: options.beforeExchange,
       }),
     };
   } catch (error) {

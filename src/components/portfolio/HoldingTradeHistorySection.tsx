@@ -12,6 +12,7 @@ const DEFAULT_VISIBLE_TRADES = 5;
 export interface HoldingTradeHistorySectionProps {
   trades: readonly PortfolioTradeRecord[];
   formatQty: (raw: string) => string;
+  tradePortfolioNames?: Record<string, string>;
   onUpdateTrade?: (tradeId: string, patch: PortfolioTradeEditPatch) => void;
   onDeleteTrade?: (tradeId: string) => void;
 }
@@ -23,6 +24,7 @@ export interface HoldingTradeHistorySectionProps {
 export function HoldingTradeHistorySection({
   trades,
   formatQty,
+  tradePortfolioNames,
   onUpdateTrade,
   onDeleteTrade,
 }: HoldingTradeHistorySectionProps) {
@@ -100,6 +102,14 @@ export function HoldingTradeHistorySection({
                           {isPrivacyMode ? PRIVACY_MASK : formatQty(trade.quantity)} ×{" "}
                           <MaskedUnitPrice amount={trade.unitPrice} currency={trade.currency} />
                         </span>
+                        {tradePortfolioNames?.[trade.id] ? (
+                          <span
+                            data-testid={`trade-portfolio-badge-${trade.id}`}
+                            className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
+                          >
+                            {tradePortfolioNames[trade.id]}
+                          </span>
+                        ) : null}
                       </div>
                       <p className="kr-tabular truncate text-[11px] text-slate-500">
                         {isBuy ? (

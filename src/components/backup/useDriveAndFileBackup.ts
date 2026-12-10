@@ -11,6 +11,7 @@ import {
   handleRedirectAuthCallback,
   isEmbeddedWebView,
   isGoogleDriveConfigured,
+  loadGoogleIdentityScript,
   uploadBackupToDrive,
 } from "@/lib/backup/googleDriveBackup";
 import {
@@ -150,7 +151,9 @@ export function useDriveAndFileBackup(
 
   useEffect(() => {
     setLastDriveBackupAt(readLastDriveBackupAt());
-    setIsWebView(isEmbeddedWebView());
+    const embedded = isEmbeddedWebView();
+    setIsWebView(embedded);
+    if (driveConfigured && !embedded) void loadGoogleIdentityScript().catch(() => undefined);
 
     const onMetaChange = () => setLastDriveBackupAt(readLastDriveBackupAt());
     if (typeof window !== "undefined") {
@@ -161,7 +164,7 @@ export function useDriveAndFileBackup(
         window.removeEventListener(DRIVE_SYNC_META_EVENT, onMetaChange);
       }
     };
-  }, []);
+  }, [driveConfigured]);
 
   useEffect(() => {
     if (redirectProcessedRef.current || typeof window === "undefined") {
@@ -220,6 +223,7 @@ export function useDriveAndFileBackup(
 
   const runDriveIntent = (intent: DrivePendingIntent, preferRedirect = false) => {
     void driveGuard.runGuarded(async () => {
+      autoSyncRef.current.cancelPendingPush?.();
       setErrorMsg(null);
       setPendingRestore(null);
       setLastFailedIntent(null);
@@ -229,6 +233,7 @@ export function useDriveAndFileBackup(
       );
       try {
         if (intent === "switch") {
+          autoSyncRef.current.cancelPendingPush?.();
           setLastDriveBackupAt(null);
           const auth = await performDriveSwitchAccount(preferRedirect);
           if (auth.status === "redirecting") return;
@@ -265,6 +270,7 @@ export function useDriveAndFileBackup(
 
   const handleDriveDisconnect = () => {
     void driveGuard.runGuarded(async () => {
+      autoSyncRef.current.cancelPendingPush?.();
       setErrorMsg(null);
       setPendingRestore(null);
       setLastFailedIntent(null);
