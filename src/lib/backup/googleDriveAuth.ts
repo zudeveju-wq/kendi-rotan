@@ -346,7 +346,7 @@ export async function trySilentAccessToken(
 export async function authorizeGoogleDrive(
   options: { preferRedirect?: boolean; prompt?: string } = {},
 ): Promise<DriveAuthResult> {
-  const cached = getCachedAccessToken();
+  const cached = options.prompt?.includes("select_account") ? null : getCachedAccessToken();
   if (cached) {
     return { status: "authorized", accessToken: cached };
   }
@@ -370,7 +370,7 @@ export async function authorizeGoogleDrive(
     );
   }
   if (options.preferRedirect || shouldUseRedirectAuth()) {
-    startRedirectAuth();
+    startRedirectAuth(Date.now(), options.prompt);
     return { status: "redirecting" };
   }
   try {
@@ -380,7 +380,7 @@ export async function authorizeGoogleDrive(
     };
   } catch (error) {
     if (error instanceof GoogleDriveError && /engelledi/.test(error.message)) {
-      startRedirectAuth();
+      startRedirectAuth(Date.now(), options.prompt);
       return { status: "redirecting" };
     }
     throw error;

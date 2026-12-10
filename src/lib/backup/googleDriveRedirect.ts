@@ -29,7 +29,7 @@ function safeSessionStorage(): Storage | null {
   }
 }
 
-export function buildRedirectAuthUrl(origin: string, state: string): string {
+export function buildRedirectAuthUrl(origin: string, state: string, prompt?: string): string {
   const params = new URLSearchParams({
     client_id: requireGoogleClientId(),
     redirect_uri: `${origin}${REDIRECT_PATH}`,
@@ -38,17 +38,20 @@ export function buildRedirectAuthUrl(origin: string, state: string): string {
     state,
     include_granted_scopes: "false",
   });
+  if (prompt && prompt.trim().length > 0) {
+    params.set("prompt", prompt.trim());
+  }
   return `${OAUTH_ENDPOINT}?${params.toString()}`;
 }
 
 /** Kisa omurlu state'i sessionStorage'a yazip Google'a yonlendirir. */
-export function startRedirectAuth(now: number = Date.now()): void {
+export function startRedirectAuth(now: number = Date.now(), prompt?: string): void {
   const storage = safeSessionStorage();
   if (!storage || typeof window === "undefined") {
     throw new GoogleDriveError("AUTH_FAILED", "Bu ortamda Google yönlendirmeli oturum açılamıyor.");
   }
   const state = generateOAuthState();
-  const url = buildRedirectAuthUrl(window.location.origin, state);
+  const url = buildRedirectAuthUrl(window.location.origin, state, prompt);
   storage.setItem(STATE_STORAGE_KEY, JSON.stringify({ state, createdAt: now }));
   window.location.assign(url);
 }

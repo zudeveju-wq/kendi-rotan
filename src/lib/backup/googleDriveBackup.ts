@@ -47,7 +47,10 @@ async function driveFetch(url: string, accessToken: string, init: RequestInit = 
     case 403:
       throw new GoogleDriveError("FORBIDDEN", "Google Drive erişimi reddedildi veya depolama alanınız dolu.");
     case 404:
-      throw new GoogleDriveError("NOT_FOUND", "Drive yedeği bulunamadı.");
+      throw new GoogleDriveError(
+        "NOT_FOUND",
+        "Google Drive'da kayıtlı yedek bulunamadı. Önce 'Şimdi Yedekle' ile yedek oluşturun.",
+      );
     case 429:
       throw new GoogleDriveError("RATE_LIMITED", "Google Drive istek sınırına ulaşıldı. Biraz sonra tekrar deneyin.");
     default:
@@ -132,7 +135,10 @@ export async function uploadBackupToDrive(
 export async function downloadBackupFromDrive(accessToken: string): Promise<BackupEnvelope> {
   const meta = await getDriveBackupMetadata(accessToken);
   if (!meta) {
-    throw new GoogleDriveError("NOT_FOUND", "Google Drive'da kayıtlı bir yedek bulunamadı.");
+    throw new GoogleDriveError(
+      "NOT_FOUND",
+      "Google Drive'da kayıtlı yedek bulunamadı. Önce 'Şimdi Yedekle' ile yedek oluşturun.",
+    );
   }
   const response = await driveFetch(`${DRIVE_FILES_URL}/${encodeURIComponent(meta.id)}?alt=media`, accessToken);
   const declared = Number(response.headers?.get?.("content-length") ?? 0);

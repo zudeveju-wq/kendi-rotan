@@ -158,6 +158,23 @@ export function markLocalDataUpdatedAt(
   });
 }
 
+/** Cihazdaki portfoy/islem verilerine dokunmadan yalnizca Drive oturum meta verilerini sifirlar. */
+export function resetDriveAccountSessionMeta(): DriveSyncMeta {
+  const storage = safeLocalStorage();
+  if (storage) {
+    try {
+      storage.removeItem(DRIVE_LAST_BACKUP_STORAGE_KEY);
+    } catch {
+      // Sessizce yoksay.
+    }
+  }
+  return updateDriveSyncMeta({
+    lastKnownRemoteModifiedAt: null,
+    lastAutoSyncAt: null,
+    sessionNeedsRefresh: false,
+  });
+}
+
 export function clearDriveSyncTracking(): void {
   const storage = safeLocalStorage();
   if (!storage) return;

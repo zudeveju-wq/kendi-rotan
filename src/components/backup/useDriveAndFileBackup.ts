@@ -4,14 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
-import {
-  createBackupEnvelope,
-  summarizeBackupEnvelope,
-} from "@/lib/backup/backupEnvelope";
+import { createBackupEnvelope } from "@/lib/backup/backupEnvelope";
 import { exportBackupToFile, readBackupFromFile } from "@/lib/backup/fileBackup";
 import {
-  authorizeGoogleDrive,
-  downloadBackupFromDrive,
   GoogleDriveError,
   handleRedirectAuthCallback,
   isEmbeddedWebView,
@@ -31,10 +26,16 @@ import {
 import {
   DRIVE_SYNC_META_EVENT,
   enableDriveAutoSyncOnFirstConnect,
-  isLocalDataNewerThanBackup,
-  readDriveSyncMeta,
   updateDriveSyncMeta,
 } from "./driveAutoSyncState";
+import {
+  completeDriveRefresh,
+  completeDriveSwitch,
+  performDriveDisconnect,
+  performDriveSwitchAccount,
+  resolveDriveAccessToken,
+  resolveDriveRestoreOutcome,
+} from "./driveBackupFlowHelpers";
 import {
   useDriveAutoSync,
   type DriveAutoSyncController,
@@ -73,6 +74,8 @@ export function useDriveAndFileBackup(
 
   const stateRef = useRef(state);
   stateRef.current = state;
+  const onRestoreRef = useRef(onRestoreState);
+  onRestoreRef.current = onRestoreState;
   const autoSyncRef = useRef(autoSync);
   autoSyncRef.current = autoSync;
   const redirectProcessedRef = useRef(false);
@@ -98,12 +101,12 @@ export function useDriveAndFileBackup(
         autoSyncRef.current.notifyManualSyncComplete(savedAt, { clearDirty: true });
         showToast("Verileriniz Google Drive'a güvenle yedeklendi.", "success");
       } catch (error) {
-        setErrorMsg(
-          formatBackupErrorMessage(
-            error,
-            "Google Drive'a yedeklenirken bir sorun oluştu. Mevcut verileriniz korundu.",
-          ),
+        const message = formatBackupErrorMessage(
+          error,
+          "Google Drive'a yedeklenirken bir sorun oluştu. Mevcut verileriniz korundu.",
         );
+        setErrorMsg(message);
+        showToast(message, "warning");
       } finally {
         setBusyAction(null);
       }
@@ -111,40 +114,39 @@ export function useDriveAndFileBackup(
     [showToast],
   );
 
-  const executeDriveRestoreWithToken = useCallback(async (accessToken: string) => {
-    setBusyAction("drive_restore");
-    setErrorMsg(null);
-    setPendingRestore(null);
-    try {
-      const envelope = await downloadBackupFromDrive(accessToken);
-      const summary = summarizeBackupEnvelope(envelope);
-      enableDriveAutoSyncOnFirstConnect();
-      updateDriveSyncMeta({ sessionNeedsRefresh: false });
-      const freshnessCheck = isLocalDataNewerThanBackup({
-        backupExportedAt: envelope.exportedAt,
-        state: stateRef.current,
-        meta: readDriveSyncMeta(),
-      });
-      writeLastDriveBackupAt(envelope.exportedAt);
-      setLastDriveBackupAt(envelope.exportedAt);
-      setPendingRestore({
-        source: "drive",
-        envelope,
-        summary,
-        localNewerWarning: freshnessCheck.isLocalNewer,
-        localUpdatedAt: freshnessCheck.localTimestamp,
-      });
-    } catch (error) {
-      setErrorMsg(
-        formatBackupErrorMessage(
+  const executeDriveRestoreWithToken = useCallback(
+    async (accessToken: string) => {
+      setBusyAction("drive_restore");
+      setErrorMsg(null);
+      setPendingRestore(null);
+      try {
+        const outcome = await resolveDriveRestoreOutcome(accessToken, stateRef.current);
+        if (outcome.kind === "immediate") {
+          onRestoreRef.current(outcome.envelope.payload);
+          writeLastDriveBackupAt(outcome.envelope.exportedAt);
+          setLastDriveBackupAt(outcome.envelope.exportedAt);
+          autoSyncRef.current.notifyManualSyncComplete(outcome.envelope.exportedAt, {
+            clearDirty: true,
+            isRestore: true,
+          });
+          showToast("Google Drive yedeği başarıyla geri yüklendi.", "success");
+          return;
+        }
+        setPendingRestore(outcome.preview);
+        showToast("Google Drive yedeği bulundu. Aşağıdaki karttan onaylayın.", "info");
+      } catch (error) {
+        const message = formatBackupErrorMessage(
           error,
           "Google Drive yedeği okunamadı. Mevcut verileriniz korundu.",
-        ),
-      );
-    } finally {
-      setBusyAction(null);
-    }
-  }, []);
+        );
+        setErrorMsg(message);
+        showToast(message, "warning");
+      } finally {
+        setBusyAction(null);
+      }
+    },
+    [showToast],
+  );
 
   useEffect(() => {
     setLastDriveBackupAt(readLastDriveBackupAt());
@@ -177,12 +179,12 @@ export function useDriveAndFileBackup(
       token = handleRedirectAuthCallback(hash);
     } catch (error) {
       clearPendingDriveIntent();
-      setErrorMsg(
-        formatBackupErrorMessage(
-          error,
-          "Google yetkilendirmesi tamamlanamadı. Lütfen yeniden deneyin.",
-        ),
+      const message = formatBackupErrorMessage(
+        error,
+        "Google yetkilendirmesi tamamlanamadı. Lütfen yeniden deneyin.",
       );
+      setErrorMsg(message);
+      showToast(message, "warning");
       return;
     }
 
@@ -199,14 +201,18 @@ export function useDriveAndFileBackup(
     } else if (pendingIntent === "restore") {
       void executeDriveRestoreWithToken(token);
     } else if (pendingIntent === "refresh") {
-      void autoSyncRef.current.flushPendingPushNow(token).then((pushed) => {
-        showToast(
-          pushed
-            ? "Bekleyen değişiklikler Google Drive'a yedeklendi."
-            : "Google Drive oturumu yenilendi.",
-          "success",
-        );
-      });
+      void completeDriveRefresh(autoSyncRef.current.flushPendingPushNow, token, showToast).catch(
+        (error) => {
+          const message = formatBackupErrorMessage(
+            error,
+            "Google Drive oturumu yenilenemedi. Mevcut verileriniz korundu.",
+          );
+          setErrorMsg(message);
+          showToast(message, "warning");
+        },
+      );
+    } else if (pendingIntent === "switch") {
+      completeDriveSwitch(autoSyncRef.current.triggerSmartPullCheck, showToast);
     } else {
       showToast("Google Drive bağlantısı hazır.", "info");
     }
@@ -218,39 +224,53 @@ export function useDriveAndFileBackup(
       setPendingRestore(null);
       setLastFailedIntent(null);
       savePendingDriveIntent(intent);
+      setBusyAction(
+        intent === "backup" ? "drive_backup" : intent === "restore" ? "drive_restore" : null,
+      );
       try {
-        const auth = await authorizeGoogleDrive(preferRedirect ? { preferRedirect: true } : undefined);
-        if (auth.status === "redirecting") {
+        if (intent === "switch") {
+          setLastDriveBackupAt(null);
+          const auth = await performDriveSwitchAccount(preferRedirect);
+          if (auth.status === "redirecting") return;
+          clearPendingDriveIntent();
+          completeDriveSwitch(autoSyncRef.current.triggerSmartPullCheck, showToast);
           return;
         }
+        const accessToken = await resolveDriveAccessToken(preferRedirect);
+        if (!accessToken) return;
         clearPendingDriveIntent();
         if (intent === "backup") {
-          await executeDriveBackupWithToken(auth.accessToken);
+          await executeDriveBackupWithToken(accessToken);
         } else if (intent === "restore") {
-          await executeDriveRestoreWithToken(auth.accessToken);
+          await executeDriveRestoreWithToken(accessToken);
         } else {
-          enableDriveAutoSyncOnFirstConnect();
-          updateDriveSyncMeta({ sessionNeedsRefresh: false });
-          const pushed = await autoSyncRef.current.flushPendingPushNow(auth.accessToken);
-          showToast(
-            pushed
-              ? "Bekleyen değişiklikler Google Drive'a yedeklendi."
-              : "Google Drive oturumu yenilendi.",
-            "success",
-          );
+          await completeDriveRefresh(autoSyncRef.current.flushPendingPushNow, accessToken, showToast);
         }
       } catch (error) {
         clearPendingDriveIntent();
         if (!preferRedirect && error instanceof GoogleDriveError && error.code === "AUTH_FAILED") {
           setLastFailedIntent(intent);
         }
-        setErrorMsg(
-          formatBackupErrorMessage(
-            error,
-            "Google Drive oturumu açılamadı. Mevcut verileriniz korundu.",
-          ),
+        const message = formatBackupErrorMessage(
+          error,
+          "Google Drive oturumu açılamadı. Mevcut verileriniz korundu.",
         );
+        setErrorMsg(message);
+        showToast(message, "warning");
+      } finally {
+        setBusyAction(null);
       }
+    });
+  };
+
+  const handleDriveDisconnect = () => {
+    void driveGuard.runGuarded(async () => {
+      setErrorMsg(null);
+      setPendingRestore(null);
+      setLastFailedIntent(null);
+      await performDriveDisconnect();
+      setLastDriveBackupAt(null);
+      showToast("Google Drive bağlantısı kesildi. Cihazdaki verileriniz korundu.", "info");
     });
   };
 
@@ -312,6 +332,7 @@ export function useDriveAndFileBackup(
     if (!pendingRestore) return;
     const restoredSource = pendingRestore.source;
     const restoredExportedAt = pendingRestore.envelope.exportedAt;
+    const { assetCount, tradeCount } = pendingRestore.summary;
     const payload = pendingRestore.envelope.payload;
     setPendingRestore(null);
     setErrorMsg(null);
@@ -328,8 +349,8 @@ export function useDriveAndFileBackup(
     }
     showToast(
       restoredSource === "drive"
-        ? "Google Drive yedeği başarıyla geri yüklendi."
-        : "Yedek dosyasındaki veriler başarıyla geri yüklendi.",
+        ? `Drive yedeği geri yüklendi (${assetCount} varlık, ${tradeCount} işlem).`
+        : `Yedek dosyasındaki veriler geri yüklendi (${assetCount} varlık, ${tradeCount} işlem).`,
       "success",
     );
   };
@@ -353,6 +374,8 @@ export function useDriveAndFileBackup(
     handleDriveBackup: () => runDriveIntent("backup"),
     handleDriveRestore: () => runDriveIntent("restore"),
     handleDriveRefreshSession: () => runDriveIntent("refresh"),
+    handleDriveSwitchAccount: () => runDriveIntent("switch"),
+    handleDriveDisconnect,
     handleDriveRedirectFallback,
     handleFileExport,
     handleFileSelected,

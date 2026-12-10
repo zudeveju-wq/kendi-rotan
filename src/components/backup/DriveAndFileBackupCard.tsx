@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import {
   buildSystemBrowserSettingsUrl,
@@ -26,8 +26,15 @@ export function DriveAndFileBackupCard({
   driveAutoSync,
 }: DriveAndFileBackupCardProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const restorePreviewRef = useRef<HTMLDivElement | null>(null);
   const backup = useDriveAndFileBackup(state, onRestoreState, driveAutoSync);
   const { autoSync } = backup;
+
+  useEffect(() => {
+    if (backup.pendingRestore && restorePreviewRef.current?.scrollIntoView) {
+      restorePreviewRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [backup.pendingRestore]);
 
   const handleFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -202,9 +209,31 @@ export function DriveAndFileBackupCard({
             className="kr-btn-secondary kr-touch-btn min-h-[48px] px-4 py-2 text-sm font-semibold"
           >
             {backup.busyAction === "drive_restore"
-              ? "Drive Yedeği Okunuyor..."
+              ? "Drive kontrol ediliyor..."
               : "Google Drive'dan Geri Yükle"}
           </button>
+          {autoSync.autoSyncEnabled || Boolean(backup.lastDriveBackupAt) ? (
+            <>
+              <button
+                type="button"
+                disabled={backup.driveDisabled}
+                onClick={backup.handleDriveSwitchAccount}
+                data-testid="drive-switch-account-btn"
+                className="kr-btn-secondary kr-touch-btn min-h-[48px] px-4 py-2 text-sm font-medium"
+              >
+                Hesap Değiştir
+              </button>
+              <button
+                type="button"
+                disabled={backup.driveDisabled}
+                onClick={backup.handleDriveDisconnect}
+                data-testid="drive-disconnect-btn"
+                className="kr-btn-secondary kr-touch-btn min-h-[48px] px-4 py-2 text-sm font-medium"
+              >
+                Bağlantıyı Kes
+              </button>
+            </>
+          ) : null}
         </div>
       </div>
 
@@ -257,12 +286,14 @@ export function DriveAndFileBackupCard({
       </div>
 
       {backup.pendingRestore ? (
-        <RestorePreviewConfirmCard
-          preview={backup.pendingRestore}
-          busy={backup.busyAction !== null}
-          onConfirm={backup.handleConfirmRestore}
-          onCancel={backup.handleCancelRestore}
-        />
+        <div ref={restorePreviewRef}>
+          <RestorePreviewConfirmCard
+            preview={backup.pendingRestore}
+            busy={backup.busyAction !== null}
+            onConfirm={backup.handleConfirmRestore}
+            onCancel={backup.handleCancelRestore}
+          />
+        </div>
       ) : null}
 
       {backup.errorMsg ? (
