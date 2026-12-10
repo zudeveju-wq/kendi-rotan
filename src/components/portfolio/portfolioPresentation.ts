@@ -53,11 +53,15 @@ export function unitPriceTry(marketValueTry: string, quantity: string): string {
   if (qty.lte(0)) return "0.0000";
   const unit = value.div(qty);
   const abs = unit.abs();
-  if (abs.lt("0.01")) {
+  if (abs.lt("0.0001")) {
     return unit.toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toFixed(8);
   }
+  if (abs.lt("0.01")) {
+    return unit.toDecimalPlaces(6, Decimal.ROUND_HALF_UP).toFixed(6);
+  }
   const fixed8 = unit.toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toFixed(8);
-  if (fixed8.endsWith("0")) {
+  const tailZeroCount = abs.lt(1) ? 2 : 4;
+  if (fixed8.endsWith("0".repeat(tailZeroCount))) {
     const trimmed = fixed8.replace(/0+$/, "");
     const dotIdx = trimmed.indexOf(".");
     const sigDigits = dotIdx >= 0 ? trimmed.length - dotIdx - 1 : 0;
@@ -201,23 +205,54 @@ export function formatCompactPct(rawPct: string): string {
 }
 
 export const STALE_PRICE_THRESHOLD_MS = 24 * 60 * 60 * 1000;
+export const STALE_FUND_THRESHOLD_MS = 36 * 60 * 60 * 1000;
 export const STALE_PRICE_LABEL = "Fiyat >24s eski";
 
+const TR_UTC_OFFSET_MS = 3 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
+
+/** UTC+3 (Türkiye) takvimine göre Cumartesi 00:00–Pazar 24:00 arasını hariç tutarak iş günü süresini döndürür. */
+function weekdayElapsedMs(startMs: number, endMs: number): number {
+  if (endMs <= startMs) return 0;
+  const startTr = startMs + TR_UTC_OFFSET_MS;
+  const endTr = endMs + TR_UTC_OFFSET_MS;
+  const fullWeeks = Math.floor((endTr - startTr) / WEEK_MS);
+  let elapsed = fullWeeks * 5 * DAY_MS;
+  let cursor = startTr + fullWeeks * WEEK_MS;
+  while (cursor < endTr) {
+    const dayStart = Math.floor(cursor / DAY_MS) * DAY_MS;
+    const segEnd = Math.min(endTr, dayStart + DAY_MS);
+    const dayOfWeek = new Date(dayStart).getUTCDay();
+    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+      elapsed += segEnd - cursor;
+    }
+    cursor = segEnd;
+  }
+  return elapsed;
+}
+
+function parseTimestampMs(raw: string | null | undefined): number | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) ? ms : null;
+}
+
 /**
- * Varlığın son piyasa fiyatı güncellemesi 24 saatten eski ise true döndürür.
- * Nakit (TL_CASH) varlıklar için asla eski fiyat uyarısı üretmez.
+ * Varlığın son piyasa fiyatı güncellemesi eşik süreden eski ise true döndürür.
+ * Nakit (TL_CASH) asla stale sayılmaz; hafta sonu kapalı piyasalarda Cumartesi-Pazar hariç tutulur.
  */
 export function isHoldingPriceStale24h(
   holding: { assetClass?: string; priceAsOf?: string | null; staleSince?: string | null },
   nowMs = Date.now(),
 ): boolean {
   if (holding.assetClass === "TL_CASH") return false;
-  for (const raw of [holding.staleSince, holding.priceAsOf]) {
-    if (typeof raw !== "string" || !raw.trim()) continue;
-    const ms = Date.parse(raw);
-    if (Number.isFinite(ms) && nowMs - ms > STALE_PRICE_THRESHOLD_MS) {
-      return true;
-    }
+  const tsMs = parseTimestampMs(holding.priceAsOf) ?? parseTimestampMs(holding.staleSince);
+  if (tsMs === null) return false;
+  if (holding.assetClass === "CRYPTO") {
+    return nowMs - tsMs > STALE_PRICE_THRESHOLD_MS;
   }
-  return false;
+  const thresholdMs =
+    holding.assetClass === "FUND" ? STALE_FUND_THRESHOLD_MS : STALE_PRICE_THRESHOLD_MS;
+  return weekdayElapsedMs(tsMs, nowMs) > thresholdMs;
 }

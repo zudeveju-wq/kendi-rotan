@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import type { MonthlyCashflowSummary } from "./cashflowEngine";
 import { generateFireTimeline, type FireProjectionInput } from "./fireEngine";
 import type { ChartViewMode, OhlcPoint } from "./marketChartData";
+import { quoteFractionDigits } from "./privacyMask";
 import type { NumericString } from "./types";
 
 const ZERO = new Decimal(0);
@@ -358,13 +359,16 @@ export function lockActiveChartSeries(
     }
   }
 
+  const minScale = minDec ? quoteFractionDigits(minDec) : 2;
+  const maxScale = maxDec ? quoteFractionDigits(maxDec) : 2;
+
   return {
     points: normalizedPoints,
     chartData,
     firstPoint,
     latestPoint,
     periodChangePct,
-    minValue: minDec ? minDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) : null,
-    maxValue: maxDec ? maxDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) : null,
+    minValue: minDec ? minDec.toDecimalPlaces(minScale, Decimal.ROUND_HALF_UP).toFixed(minScale) : null,
+    maxValue: maxDec ? maxDec.toDecimalPlaces(maxScale, Decimal.ROUND_HALF_UP).toFixed(maxScale) : null,
   };
 }

@@ -27,6 +27,11 @@ export function DuplicateTradeWarningBanner({
     >
       <p className="font-semibold">Benzer işlem kaydı zaten mevcut</p>
       <p>
+        {match.portfolioName ? (
+          <>
+            <strong>{match.portfolioName}</strong> portföyünde{" "}
+          </>
+        ) : null}
         {match.symbol} için {match.tradeDate} tarihinde aynı yön ({sideLabel}), adet ({match.quantity}) ve
         birim fiyat ({match.unitPrice}) ile kayıtlı bir işlem bulunuyor. Yine de kaydetmek istiyor musunuz?
       </p>

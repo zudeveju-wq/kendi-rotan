@@ -186,7 +186,7 @@ export function TradeEntrySingleForm({
       const found = findDuplicateManualTrade(holdings, {
         symbol, assetClass, subType, side, tradeDate,
         quantity: submittedQuantity, unitPrice: canonicalLocaleDecimal(unitPrice),
-      });
+      }, safePortfolios);
       if (found) { setDuplicateMatch(found); return; }
     }
     commitTrade();

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { tr } from "@/content/tr";
 import {
   lockActiveChartSeries,
@@ -62,7 +62,7 @@ export function ChartRangeMinMaxBar({
       <span data-testid="chart-period-min">
         {tr.overviewPolish.chartMinLabel}:{" "}
         <strong className="font-semibold text-slate-800">
-          <MaskedAmount amount={range.min} currency={currency} forcePrivate={forcePrivate} />
+          <MaskedUnitPrice amount={range.min} currency={currency} forcePrivate={forcePrivate} />
         </strong>
       </span>
       <span aria-hidden="true" className="hidden text-slate-400 sm:inline">
@@ -71,7 +71,7 @@ export function ChartRangeMinMaxBar({
       <span data-testid="chart-period-max">
         {tr.overviewPolish.chartMaxLabel}:{" "}
         <strong className="font-semibold text-slate-800">
-          <MaskedAmount amount={range.max} currency={currency} forcePrivate={forcePrivate} />
+          <MaskedUnitPrice amount={range.max} currency={currency} forcePrivate={forcePrivate} />
         </strong>
       </span>
     </div>

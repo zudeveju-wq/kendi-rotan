@@ -2,6 +2,7 @@ import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaul
 import { DRIVE_LAST_BACKUP_STORAGE_KEY } from "./backupUiHelpers";
 
 export const DRIVE_AUTO_SYNC_ENABLED_KEY = "kendi_rotan_drive_auto_sync_enabled";
+export const DRIVE_DISCONNECTED_FLAG_KEY = "kendi_rotan_drive_disconnected";
 export const DRIVE_SYNC_META_STORAGE_KEY = "kendi_rotan_drive_sync_meta_v1";
 export const DRIVE_WRITE_BRAKE_UNTIL_KEY = "kendi_rotan_drive_write_brake_until_ms";
 export const DRIVE_SYNC_META_EVENT = "kendi-rotan:drive-sync-meta-changed";
@@ -69,10 +70,25 @@ export function hasDriveAutoSyncPreference(): boolean {
   return storage.getItem(DRIVE_AUTO_SYNC_ENABLED_KEY) !== null;
 }
 
+export function clearDriveDisconnectedFlag(): void {
+  const storage = safeLocalStorage();
+  if (!storage) return;
+  try { storage.removeItem(DRIVE_DISCONNECTED_FLAG_KEY); } catch { /* sessizce devam et */ }
+}
+
+export function markDriveDisconnected(): void {
+  const storage = safeLocalStorage();
+  if (storage) {
+    try { storage.setItem(DRIVE_DISCONNECTED_FLAG_KEY, "1"); } catch { /* sessizce devam et */ }
+  }
+  writeDriveAutoSyncEnabled(false);
+}
+
 export function writeDriveAutoSyncEnabled(enabled: boolean): void {
   const storage = safeLocalStorage();
   if (!storage) return;
   try {
+    if (enabled) storage.removeItem(DRIVE_DISCONNECTED_FLAG_KEY);
     storage.setItem(DRIVE_AUTO_SYNC_ENABLED_KEY, enabled ? "1" : "0");
     dispatchDriveSyncMetaEvent();
   } catch {
@@ -82,16 +98,20 @@ export function writeDriveAutoSyncEnabled(enabled: boolean): void {
 
 /**
  * Ilk Google Drive baglantisinda otomatik senkronu varsayilan olarak acar.
- * Kullanici daha once manuel olarak kapattiysa ("0") bu tercihi bozmaz.
+ * Kullanici daha once manuel olarak kapattiysa ("0") bu tercihi bozmaz;
+ * "Baglantiyi Kes" sonrasi yeniden baglanmada kilidi acar.
  */
 export function enableDriveAutoSyncOnFirstConnect(): boolean {
   const storage = safeLocalStorage();
   if (!storage) return false;
   const current = storage.getItem(DRIVE_AUTO_SYNC_ENABLED_KEY);
-  if (current === null) {
+  const wasDisconnected = storage.getItem(DRIVE_DISCONNECTED_FLAG_KEY) === "1";
+  if (current === null || (current === "0" && wasDisconnected)) {
+    clearDriveDisconnectedFlag();
     writeDriveAutoSyncEnabled(true);
     return true;
   }
+  if (wasDisconnected) clearDriveDisconnectedFlag();
   return current === "1";
 }
 
@@ -171,6 +191,7 @@ export function resetDriveAccountSessionMeta(): DriveSyncMeta {
     }
   }
   return updateDriveSyncMeta({
+    dirtyAt: null,
     lastKnownRemoteModifiedAt: null,
     lastAutoSyncAt: null,
     sessionNeedsRefresh: false,
@@ -182,6 +203,7 @@ export function clearDriveSyncTracking(): void {
   if (!storage) return;
   try {
     storage.removeItem(DRIVE_AUTO_SYNC_ENABLED_KEY);
+    storage.removeItem(DRIVE_DISCONNECTED_FLAG_KEY);
     storage.removeItem(DRIVE_SYNC_META_STORAGE_KEY);
     storage.removeItem(DRIVE_LAST_BACKUP_STORAGE_KEY);
     storage.removeItem(DRIVE_WRITE_BRAKE_UNTIL_KEY);

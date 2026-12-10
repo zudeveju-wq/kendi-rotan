@@ -10,6 +10,7 @@ export interface HoldingDetailMenuProps {
   refreshingHistoricalFx?: boolean;
   portfolios: readonly CustomPortfolio[];
   currentPortfolioId: string;
+  isConsolidated?: boolean;
   onEditHolding?: () => void;
   onMovePortfolio?: (targetPortfolioId: string) => void;
   onRefreshHistoricalFx?: () => Promise<unknown> | void;
@@ -26,6 +27,7 @@ export function HoldingDetailMenu({
   refreshingHistoricalFx = false,
   portfolios,
   currentPortfolioId,
+  isConsolidated = false,
   onEditHolding,
   onMovePortfolio,
   onRefreshHistoricalFx,
@@ -39,7 +41,7 @@ export function HoldingDetailMenu({
 
   const canMove = Boolean(onMovePortfolio && portfolios.length > 1);
   const hasAnyItem = Boolean(
-    onEditHolding || canMove || (onRefreshHistoricalFx && hasTrades) || onDeleteHolding,
+    isConsolidated || onEditHolding || canMove || (onRefreshHistoricalFx && hasTrades) || onDeleteHolding,
   );
   if (!hasAnyItem) return null;
 
@@ -86,6 +88,15 @@ export function HoldingDetailMenu({
             >
               Düzenle
             </button>
+          ) : null}
+
+          {isConsolidated ? (
+            <p
+              data-testid="holding-detail-menu-consolidated-note"
+              className="rounded-md bg-slate-50 px-2.5 py-2 text-[11px] leading-snug text-slate-600"
+            >
+              Tekil düzenleme/silme için Portföy Kırılımı&apos;ndan ilgili portföyü açın.
+            </p>
           ) : null}
 
           {canMove && onMovePortfolio ? (
