@@ -89,19 +89,26 @@ describe("GIS Code Flow popup akisi ve token guvenligi", () => {
     return initCodeClient;
   }
 
-  it("yalnizca drive.appdata scope'u, access_type: offline ve include_granted_scopes: false ile initCodeClient cagrilir", async () => {
+  it("yalnizca drive.appdata scope'u, access_type: offline, include_granted_scopes: false ve select_account: true ile initCodeClient cagrilir", async () => {
     const init = installGis({ code: "auth-code-123", scope: DRIVE_APPDATA_SCOPE });
     await expect(requestAccessTokenWithPopup()).resolves.toBe(TOKEN);
     expect(init).toHaveBeenCalledTimes(1);
     const cfg = (
       init.mock.calls[0] as unknown as [
-        { scope: string; include_granted_scopes?: boolean; ux_mode?: string; access_type?: string },
+        {
+          scope: string;
+          include_granted_scopes?: boolean;
+          ux_mode?: string;
+          access_type?: string;
+          select_account?: boolean;
+        },
       ]
     )[0];
     expect(cfg.scope).toBe(DRIVE_APPDATA_SCOPE);
     expect(cfg.include_granted_scopes).toBe(false);
     expect(cfg.ux_mode).toBe("popup");
     expect(cfg.access_type).toBe("offline");
+    expect(cfg.select_account).toBe(true);
   });
 
   it("access token localStorage/sessionStorage'a yazilmaz, yalnizca bellekte durur", async () => {

@@ -29,7 +29,12 @@ function safeSessionStorage(): Storage | null {
   }
 }
 
-export function buildRedirectAuthUrl(origin: string, state: string, prompt?: string): string {
+export function buildRedirectAuthUrl(
+  origin: string,
+  state: string,
+  prompt: string = "select_account consent",
+): string {
+  const effectivePrompt = prompt.trim().length > 0 ? prompt.trim() : "select_account consent";
   const params = new URLSearchParams({
     client_id: requireGoogleClientId(),
     redirect_uri: `${origin}${REDIRECT_PATH}`,
@@ -37,10 +42,8 @@ export function buildRedirectAuthUrl(origin: string, state: string, prompt?: str
     scope: DRIVE_APPDATA_SCOPE,
     state,
     include_granted_scopes: "false",
+    prompt: effectivePrompt,
   });
-  if (prompt && prompt.trim().length > 0) {
-    params.set("prompt", prompt.trim());
-  }
   return `${OAUTH_ENDPOINT}?${params.toString()}`;
 }
 

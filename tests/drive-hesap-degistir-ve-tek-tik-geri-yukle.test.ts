@@ -118,11 +118,11 @@ afterEach(() => {
 });
 
 describe("Google Drive Hesap Değiştir, Bağlantıyı Kes ve Tek Tıkla Geri Yükleme", () => {
-  it("buildRedirectAuthUrl prompt parametresi verildiğinde URL'e ekler", () => {
+  it("buildRedirectAuthUrl prompt parametresi verildiğinde URL'e ekler, verilmediğinde varsayılan select_account consent kullanır", () => {
     const url = new URL(buildRedirectAuthUrl("https://kendirotan.app", "st-1", "select_account consent"));
     expect(url.searchParams.get("prompt")).toBe("select_account consent");
     const plain = new URL(buildRedirectAuthUrl("https://kendirotan.app", "st-2"));
-    expect(plain.searchParams.get("prompt")).toBeNull();
+    expect(plain.searchParams.get("prompt")).toBe("select_account consent");
   });
 
   it("Bağlantıyı Kes butonu oturumu ve senkron meta verisini kapatırken cihaz verilerini korur", async () => {
@@ -181,14 +181,17 @@ describe("Google Drive Hesap Değiştir, Bağlantıyı Kes ve Tek Tıkla Geri Y�
     writeDriveAutoSyncEnabled(true);
 
     let capturedPrompt: string | undefined;
+    let capturedSelectAccount: boolean | undefined;
     (globalThis as unknown as { google?: unknown }).google = {
       accounts: {
         oauth2: {
           initCodeClient: (cfg: {
             prompt?: string;
+            select_account?: boolean;
             callback: (res: { code: string; scope: string }) => void;
           }) => {
             capturedPrompt = cfg.prompt;
+            capturedSelectAccount = cfg.select_account;
             return {
               requestCode: () => cfg.callback({ code: "switch-code-1", scope: DRIVE_APPDATA_SCOPE }),
             };
@@ -231,6 +234,7 @@ describe("Google Drive Hesap Değiştir, Bağlantıyı Kes ve Tek Tıkla Geri Y�
     expect(calls).toContain("/api/auth/drive/disconnect");
     expect(calls).toContain("/api/auth/drive/exchange");
     expect(capturedPrompt).toBe("select_account consent");
+    expect(capturedSelectAccount).toBe(true);
     expect(window.localStorage.getItem("kendi_rotan_state_v1")).toBe(JSON.stringify(userState));
     expect(host.textContent).toContain("Yeni Google Drive hesabı bağlandı.");
   });

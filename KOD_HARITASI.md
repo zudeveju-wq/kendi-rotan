@@ -286,15 +286,15 @@
 - `src/lib/backup/__tests__/backupFixtures.ts` (48 satir): `makePayload`
 - `src/lib/backup/__tests__/fileBackup.test.ts` (75 satir): _sembol yok_
 - `src/lib/backup/__tests__/googleDriveAndroidShell.test.ts` (22 satir): _sembol yok_
-- `src/lib/backup/__tests__/googleDriveBackup.test.ts` (328 satir): _sembol yok_
+- `src/lib/backup/__tests__/googleDriveBackup.test.ts` (335 satir): _sembol yok_
 - `src/lib/backup/backupEnvelope.ts` (305 satir): `BACKUP_FORMAT`, `BACKUP_SCHEMA_VERSION`, `MAX_BACKUP_BYTES`, `BackupPayload`, `BackupEnvelope`, `BackupSummary`, `BackupErrorCode`, `BackupError`, `CreateBackupOptions`, `validateBackupPayload`, `canonicalStringify`, `computePayloadChecksum`, `createBackupEnvelope`, `serializeBackupEnvelope`, `parseAndValidateBackupEnvelope`, `summarizeBackupEnvelope`
 - `src/lib/backup/driveOAuthCookie.ts` (162 satir): `DRIVE_REFRESH_COOKIE_NAME`, `DRIVE_REFRESH_COOKIE_PATH`, `DRIVE_REFRESH_COOKIE_MAX_AGE`, `DriveOAuthServerConfig`, `DriveOAuthServerConfigMissing`, `DriveOAuthServerConfigResult`, `parseDriveCookieSecretKey`, `getDriveOAuthServerConfig`, `encryptDriveRefreshToken`, `decryptDriveRefreshToken`, `setDriveRefreshCookie`, `clearDriveRefreshCookie`, `driveAuthJsonResponse`
 - `src/lib/backup/fileBackup.ts` (74 satir): `BACKUP_FILE_PREFIX`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
-- `src/lib/backup/googleDriveAuth.ts` (388 satir): `DRIVE_APPDATA_SCOPE`, `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`, `disconnectGoogleDrive`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `authorizeGoogleDrive`
+- `src/lib/backup/googleDriveAuth.ts` (393 satir): `DRIVE_APPDATA_SCOPE`, `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`, `disconnectGoogleDrive`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `authorizeGoogleDrive`
 - `src/lib/backup/googleDriveBackup.ts` (157 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `downloadBackupFromDrive`
 - `src/lib/backup/googleDriveNativeBridge.ts` (131 satir): `AndroidDriveTokenPayload`, `AndroidDriveTokenRaw`, `KendiRotanAndroidBridge`, `AndroidDriveTokenResult`, `hasAndroidDriveBridge`, `requestAndroidDriveAccessToken`
 - `src/lib/backup/googleDrivePlatform.ts` (62 satir): `PlatformEnv`, `readPlatformEnv`, `isEmbeddedWebView`, `shouldUseRedirectAuth`
-- `src/lib/backup/googleDriveRedirect.ts` (129 satir): `generateOAuthState`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`
+- `src/lib/backup/googleDriveRedirect.ts` (132 satir): `generateOAuthState`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`
 - `src/middleware.ts` (57 satir): `middleware`, `config`
 - `tests/action-feedback-toast.test.ts` (240 satir): _sembol yok_
 - `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_
@@ -314,7 +314,7 @@
 - `tests/csv-islem-birlestirme-ve-poka-yoke.test.ts` (369 satir): _sembol yok_
 - `tests/custom-portfolios.test.ts` (364 satir): _sembol yok_
 - `tests/demo-real-data-separation.test.ts` (230 satir): _sembol yok_
-- `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (373 satir): _sembol yok_
+- `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (377 satir): _sembol yok_
 - `tests/drive-oauth-code-flow-ve-cerez.test.ts` (353 satir): _sembol yok_
 - `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (396 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
