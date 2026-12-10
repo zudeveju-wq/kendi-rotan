@@ -150,10 +150,10 @@
 - `src/components/portfolio/BesExtraContributionForm.tsx` (279 satir): `BesExtraContributionFormProps`, `BesExtraContributionForm`
 - `src/components/portfolio/BesFundRowsEditor.tsx` (219 satir): `BesFundRowDraft`, `BesFundRowsEditorProps`, `safeSummarizeFundRowWeights`, `isValidFundRows`, `BesFundRowsEditor`
 - `src/components/portfolio/BesOpeningBalanceForm.tsx` (370 satir): `BesOpeningBalanceFormProps`, `BesOpeningBalanceForm`
-- `src/components/portfolio/CategoryPortfolioFilterBar.tsx` (272 satir): `CategoryPortfolioBucket`, `buildCategoryPortfolioBuckets`, `CategoryPortfolioFilterBarProps`, `CategoryPortfolioFilterBar`
+- `src/components/portfolio/CategoryPortfolioFilterBar.tsx` (280 satir): `CategoryPortfolioBucket`, `buildCategoryPortfolioBuckets`, `CategoryPortfolioFilterBarProps`, `CategoryPortfolioFilterBar`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
 - `src/components/portfolio/CreatePortfolioSheet.tsx` (130 satir): `CreatePortfolioSheetProps`, `CreatePortfolioSheet`
-- `src/components/portfolio/CustomPortfolioBar.tsx` (308 satir): `PortfolioBarActionMode`, `CustomPortfolioBarProps`, `CustomPortfolioBar`
+- `src/components/portfolio/CustomPortfolioBar.tsx` (388 satir): `PortfolioBarActionMode`, `CustomPortfolioBarProps`, `CustomPortfolioBar`
 - `src/components/portfolio/DuplicateTradeWarningBanner.tsx` (58 satir): `DuplicateTradeWarningBannerProps`, `DuplicateTradeWarningBanner`
 - `src/components/portfolio/FundContractFilterBar.tsx` (173 satir): `FundFilterKey`, `FundFilterBucket`, `calculateBucketTotalTry`, `buildFundFilterBuckets`, `FundContractFilterBarProps`, `FundContractFilterBar`
 - `src/components/portfolio/HoldingDetailBreakdown.tsx` (92 satir): `HoldingDetailBreakdownProps`, `HoldingDetailBreakdown`
@@ -163,14 +163,14 @@
 - `src/components/portfolio/HoldingListRow.tsx` (341 satir): `HoldingListRowProps`, `HoldingListRow`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
 - `src/components/portfolio/HoldingTradeHistorySection.tsx` (221 satir): `HoldingTradeHistorySectionProps`, `HoldingTradeHistorySection`
-- `src/components/portfolio/HoldingsMarketList.tsx` (274 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
+- `src/components/portfolio/HoldingsMarketList.tsx` (278 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
 - `src/components/portfolio/PortfolioActionPanels.tsx` (187 satir): `PortfolioActionPanelsProps`, `PortfolioActionPanels`
 - `src/components/portfolio/PortfolioAllocationStrip.tsx` (106 satir): `PortfolioAllocationStripProps`, `PortfolioAllocationStrip`
 - `src/components/portfolio/PortfolioBesGrossBanner.tsx` (41 satir): `PortfolioBesGrossBannerProps`, `PortfolioBesGrossBanner`
-- `src/components/portfolio/PortfolioCategoryGroup.tsx` (324 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
+- `src/components/portfolio/PortfolioCategoryGroup.tsx` (325 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
 - `src/components/portfolio/PortfolioHeaderMenu.tsx` (135 satir): `PortfolioHeaderMenuProps`, `PortfolioHeaderMenu`
 - `src/components/portfolio/PortfolioManagerCard.tsx` (398 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
-- `src/components/portfolio/PortfolioSelectorSheet.tsx` (302 satir): `PortfolioGroupingMode`, `PORTFOLIO_GROUPING_OPTIONS`, `PortfolioSelectorSheetProps`, `PortfolioSelectorSheet`
+- `src/components/portfolio/PortfolioSelectorSheet.tsx` (322 satir): `PortfolioGroupingMode`, `PORTFOLIO_GROUPING_OPTIONS`, `PortfolioSelectorSheetProps`, `PortfolioSelectorSheet`
 - `src/components/portfolio/PortfolioViewSwitch.tsx` (61 satir): `PortfolioViewSwitch`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (231 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
@@ -390,7 +390,7 @@
 - `tests/kasa-salt-koruma-ve-senkron-mesaji.test.ts` (180 satir): _sembol yok_
 - `tests/kasa-senkron-stabilite.test.ts` (293 satir): _sembol yok_
 - `tests/kasa-silme-kaydi-tombstone.test.ts` (158 satir): _sembol yok_
-- `tests/kategori-ici-portfoy-kz-ve-buton-kontrast.test.ts` (262 satir): _sembol yok_
+- `tests/kategori-ici-portfoy-kz-ve-buton-kontrast.test.ts` (338 satir): _sembol yok_
 - `tests/kategori-ici-urun-agirlik-bari.test.ts` (224 satir): _sembol yok_
 - `tests/kayit-kaliciligi-ve-senkron-yarisi.test.ts` (377 satir): _sembol yok_
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_

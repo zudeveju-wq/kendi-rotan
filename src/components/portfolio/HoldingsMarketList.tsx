@@ -137,34 +137,38 @@ export function HoldingsMarketList({
     <div className="kr-market-board" data-testid="holdings-market-list" data-grouping-mode={groupingMode}>
       <div className="kr-market-toolbar">
         {groupingMode === "category" ? (
-          <div
-            role="group"
-            aria-label="Kategori filtresi"
-            data-testid="portfolio-category-tabs"
-            className="kr-market-tabs scrollbar-none"
-          >
-            <button
-              type="button"
-              data-testid="category-filter-ALL"
-              aria-pressed={categoryFilter === "ALL"}
-              onClick={() => onCategoryFilter("ALL")}
-              className="kr-market-tab"
+          allGroups.length > 1 ? (
+            <div
+              role="group"
+              aria-label="Kategori filtresi"
+              data-testid="portfolio-category-tabs"
+              className="kr-market-tabs scrollbar-none"
             >
-              Tümü
-            </button>
-            {allGroups.map((group) => (
               <button
-                key={group.assetClass}
                 type="button"
-                data-testid={`category-filter-${group.assetClass}`}
-                aria-pressed={categoryFilter === group.assetClass}
-                onClick={() => onCategoryFilter(group.assetClass)}
+                data-testid="category-filter-ALL"
+                aria-pressed={categoryFilter === "ALL"}
+                onClick={() => onCategoryFilter("ALL")}
                 className="kr-market-tab"
               >
-                {group.label}
+                Tümü
               </button>
-            ))}
-          </div>
+              {allGroups.map((group) => (
+                <button
+                  key={group.assetClass}
+                  type="button"
+                  data-testid={`category-filter-${group.assetClass}`}
+                  aria-pressed={categoryFilter === group.assetClass}
+                  onClick={() => onCategoryFilter(group.assetClass)}
+                  className="kr-market-tab"
+                >
+                  {group.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div aria-hidden="true" />
+          )
         ) : (
           <div className="text-xs font-semibold text-slate-600" data-testid="portfolio-flat-list-caption">
             {groupingMode === "alpha"

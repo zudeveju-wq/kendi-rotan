@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import Decimal from "decimal.js";
+import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
 import { CreatePortfolioSheet } from "./CreatePortfolioSheet";
@@ -61,6 +62,7 @@ export function CustomPortfolioBar({
 }: CustomPortfolioBarProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mode, setMode] = useState<PortfolioBarActionMode>("idle");
+  const [renameTargetId, setRenameTargetId] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState("");
   const [deleteTargetId, setDeleteTargetId] = useState("");
   const [deleteMode, setDeleteMode] = useState<"move" | "delete_holdings">("move");
@@ -78,11 +80,31 @@ export function CustomPortfolioBar({
         .toFixed(2),
     [summaries],
   );
+  const grandPnl = useMemo(() => {
+    const totalCost = summaries.reduce(
+      (acc, item) => acc.plus(toDecimal(item.totalCostTry)),
+      new Decimal(0),
+    );
+    const totalPnl = summaries.reduce(
+      (acc, item) => acc.plus(toDecimal(item.pnlTry)),
+      new Decimal(0),
+    );
+    const pct = totalCost.gt(0)
+      ? totalPnl.div(totalCost).mul(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)
+      : "0.00";
+    return {
+      pnlTry: totalPnl.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+      pnlPct: pct,
+    };
+  }, [summaries]);
 
   const activePortfolio =
     activePortfolioId === PORTFOLIO_FILTER_ALL
       ? null
       : portfolios.find((item) => item.id === activePortfolioId) ?? null;
+  const renameTargetPortfolio = renameTargetId
+    ? portfolios.find((item) => item.id === renameTargetId) ?? activePortfolio
+    : activePortfolio;
   const activeSummary = activePortfolio
     ? summaries.find((item) => item.id === activePortfolio.id) ?? null
     : null;
@@ -105,6 +127,7 @@ export function CustomPortfolioBar({
       setNameDraft("");
       setMode("create");
     } else if (externalAction.mode === "rename" && activePortfolio) {
+      setRenameTargetId(activePortfolio.id);
       setNameDraft(activePortfolio.name);
       setMode("rename");
     } else if (externalAction.mode === "clear" && activePortfolio && activeTotalHoldingCount > 0) {
@@ -118,6 +141,7 @@ export function CustomPortfolioBar({
 
   const resetForm = () => {
     setMode("idle");
+    setRenameTargetId(null);
     setNameDraft("");
     setDeleteMode("move");
     setError(null);
@@ -125,11 +149,12 @@ export function CustomPortfolioBar({
 
   const handleRenameSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!activePortfolio) return;
+    const target = renameTargetPortfolio ?? activePortfolio;
+    if (!target) return;
     setError(null);
     try {
       runGuarded(() => {
-        onRenamePortfolio?.(activePortfolio.id, nameDraft);
+        onRenamePortfolio?.(target.id, nameDraft);
         resetForm();
       });
     } catch (err) {
@@ -174,41 +199,83 @@ export function CustomPortfolioBar({
 
   const selectedName = activePortfolio ? activePortfolio.name : tr.customPortfolios.allLabel;
   const selectedTotalTry = activeSummary ? activeSummary.totalValueTry : grandTotalTry;
+  const selectedPnlTry = activeSummary ? activeSummary.pnlTry : grandPnl.pnlTry;
+  const selectedPnlPct = activeSummary ? activeSummary.pnlPct : grandPnl.pnlPct;
+  const isSelectedPnlPositive = toDecimal(selectedPnlTry).gte(0);
   const activeGroupingLabel =
     PORTFOLIO_GROUPING_OPTIONS.find((opt) => opt.id === groupingMode)?.label ?? "Kategoriye Göre";
 
   return (
     <div className="space-y-2.5" data-testid="custom-portfolio-bar">
-      <div className="flex min-w-0 items-center justify-between gap-2">
+      <div className="space-y-2">
         <button
           type="button"
           data-testid="portfolio-selector-trigger"
           aria-haspopup="dialog"
           aria-expanded={sheetOpen}
           onClick={() => setSheetOpen(true)}
-          className="kr-btn-secondary kr-touch-btn flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold"
+          className="kr-btn-secondary kr-touch-btn flex w-full min-w-0 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left"
         >
-          <span aria-hidden="true" className="shrink-0 text-[11px] opacity-80">
-            ▾
+          <span className="min-w-0 flex-1 space-y-0.5">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="shrink-0 text-[11px] font-medium text-slate-500">Portföy</span>
+              <span className="min-w-0 truncate text-sm font-bold text-slate-900">
+                {selectedName}
+              </span>
+            </span>
+            <span className="kr-tabular flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold">
+              <span className="text-slate-900" data-testid="portfolio-selector-total">
+                <MaskedAmount amount={selectedTotalTry} currency="TRY" />
+              </span>
+              <span aria-hidden="true" className="text-slate-400">
+                ·
+              </span>
+              <span
+                data-testid="portfolio-selector-pnl"
+                style={{
+                  color: isSelectedPnlPositive ? "var(--positive-text)" : "var(--negative-text)",
+                }}
+              >
+                Net K/Z <MaskedAmount amount={selectedPnlTry} currency="TRY" /> (
+                <MaskedMetric value={selectedPnlPct} isPercentage />)
+              </span>
+            </span>
           </span>
-          <span className="min-w-0 truncate">{selectedName}</span>
-          <span aria-hidden="true" className="shrink-0 opacity-60">
-            ·
-          </span>
-          <span className="kr-tabular shrink-0" data-testid="portfolio-selector-total">
-            <MaskedAmount amount={selectedTotalTry} currency="TRY" />
+
+          <span className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700">
+            Değiştir ▾
           </span>
         </button>
 
-        {groupingMode !== "category" ? (
-          <button
-            type="button"
-            data-testid="portfolio-active-grouping-pill"
-            onClick={() => setSheetOpen(true)}
-            className="kr-badge-neutral kr-touch-btn shrink-0 text-[11px]"
-          >
-            {activeGroupingLabel}
-          </button>
+        {(activePortfolio && onRenamePortfolio) || groupingMode !== "category" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {activePortfolio && onRenamePortfolio ? (
+              <button
+                type="button"
+                data-testid="portfolio-bar-rename-shortcut"
+                onClick={() => {
+                  setError(null);
+                  setRenameTargetId(activePortfolio.id);
+                  setNameDraft(activePortfolio.name);
+                  setMode("rename");
+                }}
+                className="kr-btn-secondary kr-touch-btn min-h-[48px] text-xs"
+              >
+                {tr.customPortfolios.renameBtn}
+              </button>
+            ) : null}
+
+            {groupingMode !== "category" ? (
+              <button
+                type="button"
+                data-testid="portfolio-active-grouping-pill"
+                onClick={() => setSheetOpen(true)}
+                className="kr-badge-neutral kr-touch-btn shrink-0 text-[11px]"
+              >
+                {activeGroupingLabel}
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
 
@@ -244,7 +311,20 @@ export function CustomPortfolioBar({
             activePortfolio && onRenamePortfolio
               ? () => {
                   setError(null);
+                  setRenameTargetId(activePortfolio.id);
                   setNameDraft(activePortfolio.name);
+                  setMode("rename");
+                }
+              : undefined
+          }
+          onOpenRenameForPortfolio={
+            onRenamePortfolio
+              ? (portfolioId) => {
+                  const target = portfolios.find((item) => item.id === portfolioId);
+                  if (!target) return;
+                  setError(null);
+                  setRenameTargetId(target.id);
+                  setNameDraft(target.name);
                   setMode("rename");
                 }
               : undefined
@@ -281,7 +361,7 @@ export function CustomPortfolioBar({
 
       <PortfolioActionPanels
         mode={mode}
-        activePortfolio={activePortfolio}
+        activePortfolio={mode === "rename" ? renameTargetPortfolio : activePortfolio}
         activeTotalHoldingCount={activeTotalHoldingCount}
         activeSummaryHoldingCount={activeSummary?.holdingCount ?? 0}
         otherPortfolios={otherPortfolios}

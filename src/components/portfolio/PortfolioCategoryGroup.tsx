@@ -149,13 +149,14 @@ export function PortfolioCategoryGroup({
   const groupDailyPositivePrefix =
     groupDaily && !isPrivacyMode && toDecimal(groupDaily.dailyDelta).gt(0) ? "+" : "";
 
+  const showFundContractFilter = group.assetClass === "FUND" && portfolioBuckets.length < 2;
   const fundBuckets = useMemo(
-    () => (group.assetClass === "FUND" ? buildFundFilterBuckets(baseHoldings, besContracts) : []),
-    [baseHoldings, besContracts, group.assetClass],
+    () => (showFundContractFilter ? buildFundFilterBuckets(baseHoldings, besContracts) : []),
+    [baseHoldings, besContracts, showFundContractFilter],
   );
 
   const effectiveFundFilter: FundFilterKey =
-    fundFilter === "ALL" || fundBuckets.length < 2
+    !showFundContractFilter || fundFilter === "ALL" || fundBuckets.length < 2
       ? "ALL"
       : fundBuckets.some((bucket) => bucket.key === fundFilter)
         ? fundFilter
@@ -287,7 +288,7 @@ export function PortfolioCategoryGroup({
               usdTryRate={usdTryRate}
             />
           ) : null}
-          {group.assetClass === "FUND" && fundBuckets.length >= 2 ? (
+          {showFundContractFilter && fundBuckets.length >= 2 ? (
             <FundContractFilterBar
               buckets={fundBuckets}
               totalCount={baseHoldings.length}

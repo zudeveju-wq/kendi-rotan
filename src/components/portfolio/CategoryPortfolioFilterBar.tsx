@@ -197,7 +197,7 @@ export function CategoryPortfolioFilterBar({
           data-testid={`category-pf-chip-${assetClass}-ALL`}
           aria-pressed={selectedPortfolioId === "ALL"}
           onClick={() => onSelectPortfolio("ALL")}
-          className={`kr-touch-btn min-h-[48px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+          className={`kr-touch-btn box-border inline-flex h-12 min-h-[48px] shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 text-xs font-semibold leading-none ${
             selectedPortfolioId === "ALL" ? "kr-chip-active" : "kr-btn-secondary"
           }`}
         >
@@ -213,7 +213,7 @@ export function CategoryPortfolioFilterBar({
               data-testid={`category-pf-chip-${assetClass}-${bucket.portfolioId}`}
               aria-pressed={active}
               onClick={() => onSelectPortfolio(bucket.portfolioId)}
-              className={`kr-touch-btn min-h-[48px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+              className={`kr-touch-btn box-border inline-flex h-12 min-h-[48px] shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 text-xs font-semibold leading-none ${
                 active ? "kr-chip-active" : "kr-btn-secondary"
               }`}
             >
@@ -232,12 +232,16 @@ export function CategoryPortfolioFilterBar({
             {activeBucket.portfolioName} · {assetClassLabel}
           </span>
 
-          <div className="kr-tabular flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="kr-tabular flex flex-wrap items-center gap-3">
             <span className="text-slate-600">
               Değer:{" "}
               <strong className="font-bold text-slate-900">
                 <MaskedAmount amount={activeBucket.totalValueTry} currency="TRY" />
               </strong>
+            </span>
+
+            <span aria-hidden="true" className="text-slate-400">
+              ·
             </span>
 
             <span
@@ -247,6 +251,10 @@ export function CategoryPortfolioFilterBar({
               Net K/Z:{" "}
               <MaskedAmount amount={activeBucket.pnlTry} currency="TRY" /> (
               <MaskedMetric value={activeBucket.pnlPct} isPercentage maskWhenPrivate={false} />)
+            </span>
+
+            <span aria-hidden="true" className="text-slate-400">
+              ·
             </span>
 
             <span
