@@ -3,9 +3,11 @@ import { DRIVE_LAST_BACKUP_STORAGE_KEY } from "./backupUiHelpers";
 
 export const DRIVE_AUTO_SYNC_ENABLED_KEY = "kendi_rotan_drive_auto_sync_enabled";
 export const DRIVE_SYNC_META_STORAGE_KEY = "kendi_rotan_drive_sync_meta_v1";
+export const DRIVE_WRITE_BRAKE_UNTIL_KEY = "kendi_rotan_drive_write_brake_until_ms";
 export const DRIVE_SYNC_META_EVENT = "kendi-rotan:drive-sync-meta-changed";
 export const DRIVE_AUTO_PUSH_DEBOUNCE_MS = 3000;
 export const DRIVE_PULL_THROTTLE_MS = 15_000;
+export const PORTFOLIO_DELETE_UNDO_WINDOW_MS = 15_000;
 
 export interface DriveSyncMeta {
   dirtyAt: string | null;
@@ -182,6 +184,54 @@ export function clearDriveSyncTracking(): void {
     storage.removeItem(DRIVE_AUTO_SYNC_ENABLED_KEY);
     storage.removeItem(DRIVE_SYNC_META_STORAGE_KEY);
     storage.removeItem(DRIVE_LAST_BACKUP_STORAGE_KEY);
+    storage.removeItem(DRIVE_WRITE_BRAKE_UNTIL_KEY);
+    dispatchDriveSyncMetaEvent();
+  } catch {
+    // Sessizce yoksay.
+  }
+}
+
+export function readDriveWriteBrakeUntil(): number | null {
+  const storage = safeLocalStorage();
+  if (!storage) return null;
+  const raw = storage.getItem(DRIVE_WRITE_BRAKE_UNTIL_KEY);
+  if (!raw) return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+export function getDriveWriteBrakeRemainingMs(nowMs = Date.now()): number {
+  const until = readDriveWriteBrakeUntil();
+  if (until === null) return 0;
+  return Math.max(0, until - nowMs);
+}
+
+export function isDriveWriteBrakeActive(nowMs = Date.now()): boolean {
+  return getDriveWriteBrakeRemainingMs(nowMs) > 0;
+}
+
+export function engageDriveWriteBrake(
+  durationMs = PORTFOLIO_DELETE_UNDO_WINDOW_MS,
+  nowMs = Date.now(),
+): number {
+  const until = nowMs + Math.max(0, durationMs);
+  const storage = safeLocalStorage();
+  if (storage) {
+    try {
+      storage.setItem(DRIVE_WRITE_BRAKE_UNTIL_KEY, String(until));
+      dispatchDriveSyncMetaEvent();
+    } catch {
+      // Depolama kisitliysa sessizce devam et.
+    }
+  }
+  return until;
+}
+
+export function clearDriveWriteBrake(): void {
+  const storage = safeLocalStorage();
+  if (!storage) return;
+  try {
+    storage.removeItem(DRIVE_WRITE_BRAKE_UNTIL_KEY);
     dispatchDriveSyncMetaEvent();
   } catch {
     // Sessizce yoksay.

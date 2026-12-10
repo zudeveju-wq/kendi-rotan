@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { findDuplicateManualTrade, type DuplicateTradeMatch } from "@/components/dashboard/recordTrade";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "@/components/dashboard/recordTypes";
 import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
 import { MaskedMetric } from "@/components/privacy/MaskedAmount";
@@ -10,13 +11,10 @@ import {
   resolveFallbackPortfolioId, sanitizeCustomPortfolios, toDecimal,
   type AssetClass, type AssetSubType, type CurrencyCode, type CustomPortfolio, type TradeSide,
 } from "@/core/finance";
-import { calculateShareQuantityFromTryAmount } from "@/core/finance/besAllocationBasket";
+import { DuplicateTradeWarningBanner } from "./DuplicateTradeWarningBanner";
 import { SymbolAutocomplete, type SymbolSuggestionItem } from "./SymbolAutocomplete";
-import {
-  TradeFxInputField,
-  TradeImpactPreview,
-  useHistoricalFxLookup,
-} from "./TradeImpactPreview";
+import { defaultCurrencyForClass, getTodayIso, resolveTradeQuantity } from "./tradeFormHelpers";
+import { TradeFxInputField, TradeImpactPreview, useHistoricalFxLookup } from "./TradeImpactPreview";
 
 export interface TradeEntrySingleFormProps {
   holdings: HoldingRecord[];
@@ -27,33 +25,6 @@ export interface TradeEntrySingleFormProps {
   defaultPortfolioId?: string;
   onClose: () => void;
   onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
-}
-
-function getTodayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function defaultCurrencyForClass(assetClass: AssetClass): CurrencyCode {
-  return assetClass === "US_EQUITY" || assetClass === "EUROBOND" || assetClass === "CRYPTO"
-    ? "USD"
-    : "TRY";
-}
-
-function resolveTradeQuantity(
-  mode: "quantity" | "amount",
-  quantityRaw: string,
-  amountRaw: string,
-  priceRaw: string,
-): string {
-  if (mode === "quantity") return quantityRaw;
-  try {
-    const amountValue = canonicalLocaleDecimal(amountRaw);
-    const priceValue = canonicalLocaleDecimal(priceRaw);
-    if (!amountValue.trim() || !priceValue.trim()) return "";
-    return calculateShareQuantityFromTryAmount(amountValue, priceValue);
-  } catch {
-    return "";
-  }
 }
 
 export function TradeEntrySingleForm({
@@ -97,6 +68,7 @@ export function TradeEntrySingleForm({
   const [livePriceCurrency, setLivePriceCurrency] = useState<CurrencyCode | undefined>(undefined);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [duplicateMatch, setDuplicateMatch] = useState<DuplicateTradeMatch | null>(null);
   const { isSubmitting, runGuarded } = useSubmitGuard();
 
   const { fxAtTradeDate, setFxAtTradeDate, refreshHistoricalFx, fxStatus, fxLoading } =
@@ -184,9 +156,9 @@ export function TradeEntrySingleForm({
     }
   }, [activeHolding, currency, feeAmount, fxAtTradeDate, side, submittedQuantity, tradeDate, unitPrice, usdTryRate]);
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
+  const commitTrade = () => {
     setError(null);
+    setDuplicateMatch(null);
     try {
       runGuarded(() => {
         onSubmitTrade({
@@ -205,6 +177,19 @@ export function TradeEntrySingleForm({
     } catch (err) {
       setError(err instanceof Error ? err.message : "İşlem kaydedilemedi.");
     }
+  };
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    if (!duplicateMatch) {
+      const found = findDuplicateManualTrade(holdings, {
+        symbol, assetClass, subType, side, tradeDate,
+        quantity: submittedQuantity, unitPrice: canonicalLocaleDecimal(unitPrice),
+      });
+      if (found) { setDuplicateMatch(found); return; }
+    }
+    commitTrade();
   };
 
   const isLockedAsset = Boolean(presetHolding);
@@ -383,6 +368,9 @@ export function TradeEntrySingleForm({
       ) : null}
 
       {preview ? <TradeImpactPreview side={side} appliedTrade={preview.appliedTrade} replay={preview.replay} /> : null}
+      {duplicateMatch ? (
+        <DuplicateTradeWarningBanner match={duplicateMatch} onCancel={() => setDuplicateMatch(null)} onConfirm={commitTrade} />
+      ) : null}
       {error ? <p className="kr-alert-error">{error}</p> : null}
 
       <div className="kr-sheet-sticky-action sticky bottom-0 z-10 flex items-center justify-between gap-2">

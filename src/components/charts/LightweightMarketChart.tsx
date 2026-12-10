@@ -9,7 +9,6 @@ import {
   LineSeries,
   createChart,
   type IChartApi,
-  type Time,
 } from "lightweight-charts";
 import {
   CHART_TIMEFRAMES,
@@ -19,12 +18,13 @@ import {
   formatApproxTry,
   formatAxisQuote,
   formatQuotePrice,
-  quotePeriodChangePct,
+  lockActiveChartSeries,
   type ChartTimeframe,
   type ChartViewMode,
   type CurrencyCode,
   type OhlcPoint,
 } from "@/core/finance";
+import { ChartRangeMinMaxBar } from "./ChartRangeMinMaxBar";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import {
@@ -55,6 +55,7 @@ export interface LightweightMarketChartProps {
   headerRightSlot?: React.ReactNode;
   leadingSlot?: React.ReactNode;
   footerSlot?: React.ReactNode;
+  showRangeMinMaxBar?: boolean;
 }
 
 interface CrosshairReadout {
@@ -83,42 +84,6 @@ function fitChartContent(chart: IChartApi, timeframe: ChartTimeframe) {
   if (logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - 1, to: logical.to });
 }
 
-function toSafeChartData(points: ReadonlyArray<OhlcPoint>, viewMode: ChartViewMode) {
-  const candle = viewMode === "candlestick";
-  const draft: Array<{ sec: number; day: string | null; p: OhlcPoint }> = [];
-  for (const p of points) {
-    const vals = candle ? [p.open, p.high, p.low, p.close] : [p.value];
-    if (vals.some((n) => typeof n !== "number" || !Number.isFinite(n))) continue;
-    const raw = typeof p.time === "string" ? p.time.trim() : p.time;
-    let sec = NaN;
-    let day: string | null = null;
-    if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) sec = Math.floor(raw > 1e12 ? raw / 1000 : raw);
-    else if (typeof raw === "string" && /^\d+$/.test(raw)) {
-      const n = Number(raw);
-      if (n > 0) sec = Math.floor(n > 1e12 ? n / 1000 : n);
-    } else if (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}/.test(raw)) {
-      const ms = Date.parse(raw.length === 10 ? `${raw}T00:00:00Z` : raw);
-      if (Number.isFinite(ms)) {
-        sec = Math.floor(ms / 1000);
-        day = raw.length === 10 ? raw : null;
-      }
-    }
-    if (sec > 0) draft.push({ sec, day, p });
-  }
-  const unix = draft.some((row) => row.day === null);
-  const map = new Map<number | string, (typeof draft)[number]>();
-  for (const row of draft) map.set(unix || row.day === null ? row.sec : row.day, row);
-  const out: object[] = [];
-  let prev = -Infinity;
-  for (const row of [...map.values()].sort((a, b) => a.sec - b.sec)) {
-    if (!(row.sec > prev)) continue;
-    prev = row.sec;
-    const time = (unix || row.day === null ? row.sec : row.day) as Time;
-    out.push(candle ? { time, open: row.p.open, high: row.p.high, low: row.p.low, close: row.p.close } : { time, value: row.p.value });
-  }
-  return out;
-}
-
 export function LightweightMarketChart({
   title,
   subtitle,
@@ -137,6 +102,7 @@ export function LightweightMarketChart({
   headerRightSlot,
   leadingSlot,
   footerSlot,
+  showRangeMinMaxBar = false,
 }: LightweightMarketChartProps) {
   const { isPrivacyMode } = usePrivacy();
   const { resolvedTheme } = useTheme();
@@ -151,34 +117,32 @@ export function LightweightMarketChart({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ChartSeriesHandle | null>(null);
-  const pointsRef = useRef(points);
+  const lockedSeries = useMemo(
+    () => lockActiveChartSeries(points, viewMode),
+    [points, viewMode],
+  );
+  const lockedSeriesRef = useRef(lockedSeries);
   const timeframeRef = useRef(timeframe);
   const dataSignatureRef = useRef("");
   const appliedTimeframeRef = useRef<ChartTimeframe | null>(null);
   const themeRef = useRef(resolvedTheme);
-  pointsRef.current = points;
+  lockedSeriesRef.current = lockedSeries;
   timeframeRef.current = timeframe;
   themeRef.current = resolvedTheme;
-  const hasPoints = points.length > 0;
-
-  const latestPoint = points.length > 0 ? points[points.length - 1] : null;
-  const firstPoint = points.length > 0 ? points[0] : null;
-
-  const periodChangePct = useMemo(() => {
-    if (!firstPoint || !latestPoint) return null;
-    return quotePeriodChangePct(firstPoint.close, latestPoint.close);
-  }, [firstPoint, latestPoint]);
+  const hasPoints = lockedSeries.points.length > 0;
+  const latestPoint = lockedSeries.latestPoint;
+  const periodChangePct = lockedSeries.periodChangePct;
   const isNegativePeriod = periodChangePct !== null && periodChangePct.startsWith("-");
 
   useEffect(() => {
     const container = containerRef.current;
-    const initialPoints = pointsRef.current;
-    if (!container || !hasPoints || initialPoints.length === 0) return;
+    const initialLocked = lockedSeriesRef.current;
+    if (!container || !hasPoints || initialLocked.points.length === 0) return;
 
     const initialWidth = Math.max(1, Math.floor(container.clientWidth));
     const palette = chartPaletteFor(themeRef.current);
     const chrome = chartChromeOptions(palette);
-    const priceFormat = chartSeriesPriceFormat(initialPoints);
+    const priceFormat = chartSeriesPriceFormat(initialLocked.points);
     const chart = createChart(container, {
       width: initialWidth,
       height,
@@ -204,7 +168,7 @@ export function LightweightMarketChart({
       priceFormat,
     } as never);
     const handle = activeSeries as unknown as ChartSeriesHandle;
-    publishSeriesData(handle, toSafeChartData(initialPoints, viewMode), dataSignatureRef);
+    publishSeriesData(handle, initialLocked.chartData, dataSignatureRef);
     seriesRef.current = handle;
     fitChartContent(chart, timeframeRef.current);
 
@@ -246,10 +210,10 @@ export function LightweightMarketChart({
     const chart = chartRef.current;
     const timeframeChanged = appliedTimeframeRef.current !== null && appliedTimeframeRef.current !== timeframe;
     appliedTimeframeRef.current = timeframe;
-    if (!series || !chart || points.length === 0) return;
-    publishSeriesData(series, toSafeChartData(points, viewMode), dataSignatureRef);
+    if (!series || !chart || lockedSeries.points.length === 0) return;
+    publishSeriesData(series, lockedSeries.chartData, dataSignatureRef);
     if (timeframeChanged) fitChartContent(chart, timeframe);
-  }, [points, timeframe, viewMode]);
+  }, [lockedSeries, timeframe]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -378,7 +342,7 @@ export function LightweightMarketChart({
         </div>
       </div>
 
-      {points.length === 0 ? (
+      {lockedSeries.points.length === 0 ? (
         <div
           data-chart-state={loading && !masked ? "loading" : "empty"}
           className={`mt-3 flex h-[220px] items-center justify-center rounded-md border border-slate-200 text-sm text-slate-600 ${loading && !masked ? "animate-pulse bg-slate-200" : "bg-slate-50"}`}
@@ -393,6 +357,14 @@ export function LightweightMarketChart({
           style={{ minHeight: `${height}px` }}
         />
       )}
+      {showRangeMinMaxBar ? (
+        <ChartRangeMinMaxBar
+          points={lockedSeries.points}
+          currency={currency}
+          viewMode={viewMode}
+          forcePrivate={forcePrivate}
+        />
+      ) : null}
       {footerSlot}
     </section>
   );

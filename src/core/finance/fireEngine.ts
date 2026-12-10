@@ -8,6 +8,21 @@ const TWELVE = new Decimal(12);
 const HUNDRED = new Decimal(100);
 const DEFAULT_WITHDRAWAL_RATE = new Decimal("0.04");
 const DEFAULT_MAX_MONTHS = 1200; // 100 yil
+export const FIRE_TIMELINE_MAX_YEARS = 50;
+
+/**
+ * Hedef sure (ay) bilgisinden projeksiyon grafiginin uzatilacagi gercek yil sayisini hesaplar.
+ * Ornegin 14 Yil 5 Ay (173 ay) -> 15 yil; guvenli ust sinir 50 yil.
+ */
+export function resolveFireTimelineYears(
+  monthsToFire: number | null,
+  yearsHorizon?: number,
+): number {
+  const targetYears =
+    yearsHorizon ??
+    (monthsToFire !== null ? Math.max(1, Math.ceil(monthsToFire / 12)) : 10);
+  return Math.min(Math.max(1, Math.floor(targetYears)), FIRE_TIMELINE_MAX_YEARS);
+}
 
 export interface FireProjectionInput {
   annualExpense?: DecimalInput;
@@ -301,10 +316,7 @@ export function generateFireTimeline(
   const monthlyContribution = parseFiniteDecimal(input.monthlyContribution, "Aylik katki");
   const initialPortfolio = parseFiniteDecimal(input.currentPortfolio, "Mevcut portfoy");
 
-  const targetYears =
-    yearsHorizon ??
-    (projection.monthsToFire !== null ? Math.max(1, Math.ceil(projection.monthsToFire / 12)) : 10);
-  const clampedYears = Math.min(Math.max(1, Math.floor(targetYears)), 50);
+  const clampedYears = resolveFireTimelineYears(projection.monthsToFire, yearsHorizon);
 
   const points: FireTimelinePoint[] = [
     {

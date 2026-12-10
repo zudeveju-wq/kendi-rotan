@@ -199,3 +199,25 @@ export function formatSharePctLabel(pct: string): string {
 export function formatCompactPct(rawPct: string): string {
   return money(rawPct).toDecimalPlaces(1, Decimal.ROUND_HALF_UP).toFixed(1).replace(".", ",");
 }
+
+export const STALE_PRICE_THRESHOLD_MS = 24 * 60 * 60 * 1000;
+export const STALE_PRICE_LABEL = "Fiyat >24s eski";
+
+/**
+ * Varlığın son piyasa fiyatı güncellemesi 24 saatten eski ise true döndürür.
+ * Nakit (TL_CASH) varlıklar için asla eski fiyat uyarısı üretmez.
+ */
+export function isHoldingPriceStale24h(
+  holding: { assetClass?: string; priceAsOf?: string | null; staleSince?: string | null },
+  nowMs = Date.now(),
+): boolean {
+  if (holding.assetClass === "TL_CASH") return false;
+  for (const raw of [holding.staleSince, holding.priceAsOf]) {
+    if (typeof raw !== "string" || !raw.trim()) continue;
+    const ms = Date.parse(raw);
+    if (Number.isFinite(ms) && nowMs - ms > STALE_PRICE_THRESHOLD_MS) {
+      return true;
+    }
+  }
+  return false;
+}

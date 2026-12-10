@@ -97,6 +97,25 @@ export interface MonthlyCashflowSummary {
 const VALID_CURRENCIES = new Set<CurrencyCode>(["TRY", "USD", "EUR"]);
 const INCOME_CATEGORY_SET = new Set<string>(INCOME_CATEGORIES);
 const EXPENSE_CATEGORY_SET = new Set<string>(EXPENSE_CATEGORIES);
+export const AUTO_FIXED_INCOME_CATEGORIES = new Set<string>(["SALARY", "RENTAL"]);
+export const AUTO_FIXED_EXPENSE_CATEGORIES = new Set<string>(["HOUSING", "LOAN_INSTALLMENT"]);
+
+/**
+ * Maaş / Kira Geliri -> Sabit Gelir, Konut-Kira / Kredi-Taksit -> Sabit Gider
+ * otomatik eşlemesini döndürür; diğer kategorilerde null verir.
+ */
+export function inferAutoFixedCashflowPreset(
+  category: string,
+): { flowType: CashflowType; isRecurring: boolean } | null {
+  const upper = category.trim().toUpperCase();
+  if (AUTO_FIXED_INCOME_CATEGORIES.has(upper)) {
+    return { flowType: "FIXED_INCOME", isRecurring: true };
+  }
+  if (AUTO_FIXED_EXPENSE_CATEGORIES.has(upper)) {
+    return { flowType: "FIXED_EXPENSE", isRecurring: true };
+  }
+  return null;
+}
 const FLOW_TYPE_ALIASES: Record<string, CashflowType> = {
   fixed_income: "FIXED_INCOME",
   income: "INCOME",

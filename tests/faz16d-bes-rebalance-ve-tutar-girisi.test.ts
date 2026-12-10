@@ -55,7 +55,7 @@ describe("Faz 16D — BES rebalance ve tutar girişi", () => {
     expect(() => calculateShareQuantityFromTryAmount(100, "3")).toThrow(/metin/);
   });
 
-  it("aylık katkıyı kuruş mutabakatıyla böler ve %30 devlet katkısı üretir", () => {
+  it("aylık katkıyı kuruş mutabakatıyla böler ve %20 devlet katkısı üretir", () => {
     const plan = calculateMonthlyBesContribution({
       contributionDate: "2026-12-01",
       katkiTL: "100.03",
@@ -68,10 +68,10 @@ describe("Faz 16D — BES rebalance ve tutar girişi", () => {
     expect(sumAmounts(plan.lines.map((line) => line.amountTry))).toBe("100.03");
     expect(plan.participantTotalTry).toBe(plan.katkiTL);
     expect(plan.lines.map((line) => line.shareQuantity)).toEqual(["16.673333", "5.001667", "2.857143"]);
-    expect(plan.stateMatchRate).toBe("0.30");
+    expect(plan.stateMatchRate).toBe("0.20");
     expect(plan.stateContributionLine?.symbol).toBe("AGK");
-    expect(plan.stateContributionLine?.amountTry).toBe("30.01");
-    expect(plan.stateContributionLine?.shareQuantity).toBe("15.005000");
+    expect(plan.stateContributionLine?.amountTry).toBe("20.01");
+    expect(plan.stateContributionLine?.shareQuantity).toBe("10.005000");
     expect(plan.stateContributionLine?.isStateContribution).toBe(true);
 
     const awkward = calculateMonthlyBesContribution({

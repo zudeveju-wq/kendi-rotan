@@ -8,6 +8,7 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from "react";
+import { clearDriveWriteBrake } from "@/components/backup/driveAutoSyncState";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import {
   appendQuickEntry,
@@ -146,6 +147,11 @@ export function useRecordActions(
     [applyAtomicDelete],
   );
 
+  const registerUndo = useCallback((undo: UndoEntry) => {
+    lastUndoRef.current = undo;
+    setLastUndo(undo);
+  }, []);
+
   const undoLastDelete = useCallback(() => {
     const undo = lastUndoRef.current;
     if (!undo) {
@@ -153,6 +159,9 @@ export function useRecordActions(
     }
     lastUndoRef.current = null;
     setLastUndo(null);
+    if (undo.kind === "portfolioAction") {
+      clearDriveWriteBrake();
+    }
     applyAtomic((prev) => restoreUndo(prev, undo));
   }, [applyAtomic]);
 
@@ -163,6 +172,7 @@ export function useRecordActions(
 
   return {
     lastUndo,
+    registerUndo,
     addQuickEntry,
     updateHolding,
     updateCashflow,

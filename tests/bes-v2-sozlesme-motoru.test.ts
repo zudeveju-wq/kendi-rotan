@@ -90,7 +90,7 @@ describe("BES V2 — Adım 1: Çoklu Sözleşme Motoru ve Store/E2EE Entegrasyon
     });
   });
 
-  it("kişi bazlı yıllık %30 devlet katkısı tavanını tüm sözleşmeler üzerinden toplar", () => {
+  it("kişi bazlı yıllık %20 devlet katkısı tavanını tüm sözleşmeler üzerinden toplar", () => {
     const agesa = makeAgesaContract();
     const garanti = makeGarantiContract();
     const summary = summarizePersonAnnualBesCap({
@@ -104,10 +104,10 @@ describe("BES V2 — Adım 1: Çoklu Sözleşme Motoru ve Store/E2EE Entegrasyon
       ],
     });
     expect(summary.totalContributionTry).toBe("330000.00");
-    expect(summary.annualStateMatchCapTry).toBe("90000.00");
-    expect(summary.rawStateMatchTry).toBe("99000.00");
-    expect(summary.eligibleStateMatchTry).toBe("90000.00");
-    expect(summary.cappedOutStateMatchTry).toBe("9000.00");
+    expect(summary.annualStateMatchCapTry).toBe("60000.00");
+    expect(summary.rawStateMatchTry).toBe("66000.00");
+    expect(summary.eligibleStateMatchTry).toBe("60000.00");
+    expect(summary.cappedOutStateMatchTry).toBe("6000.00");
     expect(summary.remainingStateMatchCapTry).toBe("0.00");
     expect(summary.capUtilizationPct).toBe("100.00");
     expect(summary.byContract).toEqual([
@@ -182,7 +182,7 @@ describe("BES V2 — Adım 1: Çoklu Sözleşme Motoru ve Store/E2EE Entegrasyon
       symbol: "AGE", amountTry: "400.00", unitPrice: "400.000000", shareQuantity: "1.000000", valuationMode: "AMOUNT_FALLBACK",
     });
     expect(plan.stateContributionLine).toMatchObject({
-      symbol: "AGK", amountTry: "300.00", unitPrice: "300.000000", shareQuantity: "1.000000", isStateContribution: true, valuationMode: "AMOUNT_FALLBACK",
+      symbol: "AGK", amountTry: "200.00", unitPrice: "200.000000", shareQuantity: "1.000000", isStateContribution: true, valuationMode: "AMOUNT_FALLBACK",
     });
   });
 

@@ -287,10 +287,10 @@ export function usePortfolioChartFeed(
 
   useEffect(() => {
     const controller = new AbortController();
-    const seriesKey = `${activeItem.market}:${activeItem.symbol}`;
-    const symbolChanged = seriesKeyRef.current !== seriesKey;
+    const seriesKey = `${activeItem.market}:${activeItem.symbol}:${timeframe}`;
+    const seriesChanged = seriesKeyRef.current !== seriesKey;
     seriesKeyRef.current = seriesKey;
-    if (symbolChanged) {
+    if (seriesChanged) {
       setHistoryPoints([]);
       setHistoryLoading(true);
     }
@@ -308,12 +308,12 @@ export function usePortfolioChartFeed(
         if (controller.signal.aborted) return;
         if (data?.found && Array.isArray(data.points) && data.points.length > 0) {
           setHistoryPoints(data.points);
-        } else if (symbolChanged) {
+        } else if (seriesChanged) {
           setHistoryPoints([]);
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted && symbolChanged) {
+        if (!controller.signal.aborted && seriesChanged) {
           setHistoryPoints([]);
         }
       })

@@ -1,4 +1,9 @@
-import { toDecimal, type CashflowCategory, type CashflowType } from "@/core/finance";
+import {
+  inferAutoFixedCashflowPreset,
+  toDecimal,
+  type CashflowCategory,
+  type CashflowType,
+} from "@/core/finance";
 
 export const CATEGORY_LABELS: Record<CashflowCategory, string> = {
   SALARY: "Maaş",
@@ -35,6 +40,7 @@ export interface QuickCashflowTag {
 export const QUICK_EXPENSE_TAGS: ReadonlyArray<QuickCashflowTag> = [
   { id: "market", label: "Market", category: "FOOD" },
   { id: "kira", label: "Kira", category: "HOUSING" },
+  { id: "kredi-taksit", label: "Kredi-Taksit", category: "LOAN_INSTALLMENT" },
   { id: "fatura", label: "Fatura", category: "UTILITIES" },
   { id: "ulasim", label: "Ulaşım", category: "TRANSPORT" },
   { id: "yeme-icme", label: "Yeme-İçme", category: "ENTERTAINMENT" },
@@ -52,6 +58,15 @@ export const QUICK_INCOME_TAGS: ReadonlyArray<QuickCashflowTag> = [
 
 export function getQuickCashflowTags(isIncome: boolean): ReadonlyArray<QuickCashflowTag> {
   return isIncome ? QUICK_INCOME_TAGS : QUICK_EXPENSE_TAGS;
+}
+
+/**
+ * Seçilen kategori Maaş/Kira Geliri veya Kira/Kredi-Taksit ise otomatik sabit tür/tekrar döndürür.
+ */
+export function resolveCategoryAutoFixedType(
+  category: CashflowCategory,
+): { flowType: CashflowType; isRecurring: boolean } | null {
+  return inferAutoFixedCashflowPreset(category);
 }
 
 /**

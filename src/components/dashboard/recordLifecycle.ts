@@ -224,6 +224,9 @@ export function restoreUndo(state: StoredAppState, undo: UndoEntry): StoredAppSt
       deletedRecords: unmarkDeletedRecords(state.deletedRecords, [{ kind: "snapshot", id: undo.snapshot.fingerprint }]),
     };
   }
+  if (undo.kind === "portfolioAction") {
+    return { ...state, portfolios: cloneRecord(undo.previousPortfolios), holdings: cloneRecord(undo.previousHoldings), quickEntries: undo.previousQuickEntries ? cloneRecord(undo.previousQuickEntries) : state.quickEntries, deletedRecords: undo.previousDeletedRecords ? { ...undo.previousDeletedRecords } : undefined };
+  }
   return {
     ...state,
     quickEntries: insertAt(state.quickEntries ?? [], undo.index, cloneRecord(undo.quickEntry)),

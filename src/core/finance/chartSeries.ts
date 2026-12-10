@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import type { MonthlyCashflowSummary } from "./cashflowEngine";
 import { generateFireTimeline, type FireProjectionInput } from "./fireEngine";
+import type { ChartViewMode, OhlcPoint } from "./marketChartData";
 import type { NumericString } from "./types";
 
 const ZERO = new Decimal(0);
@@ -256,5 +257,114 @@ export function computeSvgLineGeometry(
     coordinates,
     isEmpty: false,
     isSinglePoint: false,
+  };
+}
+
+export interface LockedChartSeriesDataPoint {
+  time: number | string;
+  value?: number;
+  open?: number;
+  high?: number;
+  low?: number;
+  close?: number;
+}
+
+export interface LockedActiveChartSeries {
+  points: OhlcPoint[];
+  chartData: LockedChartSeriesDataPoint[];
+  firstPoint: OhlcPoint | null;
+  latestPoint: OhlcPoint | null;
+  periodChangePct: NumericString | null;
+  minValue: NumericString | null;
+  maxValue: NumericString | null;
+}
+
+function parseOhlcTime(rawTime: string | number): { sec: number; day: string | null } {
+  const raw = typeof rawTime === "string" ? rawTime.trim() : rawTime;
+  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+    return { sec: Math.floor(raw > 1e12 ? raw / 1000 : raw), day: null };
+  }
+  if (typeof raw === "string" && /^\d+$/.test(raw)) {
+    const n = Number(raw);
+    if (n > 0) return { sec: Math.floor(n > 1e12 ? n / 1000 : n), day: null };
+  }
+  if (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}/.test(raw)) {
+    const ms = Date.parse(raw.length === 10 ? `${raw}T00:00:00Z` : raw);
+    if (Number.isFinite(ms)) {
+      return { sec: Math.floor(ms / 1000), day: raw.length === 10 ? raw : null };
+    }
+  }
+  return { sec: NaN, day: null };
+}
+
+/**
+ * Grafik cizgisi/alani, ust Donem % rozeti ve alt En Dusuk / En Yuksek cubugu icin
+ * tek kanonik (sirali, tekillestirilmis, Decimal hassasiyetli) aktif veri serisi uretir.
+ */
+export function lockActiveChartSeries(
+  rawPoints: ReadonlyArray<OhlcPoint>,
+  viewMode: ChartViewMode = "area",
+): LockedActiveChartSeries {
+  const candle = viewMode === "candlestick";
+  const draft: Array<{ sec: number; day: string | null; p: OhlcPoint }> = [];
+  for (const p of rawPoints) {
+    const vals = candle ? [p.open, p.high, p.low, p.close] : [p.value];
+    if (vals.some((n) => typeof n !== "number" || !Number.isFinite(n))) continue;
+    const parsed = parseOhlcTime(p.time);
+    if (parsed.sec > 0) draft.push({ sec: parsed.sec, day: parsed.day, p });
+  }
+
+  const unix = draft.some((row) => row.day === null);
+  const map = new Map<number | string, (typeof draft)[number]>();
+  for (const row of draft) {
+    map.set(unix || row.day === null ? row.sec : row.day, row);
+  }
+
+  const normalizedPoints: OhlcPoint[] = [];
+  const chartData: LockedChartSeriesDataPoint[] = [];
+  let minDec: Decimal | null = null;
+  let maxDec: Decimal | null = null;
+  let prev = -Infinity;
+
+  for (const row of [...map.values()].sort((a, b) => a.sec - b.sec)) {
+    if (!(row.sec > prev)) continue;
+    prev = row.sec;
+    const time = unix || row.day === null ? row.sec : row.day;
+    normalizedPoints.push(row.p);
+    chartData.push(
+      candle
+        ? { time, open: row.p.open, high: row.p.high, low: row.p.low, close: row.p.close }
+        : { time, value: row.p.value },
+    );
+    const lowDec = new Decimal(candle ? row.p.low : row.p.value);
+    const highDec = new Decimal(candle ? row.p.high : row.p.value);
+    if (minDec === null || lowDec.lt(minDec)) minDec = lowDec;
+    if (maxDec === null || highDec.gt(maxDec)) maxDec = highDec;
+  }
+
+  const firstPoint = normalizedPoints[0] ?? null;
+  const latestPoint = normalizedPoints.length > 0 ? normalizedPoints[normalizedPoints.length - 1] : null;
+  let periodChangePct: NumericString | null = null;
+  if (firstPoint && latestPoint && normalizedPoints.length >= 2) {
+    const firstVal = new Decimal(candle ? firstPoint.close : firstPoint.value);
+    const lastVal = new Decimal(candle ? latestPoint.close : latestPoint.value);
+    if (firstVal.gt(ZERO)) {
+      periodChangePct = lastVal
+        .minus(firstVal)
+        .div(firstVal)
+        .mul(100)
+        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+        .toFixed(2);
+    }
+  }
+
+  return {
+    points: normalizedPoints,
+    chartData,
+    firstPoint,
+    latestPoint,
+    periodChangePct,
+    minValue: minDec ? minDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) : null,
+    maxValue: maxDec ? maxDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) : null,
   };
 }

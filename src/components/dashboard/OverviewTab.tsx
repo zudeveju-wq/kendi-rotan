@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ChartRangeMinMaxBar } from "@/components/charts/ChartRangeMinMaxBar";
 import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
 import { LightweightMarketChart } from "@/components/charts/LightweightMarketChart";
 import { PortfolioWatchlistChart } from "@/components/charts/PortfolioWatchlistChart";
@@ -290,7 +289,7 @@ export function OverviewTab({
                 {selectedCategory ? <CategoryValuationSummaryStrip {...selectedCategory} /> : null}
               </>
             }
-            footerSlot={<ChartRangeMinMaxBar points={curvePoints} currency={displayCurrency} />}
+            showRangeMinMaxBar
           />
       </section>
 

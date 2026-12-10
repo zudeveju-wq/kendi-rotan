@@ -4,6 +4,7 @@ import type {
   CashflowEntryInput,
   CashflowType,
   CurrencyCode,
+  CustomPortfolio,
   NetWorthSnapshot,
   PortfolioTradeRecord,
   QuickEntryKind,
@@ -140,6 +141,17 @@ export type UndoEntry =
       quickEntry: QuickEntryRecord;
       holding: HoldingRecord | null;
       holdingIndex: number;
+    }
+  | {
+      kind: "portfolioAction";
+      actionType: "clear" | "delete";
+      portfolioName: string;
+      removedCount: number;
+      previousPortfolios: CustomPortfolio[];
+      previousHoldings: HoldingRecord[];
+      previousQuickEntries?: QuickEntryRecord[];
+      previousDeletedRecords?: Record<string, string>;
+      expiresInMs: number;
     };
 
 export function undoAmount(undo: UndoEntry): { amount: string; currency: CurrencyCode } {
@@ -151,6 +163,9 @@ export function undoAmount(undo: UndoEntry): { amount: string; currency: Currenc
   }
   if (undo.kind === "snapshot") {
     return { amount: undo.snapshot.netWorth, currency: undo.snapshot.currency };
+  }
+  if (undo.kind === "portfolioAction") {
+    return { amount: "0", currency: "TRY" };
   }
   return { amount: undo.quickEntry.amount, currency: "TRY" };
 }

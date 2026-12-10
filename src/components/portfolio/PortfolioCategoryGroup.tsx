@@ -14,8 +14,8 @@ import {
 import { buildFundFilterBuckets, FundContractFilterBar, type FundFilterKey } from "./FundContractFilterBar";
 import {
   formatCompactPct, formatSharePctLabel, holdingCategorySharePct, holdingDisplaySymbol,
-  holdingPortfolioSharePct, holdingQuoteSuffix, metricTone, portfolioHoldingTitle,
-  signedPctLabel, tryToUsd, unitPriceTry, unrealizedPnl,
+  holdingPortfolioSharePct, holdingQuoteSuffix, isHoldingPriceStale24h, metricTone,
+  portfolioHoldingTitle, signedPctLabel, STALE_PRICE_LABEL, tryToUsd, unitPriceTry, unrealizedPnl,
   type MetricTone, type PortfolioViewMode,
 } from "./portfolioPresentation";
 import { EMPTY_DAILY_CHANGE_INDEX, type DailyChangeIndex } from "./useDailyMarketChanges";
@@ -41,17 +41,11 @@ export interface PortfolioCategoryGroupProps {
 }
 
 function formatQty(raw: string): string {
-  try {
-    return toDecimal(raw).toDecimalPlaces(4).toString();
-  } catch {
-    return raw;
-  }
+  try { return toDecimal(raw).toDecimalPlaces(4).toString(); } catch { return raw; }
 }
 
 function toneTextColor(tone: MetricTone): string {
-  if (tone === "positive") return "var(--positive-text)";
-  if (tone === "negative") return "var(--negative-text)";
-  return "var(--text-secondary)";
+  return tone === "positive" ? "var(--positive-text)" : tone === "negative" ? "var(--negative-text)" : "var(--text-secondary)";
 }
 
 export function PortfolioCategoryGroup({
@@ -105,15 +99,11 @@ export function PortfolioCategoryGroup({
         : "ALL";
 
   useEffect(() => {
-    if (fundFilter !== "ALL" && !fundBuckets.some((bucket) => bucket.key === fundFilter)) {
-      setFundFilter("ALL");
-    }
+    if (fundFilter !== "ALL" && !fundBuckets.some((bucket) => bucket.key === fundFilter)) setFundFilter("ALL");
   }, [fundBuckets, fundFilter]);
-
-  const displayedHoldings = useMemo(() => {
-    if (effectiveFundFilter === "ALL") return group.holdings;
-    return fundBuckets.find((bucket) => bucket.key === effectiveFundFilter)?.holdings ?? group.holdings;
-  }, [effectiveFundFilter, fundBuckets, group.holdings]);
+  const displayedHoldings = useMemo(() => (
+    effectiveFundFilter === "ALL" ? group.holdings : (fundBuckets.find((b) => b.key === effectiveFundFilter)?.holdings ?? group.holdings)
+  ), [effectiveFundFilter, fundBuckets, group.holdings]);
 
   return (
     <section
@@ -231,6 +221,9 @@ export function PortfolioCategoryGroup({
               ? holdingCategorySharePct(String(holding.marketValueTry), group.totalValueTry)
               : null;
             const isSingleInCategory = group.holdings.length === 1;
+            const constituentCount =
+              (holding as HoldingRecord & { constituentHoldings?: HoldingRecord[] }).constituentHoldings?.length ?? 1;
+            const isStalePrice = isHoldingPriceStale24h(holding);
             return (
               <li
                 key={holding.id}
@@ -277,11 +270,18 @@ export function PortfolioCategoryGroup({
                           </span>
                         ) : null}
                         {isBefasStateContributionFund(holding) ? (
-                          <span
-                            data-testid={`holding-bes-state-badge-${holding.id}`}
-                            className="kr-badge-amber text-[11px]"
-                          >
+                          <span data-testid={`holding-bes-state-badge-${holding.id}`} className="kr-badge-amber text-[11px]">
                             Devlet Katkısı (BEFAS)
+                          </span>
+                        ) : null}
+                        {constituentCount > 1 ? (
+                          <span data-testid={`holding-consolidated-badge-${holding.id}`} className="kr-badge-neutral text-[11px]">
+                            {constituentCount} portföy
+                          </span>
+                        ) : null}
+                        {isStalePrice ? (
+                          <span data-testid={`holding-stale-price-${holding.id}`} className="kr-badge-amber text-[11px]">
+                            {STALE_PRICE_LABEL}
                           </span>
                         ) : null}
                       </span>
@@ -370,7 +370,7 @@ export function PortfolioCategoryGroup({
                     </span>
                   ) : null}
                 </button>
-                {onMoveHoldingPortfolio && safePortfolios.length > 1 ? (
+                {onMoveHoldingPortfolio && safePortfolios.length > 1 && constituentCount <= 1 ? (
                   <div className="flex items-center justify-end gap-1.5 border-t border-slate-100 px-3 py-1 text-[11px] text-slate-600">
                     <span>{tr.customPortfolios.moveLabel}:</span>
                     <select
