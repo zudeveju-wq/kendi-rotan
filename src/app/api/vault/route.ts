@@ -14,6 +14,7 @@ import {
   syncEncryptedVaultRecord,
 } from "@/core/db";
 import { isValidVaultAuthProof } from "@/core/finance/anonymousSession";
+import { assertSameOriginRequest } from "@/core/security/originGuard";
 import { checkSlidingWindowRateLimit, extractClientIp } from "@/core/security/rateLimit";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -156,6 +157,11 @@ export async function GET(request: Request) {
  * tum istekler Poka-Yoke bekcisi tarafindan HTTP 400 ile reddedilir.
  */
 export async function POST(request: Request) {
+  const originRejection = assertSameOriginRequest(request);
+  if (originRejection) {
+    return originRejection;
+  }
+
   const ip = extractClientIp(request);
   const rate = checkSlidingWindowRateLimit({
     key: `vault:post:${ip}`,
@@ -177,10 +183,21 @@ export async function POST(request: Request) {
     );
   }
 
+  const declaredContentLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredContentLength) && declaredContentLength > MAX_VAULT_PAYLOAD_BYTES) {
+    return NextResponse.json(
+      {
+        error: "PAYLOAD_TOO_LARGE",
+        message: "Şifreli kasa zarfı izin verilen azami boyutu (512 KB) aşıyor.",
+      },
+      { status: 413, headers: NO_STORE_HEADERS },
+    );
+  }
+
   let body: unknown;
   try {
     const rawText = await request.text();
-    if (rawText.length > MAX_VAULT_PAYLOAD_BYTES) {
+    if (Buffer.byteLength(rawText, "utf8") > MAX_VAULT_PAYLOAD_BYTES) {
       return NextResponse.json(
         {
           error: "PAYLOAD_TOO_LARGE",
@@ -221,6 +238,15 @@ export async function POST(request: Request) {
       },
       { status: 400 },
     );
+  }
+
+  const deviceRate = checkSlidingWindowRateLimit({
+    key: `vault:write:${ip}:${verified.deviceId.toLowerCase()}`,
+    limit: VAULT_RATE_LIMIT,
+    windowMs: VAULT_RATE_WINDOW_MS,
+  });
+  if (!deviceRate.allowed) {
+    return rateLimitResponse(deviceRate.retryAfterSeconds);
   }
 
   const dbStatus = getDatabaseStatus();
@@ -276,12 +302,21 @@ export async function POST(request: Request) {
   }
 }
 
+export async function PUT(request: Request) {
+  return POST(request);
+}
+
 /**
  * DELETE /api/vault?deviceId=<uuid>
  * Cihaza ait sifreli kasa kayitlarini ve cihaz satirini kalici olarak siler.
  * Gecerli X-Vault-Proof basligi zorunludur (fail-closed HTTP 401).
  */
 export async function DELETE(request: Request) {
+  const originRejection = assertSameOriginRequest(request);
+  if (originRejection) {
+    return originRejection;
+  }
+
   const { searchParams } = new URL(request.url);
   const deviceId = searchParams.get("deviceId") ?? "";
   if (!UUID_PATTERN.test(deviceId)) {

@@ -8,6 +8,7 @@ import {
   recordAnonymousStatEvent,
   validateAnonymousStatPayload,
 } from "@/core/db";
+import { assertSameOriginRequest } from "@/core/security/originGuard";
 import { checkSlidingWindowRateLimit, extractClientIp } from "@/core/security/rateLimit";
 
 const MAX_STATS_PAYLOAD_BYTES = 2_048;
@@ -144,6 +145,11 @@ export async function GET(request: Request) {
  * Kimlik bilgisi, cihaz ID veya finansal alan içeren tüm istekler HTTP 400 ile reddedilir.
  */
 export async function POST(request: Request) {
+  const originRejection = assertSameOriginRequest(request);
+  if (originRejection) {
+    return originRejection;
+  }
+
   const ip = extractClientIp(request);
   const rate = checkSlidingWindowRateLimit({
     key: `anon-stats:post:${ip}`,
@@ -157,7 +163,7 @@ export async function POST(request: Request) {
   let body: unknown;
   try {
     const rawText = await request.text();
-    if (rawText.length > MAX_STATS_PAYLOAD_BYTES) {
+    if (Buffer.byteLength(rawText, "utf8") > MAX_STATS_PAYLOAD_BYTES) {
       return NextResponse.json(
         {
           error: "PAYLOAD_TOO_LARGE",

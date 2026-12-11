@@ -376,18 +376,18 @@ export function buildHumanOverviewSummary(input: HumanOverviewSummaryInput): str
   const costDec = toDecimal(input.totalCostTry);
   if (costDec.gt(0)) {
     if (netWorthDec.gt(costDec)) {
-      sentences.push("Son dönemde birikimin pozitif yönde ilerledi.");
+      sentences.push("Seçili dönemde toplam portföy değeri pozitif seyir izledi.");
     } else if (netWorthDec.lt(costDec)) {
-      sentences.push("Son dönemde birikimin negatif yönde ilerledi; uzun vadeli planına sadık kalabilirsin.");
+      sentences.push("Seçili dönemde toplam portföy değeri negatif seyir izledi.");
     } else {
-      sentences.push("Birikimin maliyet seviyesinde dengeli ilerliyor.");
+      sentences.push("Toplam portföy değeri maliyet seviyesinde dengeli seyretti.");
     }
   } else if (input.monthlyNetCashflowTry !== undefined) {
     const netFlow = toDecimal(input.monthlyNetCashflowTry);
     if (netFlow.gt(0)) {
-      sentences.push("Son dönemde birikimin pozitif yönde ilerledi.");
+      sentences.push("Seçili dönemde net nakit akışı pozitif seyir izledi.");
     } else if (netFlow.lt(0)) {
-      sentences.push("Son dönemde nakit akışın negatif yönde ilerledi; bütçeni gözden geçirebilirsin.");
+      sentences.push("Seçili dönemde net nakit akışı negatif seyir izledi.");
     }
   }
 

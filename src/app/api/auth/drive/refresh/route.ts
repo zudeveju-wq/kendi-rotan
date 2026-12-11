@@ -1,4 +1,10 @@
 import { type NextRequest } from "next/server";
+import { assertSameOriginRequest } from "@/core/security/originGuard";
+import {
+  buildRateLimitResponse,
+  checkSlidingWindowRateLimit,
+  extractClientIp,
+} from "@/core/security/rateLimit";
 import {
   DRIVE_REFRESH_COOKIE_NAME,
   clearDriveRefreshCookie,
@@ -13,6 +19,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
+const DRIVE_AUTH_RATE_LIMIT = 30;
+const DRIVE_AUTH_RATE_WINDOW_MS = 60_000;
 
 interface GoogleRefreshResponse {
   access_token?: string;
@@ -22,6 +30,21 @@ interface GoogleRefreshResponse {
 }
 
 export async function POST(request: NextRequest) {
+  const originRejection = assertSameOriginRequest(request);
+  if (originRejection) {
+    return originRejection;
+  }
+
+  const ip = extractClientIp(request);
+  const rate = checkSlidingWindowRateLimit({
+    key: `drive-auth:refresh:${ip}`,
+    limit: DRIVE_AUTH_RATE_LIMIT,
+    windowMs: DRIVE_AUTH_RATE_WINDOW_MS,
+  });
+  if (!rate.allowed) {
+    return buildRateLimitResponse(rate.retryAfterSeconds);
+  }
+
   const config = getDriveOAuthServerConfig();
   if (!config.configured) {
     return driveAuthJsonResponse(

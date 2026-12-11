@@ -1,4 +1,10 @@
 import { type NextRequest } from "next/server";
+import { assertSameOriginRequest } from "@/core/security/originGuard";
+import {
+  buildRateLimitResponse,
+  checkSlidingWindowRateLimit,
+  extractClientIp,
+} from "@/core/security/rateLimit";
 import { DRIVE_APPDATA_SCOPE } from "@/lib/backup/googleDriveAuth";
 import {
   DRIVE_REFRESH_COOKIE_NAME,
@@ -13,6 +19,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
+const MAX_EXCHANGE_BODY_BYTES = 8_192;
+const DRIVE_AUTH_RATE_LIMIT = 30;
+const DRIVE_AUTH_RATE_WINDOW_MS = 60_000;
+const GOOGLE_DRIVE_SCOPE_PREFIX = /^https:\/\/www\.googleapis\.com\/auth\/drive(?:\.|$)/i;
 
 interface GoogleTokenEndpointResponse {
   access_token?: string;
@@ -24,6 +34,21 @@ interface GoogleTokenEndpointResponse {
 }
 
 export async function POST(request: NextRequest) {
+  const originRejection = assertSameOriginRequest(request);
+  if (originRejection) {
+    return originRejection;
+  }
+
+  const ip = extractClientIp(request);
+  const rate = checkSlidingWindowRateLimit({
+    key: `drive-auth:exchange:${ip}`,
+    limit: DRIVE_AUTH_RATE_LIMIT,
+    windowMs: DRIVE_AUTH_RATE_WINDOW_MS,
+  });
+  if (!rate.allowed) {
+    return buildRateLimitResponse(rate.retryAfterSeconds);
+  }
+
   const config = getDriveOAuthServerConfig();
   if (!config.configured) {
     return driveAuthJsonResponse(
@@ -38,7 +63,14 @@ export async function POST(request: NextRequest) {
 
   let body: { code?: unknown } | null = null;
   try {
-    body = (await request.json()) as { code?: unknown };
+    const rawText = await request.text();
+    if (Buffer.byteLength(rawText, "utf8") > MAX_EXCHANGE_BODY_BYTES) {
+      return driveAuthJsonResponse(
+        { code: "PAYLOAD_TOO_LARGE", message: "Yetkilendirme isteği izin verilen boyutu aşıyor." },
+        413,
+      );
+    }
+    body = JSON.parse(rawText) as { code?: unknown };
   } catch {
     return driveAuthJsonResponse(
       { code: "INVALID_REQUEST", message: "Geçersiz istek gövdesi." },
@@ -89,11 +121,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (data.scope && !data.scope.split(/\s+/).includes(DRIVE_APPDATA_SCOPE)) {
-    return driveAuthJsonResponse(
-      { code: "INSUFFICIENT_SCOPE", message: "Gerekli Drive yedek izni verilmedi." },
-      403,
+  if (data.scope) {
+    const grantedScopes = data.scope.split(/\s+/).filter(Boolean);
+    const hasAppDataScope = grantedScopes.includes(DRIVE_APPDATA_SCOPE);
+    const hasOverbroadDriveScope = grantedScopes.some(
+      (scope) => GOOGLE_DRIVE_SCOPE_PREFIX.test(scope) && scope !== DRIVE_APPDATA_SCOPE,
     );
+    if (!hasAppDataScope || hasOverbroadDriveScope) {
+      return driveAuthJsonResponse(
+        { code: "INSUFFICIENT_SCOPE", message: "Yalnızca drive.appdata yedek izni kabul edilir." },
+        403,
+      );
+    }
   }
 
   const expiresInRaw = Number(data.expires_in);

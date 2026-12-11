@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
-import { createBackupEnvelope } from "@/lib/backup/backupEnvelope";
+import { BackupError, createBackupEnvelope } from "@/lib/backup/backupEnvelope";
 import { exportBackupToFile, readBackupFromFile } from "@/lib/backup/fileBackup";
 import {
   GoogleDriveError,
@@ -30,6 +30,7 @@ import {
   updateDriveSyncMeta,
 } from "./driveAutoSyncState";
 import {
+  buildDriveBackupPayload,
   completeDriveRefresh,
   completeDriveSwitch,
   performDriveDisconnect,
@@ -72,9 +73,13 @@ export function useDriveAndFileBackup(
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lastFailedIntent, setLastFailedIntent] = useState<DrivePendingIntent | null>(null);
   const [pendingRestore, setPendingRestore] = useState<PendingRestorePreview | null>(null);
+  const [drivePassphrase, setDrivePassphrase] = useState("");
+  const [passphraseOpen, setPassphraseOpen] = useState(false);
 
   const stateRef = useRef(state);
   stateRef.current = state;
+  const passphraseRef = useRef(drivePassphrase);
+  passphraseRef.current = drivePassphrase;
   const onRestoreRef = useRef(onRestoreState);
   onRestoreRef.current = onRestoreState;
   const autoSyncRef = useRef(autoSync);
@@ -94,9 +99,9 @@ export function useDriveAndFileBackup(
       setBusyAction("drive_backup");
       setErrorMsg(null);
       try {
-        const envelope = await createBackupEnvelope(stateRef.current);
-        const meta = await uploadBackupToDrive(accessToken, envelope);
-        const savedAt = meta.modifiedTime || envelope.exportedAt;
+        const pkg = await buildDriveBackupPayload(stateRef.current, passphraseRef.current);
+        const meta = await uploadBackupToDrive(accessToken, pkg);
+        const savedAt = meta.modifiedTime || pkg.exportedAt;
         writeLastDriveBackupAt(savedAt);
         setLastDriveBackupAt(savedAt);
         autoSyncRef.current.notifyManualSyncComplete(savedAt, { clearDirty: true });
@@ -121,7 +126,7 @@ export function useDriveAndFileBackup(
       setErrorMsg(null);
       setPendingRestore(null);
       try {
-        const outcome = await resolveDriveRestoreOutcome(accessToken, stateRef.current);
+        const outcome = await resolveDriveRestoreOutcome(accessToken, stateRef.current, passphraseRef.current);
         if (outcome.kind === "immediate") {
           onRestoreRef.current(outcome.envelope.payload);
           writeLastDriveBackupAt(outcome.envelope.exportedAt);
@@ -136,6 +141,9 @@ export function useDriveAndFileBackup(
         setPendingRestore(outcome.preview);
         showToast("Google Drive yedeği bulundu. Aşağıdaki karttan onaylayın.", "info");
       } catch (error) {
+        if (error instanceof BackupError && (error.code === "PASSPHRASE_REQUIRED" || error.code === "DECRYPTION_FAILED")) {
+          setPassphraseOpen(true);
+        }
         const message = formatBackupErrorMessage(
           error,
           "Google Drive yedeği okunamadı. Mevcut verileriniz korundu.",
@@ -156,26 +164,18 @@ export function useDriveAndFileBackup(
     if (driveConfigured && !embedded) void loadGoogleIdentityScript().catch(() => undefined);
 
     const onMetaChange = () => setLastDriveBackupAt(readLastDriveBackupAt());
-    if (typeof window !== "undefined") {
-      window.addEventListener(DRIVE_SYNC_META_EVENT, onMetaChange);
-    }
+    if (typeof window !== "undefined") window.addEventListener(DRIVE_SYNC_META_EVENT, onMetaChange);
     return () => {
-      if (typeof window !== "undefined") {
-        window.removeEventListener(DRIVE_SYNC_META_EVENT, onMetaChange);
-      }
+      if (typeof window !== "undefined") window.removeEventListener(DRIVE_SYNC_META_EVENT, onMetaChange);
     };
   }, [driveConfigured]);
 
   useEffect(() => {
-    if (redirectProcessedRef.current || typeof window === "undefined") {
-      return;
-    }
+    if (redirectProcessedRef.current || typeof window === "undefined") return;
     redirectProcessedRef.current = true;
 
     const hash = window.location.hash;
-    if (!hash) {
-      return;
-    }
+    if (!hash) return;
 
     let token: string | null = null;
     try {
@@ -191,9 +191,7 @@ export function useDriveAndFileBackup(
       return;
     }
 
-    if (!token) {
-      return;
-    }
+    if (!token) return;
 
     enableDriveAutoSyncOnFirstConnect();
     updateDriveSyncMeta({ sessionNeedsRefresh: false });
@@ -361,9 +359,7 @@ export function useDriveAndFileBackup(
     );
   };
 
-  const handleCancelRestore = () => {
-    setPendingRestore(null);
-  };
+  const handleCancelRestore = () => setPendingRestore(null);
 
   return {
     lastDriveBackupAt,
@@ -375,6 +371,10 @@ export function useDriveAndFileBackup(
     errorMsg,
     lastFailedIntent,
     pendingRestore,
+    drivePassphrase,
+    setDrivePassphrase,
+    passphraseOpen,
+    setPassphraseOpen,
     autoSync,
     hasExternalAutoSync: Boolean(externalAutoSync),
     handleDriveBackup: () => runDriveIntent("backup"),

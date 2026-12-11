@@ -21,6 +21,9 @@ export function middleware(request: NextRequest) {
   if (pathname.startsWith("/api/")) {
     const apiResponse = NextResponse.next();
     apiResponse.headers.set("Content-Security-Policy", API_CONTENT_SECURITY_POLICY);
+    apiResponse.headers.set("X-Content-Type-Options", "nosniff");
+    apiResponse.headers.set("Referrer-Policy", "no-referrer");
+    apiResponse.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
     return apiResponse;
   }
 
@@ -40,6 +43,9 @@ export function middleware(request: NextRequest) {
   });
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
   return response;
 }
 

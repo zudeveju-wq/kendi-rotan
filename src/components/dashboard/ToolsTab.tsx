@@ -9,6 +9,7 @@ import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupSheet";
 import { readSessionVaultKey } from "@/components/privacy/vaultRecoveryHelpers";
 import { tr } from "@/content/tr";
+import { trLegal } from "@/content/trLegal";
 import type { buildLiveDashboardInsights } from "./dashboardInsights";
 import {
   ToolsAppSupportGroup,
@@ -150,6 +151,9 @@ export function ToolsTab({
           usdTryRate={state.usdTryRate}
           onCommitBulkAssets={onCommitBulkAssets}
         />
+        <p data-testid="calculators-legal-disclaimer" className="text-[11px] text-slate-500">
+          {trLegal.shortDisclaimer}
+        </p>
       </section>
 
       <ToolsDataImportGroup

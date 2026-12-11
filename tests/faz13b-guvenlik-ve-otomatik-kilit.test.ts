@@ -32,7 +32,7 @@ describe("Faz 13B — CSP, Güvenlik Başlıkları ve Otomatik Kasa Kilidi", () 
       isHttps: true,
     });
     expect(prodHttps).toContain("default-src 'self'");
-    expect(prodHttps).toContain("base-uri 'self'");
+    expect(prodHttps).toContain("base-uri 'none'");
     expect(prodHttps).toContain("form-action 'self'");
     expect(prodHttps).toContain("frame-ancestors 'none'");
     expect(prodHttps).toContain("object-src 'none'");
@@ -81,7 +81,7 @@ describe("Faz 13B — CSP, Güvenlik Başlıkları ve Otomatik Kasa Kilidi", () 
     expect(nextConfig).toContain("X-Content-Type-Options");
     expect(nextConfig).toContain("nosniff");
     expect(nextConfig).toContain("Referrer-Policy");
-    expect(nextConfig).toContain("strict-origin-when-cross-origin");
+    expect(nextConfig).toContain("no-referrer");
     expect(nextConfig).toContain("Permissions-Policy");
     expect(nextConfig).toContain("camera=(), microphone=(), geolocation=()");
     expect(nextConfig).toContain("Strict-Transport-Security");

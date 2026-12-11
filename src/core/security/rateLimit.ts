@@ -114,12 +114,30 @@ function firstValidIpFromHeader(value: string | null): string | null {
 }
 
 /**
+ * X-Forwarded-For basliginda istemcinin basa sahte IP eklemesine karsi
+ * ters vekilin (reverse proxy) sona ekledigi son gecerli hop IP'sini secer.
+ */
+function lastValidIpFromHeader(value: string | null): string | null {
+  if (!value) return null;
+  const parts = value.split(",");
+  for (let i = parts.length - 1; i >= 0; i -= 1) {
+    const valid = normalizeValidIp(parts[i]);
+    if (valid) return valid;
+  }
+  return null;
+}
+
+/**
  * Vercel / Cloudflare guvenilir edge basliklarini istemcinin sahteleyebilecegi
  * x-forwarded-for basliginin onune alarak gercek istemci IP'sini cikarir.
  */
 export function extractClientIp(request: Request): string {
   for (const headerName of CLIENT_IP_HEADER_ORDER) {
-    const ip = firstValidIpFromHeader(request.headers.get(headerName));
+    const raw = request.headers.get(headerName);
+    const ip =
+      headerName === "x-forwarded-for"
+        ? lastValidIpFromHeader(raw)
+        : firstValidIpFromHeader(raw);
     if (ip) return ip;
   }
   return "local";

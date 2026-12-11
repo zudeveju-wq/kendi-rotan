@@ -19,6 +19,7 @@
 - `API /api/vault` -> `src/app/api/vault/route.ts`
 - `Sayfa /ayarlar` -> `src/app/ayarlar/page.tsx`
 - `Sayfa /gizlilik` -> `src/app/gizlilik/page.tsx`
+- `Sayfa /kullanim-kosullari` -> `src/app/kullanim-kosullari/page.tsx`
 - `Sayfa /` -> `src/app/page.tsx`
 - `Sayfa /veri-silme` -> `src/app/veri-silme/page.tsx`
 
@@ -31,9 +32,9 @@
 - `scripts/kod_haritasi_uret.py` (97 satir): `harita_uret`, `main`
 - `src/app/.well-known/assetlinks.json/assetLinksService.ts` (46 satir): `DigitalAssetLinkStatement`, `buildAssetLinksPayload`
 - `src/app/.well-known/assetlinks.json/route.ts` (19 satir): `dynamic`, `GET`
-- `src/app/api/auth/drive/disconnect/route.ts` (38 satir): `runtime`, `dynamic`, `POST`
-- `src/app/api/auth/drive/exchange/route.ts` (123 satir): `runtime`, `dynamic`, `POST`
-- `src/app/api/auth/drive/refresh/route.ts` (126 satir): `runtime`, `dynamic`, `POST`
+- `src/app/api/auth/drive/disconnect/route.ts` (61 satir): `runtime`, `dynamic`, `POST`
+- `src/app/api/auth/drive/exchange/route.ts` (162 satir): `runtime`, `dynamic`, `POST`
+- `src/app/api/auth/drive/refresh/route.ts` (149 satir): `runtime`, `dynamic`, `POST`
 - `src/app/api/health/healthService.ts` (121 satir): `HealthStatus`, `DatabaseHealthState`, `MarketCacheSummary`, `HealthPayload`, `buildHealthPayload`
 - `src/app/api/health/route.ts` (17 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/cpi/route.ts` (34 satir): `dynamic`, `GET`
@@ -43,21 +44,22 @@
 - `src/app/api/market-prices/lookup/route.ts` (65 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/route.ts` (68 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/search/route.ts` (47 satir): `dynamic`, `GET`
-- `src/app/api/stats/anonymous/route.ts` (227 satir): `dynamic`, `GET`, `POST`
-- `src/app/api/vault/route.ts` (352 satir): `dynamic`, `GET`, `POST`, `DELETE`
+- `src/app/api/stats/anonymous/route.ts` (233 satir): `dynamic`, `GET`, `POST`
+- `src/app/api/vault/route.ts` (387 satir): `dynamic`, `GET`, `POST`, `PUT`, `DELETE`
 - `src/app/ayarlar/page.tsx` (10 satir): _sembol yok_
-- `src/app/gizlilik/page.tsx` (112 satir): `metadata`
+- `src/app/gizlilik/page.tsx` (133 satir): `metadata`
+- `src/app/kullanim-kosullari/page.tsx` (81 satir): `metadata`
 - `src/app/layout.tsx` (60 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (68 satir): _sembol yok_
 - `src/app/page.tsx` (10 satir): _sembol yok_
-- `src/app/veri-silme/page.tsx` (86 satir): `metadata`
-- `src/components/backup/DriveAndFileBackupCard.tsx` (319 satir): `DriveAndFileBackupCardProps`, `DriveAndFileBackupCard`
+- `src/app/veri-silme/page.tsx` (106 satir): `metadata`
+- `src/components/backup/DriveAndFileBackupCard.tsx` (353 satir): `DriveAndFileBackupCardProps`, `DriveAndFileBackupCard`
 - `src/components/backup/DriveNewerBackupBanner.tsx` (108 satir): `DriveNewerBackupBannerProps`, `DriveNewerBackupBanner`
 - `src/components/backup/RestorePreviewConfirmCard.tsx` (126 satir): `RestorePreviewConfirmCardProps`, `RestorePreviewConfirmCard`
 - `src/components/backup/backupUiHelpers.ts` (150 satir): `DRIVE_LAST_BACKUP_STORAGE_KEY`, `DRIVE_PENDING_INTENT_STORAGE_KEY`, `DrivePendingIntent`, `PendingRestorePreview`, `readLastDriveBackupAt`, `writeLastDriveBackupAt`, `savePendingDriveIntent`, `clearPendingDriveIntent`, `consumePendingDriveIntent`, `formatBackupDateTimeTr`, `formatBackupErrorMessage`, `buildSystemBrowserSettingsUrl`
 - `src/components/backup/driveAutoSyncEngine.ts` (197 satir): `isBrowserOnline`, `canAutoPushState`, `buildStateChangeSignature`, `runDriveAutoPush`, `DriveSmartPullOutcome`, `runDriveSmartPullCheck`
 - `src/components/backup/driveAutoSyncState.ts` (362 satir): `DRIVE_AUTO_SYNC_ENABLED_KEY`, `DRIVE_DISCONNECTED_FLAG_KEY`, `DRIVE_SYNC_META_STORAGE_KEY`, `DRIVE_WRITE_BRAKE_UNTIL_KEY`, `DRIVE_SYNC_META_EVENT`, `DRIVE_AUTO_PUSH_DEBOUNCE_MS`, `DRIVE_PULL_THROTTLE_MS`, `PORTFOLIO_DELETE_UNDO_WINDOW_MS`, `DriveSyncMeta`, `DriveFreshnessStatus`, `parseValidIsoMs`, `dispatchDriveSyncMetaEvent`, `readDriveAutoSyncEnabled`, `hasDriveAutoSyncPreference`, `clearDriveDisconnectedFlag`, `markDriveDisconnected`, `writeDriveAutoSyncEnabled`, `enableDriveAutoSyncOnFirstConnect`, `readDriveSyncMeta`, `updateDriveSyncMeta`, `markLocalDataUpdatedAt`, `resetDriveAccountSessionMeta`, `clearDriveSyncTracking`, `readDriveWriteBrakeUntil`, `getDriveWriteBrakeRemainingMs`, `isDriveWriteBrakeActive`, `engageDriveWriteBrake`, `clearDriveWriteBrake`, `findLatestStateRecordTimestamp`, `evaluateDriveSyncFreshness`, `isLocalDataNewerThanBackup`
-- `src/components/backup/driveBackupFlowHelpers.ts` (118 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `resolveDriveRestoreOutcome`
+- `src/components/backup/driveBackupFlowHelpers.ts` (136 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `buildDriveBackupPayload`, `resolveDriveRestoreOutcome`
 - `src/components/backup/useDriveAndFileBackup.ts` (391 satir): `BackupBusyAction`, `useDriveAndFileBackup`
 - `src/components/backup/useDriveAutoSync.ts` (397 satir): `NewerRemoteDriveBackup`, `UseDriveAutoSyncOptions`, `DriveAutoSyncController`, `useDriveAutoSync`
 - `src/components/charts/BenchmarkCompareChartSvg.tsx` (332 satir): `BENCHMARK_PORTFOLIO_COLOR`, `BENCHMARK_TARGET_COLOR`, `BENCHMARK_ZERO_COLOR`, `BenchmarkHoverReadout`, `formatBenchmarkQuoteTr`, `formatSignedPctTr`, `formatAxisPctTr`, `BenchmarkCompareChartSvgProps`, `BenchmarkCompareChartSvg`
@@ -79,11 +81,11 @@
 - `src/components/dashboard/Faz3Dashboard.tsx` (367 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (177 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
-- `src/components/dashboard/OverviewTab.tsx` (338 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
+- `src/components/dashboard/OverviewTab.tsx` (343 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (200 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (318 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
-- `src/components/dashboard/SupportFooter.tsx` (119 satir): `SupportFooterProps`, `SupportFooter`
-- `src/components/dashboard/ToolsTab.tsx` (165 satir): `ToolsTabProps`, `ToolsTab`
+- `src/components/dashboard/SupportFooter.tsx` (137 satir): `SupportFooterProps`, `SupportFooter`
+- `src/components/dashboard/ToolsTab.tsx` (169 satir): `ToolsTabProps`, `ToolsTab`
 - `src/components/dashboard/ToolsTabSections.tsx` (169 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsDataImportGroup`, `ToolsAppSupportGroup`
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
 - `src/components/dashboard/androidCashflowBridge.ts` (106 satir): `AndroidCashflowSummaryPayload`, `buildAndroidCashflowSummaryPayload`, `publishAndroidCashflowSummary`, `useAndroidCashflowWidgetBridge`
@@ -242,6 +244,7 @@
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
 - `src/content/tr.ts` (394 satir): `tr`, `TrDictionary`
 - `src/content/trBes.ts` (18 satir): `trBesExtra`
+- `src/content/trLegal.ts` (68 satir): `trLegal`
 - `src/content/trMacro.ts` (47 satir): `trMacro`
 - `src/content/trOverviewAndPrivacy.ts` (53 satir): `trDemoMode`, `trOverviewPolish`, `trTransparency`
 - `src/content/trPortfolios.ts` (91 satir): `trCustomPortfolios`, `trQuickAdd`, `trBulkAsset`, `trSimpleCsv`
@@ -258,7 +261,7 @@
 - `src/core/crypto/zeroKnowledgeGuard.ts` (272 satir): `ZeroKnowledgeVaultRequest`, `assertZeroKnowledgeVaultPayload`, `inspectPlaintextLeakage`
 - `src/core/db/anonymousStatsRepository.ts` (182 satir): `ANONYMOUS_STAT_EVENTS`, `AnonymousStatEventType`, `ANONYMOUS_STAT_PLATFORMS`, `AnonymousStatPlatform`, `AnonymousStatPayload`, `AnonymousDailyStatRow`, `RecordAnonymousStatResult`, `AnonymousStatsSummary`, `AnonymousStatValidationError`, `validateAnonymousStatPayload`, `recordAnonymousStatEvent`, `listAnonymousDailyStats`
 - `src/core/db/index.ts` (353 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
-- `src/core/db/vaultRepository.ts` (336 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `VaultUnauthorizedError`, `SyncVaultRecordResult`, `DeleteVaultResult`, `assertDeviceVaultAccess`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`, `deleteEncryptedVaultByDevice`
+- `src/core/db/vaultRepository.ts` (359 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `VaultUnauthorizedError`, `SyncVaultRecordResult`, `DeleteVaultResult`, `assertDeviceVaultAccess`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`, `deleteEncryptedVaultByDevice`
 - `src/core/finance/anonymousSession.ts` (243 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `deriveVaultDeviceId`, `verifyRecoveryCode`, `deriveVaultAuthProof`, `isValidVaultAuthProof`, `hashVaultAuthProof`, `verifyVaultAuthProof`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (390 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
 - `src/core/finance/benchmarkComparisonEngine.ts` (338 satir): `BenchmarkId`, `BenchmarkDefinition`, `BENCHMARK_DEFINITIONS`, `getBenchmarkDefinition`, `BenchmarkNormalizedPoint`, `BenchmarkComparisonInput`, `BenchmarkComparisonResult`, `deriveGramGoldTrySeries`, `computeBenchmarkComparison`, `BenchmarkSvgGeometry`, `BenchmarkSvgPadding`, `computeBenchmarkSvgGeometry`
@@ -319,25 +322,28 @@
 - `src/core/market/tefasDailyChange.ts` (375 satir): `TefasDailyChangeQuote`, `parseValidTradingDateIso`, `parseHistoryCsvDailyChange`, `fetchTefasDailyBatch`
 - `src/core/market/worldSymbols.ts` (97 satir): `WorldListing`, `resolveWorldListing`
 - `src/core/market/yahooRequestDiscipline.ts` (222 satir): `LookupMarketLike`, `defaultCurrencyForMarket`, `normalizeYahooMoney`, `parseYahooChartPayload`, `YahooQuoteResult`, `YahooDisciplineOptions`, `YAHOO_MAX_CONCURRENCY`, `YAHOO_MAX_RETRIES`, `YAHOO_BASE_DELAY_MS`, `YAHOO_MEMORY_TTL_MS`, `YAHOO_429_COOLDOWN_MS`, `clearYahooRequestCacheForTests`, `executeYahooWithDiscipline`
-- `src/core/security/csp.ts` (73 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `isHttpsOrigin`, `buildContentSecurityPolicy`
-- `src/core/security/rateLimit.ts` (146 satir): `RateLimitResult`, `checkSlidingWindowRateLimit`, `resetRateLimitBucketsForTests`, `extractClientIp`, `buildRateLimitResponse`
+- `src/core/security/csp.ts` (153 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `computeCspSha256Hash`, `THEME_BOOT_SCRIPT_CSP_HASH`, `isHttpsOrigin`, `buildContentSecurityPolicy`
+- `src/core/security/originGuard.ts` (121 satir): `OriginCheckResult`, `isAllowedOrigin`, `checkSameOriginMutation`, `assertSameOriginRequest`
+- `src/core/security/rateLimit.ts` (164 satir): `RateLimitResult`, `checkSlidingWindowRateLimit`, `resetRateLimitBucketsForTests`, `extractClientIp`, `buildRateLimitResponse`
 - `src/lib/backup/__tests__/backupEnvelope.test.ts` (111 satir): _sembol yok_
 - `src/lib/backup/__tests__/backupFixtures.ts` (48 satir): `makePayload`
 - `src/lib/backup/__tests__/fileBackup.test.ts` (75 satir): _sembol yok_
 - `src/lib/backup/__tests__/googleDriveAndroidShell.test.ts` (22 satir): _sembol yok_
 - `src/lib/backup/__tests__/googleDriveBackup.test.ts` (335 satir): _sembol yok_
-- `src/lib/backup/backupEnvelope.ts` (305 satir): `BACKUP_FORMAT`, `BACKUP_SCHEMA_VERSION`, `MAX_BACKUP_BYTES`, `BackupPayload`, `BackupEnvelope`, `BackupSummary`, `BackupErrorCode`, `BackupError`, `CreateBackupOptions`, `validateBackupPayload`, `canonicalStringify`, `computePayloadChecksum`, `createBackupEnvelope`, `serializeBackupEnvelope`, `parseAndValidateBackupEnvelope`, `summarizeBackupEnvelope`
+- `src/lib/backup/backupEnvelope.ts` (349 satir): `BACKUP_FORMAT`, `BACKUP_SCHEMA_VERSION`, `MAX_BACKUP_BYTES`, `BackupPayload`, `BackupEnvelope`, `BackupSummary`, `BackupErrorCode`, `BackupError`, `CreateBackupOptions`, `validateBackupPayload`, `canonicalStringify`, `computePayloadChecksum`, `createBackupEnvelope`, `serializeBackupEnvelope`, `parseAndValidateBackupEnvelope`, `summarizeBackupEnvelope`
 - `src/lib/backup/driveOAuthCookie.ts` (162 satir): `DRIVE_REFRESH_COOKIE_NAME`, `DRIVE_REFRESH_COOKIE_PATH`, `DRIVE_REFRESH_COOKIE_MAX_AGE`, `DriveOAuthServerConfig`, `DriveOAuthServerConfigMissing`, `DriveOAuthServerConfigResult`, `parseDriveCookieSecretKey`, `getDriveOAuthServerConfig`, `encryptDriveRefreshToken`, `decryptDriveRefreshToken`, `setDriveRefreshCookie`, `clearDriveRefreshCookie`, `driveAuthJsonResponse`
+- `src/lib/backup/encryptedDriveBackup.ts` (147 satir): `ENCRYPTED_DRIVE_BACKUP_FORMAT`, `ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION`, `MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH`, `EncryptedDriveBackupPackage`, `isEncryptedDriveBackup`, `createEncryptedDriveBackup`, `decryptEncryptedDriveBackup`
 - `src/lib/backup/fileBackup.ts` (74 satir): `BACKUP_FILE_PREFIX`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
 - `src/lib/backup/googleDriveAuth.ts` (395 satir): `DRIVE_APPDATA_SCOPE`, `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`, `disconnectGoogleDrive`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `authorizeGoogleDrive`
-- `src/lib/backup/googleDriveBackup.ts` (157 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `downloadBackupFromDrive`
+- `src/lib/backup/googleDriveBackup.ts` (177 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `downloadBackupFromDrive`
 - `src/lib/backup/googleDriveNativeBridge.ts` (131 satir): `AndroidDriveTokenPayload`, `AndroidDriveTokenRaw`, `KendiRotanAndroidBridge`, `AndroidDriveTokenResult`, `hasAndroidDriveBridge`, `requestAndroidDriveAccessToken`
 - `src/lib/backup/googleDrivePlatform.ts` (62 satir): `PlatformEnv`, `readPlatformEnv`, `isEmbeddedWebView`, `shouldUseRedirectAuth`
 - `src/lib/backup/googleDriveRedirect.ts` (132 satir): `generateOAuthState`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`
-- `src/middleware.ts` (57 satir): `middleware`, `config`
+- `src/middleware.ts` (63 satir): `middleware`, `config`
 - `tests/action-feedback-toast.test.ts` (243 satir): _sembol yok_
 - `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_
 - `tests/android-pwa-uyumluluk.test.ts` (122 satir): _sembol yok_
+- `tests/aralik-2026-guvenlik-ve-uyumluluk.test.ts` (328 satir): _sembol yok_
 - `tests/bes-acilis-bakiye-fiyat.test.ts` (225 satir): _sembol yok_
 - `tests/bes-devlet-katkisi-ve-anapara.test.ts` (361 satir): _sembol yok_
 - `tests/bes-v2-arayuz.test.ts` (387 satir): _sembol yok_

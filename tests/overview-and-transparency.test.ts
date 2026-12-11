@@ -235,14 +235,14 @@ describe("Özet Ana Kart Cilası, Grafik En Düşük/En Yüksek ve Ayarlar Şeff
     });
     expect(positiveLines).toHaveLength(2);
     expect(positiveLines[0]).toBe("Portföyünün %70'i ABD Borsaları tarafında.");
-    expect(positiveLines[1]).toContain("pozitif yönde ilerledi");
+    expect(positiveLines[1]).toContain("pozitif seyir izledi");
 
     const negativeLines = buildHumanOverviewSummary({
       allocation: summarizeAssetAllocation(holdings),
       netWorthTry: "700000",
       totalCostTry: "800000",
     });
-    expect(negativeLines[1]).toContain("negatif yönde ilerledi");
+    expect(negativeLines[1]).toContain("negatif seyir izledi");
   });
 
   it("ToolsTab üst bölümünde tam 3 satırlık 'Verin nereye gidiyor?' şeffaflık kutusunu gösterir", () => {

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import {
   assertZeroKnowledgeVaultPayload,
   type PqKemMode,
@@ -6,7 +7,6 @@ import {
 import {
   hashVaultAuthProof,
   isValidVaultAuthProof,
-  verifyVaultAuthProof,
 } from "@/core/finance/anonymousSession";
 import type { SqlExecutor } from "./index";
 
@@ -87,8 +87,31 @@ function buildStoredProofValue(vaultProof?: string): string | null {
   return `proof-v1:${hashVaultAuthProof(vaultProof)}`;
 }
 
+const PROOF_HASH_HEX_PATTERN = /^[0-9a-f]{64}$/;
+
 /**
- * Cihazin kayitli sahiplik kanitini (proof-v1:<hash>) dogrular.
+ * Sunucu tarafinda Node.js crypto.timingSafeEqual ile sabit-zamanli erisim kaniti dogrulamasi.
+ */
+function timingSafeVerifyVaultAuthProof(vaultProof: unknown, stored: string): boolean {
+  if (!isValidVaultAuthProof(vaultProof)) {
+    return false;
+  }
+  const prefix = "proof-v1:";
+  const expectedHex = stored.startsWith(prefix) ? stored.slice(prefix.length) : stored;
+  if (!PROOF_HASH_HEX_PATTERN.test(expectedHex)) {
+    return false;
+  }
+  const computedHex = hashVaultAuthProof(vaultProof);
+  const expectedBuf = Buffer.from(expectedHex, "hex");
+  const computedBuf = Buffer.from(computedHex, "hex");
+  if (expectedBuf.length !== computedBuf.length) {
+    return false;
+  }
+  return timingSafeEqual(computedBuf, expectedBuf);
+}
+
+/**
+ * Cihazin kayitli sahiplik kanitini (proof-v1:<hash>) sabit-zamanli (timingSafeEqual) dogrular.
  * Kanit baglanmis bir cihaza yanlis veya bos kanitla erisilmesini engeller.
  */
 export async function assertDeviceVaultAccess(
@@ -105,7 +128,7 @@ export async function assertDeviceVaultAccess(
     return;
   }
   if (stored.startsWith("proof-v1:")) {
-    if (!verifyVaultAuthProof(vaultProof, stored)) {
+    if (!timingSafeVerifyVaultAuthProof(vaultProof, stored)) {
       throw new VaultUnauthorizedError();
     }
   }

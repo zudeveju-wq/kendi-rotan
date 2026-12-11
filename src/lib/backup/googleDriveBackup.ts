@@ -6,6 +6,11 @@ import {
   type BackupEnvelope,
 } from "./backupEnvelope";
 import {
+  decryptEncryptedDriveBackup,
+  isEncryptedDriveBackup,
+  type EncryptedDriveBackupPackage,
+} from "./encryptedDriveBackup";
+import {
   DRIVE_BACKUP_FILE_NAME,
   GoogleDriveError,
   clearGoogleDriveToken,
@@ -98,11 +103,14 @@ function newBoundary(): string {
 /** Yedegi yoksa multipart POST ile olusturur, varsa PATCH (media) ile gunceller. */
 export async function uploadBackupToDrive(
   accessToken: string,
-  envelope: BackupEnvelope,
+  envelope: BackupEnvelope | EncryptedDriveBackupPackage,
 ): Promise<DriveBackupMetadata> {
-  const json = serializeBackupEnvelope(envelope);
+  const isEncrypted = isEncryptedDriveBackup(envelope);
+  const json = isEncrypted ? JSON.stringify(envelope) : serializeBackupEnvelope(envelope as BackupEnvelope);
   // Yuklemeden once yerelde dogrula: bozuk zarf Drive'daki saglam yedegin ustune yazilmasin.
-  await parseAndValidateBackupEnvelope(json);
+  if (!isEncrypted) {
+    await parseAndValidateBackupEnvelope(json);
+  }
 
   const existing = await getDriveBackupMetadata(accessToken);
   let response: Response;
@@ -131,8 +139,11 @@ export async function uploadBackupToDrive(
   return toMetadata(await response.json().catch(() => null));
 }
 
-/** Drive yedegini indirir ve zarf butunlugunu dogrular; hata durumunda yerel veriye dokunulmaz. */
-export async function downloadBackupFromDrive(accessToken: string): Promise<BackupEnvelope> {
+/** Drive yedegini indirir ve SHA-256 butunlugu ile (varsa E2EE) dogrular; hata durumunda yerel veriye dokunulmaz. */
+export async function downloadBackupFromDrive(
+  accessToken: string,
+  options: { passphrase?: string } = {},
+): Promise<BackupEnvelope> {
   const meta = await getDriveBackupMetadata(accessToken);
   if (!meta) {
     throw new GoogleDriveError(
@@ -147,6 +158,15 @@ export async function downloadBackupFromDrive(accessToken: string): Promise<Back
   }
   const text = await response.text();
   try {
+    if (isEncryptedDriveBackup(text)) {
+      if (!options.passphrase || options.passphrase.trim() === "") {
+        throw new BackupError(
+          "PASSPHRASE_REQUIRED",
+          "Bu Google Drive yedeği parola ile şifrelenmiş. Geri yüklemek için yedek parolanızı girin.",
+        );
+      }
+      return await decryptEncryptedDriveBackup(text, options.passphrase);
+    }
     return await parseAndValidateBackupEnvelope(text);
   } catch (error) {
     if (error instanceof BackupError) {

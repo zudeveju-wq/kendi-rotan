@@ -14,6 +14,7 @@ import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { tr } from "@/content/tr";
+import { trLegal } from "@/content/trLegal";
 import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import {
@@ -333,6 +334,10 @@ export function OverviewTab({
           onAddAsset={onOpenTradeSheet ?? onOpenPortfolioTab}
         />
       </div>
+
+      <p data-testid="overview-legal-disclaimer" className="text-center text-[11px] text-slate-500">
+        {trLegal.shortDisclaimer}
+      </p>
     </div>
   );
 }

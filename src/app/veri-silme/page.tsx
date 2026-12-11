@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { tr } from "@/content/tr";
+import { trLegal } from "@/content/trLegal";
 
 export const metadata: Metadata = {
   title: "Veri Silme Politikası — Kendi Rotan",
@@ -19,7 +20,7 @@ export default function VeriSilmePolitikasiPage() {
         >
           {tr.legal.backToAppLabel}
         </Link>
-        <span className="text-xs text-slate-600">{tr.legal.lastUpdatedLabel}</span>
+        <span className="text-xs text-slate-600">{trLegal.versionLabel}</span>
       </div>
 
       <header className="kr-card p-6 space-y-2">
@@ -59,6 +60,19 @@ export default function VeriSilmePolitikasiPage() {
               temizlediğinizde yerel cihaz anahtarı kalıcı olarak yok olur.
             </p>
           </div>
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-1">
+            <h3 className="font-semibold text-slate-900">
+              3. Google Drive (drive.appdata) Yedek Bağlantısının Kaldırılması ve 6698 Sayılı KVKK
+            </h3>
+            <p>
+              6698 sayılı KVKK uyarınca ad, soyad, TCKN veya banka şifresi toplanmaz. Google Drive
+              yedeklemesini kullandıysanız <strong>Ayarlar → Bağlantıyı Kes</strong> seçeneğiyle
+              oturum çerezini anında iptal edebilir, Google Hesabım → Güvenlik → Üçüncü taraf
+              uygulamaları bölümünden Kendi Rotan erişimini ve gizli{" "}
+              <code className="font-mono text-xs">drive.appdata</code> yedeğini kalıcı olarak
+              silebilirsiniz.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -72,6 +86,12 @@ export default function VeriSilmePolitikasiPage() {
             className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
           >
             {tr.legal.privacyLinkLabel}
+          </Link>
+          <Link
+            href="/kullanim-kosullari"
+            className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
+          >
+            {trLegal.termsLinkLabel}
           </Link>
           <Link
             href="/"

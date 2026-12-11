@@ -189,6 +189,40 @@ export function DriveAndFileBackupCard({
           </div>
         ) : null}
 
+        <div className="rounded-md border border-slate-200 bg-white p-2.5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-800">
+              İsteğe Bağlı E2EE Yedek Parolası (AES-256-GCM + Argon2id)
+            </span>
+            <button
+              type="button"
+              onClick={() => backup.setPassphraseOpen((prev) => !prev)}
+              aria-expanded={backup.passphraseOpen}
+              data-testid="drive-e2ee-passphrase-toggle"
+              className="text-xs font-semibold text-slate-700 underline underline-offset-2"
+            >
+              {backup.passphraseOpen ? "Gizle" : "Parola Ekle / Çöz"}
+            </button>
+          </div>
+          {backup.passphraseOpen ? (
+            <div className="space-y-1.5">
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={backup.drivePassphrase}
+                onChange={(e) => backup.setDrivePassphrase(e.target.value)}
+                placeholder="Boş bırakırsanız tek tıkla şifresiz Drive yedeği alınır (en az 6 karakter)"
+                data-testid="drive-e2ee-passphrase-input"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+              />
+              <p className="text-[11px] text-slate-600">
+                Parola girerseniz yedeğiniz cihazınızdan çıkmadan AES-256-GCM + Argon2id ile
+                şifrelenir. Parola sunucuya gönderilmez; geri yüklerken aynı parolayı girmeniz gerekir.
+              </p>
+            </div>
+          ) : null}
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"

@@ -2,9 +2,14 @@ import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { hasPersonalVaultData } from "@/components/dashboard/vaultConflictMerge";
 import {
+  createBackupEnvelope,
   summarizeBackupEnvelope,
   type BackupEnvelope,
 } from "@/lib/backup/backupEnvelope";
+import {
+  createEncryptedDriveBackup,
+  type EncryptedDriveBackupPackage,
+} from "@/lib/backup/encryptedDriveBackup";
 import {
   authorizeGoogleDrive,
   clearGoogleDriveToken,
@@ -86,12 +91,25 @@ export function completeDriveSwitch(
   void triggerSmartPullCheck(true);
 }
 
+/** Parola verilirse AES-256-GCM + Argon2id E2EE yedek, bos ise standart SHA-256 yedek zarfi uretir. */
+export async function buildDriveBackupPayload(
+  state: StoredAppState,
+  passphrase?: string,
+): Promise<BackupEnvelope | EncryptedDriveBackupPackage> {
+  const trimmed = passphrase?.trim() ?? "";
+  if (trimmed.length > 0) {
+    return createEncryptedDriveBackup(state, trimmed);
+  }
+  return createBackupEnvelope(state);
+}
+
 /** Drive yedegini indirir; cihaz bos/demo ise dogrudan, dolu ise onay onizlemesi dondurur. */
 export async function resolveDriveRestoreOutcome(
   accessToken: string,
   currentState: StoredAppState,
+  passphrase?: string,
 ): Promise<DriveRestoreOutcome> {
-  const envelope = await downloadBackupFromDrive(accessToken);
+  const envelope = await downloadBackupFromDrive(accessToken, { passphrase });
   const summary = summarizeBackupEnvelope(envelope);
   enableDriveAutoSyncOnFirstConnect();
   updateDriveSyncMeta({ sessionNeedsRefresh: false });

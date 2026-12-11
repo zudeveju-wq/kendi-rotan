@@ -20,6 +20,8 @@ export interface BackupEnvelope {
   exportedAt: string;
   appVersion: string;
   checksumSha256: string;
+  /** Aralik 2026 butunluk kilidi: SHA-256 ozeti (eski v2 yedeklerde opsiyonel). */
+  integritySha256?: string;
   payload: BackupPayload;
 }
 
@@ -39,6 +41,9 @@ export type BackupErrorCode =
   | "MISSING_FIELD"
   | "UNSUPPORTED_VERSION"
   | "CHECKSUM_MISMATCH"
+  | "PASSPHRASE_REQUIRED"
+  | "INVALID_PASSPHRASE"
+  | "DECRYPTION_FAILED"
   | "TOO_LARGE"
   | "CRYPTO_UNAVAILABLE";
 
@@ -209,12 +214,14 @@ export async function createBackupEnvelope(
   validateBackupPayload(payload);
   // Derin kopya: sonradan state degisse bile zarf ve checksum tutarli kalir.
   const frozen = JSON.parse(JSON.stringify(payload)) as BackupPayload;
+  const sha256 = await computePayloadChecksum(frozen);
   return {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     format: BACKUP_FORMAT,
     exportedAt: (options.now ?? new Date()).toISOString(),
     appVersion: resolveAppVersion(options.appVersion),
-    checksumSha256: await computePayloadChecksum(frozen),
+    checksumSha256: sha256,
+    integritySha256: sha256,
     payload: frozen,
   };
 }
@@ -244,6 +251,31 @@ export async function parseAndValidateBackupEnvelope(raw: string | unknown): Pro
     throw new BackupError("INVALID_STRUCTURE", "Yedek dosyası bozuk: beklenen yedek zarfı bulunamadı.");
   }
 
+  // Geriye donuk uyumluluk: zarfsiz eski duz JSON (v1 StoredAppState) yedeklerini guvenle oku.
+  const isLegacyPlainState =
+    parsed.format === undefined &&
+    parsed.schemaVersion === undefined &&
+    parsed.payload === undefined &&
+    parsed.version === 1 &&
+    typeof parsed.deviceId === "string" &&
+    Array.isArray(parsed.holdings);
+  if (isLegacyPlainState) {
+    validateBackupPayload(parsed);
+    const frozen = JSON.parse(JSON.stringify(parsed)) as BackupPayload;
+    const sha256 = await computePayloadChecksum(frozen);
+    return {
+      schemaVersion: BACKUP_SCHEMA_VERSION,
+      format: BACKUP_FORMAT,
+      exportedAt: typeof parsed.updatedAt === "string" && !Number.isNaN(Date.parse(parsed.updatedAt))
+        ? parsed.updatedAt
+        : new Date().toISOString(),
+      appVersion: "legacy-v1",
+      checksumSha256: sha256,
+      integritySha256: sha256,
+      payload: frozen,
+    };
+  }
+
   for (const field of ["schemaVersion", "format", "exportedAt", "appVersion", "checksumSha256", "payload"]) {
     if (parsed[field] === undefined || parsed[field] === null) {
       throw new BackupError("MISSING_FIELD", `Yedek eksik: "${field}" alanı bulunamadı.`);
@@ -268,9 +300,18 @@ export async function parseAndValidateBackupEnvelope(raw: string | unknown): Pro
   if (typeof parsed.checksumSha256 !== "string" || !/^[0-9a-f]{64}$/.test(parsed.checksumSha256)) {
     throw new BackupError("INVALID_STRUCTURE", "Yedek bozuk: bütünlük özeti (SHA-256) geçersiz.");
   }
+  if (
+    parsed.integritySha256 !== undefined &&
+    (typeof parsed.integritySha256 !== "string" || !/^[0-9a-f]{64}$/.test(parsed.integritySha256))
+  ) {
+    throw new BackupError("INVALID_STRUCTURE", "Yedek bozuk: integritySha256 bütünlük özeti geçersiz.");
+  }
 
   const actual = await computePayloadChecksum(parsed.payload);
-  if (actual !== parsed.checksumSha256) {
+  if (
+    actual !== parsed.checksumSha256 ||
+    (parsed.integritySha256 !== undefined && actual !== parsed.integritySha256)
+  ) {
     throw new BackupError(
       "CHECKSUM_MISMATCH",
       "Yedek bütünlük doğrulaması başarısız: dosya değiştirilmiş veya bozulmuş. Mevcut verileriniz korundu.",
@@ -284,6 +325,9 @@ export async function parseAndValidateBackupEnvelope(raw: string | unknown): Pro
     exportedAt: parsed.exportedAt,
     appVersion: parsed.appVersion,
     checksumSha256: parsed.checksumSha256,
+    ...(typeof parsed.integritySha256 === "string"
+      ? { integritySha256: parsed.integritySha256 }
+      : {}),
     payload: parsed.payload,
   };
 }
