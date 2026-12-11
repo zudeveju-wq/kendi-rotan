@@ -24,6 +24,7 @@ import {
   runDriveSmartPullCheck,
 } from "./driveAutoSyncEngine";
 import {
+  DEFAULT_DRIVE_SYNC_META,
   DRIVE_AUTO_PUSH_DEBOUNCE_MS,
   DRIVE_PULL_THROTTLE_MS,
   DRIVE_SYNC_META_EVENT,
@@ -87,8 +88,8 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
   } = options;
   const { showToast } = useActionToast();
 
-  const [autoSyncEnabled, setAutoSyncEnabled] = useState<boolean>(() => readDriveAutoSyncEnabled());
-  const [syncMeta, setSyncMeta] = useState<DriveSyncMeta>(() => readDriveSyncMeta());
+  const [autoSyncEnabled, setAutoSyncEnabled] = useState<boolean>(false);
+  const [syncMeta, setSyncMeta] = useState<DriveSyncMeta>(() => ({ ...DEFAULT_DRIVE_SYNC_META }));
   const [isAutoSyncing, setIsAutoSyncing] = useState(false);
   const [newerRemoteBackup, setNewerRemoteBackup] = useState<NewerRemoteDriveBackup | null>(null);
   const [pendingRemotePreview, setPendingRemotePreview] = useState<PendingRestorePreview | null>(null);

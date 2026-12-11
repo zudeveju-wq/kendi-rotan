@@ -5,6 +5,7 @@ import Decimal from "decimal.js";
 import {
   calculatePortfolioDailyPerformance,
   extractUsdTryChangePct,
+  isSyntheticNonMarketSymbol,
   mapAssetClassToLookupMarket,
   normalizeMatchSymbol,
   type AssetClass,
@@ -159,7 +160,7 @@ export function buildDailyChangeQueryItems(holdings: readonly DailyHoldingLike[]
     if (holding.assetClass === "TL_CASH") continue;
     const market = mapAssetClassToLookupMarket(holding.assetClass, holding.subType);
     const symbol = normalizeMatchSymbol(holding.symbol, holding.assetClass, holding.subType);
-    if (!market || !symbol) continue;
+    if (!market || !symbol || isSyntheticNonMarketSymbol(symbol)) continue;
     seen.add(`${market}:${symbol}`);
   }
   if (seen.size > 0) {

@@ -39,7 +39,7 @@ export default function VeriSilmePolitikasiPage() {
               1. Uygulama İçinden Anında Silme (Yerel + Bulut Kasası)
             </h3>
             <p>
-              Uygulama içinde <strong>TR &amp; Gizlilik → Tüm Veriyi Sil</strong> (veya{" "}
+              Uygulama içinde <strong>Ayarlar → Tüm Veriyi Sil</strong> (veya{" "}
               <strong>Bulut Kasasını Sil</strong>) seçeneğini kullandığınızda hem yerel
               cihazınızdaki tüm portföy, nakit akışı ve BES verileri hem de sunucudaki
               şifreli kasa kaydınız geri döndürülemez biçimde anında silinir. Cihazda aktif

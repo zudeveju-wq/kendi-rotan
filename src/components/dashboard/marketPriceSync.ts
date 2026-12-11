@@ -2,6 +2,7 @@
 
 import {
   applyMarketPricesToHoldings,
+  isSyntheticNonMarketSymbol,
   mapAssetClassToLookupMarket,
   normalizeMatchSymbol,
   toDecimal,
@@ -110,7 +111,7 @@ function collectStaleMatchedLookups(
     const market = mapAssetClassToLookupMarket(holding.assetClass, holding.subType);
     if (!market) continue;
     const symbol = normalizeMatchSymbol(holding.symbol, holding.assetClass, holding.subType);
-    if (!symbol) continue;
+    if (!symbol || isSyntheticNonMarketSymbol(symbol)) continue;
     const quote = quoteMap.get(`${market}::${symbol}`);
     if (quote && isMatchedQuoteStale(holding, quote, market, sessionNow)) {
       staleTargets.push({ symbol, market });
@@ -170,6 +171,7 @@ async function loadInternalMarketSnapshot(
   const lookupQueue: Array<{ symbol: string; market: LookupMarketName }> = [];
   const seenLookup = new Set<string>();
   for (const item of [...firstPass.unmatchedLookups, ...staleLookups]) {
+    if (isSyntheticNonMarketSymbol(item.symbol)) continue;
     const key = `${item.market}::${item.symbol}`;
     if (!seenLookup.has(key)) {
       seenLookup.add(key);
@@ -230,6 +232,7 @@ function hasPositiveMarketValue(holding: HoldingRecord): boolean {
 }
 
 function includeInPriceFetch(holding: HoldingRecord, sessionNow: Date): boolean {
+  if (isSyntheticNonMarketSymbol(holding.symbol)) return false;
   if (hasPositiveMarketValue(holding)) {
     if (holding.assetClass === "BIST" && !isBistSessionOpen(sessionNow)) return false;
     if (holding.assetClass === "US_EQUITY" && !isListedSessionOpen(holding.symbol, sessionNow)) return false;

@@ -38,6 +38,7 @@ import { buildLiveDashboardInsights } from "./dashboardInsights";
 import { cleanSettingsUrlForTab, scrollWindowToTop, writeSavedTab, type AppTab } from "./dashboardTab";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
 import { useDashboardFeedbackActions } from "./useDashboardFeedbackActions";
+import { useMobileBackGuard } from "./useMobileBackGuard";
 import { useWidgetUrlNavigation } from "./useWidgetUrlNavigation";
 
 export type { AppTab };
@@ -106,6 +107,21 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
   }, [isVaultLocked]);
 
   useWidgetUrlNavigation({ initialTab, isVaultLocked, setActiveTab, setOverviewSheet, setQuickAddOpen });
+  useMobileBackGuard({
+    isAndroidApp,
+    hasOpenOverlay: quickAddOpen || overviewSheet !== null || feedback.demoConfirmOpen,
+    activeTab,
+    onCloseTopOverlay: () => {
+      if (quickAddOpen) return setQuickAddOpen(false);
+      if (overviewSheet !== null) return setOverviewSheet(null);
+      if (feedback.demoConfirmOpen) return feedback.cancelDemoConfirm();
+      if (typeof document !== "undefined") {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      }
+    },
+    onGoOverview: () => selectTab("ozet"),
+    showToast,
+  });
 
   const besSyncTriggeredRef = useRef(false);
   useEffect(() => {

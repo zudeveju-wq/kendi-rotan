@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import {
+  isSyntheticNonMarketSymbol,
   mapAssetClassToLookupMarket,
   normalizeMatchSymbol,
   type OhlcPoint,
@@ -26,7 +27,9 @@ export function useHoldingsSparklines(
       .map((h) => {
         const market = mapAssetClassToLookupMarket(h.assetClass, h.subType);
         const symbol = normalizeMatchSymbol(h.symbol, h.assetClass, h.subType);
-        return market && symbol ? { id: h.id, market, symbol, key: `${market}:${symbol}` } : null;
+        return market && symbol && !isSyntheticNonMarketSymbol(symbol)
+          ? { id: h.id, market, symbol, key: `${market}:${symbol}` }
+          : null;
       })
       .filter((t): t is NonNullable<typeof t> => t !== null);
 

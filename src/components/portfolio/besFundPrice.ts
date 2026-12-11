@@ -9,6 +9,8 @@ export interface BesFundPriceRow {
   unitPrice: string;
 }
 
+import { isSyntheticNonMarketSymbol } from "@/core/finance";
+
 export interface CachedQuote {
   symbol?: string;
   market?: string;
@@ -70,7 +72,7 @@ export async function resolveBefasUnitPrice(
   options?: { cache?: readonly CachedQuote[]; fetchImpl?: typeof fetch },
 ): Promise<string | null> {
   const code = symbol.trim().toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9.-]{1,14}$/.test(code)) {
+  if (isSyntheticNonMarketSymbol(code) || !/^[A-Z0-9][A-Z0-9.-]{1,14}$/.test(code)) {
     return null;
   }
   const cached = priceFromQuoteCache(code, options?.cache ?? []);

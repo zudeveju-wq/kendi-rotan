@@ -76,7 +76,7 @@ export default function GizlilikPolitikasiPage() {
         </p>
         <p className="text-sm text-slate-700">
           <strong>Anonim Günlük Kullanım Sayaçları (İsteğe Bağlı):</strong> Varsayılan
-          olarak kapalıdır. <strong>TR &amp; Gizlilik → Bildirim Tercihleri</strong>{" "}
+          olarak kapalıdır. <strong>Ayarlar → Bildirim Tercihleri</strong>{" "}
           bölümünden açıkça onay vermeniz halinde yalnızca kimliksiz günlük toplam
           sayaçlar (platform türü ve genel özellik kullanım sayısı) kaydedilir. Bu
           sayaçlarda cihaz kimliği, IP adresi, konum, portföy sembolü veya finansal tutar

@@ -326,6 +326,7 @@ export type {
 export {
   applyMarketPricesToHoldings,
   displayAssetCode,
+  isSyntheticNonMarketSymbol,
   lockedQuoteCurrency,
   mapAssetClassToLookupMarket,
   normalizeMatchSymbol,

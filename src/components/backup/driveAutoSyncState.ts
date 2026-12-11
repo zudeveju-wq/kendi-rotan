@@ -20,13 +20,15 @@ export interface DriveSyncMeta {
 
 export type DriveFreshnessStatus = "remote_newer" | "local_newer" | "in_sync";
 
-const DEFAULT_META: DriveSyncMeta = {
+export const DEFAULT_DRIVE_SYNC_META: DriveSyncMeta = {
   dirtyAt: null,
   localUpdatedAt: null,
   lastAutoSyncAt: null,
   lastKnownRemoteModifiedAt: null,
   sessionNeedsRefresh: false,
 };
+
+const DEFAULT_META: DriveSyncMeta = DEFAULT_DRIVE_SYNC_META;
 
 function safeLocalStorage(): Storage | null {
   try {

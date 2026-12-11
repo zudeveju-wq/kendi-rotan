@@ -246,6 +246,19 @@ export function displayAssetCode(symbol: string, market: string): string {
   return clean;
 }
 
+const SYNTHETIC_NON_MARKET_SYMBOLS = new Set<string>(["BES-DK"]);
+
+/**
+ * Gercek bir borsa/fon piyasasinda islem gormeyen sentetik kayitlari
+ * (orn. BES-DK devlet katkisi temsili kaydi) deterministik olarak ayirir.
+ */
+export function isSyntheticNonMarketSymbol(symbol: string | null | undefined): boolean {
+  if (!symbol) {
+    return false;
+  }
+  return SYNTHETIC_NON_MARKET_SYMBOLS.has(symbol.trim().toUpperCase());
+}
+
 /**
  * Piyasa fiyatlarini portfoy varliklarina yalnizca Decimal hassasiyetiyle uygular.
  * Gecersiz/0 fiyatlarda mevcut marketValueTry korunur (Poka-Yoke).
@@ -278,7 +291,7 @@ export function applyMarketPricesToHoldings<T extends ValuationHoldingLike>(
     }
 
     const matchSymbol = normalizeMatchSymbol(holding.symbol, holding.assetClass, holding.subType);
-    if (!matchSymbol) {
+    if (!matchSymbol || isSyntheticNonMarketSymbol(matchSymbol)) {
       return holding;
     }
 
