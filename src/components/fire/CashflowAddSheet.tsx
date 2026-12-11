@@ -167,9 +167,10 @@ export function CashflowAddSheet({
 
   return (
     <RecordEditSheet
-      title="Tekil Gelir / Gider Ekle"
+      title="Gelir / Gider Ekle"
       testId="cashflow-add-sheet"
       onClose={onClose}
+      closeButtonVariant="icon"
     >
       <p className="text-xs text-slate-500">
         Tutar yaz, kategori etiketine dokun ve kaydet — tarih bugüne hazırdır.
@@ -343,15 +344,8 @@ export function CashflowAddSheet({
 
         {error ? <p className="kr-alert-error sm:col-span-2">{error}</p> : null}
 
-        <div className="flex flex-wrap justify-end gap-2 pt-1 sm:col-span-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="kr-touch-btn rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100"
-          >
-            Vazgeç
-          </button>
-          <button type="submit" disabled={isSubmitting} data-testid="cashflow-submit-btn" className="kr-btn-primary">
+        <div className="pt-1 sm:col-span-2">
+          <button type="submit" disabled={isSubmitting} data-testid="cashflow-submit-btn" className="kr-btn-primary w-full">
             Kayıt Ekle
           </button>
         </div>

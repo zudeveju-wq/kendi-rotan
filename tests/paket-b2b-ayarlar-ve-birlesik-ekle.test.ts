@@ -158,9 +158,14 @@ describe("Paket B2-B — 3. CashflowAddSheet 2500 Yok + Her Ay Tekrarla", () => 
       }),
     );
 
+    const sheet = document.querySelector('[data-testid="cashflow-add-sheet"]');
     const amountInput = document.querySelector<HTMLInputElement>('[data-testid="cashflow-amount-input"]')!;
     const repeatCheckbox = document.querySelector<HTMLInputElement>('[data-testid="cashflow-repeat-monthly"]')!;
 
+    expect(sheet?.getAttribute("aria-label")).toBe("Gelir / Gider Ekle");
+    expect(sheet?.querySelector('[data-testid="cashflow-add-sheet-close"]')?.textContent).toBe("×");
+    expect(sheet?.textContent).not.toContain("Vazgeç");
+    expect(sheet?.querySelector('[data-testid="cashflow-submit-btn"]')?.textContent).toContain("Kayıt Ekle");
     expect(amountInput.value).toBe("");
     expect(document.body.textContent).not.toContain("2500");
     expect(repeatCheckbox.checked).toBe(false);

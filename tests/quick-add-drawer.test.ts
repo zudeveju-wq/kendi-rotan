@@ -86,45 +86,47 @@ describe("Sabit alt bar (+) hızlı ekle çekmecesi ve masaüstü + Ekle", () =>
     expect(drawer?.getAttribute("aria-modal")).toBe("true");
 
     const options = document.querySelectorAll('[data-testid="quick-add-options-list"] li button');
-    expect(options).toHaveLength(4);
-    expect(options[0]?.textContent).toContain(tr.quickAdd.optionQuickAssetTitle);
-    expect(options[1]?.textContent).toContain(tr.quickAdd.optionTradeTitle);
-    expect(options[2]?.textContent).toContain(tr.quickAdd.optionCashflowTitle);
-    expect(options[3]?.textContent).toContain(tr.quickAdd.optionNewPortfolioTitle);
+    expect(options).toHaveLength(3);
+    expect(options[0]?.textContent).toContain(tr.quickAdd.optionTradeTitle);
+    expect(options[0]?.textContent).toContain(tr.quickAdd.optionTradeDesc);
+    expect(options[1]?.textContent).toContain(tr.quickAdd.optionCashflowTitle);
+    expect(options[2]?.textContent).toContain(tr.quickAdd.optionNewPortfolioTitle);
+    expect(document.querySelector('[data-testid="quick-add-option-asset"]')).toBeNull();
+    expect(document.querySelector('[data-testid="quick-add-drawer-close"]')?.textContent).toBe("×");
 
     // Ticari olmayan Play Store beyanı gereği destek butonu şimdilik gizlidir
     expect(document.querySelector('[data-testid="support-project-button"]')).toBeNull();
   });
 
-  it("3 seçenek ilgili akışları doğru şekilde tetikler (Hızlı Varlık, İşlem, Gelir/Gider)", async () => {
+  it("3 seçenek ilgili akışları doğru şekilde tetikler (Varlık/İşlem, Gelir/Gider, Portföy)", async () => {
     await renderDashboard();
 
-    // 1) Varlık Ekle (Hızlı)
-    await click(document.querySelector<HTMLButtonElement>('[data-testid="mobile-quick-add-button"]')!);
-    await click(document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-asset"]')!);
-    expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();
-    expect(document.querySelector('[data-testid="quick-asset-add-sheet"]')).toBeTruthy();
-    expect(document.querySelector('[data-testid="quick-asset-portfolio-select"]')).toBeTruthy();
-    await click(document.querySelector<HTMLButtonElement>('[data-testid="quick-asset-add-sheet-close"]')!);
-    expect(document.querySelector('[data-testid="quick-asset-add-sheet"]')).toBeNull();
-
-    // 2) Alış / Satış İşlemi
+    // 1) Varlık / İşlem Ekle -> birleşik TradeEntrySheet, Alım/Satım sekmesi
     await click(document.querySelector<HTMLButtonElement>('[data-testid="mobile-quick-add-button"]')!);
     await click(document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-trade"]')!);
     expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();
+    expect(document.querySelector('[data-testid="quick-asset-add-sheet"]')).toBeNull();
     expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="trade-mode-single"]')?.getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector('[data-testid="trade-mode-bulk"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="trade-mode-bes"]')).toBeTruthy();
     await click(document.querySelector<HTMLButtonElement>('[data-testid="trade-entry-sheet-close"]')!);
     expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeNull();
 
-    // 3) Gelir / Gider Ekle
+    // 2) Gelir / Gider Ekle
     await click(document.querySelector<HTMLButtonElement>('[data-testid="mobile-quick-add-button"]')!);
     await click(document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-cashflow"]')!);
     expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();
-    expect(document.querySelector('[data-testid="cashflow-add-sheet"]')).toBeTruthy();
+    const cashflowSheet = document.querySelector('[data-testid="cashflow-add-sheet"]');
+    expect(cashflowSheet).toBeTruthy();
+    expect(cashflowSheet?.getAttribute("aria-label")).toBe("Gelir / Gider Ekle");
+    expect(cashflowSheet?.querySelector('[data-testid="cashflow-add-sheet-close"]')?.textContent).toBe("×");
+    expect(cashflowSheet?.textContent).not.toContain("Vazgeç");
+    expect(cashflowSheet?.textContent).toContain("Kayıt Ekle");
     await click(document.querySelector<HTMLButtonElement>('[data-testid="cashflow-add-sheet-close"]')!);
     expect(document.querySelector('[data-testid="cashflow-add-sheet"]')).toBeNull();
 
-    // 4) Yeni Portföy Oluştur
+    // 3) Yeni Portföy Oluştur
     await click(document.querySelector<HTMLButtonElement>('[data-testid="mobile-quick-add-button"]')!);
     await click(document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-portfolio"]')!);
     expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();

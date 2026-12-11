@@ -4,7 +4,7 @@ import React, { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { tr } from "@/content/tr";
 
-export type QuickAddOptionKind = "quick_asset" | "trade" | "cashflow" | "new_portfolio";
+export type QuickAddOptionKind = "trade" | "cashflow" | "new_portfolio";
 
 export interface QuickAddDrawerProps {
   open: boolean;
@@ -25,13 +25,6 @@ function OptionIcon({ kind }: { kind: QuickAddOptionKind }) {
     "aria-hidden": true as const,
     className: "shrink-0",
   };
-  if (kind === "quick_asset") {
-    return (
-      <svg {...common}>
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-    );
-  }
   if (kind === "trade") {
     return (
       <svg {...common}>
@@ -81,12 +74,6 @@ const OPTIONS: ReadonlyArray<{
   title: string;
   desc: string;
 }> = [
-  {
-    kind: "quick_asset",
-    testId: "quick-add-option-asset",
-    title: tr.quickAdd.optionQuickAssetTitle,
-    desc: tr.quickAdd.optionQuickAssetDesc,
-  },
   {
     kind: "trade",
     testId: "quick-add-option-trade",
@@ -169,9 +156,9 @@ export function QuickAddDrawer({ open, onClose, onSelectOption }: QuickAddDrawer
             data-testid="quick-add-drawer-close"
             aria-label={tr.common.close}
             onClick={onClose}
-            className="kr-btn-secondary kr-touch-btn px-3.5 text-xs"
+            className="kr-touch-btn inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md border border-slate-300 text-lg font-semibold leading-none text-slate-800 hover:bg-slate-100"
           >
-            {tr.common.close}
+            ×
           </button>
         </div>
 
