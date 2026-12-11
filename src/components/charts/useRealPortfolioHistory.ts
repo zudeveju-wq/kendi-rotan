@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import {
-  buildRealPortfolioHistory,
+  buildRealPortfolioHistoryWithMetrics,
+  computePortfolioCurveMetrics,
   resolveHoldingHistoryTarget,
   toDecimal,
   type AssetClass,
@@ -12,6 +13,7 @@ import {
   type CurrencyCode,
   type LookupMarketName,
   type OhlcPoint,
+  type PortfolioCurveMetrics,
 } from "@/core/finance";
 
 const HISTORY_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -92,12 +94,16 @@ export interface UseRealPortfolioHistoryInput {
   usdTryRate: string;
   displayCurrency: CurrencyCode;
   assetClassFilter?: AssetClass | "ALL";
+  besStateVestingRatio?: string;
 }
 
 export interface UseRealPortfolioHistoryResult {
   points: OhlcPoint[];
+  metrics: PortfolioCurveMetrics;
   loading: boolean;
 }
+
+const EMPTY_CURVE_METRICS = computePortfolioCurveMetrics([]);
 
 /**
  * Portfoydeki aktif varliklarin ve gerekirse USD/TRY kurunun gecmis kapanislarini
@@ -111,6 +117,7 @@ export function useRealPortfolioHistory({
   usdTryRate,
   displayCurrency,
   assetClassFilter = "ALL",
+  besStateVestingRatio,
 }: UseRealPortfolioHistoryInput): UseRealPortfolioHistoryResult {
   const [loadedState, setLoadedState] = useState<{
     signature: string;
@@ -206,11 +213,11 @@ export function useRealPortfolioHistory({
     return () => controller.abort();
   }, [targetsSignature]);
 
-  const points = useMemo(() => {
+  const curveResult = useMemo(() => {
     if (targets.length > 0 && loadedState.signature !== targetsSignature) {
-      return [];
+      return { points: [], metrics: EMPTY_CURVE_METRICS };
     }
-    return buildRealPortfolioHistory({
+    return buildRealPortfolioHistoryWithMetrics({
       holdings: activeHoldings,
       priceHistories: loadedState.priceHistories,
       usdTryHistory: loadedState.usdTryHistory,
@@ -218,16 +225,20 @@ export function useRealPortfolioHistory({
       currentPortfolioTry,
       displayCurrency,
       todayIsoDate: getTodayIsoDate(),
+      timeframe,
+      besStateVestingRatio,
     });
   }, [
     activeHoldings,
+    besStateVestingRatio,
     currentPortfolioTry,
     displayCurrency,
     loadedState,
     targets.length,
     targetsSignature,
+    timeframe,
     usdTryRate,
   ]);
 
-  return { points, loading };
+  return { points: curveResult.points, metrics: curveResult.metrics, loading };
 }

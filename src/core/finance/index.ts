@@ -377,6 +377,7 @@ export {
 export type { ConsolidatedHolding, GroupableHoldingLike, PortfolioHoldingGroup, PortfolioSortKey } from "./portfolioGrouping";
 export { consolidateHoldingsBySymbol, groupPortfolioHoldings } from "./portfolioGrouping";
 export * from "./portfolioHistoryEngine";
+export * from "./portfolioCurveMetrics";
 export * from "./besContractEngine";
 export * from "./dailyPerformanceEngine";
 export * from "./customPortfolios";

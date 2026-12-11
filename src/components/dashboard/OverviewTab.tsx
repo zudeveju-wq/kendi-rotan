@@ -16,6 +16,7 @@ import { tr } from "@/content/tr";
 import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import {
+  computeBesStateVestingRatio,
   toDecimal,
   type AssetClass,
   type BesNetWorthBreakdown,
@@ -143,6 +144,10 @@ export function OverviewTab({
   }, [curveCategory, selectedCategory]);
 
   const liveHistory = currentPortfolioTry !== undefined;
+  const besStateVestingRatio = useMemo(
+    () => (selectedCategory ? "1" : computeBesStateVestingRatio(besBreakdown)),
+    [besBreakdown, selectedCategory],
+  );
   const categoryHistory = useRealPortfolioHistory({
     holdings,
     timeframe: portfolioTimeframe,
@@ -150,9 +155,11 @@ export function OverviewTab({
     usdTryRate,
     displayCurrency,
     assetClassFilter: selectedCategory?.assetClass ?? "ALL",
+    besStateVestingRatio,
   });
   const curvePoints = liveHistory ? categoryHistory.points : portfolioOhlcPoints;
   const curveLoading = liveHistory ? categoryHistory.loading : portfolioHistoryLoading;
+  const showFlowSummary = liveHistory && categoryHistory.metrics.hasCapitalFlows;
 
   const humanSummary = useMemo(
     () =>
@@ -252,6 +259,48 @@ export function OverviewTab({
             </>
           }
           showRangeMinMaxBar
+          periodChangePctOverride={showFlowSummary ? categoryHistory.metrics.twrReturnPct : undefined}
+          periodChangeLabel={showFlowSummary ? "Piyasa Getirisi (TWR)" : undefined}
+          footerSlot={
+            showFlowSummary ? (
+              <div
+                data-testid="portfolio-curve-flow-summary"
+                className="kr-tabular mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600"
+              >
+                <span>
+                  Değer Değişimi:{" "}
+                  <strong className="font-semibold text-slate-800">
+                    <MaskedAmount
+                      amount={categoryHistory.metrics.valueChangeAmount ?? "0"}
+                      currency={displayCurrency}
+                    />
+                  </strong>{" "}
+                  {categoryHistory.metrics.valueChangePct !== null ? (
+                    <span>
+                      (
+                      <MaskedMetric
+                        value={categoryHistory.metrics.valueChangePct}
+                        isPercentage
+                      />
+                      )
+                    </span>
+                  ) : null}
+                </span>
+                <span aria-hidden="true" className="text-slate-400">
+                  ·
+                </span>
+                <span>
+                  Net Giriş/Çıkış:{" "}
+                  <strong className="font-semibold text-slate-800">
+                    <MaskedAmount
+                      amount={categoryHistory.metrics.netCapitalFlow}
+                      currency={displayCurrency}
+                    />
+                  </strong>
+                </span>
+              </div>
+            ) : undefined
+          }
         />
       </section>
 

@@ -57,6 +57,8 @@ export interface LightweightMarketChartProps {
   leadingSlot?: React.ReactNode;
   footerSlot?: React.ReactNode;
   showRangeMinMaxBar?: boolean;
+  periodChangePctOverride?: string | null;
+  periodChangeLabel?: string;
 }
 
 interface CrosshairReadout {
@@ -105,6 +107,8 @@ export function LightweightMarketChart({
   leadingSlot,
   footerSlot,
   showRangeMinMaxBar = false,
+  periodChangePctOverride,
+  periodChangeLabel,
 }: LightweightMarketChartProps) {
   const { isPrivacyMode } = usePrivacy();
   const { resolvedTheme } = useTheme();
@@ -145,7 +149,10 @@ export function LightweightMarketChart({
   themeRef.current = resolvedTheme;
   const hasPoints = lockedSeries.points.length > 0;
   const latestPoint = lockedSeries.latestPoint;
-  const periodChangePct = lockedSeries.periodChangePct;
+  const periodChangePct =
+    periodChangePctOverride !== undefined
+      ? periodChangePctOverride
+      : lockedSeries.periodChangePct;
   const isNegativePeriod = periodChangePct !== null && periodChangePct.startsWith("-");
 
   useEffect(() => {
@@ -330,10 +337,10 @@ export function LightweightMarketChart({
               }
             >
               {periodChangePct === null
-                ? "Dönem: —"
+                ? `${periodChangeLabel ?? "Dönem"}: —`
                 : masked
-                  ? `Dönem Değişimi: ${PRIVACY_MASK}`
-                  : `Dönem: ${periodChangePct.startsWith("-") ? periodChangePct : `+${periodChangePct}`}%`}
+                  ? `${periodChangeLabel ?? "Dönem Değişimi"}: ${PRIVACY_MASK}`
+                  : `${periodChangeLabel ?? "Dönem"}: ${periodChangePct.startsWith("-") ? periodChangePct : `+${periodChangePct}`}%`}
             </span>
           </div>
         </div>

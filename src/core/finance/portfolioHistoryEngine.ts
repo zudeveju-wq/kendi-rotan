@@ -1,16 +1,31 @@
 import Decimal from "decimal.js";
+import { isBefasStateContributionFund } from "./besStateContribution";
 import { isValidIsoDate } from "./cashflowEngine";
-import type { OhlcPoint } from "./marketChartData";
+import type { ChartTimeframe, OhlcPoint } from "./marketChartData";
 import {
   lockedQuoteCurrency,
   mapAssetClassToLookupMarket,
   normalizeMatchSymbol,
   type LookupMarketName,
 } from "./marketValuation";
+import {
+  buildOhlcPointsFromSamples,
+  clampCurveEntriesToTimeframe,
+  clampVestingRatio,
+  computePortfolioCurveMetrics,
+  findCurvePriceAtOrBefore,
+  normalizeCurveHistorySeries,
+  safeCurveDecimal,
+  trimLeadingZeroCurveEntries,
+  type NormalizedCurvePoint,
+  type PortfolioCurveMetrics,
+  type PortfolioCurveStepSample,
+} from "./portfolioCurveMetrics";
 import type { AssetClass, AssetSubType } from "./assetClasses";
 import type { CurrencyCode } from "./types";
 
 const ZERO = new Decimal(0);
+const ONE = new Decimal(1);
 
 export interface HistoricalPortfolioTradeInput {
   side: "buy" | "sell";
@@ -21,6 +36,7 @@ export interface HistoricalPortfolioTradeInput {
 export interface HistoricalPortfolioHoldingInput {
   id: string;
   symbol: string;
+  name?: string;
   assetClass: AssetClass;
   subType?: AssetSubType;
   currency: CurrencyCode;
@@ -29,6 +45,7 @@ export interface HistoricalPortfolioHoldingInput {
   costTry: string;
   tradeDate?: string;
   trades?: ReadonlyArray<HistoricalPortfolioTradeInput>;
+  isBesStateContribution?: boolean;
 }
 
 export interface BuildRealPortfolioHistoryInput {
@@ -39,13 +56,21 @@ export interface BuildRealPortfolioHistoryInput {
   currentPortfolioTry: string;
   displayCurrency?: CurrencyCode;
   todayIsoDate: string;
+  timeframe?: ChartTimeframe;
+  besStateVestingRatio?: string;
 }
 
-interface NormalizedPoint {
-  time: string | number;
-  timeMs: number;
-  isoDate: string;
-  close: Decimal;
+export interface RealPortfolioHistoryWithMetrics {
+  points: OhlcPoint[];
+  metrics: PortfolioCurveMetrics;
+}
+
+interface PreparedHolding {
+  holding: HistoricalPortfolioHoldingInput;
+  quoteCurrency: CurrencyCode;
+  series: NormalizedCurvePoint[];
+  unitFallbackTry: Decimal;
+  vestingMultiplier: Decimal;
 }
 
 export function portfolioHistoryAssetKey(market: LookupMarketName, symbol: string): string {
@@ -58,13 +83,9 @@ export function resolveHoldingHistoryTarget(holding: {
   subType?: AssetSubType;
 }): { market: LookupMarketName; symbol: string; key: string; quoteCurrency: CurrencyCode } | null {
   const market = mapAssetClassToLookupMarket(holding.assetClass, holding.subType);
-  if (!market) {
-    return null;
-  }
+  if (!market) return null;
   const symbol = normalizeMatchSymbol(holding.symbol, holding.assetClass, holding.subType);
-  if (!symbol) {
-    return null;
-  }
+  if (!symbol) return null;
   return {
     market,
     symbol,
@@ -73,93 +94,8 @@ export function resolveHoldingHistoryTarget(holding: {
   };
 }
 
-function toSafeDecimal(raw: unknown): Decimal | null {
-  if (raw === null || raw === undefined) return null;
-  if (typeof raw === "number" && !Number.isFinite(raw)) return null;
-  if (typeof raw === "string" && raw.trim() === "") return null;
-  try {
-    const dec = new Decimal(raw as Decimal.Value);
-    return dec.isFinite() ? dec : null;
-  } catch {
-    return null;
-  }
-}
-
-function toIsoDateFromMs(ms: number): string {
-  const d = new Date(ms);
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(d.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function parsePointTime(time: string | number): { timeMs: number; isoDate: string } | null {
-  if (typeof time === "number" && Number.isFinite(time) && time > 0) {
-    const ms = time > 1e12 ? time : time * 1000;
-    return { timeMs: ms, isoDate: toIsoDateFromMs(ms) };
-  }
-  if (typeof time === "string") {
-    const trimmed = time.trim();
-    if (/^\d+$/.test(trimmed)) {
-      const num = Number(trimmed);
-      if (Number.isFinite(num) && num > 0) {
-        const ms = num > 1e12 ? num : num * 1000;
-        return { timeMs: ms, isoDate: toIsoDateFromMs(ms) };
-      }
-    }
-    const isoPrefix = trimmed.slice(0, 10);
-    if (isValidIsoDate(isoPrefix)) {
-      const ms = trimmed.length === 10 ? Date.parse(`${isoPrefix}T00:00:00Z`) : Date.parse(trimmed);
-      if (Number.isFinite(ms)) {
-        return { timeMs: ms, isoDate: toIsoDateFromMs(ms) };
-      }
-    }
-  }
-  return null;
-}
-
-function normalizeHistorySeries(points: ReadonlyArray<OhlcPoint> | undefined): NormalizedPoint[] {
-  if (!points || points.length === 0) return [];
-  const byTime = new Map<string | number, NormalizedPoint>();
-  for (const pt of points) {
-    const parsed = parsePointTime(pt.time);
-    const closeDec = toSafeDecimal(pt.close);
-    if (!parsed || !closeDec || closeDec.lte(0)) continue;
-    byTime.set(pt.time, {
-      time: pt.time,
-      timeMs: parsed.timeMs,
-      isoDate: parsed.isoDate,
-      close: closeDec,
-    });
-  }
-  return Array.from(byTime.values()).sort((a, b) => a.timeMs - b.timeMs);
-}
-
-/**
- * Verilen zaman noktasi icin serideki en yakin (timeMs <= targetMs, yoksa ayni gun) kapanisi bulur.
- */
-function findPriceAtOrBefore(
-  series: ReadonlyArray<NormalizedPoint>,
-  targetMs: number,
-  targetIsoDate: string,
-): Decimal | null {
-  if (series.length === 0) return null;
-
-  let best: NormalizedPoint | null = null;
-  for (let i = 0; i < series.length; i += 1) {
-    const pt = series[i]!;
-    if (pt.timeMs <= targetMs || pt.isoDate <= targetIsoDate) {
-      best = pt;
-    } else {
-      break;
-    }
-  }
-  return best ? best.close : null;
-}
-
 /**
  * Belirli bir tarihte (isoDate) varligin acik adedini islem defterine veya alis tarihine gore hesaplar.
- * Alis tarihinden once adet 0'dir; kismi alim/satim defteri varsa o tarihe kadar olan net acik adedi doner.
  */
 export function computeHoldingQuantityAtDate(
   holding: Pick<HistoricalPortfolioHoldingInput, "quantity" | "tradeDate" | "trades">,
@@ -173,54 +109,36 @@ export function computeHoldingQuantityAtDate(
         if (a.side !== b.side) return a.side === "buy" ? -1 : 1;
         return 0;
       });
-
     let qty = ZERO;
     for (const trade of sortedTrades) {
       if (trade.tradeDate > isoDate) break;
-      const tradeQty = toSafeDecimal(trade.quantity);
+      const tradeQty = safeCurveDecimal(trade.quantity);
       if (!tradeQty || tradeQty.lte(0)) continue;
-      if (trade.side === "buy") {
-        qty = qty.plus(tradeQty);
-      } else {
-        qty = Decimal.max(ZERO, qty.minus(tradeQty));
-      }
+      qty = trade.side === "buy" ? qty.plus(tradeQty) : Decimal.max(ZERO, qty.minus(tradeQty));
     }
     return qty;
   }
 
-  const currentQty = toSafeDecimal(holding.quantity);
-  if (!currentQty || currentQty.lte(0)) {
-    return ZERO;
-  }
-  if (holding.tradeDate && isValidIsoDate(holding.tradeDate) && isoDate < holding.tradeDate) {
-    return ZERO;
-  }
+  const currentQty = safeCurveDecimal(holding.quantity);
+  if (!currentQty || currentQty.lte(0)) return ZERO;
+  if (holding.tradeDate && isValidIsoDate(holding.tradeDate) && isoDate < holding.tradeDate) return ZERO;
   return currentQty;
 }
 
-/**
- * Tarihcesi gelmeyen varliklar icin Poka-Yoke: sifira dusurmek yerine son bilinen birim TL degerini tasir.
- */
 function fallbackUnitValueTry(holding: HistoricalPortfolioHoldingInput): Decimal {
-  const qty = toSafeDecimal(holding.quantity);
-  const marketVal = toSafeDecimal(holding.marketValueTry);
-  const costVal = toSafeDecimal(holding.costTry);
-
+  const qty = safeCurveDecimal(holding.quantity);
+  const marketVal = safeCurveDecimal(holding.marketValueTry);
+  const costVal = safeCurveDecimal(holding.costTry);
   if (qty && qty.gt(0)) {
-    if (marketVal && marketVal.gt(0)) {
-      return marketVal.div(qty);
-    }
-    if (costVal && costVal.gt(0)) {
-      return costVal.div(qty);
-    }
+    if (marketVal && marketVal.gt(0)) return marketVal.div(qty);
+    if (costVal && costVal.gt(0)) return costVal.div(qty);
   }
   return ZERO;
 }
 
 type TimelineSlot = { time: string | number; timeMs: number; isoDate: string };
 
-/** Gün içi veya Unix saniye varsa eksen sayısal; aksi halde yalnızca YYYY-MM-DD. */
-function axisUsesUnixSeconds(seriesList: ReadonlyArray<ReadonlyArray<NormalizedPoint>>): boolean {
+function axisUsesUnixSeconds(seriesList: ReadonlyArray<ReadonlyArray<NormalizedCurvePoint>>): boolean {
   const secByDay = new Map<string, number>();
   for (const series of seriesList) {
     for (const pt of series) {
@@ -241,7 +159,7 @@ function rememberSlot(map: Map<string | number, TimelineSlot>, slot: TimelineSlo
 }
 
 function buildTimeline(
-  holdingSeriesList: ReadonlyArray<NormalizedPoint[]>,
+  holdingSeriesList: ReadonlyArray<NormalizedCurvePoint[]>,
   todayIsoDate: string,
 ): TimelineSlot[] {
   const unix = axisUsesUnixSeconds(holdingSeriesList);
@@ -249,11 +167,7 @@ function buildTimeline(
   for (const series of holdingSeriesList) {
     for (const pt of series) {
       if (unix) {
-        rememberSlot(timelineMap, {
-          time: Math.floor(pt.timeMs / 1000),
-          timeMs: pt.timeMs,
-          isoDate: pt.isoDate,
-        });
+        rememberSlot(timelineMap, { time: Math.floor(pt.timeMs / 1000), timeMs: pt.timeMs, isoDate: pt.isoDate });
       } else {
         const midnight = Date.parse(`${pt.isoDate}T00:00:00Z`);
         rememberSlot(timelineMap, {
@@ -286,45 +200,80 @@ function buildTimeline(
       const sec = Math.max(Math.floor(safeTodayMs / 1000), Math.floor(last.timeMs / 1000) + 1);
       strict.push({ time: sec, timeMs: sec * 1000, isoDate: todayIsoDate });
     } else {
-      strict.push({
-        time: todayIsoDate,
-        timeMs: Math.max(safeTodayMs, last.timeMs + 1),
-        isoDate: todayIsoDate,
-      });
+      strict.push({ time: todayIsoDate, timeMs: Math.max(safeTodayMs, last.timeMs + 1), isoDate: todayIsoDate });
     }
   }
   return strict;
 }
 
+function evaluateHoldingTryAtSlot(
+  item: PreparedHolding,
+  qty: Decimal,
+  slot: TimelineSlot,
+  fxAtT: Decimal,
+  useLiveFallback: boolean,
+): Decimal {
+  if (qty.lte(ZERO)) return ZERO;
+  if (useLiveFallback) {
+    if (item.unitFallbackTry.gt(ZERO)) return qty.mul(item.unitFallbackTry).mul(item.vestingMultiplier);
+    if (item.series.length > 0) {
+      const price = findCurvePriceAtOrBefore(item.series, slot.timeMs, slot.isoDate) ?? item.series[0]!.close;
+      const rawTry = item.quoteCurrency === "USD" ? qty.mul(price).mul(fxAtT) : qty.mul(price);
+      return rawTry.mul(item.vestingMultiplier);
+    }
+    return ZERO;
+  }
+
+  const histPrice = findCurvePriceAtOrBefore(item.series, slot.timeMs, slot.isoDate);
+  if (histPrice !== null) {
+    const rawTry = item.quoteCurrency === "USD" ? qty.mul(histPrice).mul(fxAtT) : qty.mul(histPrice);
+    return rawTry.mul(item.vestingMultiplier);
+  }
+  if (item.series.length > 0) {
+    const earliest = item.series[0]!.close;
+    const rawTry = item.quoteCurrency === "USD" ? qty.mul(earliest).mul(fxAtT) : qty.mul(earliest);
+    return rawTry.mul(item.vestingMultiplier);
+  }
+  return qty.mul(item.unitFallbackTry).mul(item.vestingMultiplier);
+}
+
 /**
- * Portfoydeki varliklarin gercek piyasa kapanislari, USD/TRY kur tarihcesi ve islem tarihleri
- * uzerinden Decimal hassasiyetli tarihsel portfoy deger serisi uretir.
- * Son nokta her zaman Ozet'teki canli Toplam Net Varlik (currentPortfolioTry) ile tutarlidir.
+ * Tarihsel portföy değer serisini ve TWR / Net Akış metriklerini Decimal hassasiyetiyle üretir.
  */
-export function buildRealPortfolioHistory(
+export function buildRealPortfolioHistoryWithMetrics(
   input: BuildRealPortfolioHistoryInput,
-): OhlcPoint[] {
-  const currentTotalTry = toSafeDecimal(input.currentPortfolioTry);
-  const fallbackFx = toSafeDecimal(input.currentUsdTryRate);
-  const safeFallbackFx = fallbackFx && fallbackFx.gt(0) ? fallbackFx : new Decimal("1");
+): RealPortfolioHistoryWithMetrics {
+  const currentTotalTry = safeCurveDecimal(input.currentPortfolioTry);
+  const fallbackFx = safeCurveDecimal(input.currentUsdTryRate);
+  const safeFallbackFx = fallbackFx && fallbackFx.gt(0) ? fallbackFx : ONE;
   const displayCurrency = input.displayCurrency === "USD" ? "USD" : "TRY";
 
   if (!currentTotalTry || currentTotalTry.lte(0) || input.holdings.length === 0) {
-    return [];
+    return {
+      points: [],
+      metrics: computePortfolioCurveMetrics([]),
+    };
   }
 
-  const normalizedUsdTry = normalizeHistorySeries(input.usdTryHistory);
+  const stateVestingRatio = clampVestingRatio(input.besStateVestingRatio);
+  const normalizedUsdTry = normalizeCurveHistorySeries(input.usdTryHistory);
 
-  const preparedHoldings = input.holdings.map((holding) => {
+  const preparedHoldings: PreparedHolding[] = input.holdings.map((holding) => {
     const target = resolveHoldingHistoryTarget(holding);
     const rawSeries = target ? input.priceHistories[target.key] : undefined;
-    const series = normalizeHistorySeries(rawSeries);
-    const unitFallbackTry = fallbackUnitValueTry(holding);
+    const isStateFund = isBefasStateContributionFund({
+      symbol: holding.symbol,
+      name: holding.name ?? holding.symbol,
+      assetClass: holding.assetClass,
+      subType: holding.subType,
+      isBesStateContribution: holding.isBesStateContribution,
+    });
     return {
       holding,
       quoteCurrency: target ? target.quoteCurrency : ("TRY" as CurrencyCode),
-      series,
-      unitFallbackTry,
+      series: normalizeCurveHistorySeries(rawSeries),
+      unitFallbackTry: fallbackUnitValueTry(holding),
+      vestingMultiplier: isStateFund ? stateVestingRatio : ONE,
     };
   });
 
@@ -332,62 +281,64 @@ export function buildRealPortfolioHistory(
     preparedHoldings.map((item) => item.series),
     input.todayIsoDate,
   );
+  const currentDisplayEnd = displayCurrency === "USD" ? currentTotalTry.div(safeFallbackFx) : currentTotalTry;
 
-  const currentDisplayEnd =
-    displayCurrency === "USD" ? currentTotalTry.div(safeFallbackFx) : currentTotalTry;
-
-  const points: OhlcPoint[] = [];
-  let prevClose: Decimal | null = null;
+  const rawSamples: PortfolioCurveStepSample[] = [];
+  let prevQtys: Decimal[] | null = null;
 
   for (let i = 0; i < timeline.length; i += 1) {
     const slot = timeline[i]!;
     const isLast = i === timeline.length - 1;
-    const fxAtT =
-      findPriceAtOrBefore(normalizedUsdTry, slot.timeMs, slot.isoDate) ?? safeFallbackFx;
+    const fxAtT = isLast
+      ? safeFallbackFx
+      : (findCurvePriceAtOrBefore(normalizedUsdTry, slot.timeMs, slot.isoDate) ?? safeFallbackFx);
+    const currQtys = preparedHoldings.map((item) => computeHoldingQuantityAtDate(item.holding, slot.isoDate));
 
     let closeDec: Decimal;
     if (isLast) {
       closeDec = currentDisplayEnd;
     } else {
       let totalTry = ZERO;
-      for (const item of preparedHoldings) {
-        const qtyAtT = computeHoldingQuantityAtDate(item.holding, slot.isoDate);
-        if (qtyAtT.lte(0)) continue;
-
-        const histPrice = findPriceAtOrBefore(item.series, slot.timeMs, slot.isoDate);
-        if (histPrice !== null) {
-          const valueTry =
-            item.quoteCurrency === "USD"
-              ? qtyAtT.mul(histPrice).mul(fxAtT)
-              : qtyAtT.mul(histPrice);
-          totalTry = totalTry.plus(valueTry);
-        } else if (item.series.length === 0) {
-          // Poka-Yoke: Tarihcesi gelmeyen ozel/manuel varlik veya API hatasi -> sifira dusurme
-          totalTry = totalTry.plus(qtyAtT.mul(item.unitFallbackTry));
-        } else {
-          // Varlik alinmis ama piyasa tarihcesi henuz o gunden baslamamissa Poka-Yoke fallback
-          totalTry = totalTry.plus(qtyAtT.mul(item.unitFallbackTry));
-        }
+      for (let hIdx = 0; hIdx < preparedHoldings.length; hIdx += 1) {
+        totalTry = totalTry.plus(evaluateHoldingTryAtSlot(preparedHoldings[hIdx]!, currQtys[hIdx]!, slot, fxAtT, false));
       }
-
       closeDec = displayCurrency === "USD" ? totalTry.div(fxAtT) : totalTry;
     }
 
-    const openDec = prevClose ?? closeDec;
-    const highDec = Decimal.max(openDec, closeDec);
-    const lowDec = Decimal.min(openDec, closeDec);
-    const closeNum = Number(closeDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2));
+    let hypotheticalPrevQtyValueDec: Decimal | null = null;
+    if (prevQtys !== null) {
+      const anyQtyChanged = preparedHoldings.some((_, idx) => !prevQtys![idx]!.eq(currQtys[idx]!));
+      if (!anyQtyChanged) {
+        hypotheticalPrevQtyValueDec = closeDec;
+      } else {
+        let hypoTry = ZERO;
+        for (let hIdx = 0; hIdx < preparedHoldings.length; hIdx += 1) {
+          hypoTry = hypoTry.plus(
+            evaluateHoldingTryAtSlot(preparedHoldings[hIdx]!, prevQtys[hIdx]!, slot, fxAtT, isLast),
+          );
+        }
+        hypotheticalPrevQtyValueDec = displayCurrency === "USD" ? hypoTry.div(fxAtT) : hypoTry;
+      }
+    }
 
-    points.push({
-      time: slot.time,
-      open: Number(openDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)),
-      high: Number(highDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)),
-      low: Number(lowDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)),
-      close: closeNum,
-      value: closeNum,
-    });
-    prevClose = closeDec;
+    rawSamples.push({ time: slot.time, timeMs: slot.timeMs, isoDate: slot.isoDate, closeDec, hypotheticalPrevQtyValueDec });
+    prevQtys = currQtys;
   }
 
-  return points;
+  const activeSamples = trimLeadingZeroCurveEntries(rawSamples);
+  const clampedSamples = clampCurveEntriesToTimeframe(activeSamples, input.timeframe, input.todayIsoDate);
+  return {
+    points: buildOhlcPointsFromSamples(clampedSamples),
+    metrics: computePortfolioCurveMetrics(clampedSamples),
+  };
+}
+
+export const buildRealPortfolioCurveSummary = buildRealPortfolioHistoryWithMetrics;
+
+/**
+ * Portfoydeki varliklarin gercek piyasa kapanislari, USD/TRY kur tarihcesi ve islem tarihleri
+ * uzerinden Decimal hassasiyetli tarihsel portfoy deger serisi uretir.
+ */
+export function buildRealPortfolioHistory(input: BuildRealPortfolioHistoryInput): OhlcPoint[] {
+  return buildRealPortfolioHistoryWithMetrics(input).points;
 }

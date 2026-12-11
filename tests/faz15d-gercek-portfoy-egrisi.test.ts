@@ -90,19 +90,18 @@ describe("Faz 15D — Gerçek Tarihsel Portföy Değer Eğrisi", () => {
       todayIsoDate: "2026-11-25",
     });
 
-    // 2026-11-05: iki varlık da alınmamış -> 0
-    expect(series[0]).toMatchObject({ time: "2026-11-05", close: 0 });
-    // 2026-11-10: yalnızca THYAO (100 * 300 = 30000), BTC henüz alınmamış (0)
-    expect(series[1]).toMatchObject({ time: "2026-11-10", close: 30000 });
+    // 2026-11-05 öncü sıfır günü kırpılır; seri ilk aktif gün 2026-11-10 (THYAO: 100 * 300 = 30000) ile başlar
+    expect(series).toHaveLength(4);
+    expect(series[0]).toMatchObject({ time: "2026-11-10", close: 30000 });
     // 2026-11-15: THYAO (100 * 310 = 31000) + BTC (0.5 * 90000 * 35 = 1575000) = 1606000
-    expect(series[2]).toMatchObject({ time: "2026-11-15", close: 1606000 });
+    expect(series[1]).toMatchObject({ time: "2026-11-15", close: 1606000 });
     // 2026-11-20: THYAO kısmi satış sonrası (80 * 320 = 25600) + BTC (0.5 * 95000 * 35 = 1662500) = 1688100
-    expect(series[3]).toMatchObject({ time: "2026-11-20", close: 1688100 });
+    expect(series[2]).toMatchObject({ time: "2026-11-20", close: 1688100 });
     // Son nokta (bugün): canlı Toplam Net Varlık ile tutarlı
-    expect(series[4]).toMatchObject({ time: "2026-11-25", close: 1826000 });
+    expect(series[3]).toMatchObject({ time: "2026-11-25", close: 1826000 });
 
     // Sentetik doğrusal/düz çizgi değil: gerçek sıçramaları yansıtır
-    expect(series[1]!.close).not.toBe(series[2]!.close);
+    expect(series[0]!.close).not.toBe(series[1]!.close);
   });
 
   it("BIST tarih stringi ile kripto Unix saniyesi karışınca tek tip, benzersiz ve kesin artan zaman ekseni üretir", () => {
