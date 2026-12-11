@@ -137,17 +137,20 @@ describe("Portföy tek buton, sade kategori görünümü ve ağırlık çubuğu"
     expect(strip()?.textContent).toContain("Kripto");
     expect(strip()?.textContent).toContain("%50,0");
 
-    // Kategori filtresinden Kripto seçilince şerit gizlenir ve Kripto akordeonu otomatik açılır
+    // Kategori filtresinden Kripto seçilince şerit dinamik olarak Kripto Dağılımı'na geçer ve Kripto akordeonu otomatik açılır
     await click(host, "category-filter-CRYPTO");
-    expect(strip()).toBeNull();
+    expect(strip()).toBeTruthy();
+    expect(strip()?.querySelector('[data-testid="allocation-strip-title"]')?.textContent).toBe("Kripto Dağılımı");
+    expect(strip()?.textContent).toContain("BTC");
     expect(
       host.querySelector('[data-testid="category-group-toggle-CRYPTO"]')?.getAttribute("aria-expanded"),
     ).toBe("true");
     expect(host.querySelector('[data-testid="holding-row-crypto-btc"]')).toBeTruthy();
 
-    // Tümü seçilince dağılım şeridi tekrar görünür
+    // Tümü seçilince dağılım şeridi tekrar Portföy Dağılımı'na döner
     await click(host, "category-filter-ALL");
     expect(strip()).toBeTruthy();
+    expect(strip()?.querySelector('[data-testid="allocation-strip-title"]')?.textContent).toBe("Portföy Dağılımı");
     expect(host.querySelector('[data-testid="category-group-BIST"]')).toBeTruthy();
 
     await act(async () => {
@@ -208,7 +211,7 @@ describe("Portföy tek buton, sade kategori görünümü ve ağırlık çubuğu"
     expect(strip?.textContent).not.toContain("10.000");
 
     await click(host, "category-filter-CRYPTO");
-    expect(host.querySelector('[data-testid="portfolio-allocation-strip"]')).toBeNull();
+    expect(host.querySelector('[data-testid="portfolio-allocation-strip"]')?.textContent).toContain(PRIVACY_MASK);
 
     const btcShare = host.querySelector('[data-testid="holding-portfolio-share-crypto-btc"]');
     expect(btcShare?.textContent).toContain("Portföy %22,3");

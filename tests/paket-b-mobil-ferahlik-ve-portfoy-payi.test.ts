@@ -110,9 +110,15 @@ describe("Paket B — Mobil ferahlık, kompakt dağılım ve ürün bazlı portf
     expect(addBtn?.className).toContain("hidden");
     expect(addBtn?.className).toContain("md:inline-flex");
 
-    // Kategori etiketine tıklayınca ilgili kategori filtrelenir, şerit gizlenir ve akordeon otomatik açılır
+    // Dilim/etikete tıklayınca ilgili öğe vurgulanır, tekrar tıklayınca sıfırlanır
     await click(host, "allocation-strip-item-CRYPTO");
-    expect(host.querySelector('[data-testid="portfolio-allocation-strip"]')).toBeNull();
+    expect(host.querySelector('[data-testid="allocation-strip-item-CRYPTO"]')?.getAttribute("aria-pressed")).toBe("true");
+    await click(host, "allocation-strip-item-CRYPTO");
+    expect(host.querySelector('[data-testid="allocation-strip-item-CRYPTO"]')?.getAttribute("aria-pressed")).toBe("false");
+
+    // Kategori sekmesine tıklayınca ilgili kategori filtrelenir, şerit Kripto Dağılımı'nı gösterir ve akordeon otomatik açılır
+    await click(host, "category-filter-CRYPTO");
+    expect(host.querySelector('[data-testid="portfolio-allocation-strip"]')?.textContent).toContain("Kripto Dağılımı");
     expect(host.querySelector('[data-testid="category-group-CRYPTO"]')).toBeTruthy();
     expect(
       host.querySelector('[data-testid="category-group-toggle-CRYPTO"]')?.getAttribute("aria-expanded"),

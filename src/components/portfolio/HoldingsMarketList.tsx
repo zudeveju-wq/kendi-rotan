@@ -21,6 +21,7 @@ import { PortfolioCategoryGroup } from "./PortfolioCategoryGroup";
 import type { PortfolioGroupingMode } from "./PortfolioSelectorSheet";
 import { PortfolioViewSwitch } from "./PortfolioViewSwitch";
 import type { PortfolioViewMode } from "./portfolioPresentation";
+import type { CategoryPortfolioSelection } from "./allocationChartHelpers";
 import { EMPTY_DAILY_CHANGE_INDEX, type DailyChangeIndex } from "./useDailyMarketChanges";
 
 const SORT_OPTIONS: ReadonlyArray<{ value: PortfolioSortKey; label: string }> = [
@@ -54,6 +55,7 @@ export interface HoldingsMarketListProps {
   onMoveHoldingPortfolio?: (holdingId: string, targetPortfolioId: string) => void;
   rawScopedHoldings?: ReadonlyArray<HoldingRecord>;
   isAllPortfolios?: boolean;
+  onCategoryPortfolioChange?: (assetClass: AssetClass, selection: CategoryPortfolioSelection | null) => void;
 }
 
 export function HoldingsMarketList({
@@ -80,6 +82,7 @@ export function HoldingsMarketList({
   onMoveHoldingPortfolio,
   rawScopedHoldings,
   isAllPortfolios = false,
+  onCategoryPortfolioChange,
 }: HoldingsMarketListProps) {
   const safePortfolios = useMemo(
     () => (portfolios && portfolios.length > 1 ? sanitizeCustomPortfolios(portfolios) : []),
@@ -183,14 +186,14 @@ export function HoldingsMarketList({
             <PortfolioViewSwitch mode={viewMode} onChange={onViewModeChange} />
           ) : null}
           {groupingMode === "category" ? (
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
+            <label className="flex shrink-0 items-center gap-2 text-xs font-medium text-slate-600">
               <span className="sr-only">Sıralama</span>
               <select
                 data-testid="portfolio-sort-select"
                 aria-label="Sıralama ölçütü"
                 value={sortBy}
                 onChange={(event) => onSort(event.target.value as PortfolioSortKey)}
-                className="input-field min-h-[48px] w-auto text-xs font-semibold"
+                className="input-field min-h-[48px] w-auto min-w-[12rem] max-w-full pr-8 text-xs font-semibold"
               >
                 {SORT_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -244,6 +247,7 @@ export function HoldingsMarketList({
               rawScopedHoldings={rawScopedHoldings}
               isAllPortfolios={isAllPortfolios}
               sortBy={sortBy}
+              onCategoryPortfolioChange={onCategoryPortfolioChange}
             />
           ))}
         </div>

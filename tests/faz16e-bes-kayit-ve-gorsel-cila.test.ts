@@ -199,8 +199,8 @@ describe("Faz 16E — BES kayıt bağlantısı ve görsel cila", () => {
     );
     const toggle = host.querySelector('[data-testid="category-group-toggle-CRYPTO"]');
     expect(toggle?.className).toContain("border-0");
-    expect(host.querySelector('[data-testid="category-group-pnl-CRYPTO"]')?.className).toContain("gap-2");
-    expect(host.textContent).toContain("·");
+    expect(host.querySelector('[data-testid="category-group-pnl-CRYPTO"]')?.className).toContain("gap-x-2.5");
+    expect(host.querySelector('[data-testid="category-group-pnl-CRYPTO"]')?.innerHTML).not.toContain(">·<");
     expect(host.textContent).not.toContain("Pay %43.99%-52.56");
     expect(rowText(host, "holding-row-mogan").match(/MOGAN/g)).toEqual(["MOGAN"]);
     expect(rowText(host, "holding-row-arb").match(/ARB/g)).toEqual(["ARB"]);

@@ -29,6 +29,7 @@ import {
   type MetricTone,
   type PortfolioViewMode,
 } from "./portfolioPresentation";
+import type { CategoryPortfolioSelection } from "./allocationChartHelpers";
 import { EMPTY_DAILY_CHANGE_INDEX, type DailyChangeIndex } from "./useDailyMarketChanges";
 
 export interface PortfolioCategoryGroupProps {
@@ -52,6 +53,10 @@ export interface PortfolioCategoryGroupProps {
   rawScopedHoldings?: ReadonlyArray<HoldingRecord>;
   isAllPortfolios?: boolean;
   sortBy?: PortfolioSortKey;
+  onCategoryPortfolioChange?: (
+    assetClass: PortfolioHoldingGroup<HoldingRecord>["assetClass"],
+    selection: CategoryPortfolioSelection | null,
+  ) => void;
 }
 
 function toneTextColor(tone: MetricTone): string {
@@ -79,6 +84,7 @@ export function PortfolioCategoryGroup({
   rawScopedHoldings,
   isAllPortfolios = false,
   sortBy = "value_desc",
+  onCategoryPortfolioChange,
 }: PortfolioCategoryGroupProps) {
   const safePortfolios = useMemo(
     () => (portfolios && portfolios.length > 1 ? sanitizeCustomPortfolios(portfolios) : []),
@@ -121,6 +127,22 @@ export function PortfolioCategoryGroup({
     effectivePortfolioFilter === "ALL"
       ? null
       : portfolioBuckets.find((bucket) => bucket.portfolioId === effectivePortfolioFilter) ?? null;
+
+  const handleSelectCategoryPortfolio = (nextId: string | "ALL") => {
+    setPortfolioFilter(nextId);
+    if (!onCategoryPortfolioChange) return;
+    if (nextId === "ALL") {
+      onCategoryPortfolioChange(group.assetClass, null);
+      return;
+    }
+    const found = portfolioBuckets.find((b) => b.portfolioId === nextId);
+    onCategoryPortfolioChange(
+      group.assetClass,
+      found
+        ? { assetClass: group.assetClass, portfolioId: found.portfolioId, portfolioName: found.portfolioName }
+        : null,
+    );
+  };
 
   const baseHoldings = activePortfolioBucket ? activePortfolioBucket.holdings : group.holdings;
 
@@ -200,10 +222,9 @@ export function PortfolioCategoryGroup({
           {valueMode ? (
             <p
               data-testid={`category-group-pnl-${group.assetClass}`}
-              className="kr-tabular flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600"
+              className="kr-tabular flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-medium text-slate-600"
             >
               <span>Pay %{group.allocationPct}</span>
-              <span aria-hidden="true">·</span>
               <span
                 data-testid={`category-group-daily-${group.assetClass}`}
                 className="font-semibold"
@@ -282,7 +303,7 @@ export function PortfolioCategoryGroup({
               totalCount={group.holdingCount}
               buckets={portfolioBuckets}
               selectedPortfolioId={effectivePortfolioFilter}
-              onSelectPortfolio={setPortfolioFilter}
+              onSelectPortfolio={handleSelectCategoryPortfolio}
               dailyChanges={dailyChanges}
               displayCurrency={displayCurrency}
               usdTryRate={usdTryRate}

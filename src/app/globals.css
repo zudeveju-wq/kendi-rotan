@@ -1284,17 +1284,16 @@ button.kr-holding-row:hover {
 .kr-pnl-pill[data-tone="flat"] { background: var(--pnl-flat-fill); }
 
 button.kr-alloc-legend {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  gap: 0.5rem;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   width: 100%;
   min-height: 48px;
   min-width: 48px;
-  padding: 0.35rem 0.25rem;
+  padding: 0.5rem 0.25rem;
   border: 0;
-  border-bottom: 1px solid var(--holding-divider);
-  border-radius: 0;
+  border-radius: 0.5rem;
   background: transparent;
   color: var(--text-primary);
   text-align: left;
