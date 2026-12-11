@@ -216,6 +216,25 @@ def fetch_cpi_series(
         )
 
 
+def ensure_macro_cpi_table(client: NeonHttpClient) -> None:
+    """macro_cpi_series tablosu ve arama indeksini schema.sql ile uyumlu idempotent olusturur."""
+    client.query(
+        """CREATE TABLE IF NOT EXISTS macro_cpi_series (
+               series_code TEXT NOT NULL CHECK (series_code IN ('TR_CPI', 'US_CPI')),
+               period_ym TEXT NOT NULL CHECK (period_ym ~ '^[0-9]{4}-[0-9]{2}$'),
+               index_value NUMERIC(18, 6) NOT NULL CHECK (index_value > 0),
+               monthly_pct NUMERIC(10, 4),
+               source TEXT NOT NULL,
+               updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+               PRIMARY KEY (series_code, period_ym)
+           )"""
+    )
+    client.query(
+        """CREATE INDEX IF NOT EXISTS idx_macro_cpi_series_lookup
+               ON macro_cpi_series (series_code, period_ym DESC)"""
+    )
+
+
 def load_existing_cpi_series(client: NeonHttpClient) -> dict[str, dict[str, CpiPoint]]:
     """Neon macro_cpi_series tablosundaki mevcut kayitlari yukler."""
     rows = client.query(
@@ -277,12 +296,20 @@ def run_cpi_pipeline(
     dry_run: bool = False,
     fetcher: HttpFetcher = default_http_fetch,
     now: datetime | None = None,
+    client: NeonHttpClient | None = None,
 ) -> dict[str, Any]:
     """TR_CPI ve US_CPI serilerini ceker, dogrular ve (dry_run degilse) Neon'a yazar."""
     timestamp = now or utc_now()
-    db_url = os.environ.get("DATABASE_URL", "").strip()
-    client = None if (dry_run or not db_url) else NeonHttpClient(db_url)
-    existing = load_existing_cpi_series(client) if client is not None else {"TR_CPI": {}, "US_CPI": {}}
+    active_client = client
+    if active_client is None and not dry_run:
+        db_url = os.environ.get("DATABASE_URL", "").strip()
+        active_client = NeonHttpClient(db_url) if db_url else None
+
+    if active_client is not None:
+        ensure_macro_cpi_table(active_client)
+        existing = load_existing_cpi_series(active_client)
+    else:
+        existing = {"TR_CPI": {}, "US_CPI": {}}
 
     summary_series: dict[str, Any] = {}
     total_written = 0
@@ -290,8 +317,8 @@ def run_cpi_pipeline(
     for code in ("TR_CPI", "US_CPI"):
         result = fetch_cpi_series(code, existing_by_ym=existing.get(code), fetcher=fetcher)
         written = 0
-        if client is not None and result.error is None and result.points:
-            written = persist_cpi_points(client, result.points)
+        if active_client is not None and result.error is None and result.points:
+            written = persist_cpi_points(active_client, result.points)
             total_written += written
         summary_series[code] = {
             "source": result.source,
@@ -305,7 +332,7 @@ def run_cpi_pipeline(
 
     return {
         "ran_at": timestamp.isoformat(),
-        "dry_run": dry_run or client is None,
+        "dry_run": dry_run or active_client is None,
         "total_written": total_written,
         "series": summary_series,
     }

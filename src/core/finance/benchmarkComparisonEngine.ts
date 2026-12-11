@@ -5,6 +5,10 @@ import {
   normalizeCurveHistorySeries,
   type NormalizedCurvePoint,
 } from "./portfolioCurveMetrics";
+import {
+  sliceSeriesByBenchmarkRange,
+  type BenchmarkRange,
+} from "./benchmarkRanges";
 import type { CurrencyCode, NumericString } from "./types";
 
 export type BenchmarkId = "GOLD" | "USD" | "BIST100" | "SP500" | "BTC";
@@ -75,6 +79,8 @@ export interface BenchmarkComparisonInput {
   benchmarkId: BenchmarkId;
   portfolioPoints: ReadonlyArray<OhlcPoint>;
   benchmarkPoints: ReadonlyArray<OhlcPoint>;
+  range?: BenchmarkRange;
+  anchorIsoDate?: string;
 }
 
 export interface BenchmarkComparisonResult {
@@ -146,7 +152,10 @@ export function computeBenchmarkComparison(
   input: BenchmarkComparisonInput,
 ): BenchmarkComparisonResult {
   const def = getBenchmarkDefinition(input.benchmarkId);
-  const portfolioSeries = collapseDailySeries(normalizeCurveHistorySeries(input.portfolioPoints));
+  const fullPortfolioSeries = collapseDailySeries(normalizeCurveHistorySeries(input.portfolioPoints));
+  const portfolioSeries = input.range
+    ? sliceSeriesByBenchmarkRange(fullPortfolioSeries, input.range, input.anchorIsoDate)
+    : fullPortfolioSeries;
   const benchmarkSeries = collapseDailySeries(normalizeCurveHistorySeries(input.benchmarkPoints));
 
   const empty: BenchmarkComparisonResult = {
@@ -222,6 +231,17 @@ export interface BenchmarkSvgGeometry {
   zeroY: number;
   minPct: NumericString;
   maxPct: NumericString;
+  plotLeft: number;
+  plotRight: number;
+  plotTop: number;
+  plotBottom: number;
+}
+
+export interface BenchmarkSvgPadding {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
 }
 
 /**
@@ -229,17 +249,30 @@ export interface BenchmarkSvgGeometry {
  */
 export function computeBenchmarkSvgGeometry(
   points: ReadonlyArray<BenchmarkNormalizedPoint>,
-  width = 480,
-  height = 170,
-  padding = 16,
+  width = 640,
+  height = 200,
+  padding: number | BenchmarkSvgPadding = 16,
 ): BenchmarkSvgGeometry {
+  const pad: BenchmarkSvgPadding =
+    typeof padding === "number"
+      ? { left: padding, right: padding, top: padding, bottom: padding }
+      : padding;
+  const plotLeft = pad.left;
+  const plotRight = Math.max(plotLeft + 1, width - pad.right);
+  const plotTop = pad.top;
+  const plotBottom = Math.max(plotTop + 1, height - pad.bottom);
+
   if (points.length === 0) {
     return {
       portfolioPolyline: "",
       benchmarkPolyline: "",
-      zeroY: Math.round(height / 2),
+      zeroY: Math.round((plotTop + plotBottom) / 2),
       minPct: "0.00",
       maxPct: "0.00",
+      plotLeft,
+      plotRight,
+      plotTop,
+      plotBottom,
     };
   }
 
@@ -257,13 +290,13 @@ export function computeBenchmarkSvgGeometry(
   const spanDec = maxDec.minus(minDec);
   const effectiveSpan = spanDec.gt(ZERO) ? spanDec : new Decimal(2);
   const effectiveMin = spanDec.gt(ZERO) ? minDec : minDec.minus(ONE);
-  const innerW = Math.max(1, width - padding * 2);
-  const innerH = Math.max(1, height - padding * 2);
+  const innerW = Math.max(1, plotRight - plotLeft);
+  const innerH = Math.max(1, plotBottom - plotTop);
   const denom = Math.max(1, points.length - 1);
 
   const toY = (val: Decimal): number => {
     const ratio = val.minus(effectiveMin).div(effectiveSpan);
-    const y = new Decimal(padding + innerH).minus(ratio.mul(innerH));
+    const y = new Decimal(plotBottom).minus(ratio.mul(innerH));
     return Number(y.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2));
   };
 
@@ -271,7 +304,7 @@ export function computeBenchmarkSvgGeometry(
   const bCoords: string[] = [];
   for (let i = 0; i < points.length; i += 1) {
     const x = Number(
-      new Decimal(padding)
+      new Decimal(plotLeft)
         .plus(new Decimal(innerW).mul(i).div(denom))
         .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
         .toFixed(2),
@@ -286,5 +319,9 @@ export function computeBenchmarkSvgGeometry(
     zeroY: toY(ZERO),
     minPct: minDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     maxPct: maxDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    plotLeft,
+    plotRight,
+    plotTop,
+    plotBottom,
   };
 }

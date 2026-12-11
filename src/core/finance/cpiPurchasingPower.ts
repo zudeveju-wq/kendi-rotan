@@ -40,6 +40,9 @@ export interface TimeWeightedPurchasingPowerResult {
   nominalCost: NumericString;
   inflationAdjustedCost: NumericString;
   currentValue: NumericString;
+  marketGrowthAmount: NumericString;
+  ownContributionSharePct: NumericString;
+  marketGrowthSharePct: NumericString;
   realGapAmount: NumericString;
   realReturnPct: NumericString;
   cumulativeInflationPct: NumericString;
@@ -182,6 +185,9 @@ export function calculateTimeWeightedPurchasingPower(
     nominalCost: "0.00",
     inflationAdjustedCost: "0.00",
     currentValue: "0.00",
+    marketGrowthAmount: "0.00",
+    ownContributionSharePct: "0.00",
+    marketGrowthSharePct: "0.00",
     realGapAmount: "0.00",
     realReturnPct: "0.00",
     cumulativeInflationPct: "0.00",
@@ -254,6 +260,11 @@ export function calculateTimeWeightedPurchasingPower(
   const realGap = totalCurrentValue.minus(totalAdjustedCost);
   const realReturnPct = totalCurrentValue.div(totalAdjustedCost).minus(ONE).mul(HUNDRED);
   const cumulativeInflationPct = totalAdjustedCost.div(totalNominalCost).minus(ONE).mul(HUNDRED);
+  const marketGrowth = totalCurrentValue.minus(totalNominalCost);
+  const ownSharePct = totalCurrentValue.gt(ZERO)
+    ? Decimal.min(HUNDRED, totalNominalCost.div(totalCurrentValue).mul(HUNDRED))
+    : ZERO;
+  const marketSharePct = totalCurrentValue.gt(ZERO) ? HUNDRED.minus(ownSharePct) : ZERO;
   const elapsedMonths = earliestYm ? diffMonthsBetweenYm(earliestYm, latestEntry.periodYm) : 0;
 
   return {
@@ -263,6 +274,9 @@ export function calculateTimeWeightedPurchasingPower(
     nominalCost: totalNominalCost.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     inflationAdjustedCost: totalAdjustedCost.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     currentValue: totalCurrentValue.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    marketGrowthAmount: marketGrowth.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    ownContributionSharePct: ownSharePct.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    marketGrowthSharePct: marketSharePct.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     realGapAmount: realGap.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     realReturnPct: realReturnPct.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     cumulativeInflationPct: cumulativeInflationPct.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),

@@ -97,8 +97,19 @@ export function RealPerformanceInflationCard({
       ? formatElapsedMonthsTr(purchasingPower.elapsedMonths)
       : null;
 
-  const displayOwnContrib = convertTryToDisplay(xray.ownContributionTry, displayCurrency, usdTryRate);
-  const displayMarketGrowth = convertTryToDisplay(xray.marketGrowthTry, displayCurrency, usdTryRate);
+  const contribCurrency: DisplayCurrency = inflationMode === "USD" ? "USD" : "TRY";
+  const displayOwnContrib = useTimeWeighted
+    ? purchasingPower.nominalCost
+    : convertTryToDisplay(xray.ownContributionTry, contribCurrency, usdTryRate);
+  const displayMarketGrowth = useTimeWeighted
+    ? purchasingPower.marketGrowthAmount
+    : convertTryToDisplay(xray.marketGrowthTry, contribCurrency, usdTryRate);
+  const ownSharePctText = useTimeWeighted
+    ? purchasingPower.ownContributionSharePct
+    : xray.ownContributionSharePct;
+  const marketSharePctText = useTimeWeighted
+    ? purchasingPower.marketGrowthSharePct
+    : xray.marketGrowthSharePct;
   const displayPurchasingPower = convertTryToDisplay(xray.purchasingPowerTry, displayCurrency, usdTryRate);
   const displayPurchasingErosion = convertTryToDisplay(
     xray.purchasingPowerErosionTry,
@@ -106,7 +117,7 @@ export function RealPerformanceInflationCard({
     usdTryRate,
   );
   const hasNetWorth = toDecimal(xray.netWorthTry).gt(0);
-  const ownShareNum = Math.max(0, Math.min(100, Number(xray.ownContributionSharePct) || 0));
+  const ownShareNum = Math.max(0, Math.min(100, Number(ownSharePctText) || 0));
 
   return (
     <section
@@ -259,14 +270,20 @@ export function RealPerformanceInflationCard({
             <div className="mt-2 space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-2 whitespace-nowrap">
                 <span className="text-slate-600">{tr.overview.contributionLabel}</span>
-                <span className="kr-tabular font-semibold text-slate-800">
-                  <MaskedAmount amount={displayOwnContrib} currency={displayCurrency} />
+                <span
+                  data-testid="xray-contribution-amount"
+                  className="kr-tabular font-semibold text-slate-800"
+                >
+                  <MaskedAmount amount={displayOwnContrib} currency={contribCurrency} />
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2 whitespace-nowrap">
                 <span className="text-slate-600">{tr.overview.growthLabel}</span>
-                <span className="kr-tabular font-semibold text-slate-800">
-                  <MaskedAmount amount={displayMarketGrowth} currency={displayCurrency} />
+                <span
+                  data-testid="xray-growth-amount"
+                  className="kr-tabular font-semibold text-slate-800"
+                >
+                  <MaskedAmount amount={displayMarketGrowth} currency={contribCurrency} />
                 </span>
               </div>
             </div>
@@ -289,9 +306,9 @@ export function RealPerformanceInflationCard({
                 title={tr.overview.growthBarTitle}
               />
             </div>
-            <p className="kr-tabular mt-1.5 text-xs text-slate-600">
-              %{xray.ownContributionSharePct} {tr.overview.contributionLabel} · %
-              {xray.marketGrowthSharePct} Piyasa
+            <p data-testid="xray-contribution-share" className="kr-tabular mt-1.5 text-xs text-slate-600">
+              %{ownSharePctText} {tr.overview.contributionLabel} · %
+              {marketSharePctText} Piyasa
             </p>
           </div>
         </div>

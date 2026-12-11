@@ -255,6 +255,8 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 onRefreshMarketPrices={() => store.refreshMarketPrices()}
                 hasCashflows={cashflowModels.length > 0 || recurringTemplates.length > 0}
                 dailySummary={dailyPerformance.summary}
+                portfolios={portfolios}
+                activePortfolioId={activePortfolioId}
               />
             ) : null}
 

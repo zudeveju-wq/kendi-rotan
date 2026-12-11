@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
+import io
 import unittest
+import urllib.error
+import urllib.parse
+from contextlib import redirect_stderr
 from decimal import Decimal
+from unittest.mock import patch
 
 from cron.enflasyon_cpi import (
     CpiPoint,
     compute_monthly_pct,
+    ensure_macro_cpi_table,
     fetch_cpi_series,
     is_monthly_change_plausible,
     parse_fred_cpi_csv,
     run_cpi_pipeline,
 )
+from cron.runner import NeonHttpClient
 
 
 class EnflasyonCpiTest(unittest.TestCase):
@@ -121,6 +128,61 @@ class EnflasyonCpiTest(unittest.TestCase):
         self.assertEqual(summary["series"]["US_CPI"]["latest_period"], "2026-11")
         self.assertIsNone(summary["series"]["TR_CPI"]["error"])
         self.assertIsNone(summary["series"]["US_CPI"]["error"])
+
+    def test_ensure_macro_cpi_table_runs_before_load_existing_in_pipeline(self) -> None:
+        executed_sql: list[str] = []
+
+        class FakeNeonClient:
+            def query(self, sql: str, params: object = ()) -> list[dict[str, object]]:
+                executed_sql.append(" ".join(sql.split()))
+                return []
+
+        def mock_fetcher(url: str, _timeout: float, _headers: object) -> bytes:
+            if "TURCPIALLMINMEI" in url:
+                return b"observation_date,TURCPIALLMINMEI\n2026-10-01,4124.38\n2026-11-01,4168.50\n"
+            return b"observation_date,CPIAUCSL\n2026-10-01,332.98\n2026-11-01,333.85\n"
+
+        summary = run_cpi_pipeline(dry_run=False, fetcher=mock_fetcher, client=FakeNeonClient())  # type: ignore[arg-type]
+        self.assertFalse(summary["dry_run"])
+        self.assertGreaterEqual(len(executed_sql), 4)
+        self.assertTrue(executed_sql[0].startswith("CREATE TABLE IF NOT EXISTS macro_cpi_series"))
+        self.assertTrue(executed_sql[1].startswith("CREATE INDEX IF NOT EXISTS idx_macro_cpi_series_lookup"))
+        self.assertTrue(executed_sql[2].startswith("SELECT series_code, period_ym, index_value"))
+        self.assertTrue(executed_sql[3].startswith("INSERT INTO macro_cpi_series"))
+
+    def test_ensure_macro_cpi_table_executes_ddl_and_index(self) -> None:
+        calls: list[str] = []
+
+        class StubClient:
+            def query(self, sql: str, params: object = ()) -> list[dict[str, object]]:
+                calls.append(" ".join(sql.split()))
+                return []
+
+        ensure_macro_cpi_table(StubClient())  # type: ignore[arg-type]
+        self.assertEqual(len(calls), 2)
+        self.assertIn("CREATE TABLE IF NOT EXISTS macro_cpi_series", calls[0])
+        self.assertIn("CREATE INDEX IF NOT EXISTS idx_macro_cpi_series_lookup", calls[1])
+
+    def test_neon_http_client_logs_error_body_without_leaking_connection_string(self) -> None:
+        secret_pw = "DemoTokenOnlyNotReal"
+        fake_dsn = urllib.parse.urlunparse(("postgresql", f"demo:{secret_pw}@example.invalid", "/neondb", "", "", ""))
+        client = NeonHttpClient(fake_dsn)
+        err_body = io.BytesIO(b'{"message":"relation \\"macro_cpi_series\\" does not exist"}')
+        http_err = urllib.error.HTTPError(
+            url="https://ep-demo.neon.tech/sql",
+            code=400,
+            msg="Bad Request",
+            hdrs=None,  # type: ignore[arg-type]
+            fp=err_body,
+        )
+        stderr_buf = io.StringIO()
+        with patch("urllib.request.urlopen", side_effect=http_err), redirect_stderr(stderr_buf):
+            with self.assertRaises(urllib.error.HTTPError):
+                client.query("SELECT 1")
+        logged = stderr_buf.getvalue()
+        self.assertIn("HTTP 400", logged)
+        self.assertIn("macro_cpi_series", logged)
+        self.assertNotIn(secret_pw, logged)
 
 
 if __name__ == "__main__":

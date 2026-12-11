@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime
@@ -114,8 +115,19 @@ class NeonHttpClient:
             },
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=self._timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
+        try:
+            with urllib.request.urlopen(request, timeout=self._timeout) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = ""
+            try:
+                raw_err = exc.read().decode("utf-8", errors="replace").strip()
+                parsed_err = json.loads(raw_err) if raw_err.startswith("{") else {}
+                detail = str(parsed_err.get("message") or raw_err)[:240]
+            except Exception:
+                detail = exc.reason if isinstance(exc.reason, str) else "http_error"
+            print(f"[NeonHttpClient] HTTP {exc.code}: {detail}", file=sys.stderr)
+            raise
         rows = payload.get("rows")
         return rows if isinstance(rows, list) else []
 

@@ -1,67 +1,72 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import {
+  BenchmarkCompareChartSvg,
+  formatSignedPctTr,
+} from "@/components/charts/BenchmarkCompareChartSvg";
+import {
+  clearBenchmarkHistoryCache,
+  fetchBenchmarkHistoryCached,
+} from "@/components/charts/benchmarkHistoryClient";
+import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
+import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { trMacro } from "@/content/trMacro";
 import {
   BENCHMARK_DEFINITIONS,
+  BENCHMARK_RANGES,
+  buildBenchmarkScopeOptions,
   computeBenchmarkComparison,
   computeBenchmarkSvgGeometry,
   deriveGramGoldTrySeries,
+  filterHoldingsByBenchmarkScope,
   getBenchmarkDefinition,
+  mapBenchmarkRangeToHistoryTimeframe,
+  sumScopeMarketValueTry,
   type BenchmarkId,
-} from "@/core/finance/benchmarkComparisonEngine";
-import type { ChartTimeframe, OhlcPoint } from "@/core/finance/marketChartData";
-import { toDecimal } from "@/core/finance";
+  type BenchmarkRange,
+  type BenchmarkScopeId,
+  type ChartTimeframe,
+  type CurrencyCode,
+  type CustomPortfolio,
+  type OhlcPoint,
+  type PortfolioFilterId,
+} from "@/core/finance";
 
-const BENCHMARK_CACHE_TTL_MS = 5 * 60 * 1000;
-const benchmarkHistoryCache = new Map<string, { expiresAt: number; points: OhlcPoint[] }>();
+export { clearBenchmarkHistoryCache };
 
-export function clearBenchmarkHistoryCache(): void {
-  benchmarkHistoryCache.clear();
-}
-
-async function fetchBenchmarkHistoryCached(
-  market: string,
-  symbol: string,
-  timeframe: ChartTimeframe,
-  signal: AbortSignal,
-): Promise<OhlcPoint[]> {
-  const key = `${market}:${symbol}:${timeframe}`;
-  const now = Date.now();
-  const cached = benchmarkHistoryCache.get(key);
-  if (cached && cached.expiresAt > now) {
-    return cached.points;
-  }
-
-  const url = `/api/market-prices/history?symbol=${encodeURIComponent(
-    symbol,
-  )}&market=${encodeURIComponent(market)}&timeframe=${encodeURIComponent(timeframe)}`;
-
-  try {
-    const res = await fetch(url, { signal });
-    if (!res.ok) return [];
-    const json = (await res.json()) as { found?: boolean; points?: OhlcPoint[] };
-    const points = json?.found && Array.isArray(json.points) ? json.points : [];
-    if (points.length > 0) {
-      benchmarkHistoryCache.set(key, { expiresAt: now + BENCHMARK_CACHE_TTL_MS, points });
-    }
-    return points;
-  } catch {
-    return [];
-  }
+function initialRangeFromTimeframe(tf?: ChartTimeframe): BenchmarkRange {
+  if (tf === "1Y" || tf === "TÜMÜ" || tf === "1A") return tf;
+  return "1A";
 }
 
 export interface PortfolioBenchmarkCompareCardProps {
   portfolioPoints: ReadonlyArray<OhlcPoint>;
-  timeframe: ChartTimeframe;
+  timeframe?: ChartTimeframe;
+  defaultRange?: BenchmarkRange;
   portfolioScopeLabel?: string;
   defaultBenchmarkId?: BenchmarkId;
   benchmarkHistoriesOverride?: Partial<Record<BenchmarkId, ReadonlyArray<OhlcPoint>>>;
+  holdings?: ReadonlyArray<HoldingRecord>;
+  usdTryRate?: string;
+  displayCurrency?: CurrencyCode;
+  currentPortfolioTry?: string;
+  besStateVestingRatio?: string;
+  customPortfolios?: ReadonlyArray<CustomPortfolio>;
+  activePortfolioId?: PortfolioFilterId;
+  scopePortfolioPointsOverride?: Partial<Record<BenchmarkScopeId, ReadonlyArray<OhlcPoint>>>;
 }
 
 const chipClass = (active: boolean) =>
-  `kr-touch-target shrink-0 whitespace-nowrap rounded-md border px-3 text-xs font-semibold transition-colors ${
+  `kr-touch-target shrink-0 whitespace-nowrap rounded-md border px-2.5 text-xs font-semibold transition-colors ${
     active ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+  }`;
+
+const rangeBtnClass = (active: boolean) =>
+  `kr-touch-target shrink-0 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors ${
+    active
+      ? "bg-slate-900 text-white shadow-sm"
+      : "bg-transparent text-slate-600 hover:bg-slate-200/70"
   }`;
 
 function pctColor(raw: string | null): string {
@@ -71,47 +76,130 @@ function pctColor(raw: string | null): string {
   return num > 0 ? "var(--positive-text)" : "var(--negative-text)";
 }
 
-function formatSignedPctTr(raw: string | null): string {
-  if (!raw) return "%0,00";
-  const dec = toDecimal(raw);
-  const absFormatted = dec.abs().toFixed(2).replace(".", ",");
-  if (dec.gt(0)) return `+%${absFormatted}`;
-  if (dec.lt(0)) return `-%${absFormatted}`;
-  return `%${absFormatted}`;
-}
-
 /**
  * %0 başlangıç bazlı portföy vs. benchmark kıyaslama kartı.
- * LightweightMarketChart.tsx'e dokunmadan saf responsive SVG ile 2 eğri + %0 kesikli çizgi çizer.
+ * Bağımsız zaman aralığı (1A · 3A · 6A · YBB · 1Y · TÜMÜ), kapsam seçici
+ * (Tümü / aktif varlık sınıfları / özel portföyler) ve tam genişlik Y eksenli SVG grafik sunar.
  */
 export function PortfolioBenchmarkCompareCard({
   portfolioPoints,
-  timeframe,
-  portfolioScopeLabel = trMacro.benchmark.portfolioScopeAll,
+  timeframe = "1A",
+  defaultRange,
+  portfolioScopeLabel,
   defaultBenchmarkId = "GOLD",
   benchmarkHistoriesOverride,
+  holdings = [],
+  usdTryRate = "1",
+  displayCurrency = "TRY",
+  currentPortfolioTry,
+  besStateVestingRatio,
+  customPortfolios = [],
+  activePortfolioId,
+  scopePortfolioPointsOverride,
 }: PortfolioBenchmarkCompareCardProps) {
   const [selectedId, setSelectedId] = useState<BenchmarkId>(defaultBenchmarkId);
+  const [selectedRange, setSelectedRange] = useState<BenchmarkRange>(
+    () => defaultRange ?? initialRangeFromTimeframe(timeframe),
+  );
   const [fetchedPoints, setFetchedPoints] = useState<OhlcPoint[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loadingBench, setLoadingBench] = useState<boolean>(false);
 
-  const selectedDef = useMemo(() => getBenchmarkDefinition(selectedId), [selectedId]);
-  const overriddenPoints = benchmarkHistoriesOverride?.[selectedId];
+  const scopeOptions = useMemo(
+    () => buildBenchmarkScopeOptions(holdings, customPortfolios),
+    [holdings, customPortfolios],
+  );
+
+  const [selectedScopeId, setSelectedScopeId] = useState<BenchmarkScopeId>(() => {
+    if (activePortfolioId && activePortfolioId !== "ALL") {
+      const candidate: BenchmarkScopeId = `PORTFOLIO:${activePortfolioId}`;
+      if (scopeOptions.some((opt) => opt.id === candidate)) return candidate;
+    }
+    return "ALL";
+  });
 
   useEffect(() => {
-    if (overriddenPoints !== undefined) {
-      setLoading(false);
+    if (!scopeOptions.some((opt) => opt.id === selectedScopeId)) {
+      setSelectedScopeId("ALL");
+    }
+  }, [scopeOptions, selectedScopeId]);
+
+  const activeScopeOption = useMemo(
+    () => scopeOptions.find((opt) => opt.id === selectedScopeId) ?? scopeOptions[0]!,
+    [scopeOptions, selectedScopeId],
+  );
+
+  const resolvedScopeLabel =
+    selectedScopeId === "ALL" && portfolioScopeLabel
+      ? portfolioScopeLabel
+      : activeScopeOption.label;
+
+  const historyTimeframe = useMemo(
+    () => mapBenchmarkRangeToHistoryTimeframe(selectedRange),
+    [selectedRange],
+  );
+
+  const scopedHoldings = useMemo(
+    () => filterHoldingsByBenchmarkScope(holdings, selectedScopeId, customPortfolios),
+    [holdings, selectedScopeId, customPortfolios],
+  );
+
+  const scopedCurrentTry = useMemo(() => {
+    if (selectedScopeId === "ALL" && currentPortfolioTry !== undefined) {
+      return currentPortfolioTry;
+    }
+    return sumScopeMarketValueTry(scopedHoldings);
+  }, [currentPortfolioTry, scopedHoldings, selectedScopeId]);
+
+  const useDynamicScopeHistory =
+    scopePortfolioPointsOverride?.[selectedScopeId] === undefined && scopedHoldings.length > 0;
+
+  const scopedHistory = useRealPortfolioHistory({
+    holdings: useDynamicScopeHistory ? scopedHoldings : [],
+    timeframe: historyTimeframe,
+    currentPortfolioTry: useDynamicScopeHistory ? scopedCurrentTry : "0",
+    usdTryRate,
+    displayCurrency,
+    assetClassFilter: "ALL",
+    besStateVestingRatio: selectedScopeId === "ALL" ? besStateVestingRatio : "1",
+  });
+
+  const activePortfolioPoints = useMemo(() => {
+    const overridden = scopePortfolioPointsOverride?.[selectedScopeId];
+    if (overridden !== undefined) return overridden;
+    if (useDynamicScopeHistory && scopedHistory.points.length >= 2) {
+      return scopedHistory.points;
+    }
+    return selectedScopeId === "ALL" ? portfolioPoints : scopedHistory.points;
+  }, [
+    portfolioPoints,
+    scopePortfolioPointsOverride,
+    scopedHistory.points,
+    selectedScopeId,
+    useDynamicScopeHistory,
+  ]);
+
+  const selectedDef = useMemo(() => getBenchmarkDefinition(selectedId), [selectedId]);
+  const overriddenBenchPoints = benchmarkHistoriesOverride?.[selectedId];
+
+  useEffect(() => {
+    if (overriddenBenchPoints !== undefined) {
+      setLoadingBench(false);
       return;
     }
 
     const controller = new AbortController();
-    setLoading(true);
+    setLoadingBench(true);
 
     const load = async () => {
       if (selectedDef.id === "GOLD") {
         const [goldPts, fxPts] = await Promise.all([
-          fetchBenchmarkHistoryCached(selectedDef.historyMarket, selectedDef.historySymbol, timeframe, controller.signal),
-          fetchBenchmarkHistoryCached("FX", "USD", timeframe, controller.signal),
+          fetchBenchmarkHistoryCached(
+            selectedDef.historyMarket,
+            selectedDef.historySymbol,
+            historyTimeframe,
+            controller.signal,
+          ),
+          fetchBenchmarkHistoryCached("FX", "USD", historyTimeframe, controller.signal),
         ]);
         if (controller.signal.aborted) return;
         setFetchedPoints(deriveGramGoldTrySeries(goldPts, fxPts));
@@ -119,7 +207,7 @@ export function PortfolioBenchmarkCompareCard({
         const pts = await fetchBenchmarkHistoryCached(
           selectedDef.historyMarket,
           selectedDef.historySymbol,
-          timeframe,
+          historyTimeframe,
           controller.signal,
         );
         if (controller.signal.aborted) return;
@@ -128,39 +216,47 @@ export function PortfolioBenchmarkCompareCard({
     };
 
     load().finally(() => {
-      if (!controller.signal.aborted) setLoading(false);
+      if (!controller.signal.aborted) setLoadingBench(false);
     });
 
     return () => controller.abort();
-  }, [overriddenPoints, selectedDef, timeframe]);
+  }, [overriddenBenchPoints, selectedDef, historyTimeframe]);
 
-  const activeBenchmarkPoints = overriddenPoints ?? fetchedPoints;
+  const activeBenchmarkPoints = overriddenBenchPoints ?? fetchedPoints;
+  const loading = loadingBench || (useDynamicScopeHistory && scopedHistory.loading);
 
   const comparison = useMemo(
     () =>
       computeBenchmarkComparison({
         benchmarkId: selectedId,
-        portfolioPoints,
+        portfolioPoints: activePortfolioPoints,
         benchmarkPoints: activeBenchmarkPoints,
+        range: selectedRange,
       }),
-    [selectedId, portfolioPoints, activeBenchmarkPoints],
+    [selectedId, activePortfolioPoints, activeBenchmarkPoints, selectedRange],
   );
 
   const geometry = useMemo(
-    () => computeBenchmarkSvgGeometry(comparison.points, 480, 170, 16),
+    () =>
+      computeBenchmarkSvgGeometry(comparison.points, 640, 200, {
+        left: 58,
+        right: 16,
+        top: 18,
+        bottom: 18,
+      }),
     [comparison.points],
   );
 
   return (
     <div
       data-testid="portfolio-benchmark-compare-card"
-      className="kr-card mt-3 min-w-0 p-4 space-y-3"
+      className="kr-card mt-3 min-w-0 space-y-3 p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-slate-900">{trMacro.benchmark.title}</h3>
-          <p className="text-xs text-slate-600">
-            {portfolioScopeLabel} · {timeframe}
+          <p data-testid="benchmark-active-meta" className="text-xs text-slate-600">
+            {resolvedScopeLabel} · {selectedRange}
           </p>
         </div>
 
@@ -193,30 +289,76 @@ export function PortfolioBenchmarkCompareCard({
         ) : null}
       </div>
 
-      <div
-        role="group"
-        aria-label={trMacro.benchmark.selectorAria}
-        data-testid="benchmark-chip-group"
-        className="flex gap-1.5 overflow-x-auto pb-0.5"
-      >
-        {BENCHMARK_DEFINITIONS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            data-testid={`benchmark-chip-${item.id}`}
-            aria-pressed={selectedId === item.id}
-            onClick={() => setSelectedId(item.id)}
-            className={chipClass(selectedId === item.id)}
-          >
-            {trMacro.benchmark.chips[item.id]}
-          </button>
-        ))}
+      {/* Kapsam Seçici (Tümü + aktif varlık sınıfları + özel portföyler) */}
+      {scopeOptions.length > 1 ? (
+        <div
+          role="group"
+          aria-label={trMacro.benchmark.scopeSelectorAria}
+          data-testid="benchmark-scope-group"
+          className="flex gap-1.5 overflow-x-auto pb-0.5"
+        >
+          {scopeOptions.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              data-testid={`benchmark-scope-${opt.id}`}
+              aria-pressed={selectedScopeId === opt.id}
+              onClick={() => setSelectedScopeId(opt.id)}
+              className={chipClass(selectedScopeId === opt.id)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {/* Zaman Aralığı (1A · 3A · 6A · YBB · 1Y · TÜMÜ) + Benchmark Çipleri */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label={trMacro.benchmark.rangeSelectorAria}
+          data-testid="benchmark-range-group"
+          className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1"
+        >
+          {BENCHMARK_RANGES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              data-testid={`benchmark-range-${r}`}
+              aria-pressed={selectedRange === r}
+              onClick={() => setSelectedRange(r)}
+              className={rangeBtnClass(selectedRange === r)}
+            >
+              {trMacro.benchmark.ranges[r]}
+            </button>
+          ))}
+        </div>
+
+        <div
+          role="group"
+          aria-label={trMacro.benchmark.selectorAria}
+          data-testid="benchmark-chip-group"
+          className="flex max-w-full gap-1.5 overflow-x-auto pb-0.5"
+        >
+          {BENCHMARK_DEFINITIONS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`benchmark-chip-${item.id}`}
+              aria-pressed={selectedId === item.id}
+              onClick={() => setSelectedId(item.id)}
+              className={chipClass(selectedId === item.id)}
+            >
+              {trMacro.benchmark.chips[item.id]}
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading && !comparison.hasEnoughData ? (
         <div
           data-testid="benchmark-loading-state"
-          className="rounded-lg bg-slate-50 px-3 py-6 text-center text-xs text-slate-500 animate-pulse"
+          className="animate-pulse rounded-lg bg-slate-50 px-3 py-6 text-center text-xs text-slate-500"
         >
           {trMacro.benchmark.loading}
         </div>
@@ -228,57 +370,11 @@ export function PortfolioBenchmarkCompareCard({
           {trMacro.benchmark.emptyInsufficient}
         </div>
       ) : (
-        <div className="min-w-0 space-y-2">
-          <svg
-            viewBox="0 0 480 170"
-            role="img"
-            aria-label={`${portfolioScopeLabel} ve ${comparison.benchmarkLabel} %0 bazlı kıyaslama grafiği`}
-            data-testid="benchmark-compare-svg"
-            className="h-40 w-full rounded-lg bg-slate-50/70"
-          >
-            <line
-              x1="16"
-              x2="464"
-              y1={geometry.zeroY}
-              y2={geometry.zeroY}
-              stroke="#94a3b8"
-              strokeWidth="1"
-              strokeDasharray="4 4"
-              data-testid="benchmark-zero-baseline"
-            />
-            <polyline
-              fill="none"
-              stroke="#f59e0b"
-              strokeWidth="2"
-              points={geometry.benchmarkPolyline}
-              data-testid="benchmark-target-line"
-            />
-            <polyline
-              fill="none"
-              stroke="var(--positive)"
-              strokeWidth="2.5"
-              points={geometry.portfolioPolyline}
-              data-testid="benchmark-portfolio-line"
-            />
-          </svg>
-
-          <div className="kr-tabular flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: "var(--positive)" }} />
-                {trMacro.benchmark.portfolioLegend}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
-                {comparison.benchmarkLabel} ({comparison.benchmarkSymbol})
-              </span>
-              <span>{trMacro.benchmark.baselineLabel}</span>
-            </div>
-            <span>
-              {comparison.startIsoDate} → {comparison.endIsoDate}
-            </span>
-          </div>
-        </div>
+        <BenchmarkCompareChartSvg
+          comparison={comparison}
+          geometry={geometry}
+          scopeLabel={resolvedScopeLabel}
+        />
       )}
     </div>
   );

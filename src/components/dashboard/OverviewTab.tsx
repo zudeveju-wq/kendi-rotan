@@ -22,10 +22,12 @@ import {
   type AssetClass,
   type BesNetWorthBreakdown,
   type ChartTimeframe,
+  type CustomPortfolio,
   type FinancialXRayResult,
   type OhlcPoint,
   type PortfolioAllocationSummary,
   type PortfolioDailyPerformanceSummary,
+  type PortfolioFilterId,
   type PreparedChartSeries,
 } from "@/core/finance";
 import {
@@ -63,6 +65,8 @@ export interface OverviewTabProps {
   onRefreshMarketPrices?: () => void | Promise<void>;
   hasCashflows?: boolean;
   dailySummary?: PortfolioDailyPerformanceSummary | null;
+  portfolios?: ReadonlyArray<CustomPortfolio>;
+  activePortfolioId?: PortfolioFilterId;
 }
 
 const curveChipClass = (active: boolean) =>
@@ -130,6 +134,8 @@ export function OverviewTab({
   onRefreshMarketPrices,
   hasCashflows = false,
   dailySummary = null,
+  portfolios = [],
+  activePortfolioId,
 }: OverviewTabProps) {
   const [curveCategory, setCurveCategory] = useState<AssetClass | "ALL">("ALL");
   const categories = useMemo(() => listOpenCategoryValuations(holdings), [holdings]);
@@ -302,6 +308,13 @@ export function OverviewTab({
           portfolioPoints={curvePoints}
           timeframe={portfolioTimeframe}
           portfolioScopeLabel={selectedCategory ? selectedCategory.label : undefined}
+          holdings={holdings}
+          usdTryRate={usdTryRate}
+          displayCurrency={displayCurrency}
+          currentPortfolioTry={currentPortfolioTry}
+          besStateVestingRatio={besStateVestingRatio}
+          customPortfolios={portfolios}
+          activePortfolioId={activePortfolioId}
         />
       </section>
 
