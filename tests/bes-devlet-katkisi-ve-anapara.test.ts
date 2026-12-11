@@ -32,10 +32,13 @@ function setInput(el: HTMLInputElement, value: string) {
   el.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
+const mountedRoots: Root[] = [];
+
 function mount(node: ReactNode): { root: Root; host: HTMLDivElement } {
   const host = document.createElement("div");
   document.body.appendChild(host);
   const root = createRoot(host);
+  mountedRoots.push(root);
   act(() => {
     root.render(node);
   });
@@ -61,7 +64,13 @@ function makeContract(overrides: Partial<BesContract> = {}): BesContract {
 }
 
 describe("BES Devlet Katkısı, Gerçek Anapara/Getiri, Valör ve 2026 Göçü", () => {
-  afterEach(() => {
+  afterEach(async () => {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      for (const root of mountedRoots.splice(0)) {
+        root.unmount();
+      }
+    });
     document.body.innerHTML = "";
     vi.unstubAllGlobals();
   });
@@ -116,7 +125,7 @@ describe("BES Devlet Katkısı, Gerçek Anapara/Getiri, Valör ve 2026 Göçü",
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ assets: [] }) })));
     const onSaveOpening = vi.fn();
     const contract = makeContract({ provider: "AgeSA" });
-    const { host, root } = mount(
+    const { host } = mount(
       createElement(BesOpeningBalanceForm, { contract, onSaveOpening }),
     );
 
@@ -162,9 +171,6 @@ describe("BES Devlet Katkısı, Gerçek Anapara/Getiri, Valör ve 2026 Göçü",
         stateSymbol: "AGK",
       }),
     );
-    await act(async () => {
-      root.unmount();
-    });
   });
 
   it("bağımsız Devlet Katkısı Güncelle akışı katılımcı fonlarına dokunmadan sadece devlet katkısını günceller", async () => {

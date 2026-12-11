@@ -32,6 +32,11 @@ Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve 
 - **Kök Neden:** `globals.css` Tailwind derlemesi değil; `relative` / `absolute` / `sticky` tanımlı değildi. Grafik kabına piksel `width` yazılınca `ResizeObserver` kendi kutusunu izlediği için daralmıyordu.
 - **Kalıcı Önlem:** Eksik konum sınıfları ve `kr-chart-host` (`width: 100% !important`) eklendi; gözlemci `contentRect.width` ile `chart.resize` çağırıyor.
 
+### [2026-12-11] BES form zamanlayıcısı happy-dom kapanınca `window` arıyor
+- **Bağlam:** `npm test` sonunda `tests/bes-devlet-katkisi-ve-anapara.test.ts` yeşil görünürken Vitest unhandled `ReferenceError: window is not defined` ile çıkış kodu 1 veriyordu.
+- **Kök Neden:** Devlet katkısı / açılış formları kayıttan 350 ms sonra `setSubmitting(false)` çağırıyor. Test ortamı bu süre dolmadan kapanınca React zamanlayıcısı silinmiş `window` üzerinde çalışıyor.
+- **Kalıcı Önlem:** İlgili test `afterEach` içinde 400 ms bekleyip kökleri `unmount` ediyor; zamanlayıcı ortam ayaktayken boşalıyor. Tam paket yükünde Drive popup kapanış bandı 25 ms içinde çizilmeyebildiği için aynı iddia `vi.waitFor` ile bekleniyor.
+
 ### [2026-12-08] Otomatik E2EE pull testi Linux CI'da `onPulled` 0
 - **Bağlam:** `tests/faz16a-otomatik-e2ee-senkron.test.ts` açılış pull iddiası (`serverVersion > localVersion`).
 - **Kök Neden:** `act` yalnızca mikro görevleri boşaltır. `decryptWithKey` tamamlanması Linux runner'da makrotask olduğu için tek `Promise.resolve()` fetch'ten sonra, `onPulled` öncesinde biter. `vi.waitFor` aynı `act` callback'inin içindeyse efekt henüz flush olmadığı için sayaç 0 kalır.

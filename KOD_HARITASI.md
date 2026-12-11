@@ -326,7 +326,7 @@
 - `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_
 - `tests/android-pwa-uyumluluk.test.ts` (122 satir): _sembol yok_
 - `tests/bes-acilis-bakiye-fiyat.test.ts` (225 satir): _sembol yok_
-- `tests/bes-devlet-katkisi-ve-anapara.test.ts` (355 satir): _sembol yok_
+- `tests/bes-devlet-katkisi-ve-anapara.test.ts` (361 satir): _sembol yok_
 - `tests/bes-v2-arayuz.test.ts` (387 satir): _sembol yok_
 - `tests/bes-v2-sozlesme-motoru.test.ts` (299 satir): _sembol yok_
 - `tests/bildirim-ve-anonim-istatistik.test.ts` (326 satir): _sembol yok_
@@ -344,7 +344,7 @@
 - `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (297 satir): _sembol yok_
 - `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (377 satir): _sembol yok_
 - `tests/drive-oauth-code-flow-ve-cerez.test.ts` (353 satir): _sembol yok_
-- `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (397 satir): _sembol yok_
+- `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (398 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
 - `tests/faz10-tek-kasa-anahtari.test.ts` (219 satir): _sembol yok_
 - `tests/faz10-vault-device-fk.test.ts` (198 satir): _sembol yok_

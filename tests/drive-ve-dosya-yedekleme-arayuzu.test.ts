@@ -311,8 +311,9 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     const { host } = mountBackupCard(makeUserState());
 
     await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="drive-backup-btn"]')!.click(); });
-    await waitMs();
-    expect(host.querySelector('[data-testid="backup-error-banner"]')?.textContent).toContain("kapatıldı");
+    await vi.waitFor(() => {
+      expect(host.querySelector('[data-testid="backup-error-banner"]')?.textContent ?? "").toContain("kapatıldı");
+    });
 
     const fallbackBtn = host.querySelector<HTMLButtonElement>('[data-testid="drive-redirect-fallback-btn"]')!;
     expect(fallbackBtn).not.toBeNull();
