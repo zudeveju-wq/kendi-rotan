@@ -1,23 +1,28 @@
 "use client";
 
 import React from "react";
+import Decimal from "decimal.js";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { tr } from "@/content/tr";
 import {
+  calculateBesContractReturn,
   calculateContractVesting,
   toDecimal,
   type BesContract,
   type BesContractFund,
   type BesPendingContribution,
 } from "@/core/finance";
+import { summarizePendingContributionTry } from "./besUiHelpers";
 
-/** Ağırlığı 0 veya negatif olan fonları sözleşme görünümünden gizler. */
+/** Yuvarlandığında %0 olan (< %0,5) artık fonları sözleşme görünümünden gizler. */
 export function visibleBesContractFunds(
   funds: ReadonlyArray<BesContractFund>,
 ): BesContractFund[] {
   return funds.filter((fund) => {
     try {
-      return toDecimal(fund.weightPercent).gt(0);
+      return toDecimal(fund.weightPercent)
+        .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+        .gt(0);
     } catch {
       return false;
     }
@@ -54,6 +59,12 @@ export function BesContractCard({
   const stateDec = toDecimal(balances.stateTry);
   const vestedStateTry = stateDec.mul(vestingRateDec).div(100).toDecimalPlaces(2).toFixed(2);
   const vestingPctLabel = `%${vestingRateDec.toDecimalPlaces(0).toFixed(0)}`;
+  const participantReturn = calculateBesContractReturn(
+    balances.participantTry,
+    contract.participantPrincipalTry,
+  );
+  const pendingTotalTry = summarizePendingContributionTry(contract, pendingItems);
+  const hasPendingAmount = toDecimal(pendingTotalTry).gt(0);
 
   return (
     <article
@@ -90,6 +101,40 @@ export function BesContractCard({
               <MaskedAmount amount={balances.stateTry} currency="TRY" />
             </span>
           </div>
+
+          {participantReturn ? (
+            <p
+              className="kr-tabular text-[11px] text-slate-600"
+              data-testid={`bes-card-return-${contract.id}`}
+            >
+              {tr.besExtra.participantReturnLabel}:{" "}
+              <span
+                className="font-semibold"
+                style={{
+                  color: toDecimal(participantReturn.returnTry).gte(0)
+                    ? "var(--positive-text)"
+                    : "var(--negative-text)",
+                }}
+              >
+                {toDecimal(participantReturn.returnTry).gt(0) ? "+" : ""}
+                <MaskedAmount
+                  amount={participantReturn.returnTry}
+                  currency="TRY"
+                />{" "}
+                (%{participantReturn.returnPct})
+              </span>
+            </p>
+          ) : null}
+
+          {hasPendingAmount ? (
+            <p
+              className="kr-tabular text-[11px] font-medium text-amber-800"
+              data-testid={`bes-card-pending-amount-${contract.id}`}
+            >
+              {tr.besExtra.pendingContributionRowLabel}:{" "}
+              <MaskedAmount amount={pendingTotalTry} currency="TRY" />
+            </p>
+          ) : null}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">

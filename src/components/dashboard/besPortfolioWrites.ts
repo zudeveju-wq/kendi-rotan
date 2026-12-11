@@ -249,3 +249,4 @@ export {
   applyBesContractOpeningBalanceToState,
   settlePendingBesContributionToState,
 } from "./besContractWrites";
+export { applyBesContractStateContributionUpdateToState } from "./besStateContributionWrites";

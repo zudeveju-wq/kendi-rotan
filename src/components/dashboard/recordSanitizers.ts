@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import {
+  BES_2026_ANNUAL_GROSS_MIN_WAGE,
   createDividendRecord,
   createRecurringTemplate,
   parseFiniteDecimal,
@@ -211,11 +212,13 @@ export function sanitizeBesSettings(raw: unknown, fallback: BesSettings = DEFAUL
   if (obj.annualGrossMinimumWage !== undefined) {
     try {
       const dec = parseFiniteDecimal(String(obj.annualGrossMinimumWage), "Asgari ucret");
-      if (dec.gt(0)) {
+      if (dec.eq(240030) || dec.lte(0)) {
+        annualGrossMinimumWage = BES_2026_ANNUAL_GROSS_MIN_WAGE;
+      } else {
         annualGrossMinimumWage = dec.toFixed(2);
       }
     } catch {
-      // fallback
+      annualGrossMinimumWage = BES_2026_ANNUAL_GROSS_MIN_WAGE;
     }
   }
   return {

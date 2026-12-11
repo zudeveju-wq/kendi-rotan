@@ -81,9 +81,10 @@
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
 - `src/components/dashboard/androidCashflowBridge.ts` (106 satir): `AndroidCashflowSummaryPayload`, `buildAndroidCashflowSummaryPayload`, `publishAndroidCashflowSummary`, `useAndroidCashflowWidgetBridge`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
-- `src/components/dashboard/besContractSanitizers.ts` (127 satir): `sanitizeBesContracts`, `sanitizeBesPendingContributions`
-- `src/components/dashboard/besContractWrites.ts` (396 satir): `applyBesContractContributionToState`, `applyBesContractOpeningBalanceToState`, `applyBesContractAllocationChangeToState`, `settlePendingBesContributionToState`
-- `src/components/dashboard/besPortfolioWrites.ts` (251 satir): `listBesExistingPositions`, `applyBesContributionToState`, `applyBesRebalanceToState`
+- `src/components/dashboard/besContractSanitizers.ts` (142 satir): `sanitizeBesContracts`, `sanitizeBesPendingContributions`
+- `src/components/dashboard/besContractWrites.ts` (393 satir): `applyBesContractContributionToState`, `applyBesContractOpeningBalanceToState`, `applyBesContractAllocationChangeToState`, `settlePendingBesContributionToState`
+- `src/components/dashboard/besPortfolioWrites.ts` (252 satir): `listBesExistingPositions`, `applyBesContributionToState`, `applyBesRebalanceToState`
+- `src/components/dashboard/besStateContributionWrites.ts` (241 satir): `applyParticipantPrincipalCostToHoldings`, `patchContractMetadata`, `BesStateContributionUpdateInput`, `applyBesContractStateContributionUpdateToState`
 - `src/components/dashboard/bulkAssetCommit.ts` (281 satir): `BulkHoldingCommitInput`, `BulkCommitResult`, `bulkDraftToCommitInput`, `importedTxToCommitInput`, `commitBulkAssetsToState`
 - `src/components/dashboard/bulkAssetCommitHelpers.ts` (297 satir): `GroupedCommitBucket`, `resolvePositiveFx`, `estimateUpdatedMarketValueTry`, `mergeFingerprints`, `parsePositiveUnitPrice`, `applyUnpricedBucket`, `applyPricedBucket`
 - `src/components/dashboard/clientLiveMarketSync.ts` (266 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `MARKET_RESUME_COOLDOWN_MS`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `beginRefreshClick`, `endRefreshClick`, `VisibleMarketRefreshOptions`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
@@ -101,12 +102,12 @@
 - `src/components/dashboard/recordCrud.ts` (382 satir): `sumMarketValueTry`, `sumSnapshotNetWorth`, `applyHoldingUpdate`, `applyCashflowUpdate`, `applySnapshotUpdate`, `applyQuickEntryUpdate`, `appendQuickEntry`
 - `src/components/dashboard/recordLifecycle.ts` (397 satir): `normalizeVaultVersion`, `sanitizeSnapshots`, `sanitizeQuickEntries`, `deleteHoldingRecord`, `deleteCashflowRecord`, `deleteSnapshotRecord`, `deleteQuickEntryRecord`, `restoreUndo`, `restoreStoredRecords`
 - `src/components/dashboard/recordList.ts` (10 satir): `cloneRecord`, `insertAt`
-- `src/components/dashboard/recordSanitizers.ts` (289 satir): `normalizeLocaleNumber`, `parseLocaleDecimal`, `canonicalLocaleDecimal`, `sanitizeRecurringTemplates`, `sanitizeDividends`, `sanitizeBesSettings`, `sanitizeBesBasketTemplate`, `sameBesBasketTemplate`
+- `src/components/dashboard/recordSanitizers.ts` (292 satir): `normalizeLocaleNumber`, `parseLocaleDecimal`, `canonicalLocaleDecimal`, `sanitizeRecurringTemplates`, `sanitizeDividends`, `sanitizeBesSettings`, `sanitizeBesBasketTemplate`, `sameBesBasketTemplate`
 - `src/components/dashboard/recordTombstones.ts` (116 satir): `TombstoneKind`, `TombstoneEntry`, `tombstoneKey`, `sanitizeDeletedRecords`, `markDeletedRecords`, `unmarkDeletedRecords`, `mergeDeletedRecords`, `isDeletedRecord`, `holdingTombstoneEntries`
 - `src/components/dashboard/recordTrade.ts` (392 satir): `applyPortfolioTrade`, `deleteTradeFromHolding`, `updateTradeInHolding`
 - `src/components/dashboard/recordTypes.ts` (171 satir): `HoldingRecord`, `PortfolioTradeSubmitInput`, `PortfolioTradeEditPatch`, `QuickEntryRecord`, `HoldingEditPatch`, `CashflowEditPatch`, `SnapshotEditPatch`, `QuickEntryEditPatch`, `UndoEntry`, `undoAmount`
 - `src/components/dashboard/tradeDuplicateCheck.ts` (133 satir): `DuplicateTradeCandidate`, `DuplicateTradeMatch`, `findDuplicateManualTrade`
-- `src/components/dashboard/useBesContractActions.ts` (258 satir): `useBesContractActions`
+- `src/components/dashboard/useBesContractActions.ts` (289 satir): `useBesContractActions`
 - `src/components/dashboard/useBudgetAndTrActions.ts` (152 satir): `useBudgetAndTrActions`
 - `src/components/dashboard/useCustomPortfolioActions.ts` (287 satir): `useCustomPortfolioActions`
 - `src/components/dashboard/useDashboardFeedbackActions.ts` (276 satir): `useDashboardFeedbackActions`
@@ -142,14 +143,16 @@
 - `src/components/portfolio/AllocationDonutChart.tsx` (159 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
 - `src/components/portfolio/AssetAllocationCard.tsx` (303 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/BesAllocationChangeForm.tsx` (210 satir): `BesAllocationChangeFormProps`, `BesAllocationChangeForm`
-- `src/components/portfolio/BesContractCard.tsx` (120 satir): `visibleBesContractFunds`, `BesContractCardProps`, `BesContractCard`
-- `src/components/portfolio/BesContractDetailSheet.tsx` (306 satir): `BesContractDetailSheetProps`, `BesContractDetailSheet`
-- `src/components/portfolio/BesContractForm.tsx` (352 satir): `BesContractFormProps`, `BesContractForm`
-- `src/components/portfolio/BesContractModal.tsx` (134 satir): `BesModalMode`, `BesContractModalProps`, `BesContractModal`
-- `src/components/portfolio/BesContractsSection.tsx` (265 satir): `BesContractsSectionProps`, `BesContractsSection`
+- `src/components/portfolio/BesContractCard.tsx` (165 satir): `visibleBesContractFunds`, `BesContractCardProps`, `BesContractCard`
+- `src/components/portfolio/BesContractDetailSheet.tsx` (392 satir): `BesContractDetailSheetProps`, `BesContractDetailSheet`
+- `src/components/portfolio/BesContractForm.tsx` (378 satir): `BesContractFormProps`, `BesContractForm`
+- `src/components/portfolio/BesContractModal.tsx` (161 satir): `BesModalMode`, `BesContractModalProps`, `BesContractModal`
+- `src/components/portfolio/BesContractsSection.tsx` (280 satir): `BesContractsSectionProps`, `BesContractsSection`
 - `src/components/portfolio/BesExtraContributionForm.tsx` (279 satir): `BesExtraContributionFormProps`, `BesExtraContributionForm`
 - `src/components/portfolio/BesFundRowsEditor.tsx` (219 satir): `BesFundRowDraft`, `BesFundRowsEditorProps`, `safeSummarizeFundRowWeights`, `isValidFundRows`, `BesFundRowsEditor`
-- `src/components/portfolio/BesOpeningBalanceForm.tsx` (370 satir): `BesOpeningBalanceFormProps`, `BesOpeningBalanceForm`
+- `src/components/portfolio/BesOpeningBalanceForm.tsx` (372 satir): `BesOpeningBalanceFormProps`, `BesOpeningBalanceForm`
+- `src/components/portfolio/BesStateContributionFields.tsx` (133 satir): `BesStateContributionFieldsProps`, `BesStateContributionFields`
+- `src/components/portfolio/BesStateContributionUpdateForm.tsx` (171 satir): `BesStateContributionUpdateFormProps`, `BesStateContributionUpdateForm`
 - `src/components/portfolio/CategoryPortfolioFilterBar.tsx` (272 satir): `CategoryPortfolioBucket`, `buildCategoryPortfolioBuckets`, `CategoryPortfolioFilterBarProps`, `CategoryPortfolioFilterBar`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
 - `src/components/portfolio/CreatePortfolioSheet.tsx` (130 satir): `CreatePortfolioSheetProps`, `CreatePortfolioSheet`
@@ -183,7 +186,8 @@
 - `src/components/portfolio/TradeRowEditPanel.tsx` (249 satir): `TradeRowEditPanelProps`, `TradeRowEditPanel`
 - `src/components/portfolio/allocationChartHelpers.ts` (203 satir): `CATEGORICAL_PALETTE`, `OTHER_SLICE_COLOR`, `STRIP_VISIBLE_LIMIT`, `STRIP_OTHER_KEY`, `allocationSegmentColor`, `AllocationStripItem`, `AllocationStripModel`, `CategoryPortfolioSelection`, `buildAllocationStripModel`
 - `src/components/portfolio/besFundPrice.ts` (174 satir): `BesFundPriceRow`, `CachedQuote`, `quoteUnitPrice`, `priceFromQuoteCache`, `loadMarketPriceCache`, `resolveBefasUnitPrice`, `useBesFundPriceAutofill`
-- `src/components/portfolio/besUiHelpers.ts` (174 satir): `BesContractsActions`, `pickBesActions`, `getTodayIso`, `formatIsoToTrDate`, `startDateFromTenureMonths`, `parsePositiveAmount`, `summarizeContractBalances`, `collectAnnualBesContributions`, `collectUnitPricesForSymbols`
+- `src/components/portfolio/besStateFundSuggestions.ts` (38 satir): `BesStateFundProviderSuggestion`, `BES_STATE_FUND_SUGGESTIONS`, `getStateFundSuggestionsForProvider`
+- `src/components/portfolio/besUiHelpers.ts` (229 satir): `BesContractsActions`, `pickBesActions`, `getTodayIso`, `formatIsoToTrDate`, `startDateFromTenureMonths`, `parsePositiveAmount`, `parseNonNegativeAmount`, `summarizePendingContributionTry`, `summarizeContractBalances`, `collectAnnualBesContributions`, `collectUnitPricesForSymbols`
 - `src/components/portfolio/portfolioPresentation.ts` (258 satir): `PortfolioViewMode`, `DONUT_VISIBLE_LIMIT`, `DONUT_OTHER_KEY`, `DONUT_OTHER_LABEL`, `DonutSliceSource`, `DonutSlice`, `portfolioHoldingTitle`, `unitPriceTry`, `unrealizedPnl`, `buildDonutSlices`, `holdingDisplaySymbol`, `holdingQuoteSuffix`, `tryToUsd`, `MetricTone`, `metricTone`, `signedPctLabel`, `holdingPortfolioSharePct`, `holdingCategorySharePct`, `formatSharePctLabel`, `formatCompactPct`, `STALE_PRICE_THRESHOLD_MS`, `STALE_FUND_THRESHOLD_MS`, `STALE_PRICE_LABEL`, `isHoldingPriceStale24h`
 - `src/components/portfolio/tradeFormHelpers.ts` (30 satir): `getTodayIso`, `defaultCurrencyForClass`, `resolveTradeQuantity`
 - `src/components/portfolio/useDailyMarketChanges.ts` (238 satir): `DailyMarketQuote`, `DailyChangeIndex`, `HoldingDailyChange`, `GroupDailySummary`, `DailyHoldingLike`, `EMPTY_DAILY_CHANGE_INDEX`, `extractQuoteChangePct`, `indexDailyChangeQuotes`, `resolveHoldingDailyChange`, `summarizeGroupDailyChange`, `buildDailyChangeQueryItems`, `useDailyMarketChanges`
@@ -229,7 +233,8 @@
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
 - `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
-- `src/content/tr.ts` (390 satir): `tr`, `TrDictionary`
+- `src/content/tr.ts` (392 satir): `tr`, `TrDictionary`
+- `src/content/trBes.ts` (18 satir): `trBesExtra`
 - `src/content/trOverviewAndPrivacy.ts` (53 satir): `trDemoMode`, `trOverviewPolish`, `trTransparency`
 - `src/content/trPortfolios.ts` (93 satir): `trCustomPortfolios`, `trQuickAdd`, `trBulkAsset`, `trSimpleCsv`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
@@ -248,9 +253,9 @@
 - `src/core/finance/anonymousSession.ts` (243 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `deriveVaultDeviceId`, `verifyRecoveryCode`, `deriveVaultAuthProof`, `isValidVaultAuthProof`, `hashVaultAuthProof`, `verifyVaultAuthProof`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (390 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
 - `src/core/finance/besAllocationBasket.ts` (391 satir): `BES_MONEY_SCALE`, `BES_SHARE_SCALE`, `BesAllocationFundInput`, `BesStateContributionInput`, `BesMonthlyContributionInput`, `BesAllocationSlice`, `BesMonthlyContributionPlan`, `BesExistingFundPosition`, `BesRebalanceInput`, `BesRebalanceCloseLeg`, `BesRebalanceUpdateLeg`, `BesRebalancePlan`, `BesSuggestedTrade`, `BesWeightSummary`, `summarizeBesWeights`, `calculateShareQuantityFromTryAmount`, `calculateMonthlyBesContribution`, `buildBesContributionBuys`, `calculateBesRebalance`
-- `src/core/finance/besContractEngine.ts` (311 satir): `validateBesContractFunds`, `createBesContract`, `calculateContractTenureMonths`, `calculateContractVesting`, `summarizePersonAnnualBesCap`, `calculateContractContributionPlan`, `calculateContractRebalancePlan`
+- `src/core/finance/besContractEngine.ts` (368 satir): `validateBesContractFunds`, `calculateBesContractReturn`, `createBesContract`, `calculateContractTenureMonths`, `calculateContractVesting`, `summarizePersonAnnualBesCap`, `calculateContractContributionPlan`, `calculateContractRebalancePlan`
 - `src/core/finance/besContractSchedule.ts` (387 satir): `requireBesPaymentMethod`, `requireBesSettlementDays`, `calculateBesSettlementDate`, `generateDueBesContributions`, `createExtraBesContribution`, `settlePendingBesContribution`, `calculateContractContributionPlan`, `calculateContractRebalancePlan`
-- `src/core/finance/besContractTypes.ts` (194 satir): `BES_PROVIDER_PRESETS`, `DEFAULT_BANK_SETTLEMENT_DAYS`, `DEFAULT_CARD_SETTLEMENT_DAYS`, `BesPaymentMethod`, `BesStateContributionMode`, `BesAllocationChangeMode`, `BesContributionKind`, `BesPendingStatus`, `BesSliceValuationMode`, `BesContractFundInput`, `BesContractFund`, `BesRecurringPlanInput`, `BesRecurringPlan`, `BesContractInput`, `BesContract`, `BesContractVesting`, `BesAnnualContributionEntry`, `BesContractAnnualContributionSummary`, `BesPersonAnnualCapInput`, `BesPersonAnnualCapSummary`, `BesPendingContribution`, `BesContractSlice`, `BesContractContributionPlan`, `BesContractExistingPosition`, `BesContractRebalanceCloseLeg`, `BesContractRebalanceUpdateLeg`, `BesContractRebalancePlan`
+- `src/core/finance/besContractTypes.ts` (207 satir): `BES_PROVIDER_PRESETS`, `DEFAULT_BANK_SETTLEMENT_DAYS`, `DEFAULT_CARD_SETTLEMENT_DAYS`, `BesPaymentMethod`, `BesStateContributionMode`, `BesAllocationChangeMode`, `BesContributionKind`, `BesPendingStatus`, `BesSliceValuationMode`, `BesContractFundInput`, `BesContractFund`, `BesRecurringPlanInput`, `BesRecurringPlan`, `BesContractInput`, `BesContract`, `BesContractReturnSummary`, `BesContractVesting`, `BesAnnualContributionEntry`, `BesContractAnnualContributionSummary`, `BesPersonAnnualCapInput`, `BesPersonAnnualCapSummary`, `BesPendingContribution`, `BesContractSlice`, `BesContractContributionPlan`, `BesContractExistingPosition`, `BesContractRebalanceCloseLeg`, `BesContractRebalanceUpdateLeg`, `BesContractRebalancePlan`
 - `src/core/finance/besEngine.ts` (246 satir): `BES_2026_MONTHLY_GROSS_MIN_WAGE`, `BES_2026_ANNUAL_GROSS_MIN_WAGE`, `BES_STATE_MATCH_RATE`, `BES_2026_ANNUAL_STATE_MATCH_CAP`, `BesContributionInput`, `BesContributionCalculation`, `BesContributionRecordInput`, `BesContributionRecord`, `BesYearSummary`, `BesPortfolioSummaryOptions`, `BesPortfolioSummary`, `getBesVestingRate`, `createBesContributionRecord`, `calculateBesContribution`, `summarizeBesPortfolio`
 - `src/core/finance/besStateContribution.ts` (264 satir): `BEFAS_STATE_CONTRIBUTION_CODES`, `BesHoldingLike`, `BesStateFundBreakdownItem`, `BesNetWorthBreakdown`, `isBesHolding`, `isBefasStateContributionFund`, `calculateBesNetWorthBreakdown`
 - `src/core/finance/bulkAssetPaste.ts` (301 satir): `BulkAssetDraftInput`, `BulkAssetDraftItem`, `BulkAssetDraftOptions`, `BulkPasteParseResult`, `createBulkAssetDraft`, `parseBulkAssetPaste`
@@ -319,7 +324,8 @@
 - `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_
 - `tests/android-pwa-uyumluluk.test.ts` (122 satir): _sembol yok_
 - `tests/bes-acilis-bakiye-fiyat.test.ts` (225 satir): _sembol yok_
-- `tests/bes-v2-arayuz.test.ts` (386 satir): _sembol yok_
+- `tests/bes-devlet-katkisi-ve-anapara.test.ts` (355 satir): _sembol yok_
+- `tests/bes-v2-arayuz.test.ts` (387 satir): _sembol yok_
 - `tests/bes-v2-sozlesme-motoru.test.ts` (299 satir): _sembol yok_
 - `tests/bildirim-ve-anonim-istatistik.test.ts` (326 satir): _sembol yok_
 - `tests/birim-fiyat-hassasiyeti.test.ts` (361 satir): _sembol yok_

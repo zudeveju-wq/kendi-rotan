@@ -14,7 +14,11 @@ import {
   type DecimalInput,
 } from "@/core/finance";
 import { BES_MONEY_SCALE, BES_SHARE_SCALE } from "@/core/finance/besAllocationBasket";
-import { requirePositiveDecimal } from "@/core/finance/trValidation";
+import {
+  applyBesContractStateContributionUpdateToState,
+  applyParticipantPrincipalCostToHoldings,
+  patchContractMetadata,
+} from "./besStateContributionWrites";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import { applyPortfolioTrade } from "./recordTrade";
 import type { HoldingRecord } from "./recordTypes";
@@ -202,7 +206,11 @@ export function applyBesContractOpeningBalanceToState(
     contract: BesContract;
     asOfDate: string;
     participantBalanceTry: DecimalInput;
+    participantPrincipalTry?: DecimalInput | null;
     stateContributionBalanceTry?: DecimalInput;
+    statePrincipalTry?: DecimalInput | null;
+    trackStateWithBefas?: boolean;
+    stateSymbol?: string | null;
     unitPricesBySymbol?: Record<string, DecimalInput | null | undefined>;
     fundNamesBySymbol?: Record<string, string>;
   },
@@ -216,43 +224,32 @@ export function applyBesContractOpeningBalanceToState(
     includeStateContribution: false,
   });
   let nextState = applyBesContractContributionToState(state, participantPlan, "REPLACE");
-  if (input.stateContributionBalanceTry !== undefined) {
-    const stateAmount = requirePositiveDecimal(
-      input.stateContributionBalanceTry,
-      "Başlangıç devlet katkısı bakiyesi",
-    ).toDecimalPlaces(BES_MONEY_SCALE, Decimal.ROUND_HALF_UP);
-    const requestedSymbol = input.contract.stateSymbol?.trim().toUpperCase() || "BES-DK";
-    const rawPrice = input.unitPricesBySymbol?.[requestedSymbol];
-    const hasPrice =
-      input.contract.stateContributionMode === "FUND_UNIT" &&
-      rawPrice !== undefined &&
-      rawPrice !== null &&
-      String(rawPrice).trim().length > 0;
-    const unitPrice = hasPrice
-      ? requirePositiveDecimal(rawPrice as DecimalInput, `${requestedSymbol} birim fiyatı`).toDecimalPlaces(BES_SHARE_SCALE, Decimal.ROUND_HALF_UP)
-      : stateAmount;
-    const effectiveSymbol = hasPrice ? requestedSymbol : "BES-DK";
-    const shareQuantity = hasPrice
-      ? stateAmount.div(unitPrice).toDecimalPlaces(BES_SHARE_SCALE, Decimal.ROUND_HALF_UP).toFixed(BES_SHARE_SCALE)
-      : "1.000000";
-    const stateSlice: BesContractSlice = {
-      contractId: input.contract.id,
-      symbol: effectiveSymbol,
-      name: input.fundNamesBySymbol?.[effectiveSymbol]?.trim() || `${input.contract.label} Devlet Katkısı`,
-      weightPercent: "100.00",
-      amountTry: stateAmount.toFixed(BES_MONEY_SCALE),
-      unitPrice: unitPrice.toFixed(BES_SHARE_SCALE),
-      shareQuantity,
-      isStateContribution: true,
-      valuationMode: hasPrice ? "UNIT_PRICE" : "AMOUNT_FALLBACK",
-    };
-    const baseHoldings = nextState.holdings.filter(
-      (h) => !(h.besContractId === input.contract.id && isBesHolding(h) && h.isBesStateContribution && !sameSymbol(h.symbol, effectiveSymbol)),
-    );
+  if (input.participantPrincipalTry !== undefined) {
     nextState = {
       ...nextState,
-      holdings: upsertContractSlice(baseHoldings, stateSlice, input.asOfDate, 99, "REPLACE"),
+      holdings: applyParticipantPrincipalCostToHoldings(
+        nextState.holdings,
+        input.contract.id,
+        input.participantPrincipalTry,
+      ),
+      besContracts: patchContractMetadata(
+        nextState.besContracts ?? [],
+        input.contract.id,
+        { participantPrincipalTry: input.participantPrincipalTry },
+      ),
     };
+  }
+  if (input.stateContributionBalanceTry !== undefined) {
+    nextState = applyBesContractStateContributionUpdateToState(nextState, {
+      contractId: input.contract.id,
+      asOfDate: input.asOfDate,
+      stateContributionBalanceTry: input.stateContributionBalanceTry,
+      statePrincipalTry: input.statePrincipalTry,
+      trackWithBefas: input.trackStateWithBefas,
+      stateSymbol: input.stateSymbol,
+      unitPricesBySymbol: input.unitPricesBySymbol,
+      fundNamesBySymbol: input.fundNamesBySymbol,
+    });
   }
   return nextState;
 }

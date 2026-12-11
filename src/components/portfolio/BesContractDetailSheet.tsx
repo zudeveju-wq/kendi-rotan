@@ -6,13 +6,18 @@ import { RecordEditSheet } from "@/components/records/recordUi";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { tr } from "@/content/tr";
 import {
+  calculateBesContractReturn,
   calculateContractVesting,
   toDecimal,
   type BesContract,
   type BesPendingContribution,
 } from "@/core/finance";
 import { visibleBesContractFunds } from "./BesContractCard";
-import { collectUnitPricesForSymbols, formatIsoToTrDate } from "./besUiHelpers";
+import {
+  collectUnitPricesForSymbols,
+  formatIsoToTrDate,
+  summarizePendingContributionTry,
+} from "./besUiHelpers";
 
 export interface BesContractDetailSheetProps {
   contract: BesContract;
@@ -24,6 +29,7 @@ export interface BesContractDetailSheetProps {
   onDelete: () => void;
   onTogglePause: () => void;
   onOpenOpening: () => void;
+  onOpenStateUpdate?: () => void;
   onOpenExtra: () => void;
   onOpenAllocation: () => void;
   onSettlePending: (pendingId: string, unitPricesBySymbol: Record<string, string>) => void;
@@ -44,11 +50,22 @@ export function BesContractDetailSheet({
   onDelete,
   onTogglePause,
   onOpenOpening,
+  onOpenStateUpdate,
   onOpenExtra,
   onOpenAllocation,
   onSettlePending,
 }: BesContractDetailSheetProps) {
   const [settlingId, setSettlingId] = useState<string | null>(null);
+  const participantReturn = calculateBesContractReturn(
+    balances.participantTry,
+    contract.participantPrincipalTry,
+  );
+  const stateReturn = calculateBesContractReturn(
+    balances.stateTry,
+    contract.statePrincipalTry,
+  );
+  const pendingTotalTry = summarizePendingContributionTry(contract, pendingItems);
+  const hasPendingAmount = toDecimal(pendingTotalTry).gt(0);
 
   const vesting = calculateContractVesting({
     startDate: contract.startDate,
@@ -116,6 +133,65 @@ export function BesContractDetailSheet({
             </p>
           </div>
         </div>
+
+        {(participantReturn || stateReturn) ? (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs" data-testid="bes-detail-returns">
+            {participantReturn ? (
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5 space-y-0.5">
+                <p className="text-[11px] text-slate-500">
+                  {tr.besExtra.participantPrincipalLabel}:{" "}
+                  <MaskedAmount amount={participantReturn.principalTry} currency="TRY" className="font-semibold text-slate-700" />
+                </p>
+                <p className="kr-tabular font-semibold" data-testid="bes-detail-participant-return">
+                  {tr.besExtra.participantReturnLabel}:{" "}
+                  <span
+                    style={{
+                      color: toDecimal(participantReturn.returnTry).gte(0)
+                        ? "var(--positive-text)"
+                        : "var(--negative-text)",
+                    }}
+                  >
+                    {toDecimal(participantReturn.returnTry).gt(0) ? "+" : ""}
+                    <MaskedAmount amount={participantReturn.returnTry} currency="TRY" />{" "}
+                    (%{participantReturn.returnPct})
+                  </span>
+                </p>
+              </div>
+            ) : null}
+            {stateReturn ? (
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5 space-y-0.5">
+                <p className="text-[11px] text-slate-500">
+                  {tr.besExtra.statePrincipalLabel}:{" "}
+                  <MaskedAmount amount={stateReturn.principalTry} currency="TRY" className="font-semibold text-slate-700" />
+                </p>
+                <p className="kr-tabular font-semibold" data-testid="bes-detail-state-return">
+                  {tr.besExtra.stateReturnLabel}:{" "}
+                  <span
+                    style={{
+                      color: toDecimal(stateReturn.returnTry).gte(0)
+                        ? "var(--positive-text)"
+                        : "var(--negative-text)",
+                    }}
+                  >
+                    {toDecimal(stateReturn.returnTry).gt(0) ? "+" : ""}
+                    <MaskedAmount amount={stateReturn.returnTry} currency="TRY" />{" "}
+                    (%{stateReturn.returnPct})
+                  </span>
+                </p>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {hasPendingAmount ? (
+          <div
+            data-testid={`bes-detail-pending-amount-${contract.id}`}
+            className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs font-medium kr-tone-gold"
+          >
+            <span>{tr.besExtra.pendingContributionRowLabel}</span>
+            <MaskedAmount amount={pendingTotalTry} currency="TRY" className="kr-tabular font-bold" />
+          </div>
+        ) : null}
 
         {/* Blokaj & Hak Ediş Bilgisi Kutusu — mobil ve masaüstü taşma korumalı */}
         <section
@@ -250,7 +326,7 @@ export function BesContractDetailSheet({
         ) : null}
 
         {/* Katkı & Fon Aksiyonları */}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
             type="button"
             data-testid={`bes-action-opening-${contract.id}`}
@@ -259,6 +335,16 @@ export function BesContractDetailSheet({
           >
             {tr.bes.actionOpeningBtn}
           </button>
+          {onOpenStateUpdate ? (
+            <button
+              type="button"
+              data-testid={`bes-action-state-update-${contract.id}`}
+              onClick={onOpenStateUpdate}
+              className="kr-btn-secondary kr-touch-btn text-xs"
+            >
+              {tr.besExtra.actionStateUpdateBtn}
+            </button>
+          ) : null}
           <button
             type="button"
             data-testid={`bes-action-extra-${contract.id}`}

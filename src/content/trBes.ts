@@ -1,0 +1,18 @@
+export const trBesExtra = {
+  openingParticipantCurrentLabel: "Katılımcı Güncel (TL)",
+  openingParticipantPrincipalLabel: "Ödenen Anapara (TL) (İsteğe bağlı)",
+  openingStateCurrentLabel: "Devlet Katkısı Güncel (TL)",
+  openingStatePrincipalLabel: "Yatırılan Devlet Katkısı (TL) (İsteğe bağlı)",
+  trackStateWithBefasLabel: "Canlı BEFAS fonuyla takip et",
+  stateSuggestionsLabel: "Şirket önerileri:",
+  actionStateUpdateBtn: "Devlet Katkısı Güncelle",
+  modalStateUpdateTitle: "Devlet Katkısı Güncelle",
+  saveStateUpdateBtn: "Devlet Katkısını Kaydet",
+  successStateUpdated: "Devlet katkısı bilgileri güncellendi.",
+  pendingContributionRowLabel: "Valörde Bekleyen Ödeme",
+  participantPrincipalLabel: "Ödenen Anapara",
+  participantReturnLabel: "Katılımcı Getirisi",
+  statePrincipalLabel: "Yatırılan Devlet Katkısı",
+  stateReturnLabel: "Devlet Katkısı Getirisi",
+  hintInvalidStateAmount: "Devlet katkısı tutarı sıfır veya pozitif bir sayı olmalıdır.",
+} as const;

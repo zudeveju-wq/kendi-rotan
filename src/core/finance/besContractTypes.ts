@@ -61,6 +61,9 @@ export interface BesContractInput {
   stateSymbol?: string | null;
   recurringPlan: BesRecurringPlanInput;
   retirementEligible?: boolean;
+  participantPrincipalTry?: DecimalInput | null;
+  statePrincipalTry?: DecimalInput | null;
+  pendingContributionTry?: DecimalInput | null;
 }
 
 export interface BesContract {
@@ -73,6 +76,16 @@ export interface BesContract {
   stateSymbol?: string;
   recurringPlan: BesRecurringPlan;
   retirementEligible?: boolean;
+  participantPrincipalTry?: NumericString;
+  statePrincipalTry?: NumericString;
+  pendingContributionTry?: NumericString;
+}
+
+export interface BesContractReturnSummary {
+  currentTry: NumericString;
+  principalTry: NumericString;
+  returnTry: NumericString;
+  returnPct: NumericString;
 }
 
 export interface BesContractVesting {

@@ -5,7 +5,13 @@ import Decimal from "decimal.js";
 import { tr } from "@/content/tr";
 import type { BesContract, BesContractFundInput } from "@/core/finance";
 import { quoteUnitPrice, useBesFundPriceAutofill } from "./besFundPrice";
-import { collectUnitPricesForSymbols, getTodayIso, parsePositiveAmount } from "./besUiHelpers";
+import { BesStateContributionFields } from "./BesStateContributionFields";
+import {
+  collectUnitPricesForSymbols,
+  getTodayIso,
+  parseNonNegativeAmount,
+  parsePositiveAmount,
+} from "./besUiHelpers";
 
 type OpeningInputMode = "TOTAL" | "BY_FUND";
 
@@ -22,7 +28,10 @@ export interface BesOpeningBalanceFormProps {
   onSaveOpening: (input: {
     asOfDate: string;
     participantBalanceTry: string;
+    participantPrincipalTry?: string | null;
     stateContributionBalanceTry?: string;
+    statePrincipalTry?: string | null;
+    trackStateWithBefas?: boolean;
     stateSymbol?: string;
     unitPricesBySymbol?: Record<string, string>;
     updatedFunds?: BesContractFundInput[];
@@ -57,6 +66,9 @@ export function BesOpeningBalanceForm({
   const [mode, setMode] = useState<OpeningInputMode>("TOTAL");
   const [asOfDate, setAsOfDate] = useState(getTodayIso);
   const [participantTotal, setParticipantTotal] = useState("");
+  const [participantPrincipal, setParticipantPrincipal] = useState(
+    contract.participantPrincipalTry ?? "",
+  );
   const [fundRows, setFundRows] = useState<FundBalanceRow[]>(() =>
     contract.funds.map((f, idx) => ({
       key: `open-${idx}`,
@@ -67,7 +79,8 @@ export function BesOpeningBalanceForm({
     })),
   );
   const [includeState, setIncludeState] = useState(false);
-  const [stateAmountTry, setStateAmountTry] = useState("");
+  const [stateAmountTry, setStateAmountTry] = useState("0");
+  const [statePrincipalTry, setStatePrincipalTry] = useState(contract.statePrincipalTry ?? "");
   const [stateSymbol, setStateSymbol] = useState(contract.stateSymbol ?? "");
   const [statePrice, setStatePrice] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -95,18 +108,24 @@ export function BesOpeningBalanceForm({
 
   const effectiveParticipantTotal =
     mode === "TOTAL" ? parsePositiveAmount(participantTotal) : computedTotalFromFunds;
+  const parsedStateAmount = parseNonNegativeAmount(stateAmountTry);
 
   const validationHint = useMemo(() => {
     if (!effectiveParticipantTotal) return tr.bes.hintMissingAmount;
-    if (includeState && !parsePositiveAmount(stateAmountTry)) {
-      return tr.bes.hintMissingStateAmount;
-    }
+    if (!parsedStateAmount) return tr.besExtra.hintInvalidStateAmount;
     return null;
-  }, [effectiveParticipantTotal, includeState, stateAmountTry]);
+  }, [effectiveParticipantTotal, parsedStateAmount]);
+
+  const handleStateSymbolChange = (nextSymbol: string) => {
+    if (nextSymbol.trim().toUpperCase() !== stateSymbol.trim().toUpperCase()) {
+      setStatePrice("");
+    }
+    setStateSymbol(nextSymbol);
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (validationHint || submitting || !effectiveParticipantTotal) return;
+    if (validationHint || submitting || !effectiveParticipantTotal || !parsedStateAmount) return;
     setSubmitting(true);
     setError(null);
     setFeedback(null);
@@ -116,46 +135,47 @@ export function BesOpeningBalanceForm({
       for (const row of fundRows) {
         const symbol = row.symbol.trim().toUpperCase();
         const cleanPrice = quoteUnitPrice(row.unitPrice);
-        if (cleanPrice) {
-          unitPricesBySymbol[symbol] = cleanPrice;
-        } else if (symbol) {
-          missingSymbols.push(symbol);
-        }
+        if (cleanPrice) unitPricesBySymbol[symbol] = cleanPrice;
+        else if (symbol) missingSymbols.push(symbol);
       }
       const normalizedStateSymbol =
         includeState && stateSymbol.trim() ? stateSymbol.trim().toUpperCase() : undefined;
       if (normalizedStateSymbol) {
         const cleanStatePrice = quoteUnitPrice(statePrice);
-        if (cleanStatePrice) {
-          unitPricesBySymbol[normalizedStateSymbol] = cleanStatePrice;
-        } else {
-          missingSymbols.push(normalizedStateSymbol);
-        }
+        if (cleanStatePrice) unitPricesBySymbol[normalizedStateSymbol] = cleanStatePrice;
+        else missingSymbols.push(normalizedStateSymbol);
       }
       if (missingSymbols.length > 0) {
         const fetched = await collectUnitPricesForSymbols(missingSymbols);
         for (const [symbol, price] of Object.entries(fetched)) {
-          if (!unitPricesBySymbol[symbol]) {
-            unitPricesBySymbol[symbol] = price;
-          }
+          if (!unitPricesBySymbol[symbol]) unitPricesBySymbol[symbol] = price;
         }
         if (normalizedStateSymbol && fetched[normalizedStateSymbol]) {
           setStatePrice((prev) => (prev.trim() ? prev : fetched[normalizedStateSymbol]));
         }
       }
       const updatedFunds = mode === "BY_FUND" ? buildWeightsFromFundRows(fundRows) ?? undefined : undefined;
+      const parsedPartPrincipal = participantPrincipal.trim()
+        ? parseNonNegativeAmount(participantPrincipal)
+        : null;
+      const parsedStatePrincipal = statePrincipalTry.trim()
+        ? parseNonNegativeAmount(statePrincipalTry)
+        : null;
       onSaveOpening({
         asOfDate,
         participantBalanceTry: effectiveParticipantTotal.toFixed(2),
-        stateContributionBalanceTry: includeState
-          ? parsePositiveAmount(stateAmountTry)?.toFixed(2)
-          : undefined,
+        participantPrincipalTry:
+          parsedPartPrincipal && parsedPartPrincipal.gt(0) ? parsedPartPrincipal.toFixed(2) : null,
+        stateContributionBalanceTry: parsedStateAmount.toFixed(2),
+        statePrincipalTry:
+          parsedStatePrincipal && parsedStatePrincipal.gt(0) ? parsedStatePrincipal.toFixed(2) : null,
+        trackStateWithBefas: includeState,
         stateSymbol: normalizedStateSymbol,
         unitPricesBySymbol,
         updatedFunds,
       });
       setParticipantTotal("");
-      setStateAmountTry("");
+      setStateAmountTry("0");
       setFundRows((prev) => prev.map((row) => ({ ...row, amountTry: "" })));
       setFeedback(tr.bes.successOpeningSaved);
       window.setTimeout(() => setSubmitting(false), 350);
@@ -168,26 +188,23 @@ export function BesOpeningBalanceForm({
   return (
     <form onSubmit={handleSubmit} data-testid="bes-opening-form" className="space-y-3">
       <div className="grid grid-cols-2 gap-2" role="group" aria-label={tr.bes.openingModeAria}>
-        {(["TOTAL", "BY_FUND"] as const).map((option) => {
-          const active = mode === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              data-testid={`bes-opening-mode-${option.toLowerCase()}`}
-              onClick={() => setMode(option)}
-              className={`kr-touch-btn rounded-md border px-2 text-xs font-semibold ${active ? "kr-chip-active" : ""}`}
-            >
-              {option === "TOTAL" ? tr.bes.openingModeTotal : tr.bes.openingModeByFund}
-            </button>
-          );
-        })}
+        {(["TOTAL", "BY_FUND"] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            data-testid={`bes-opening-mode-${option.toLowerCase()}`}
+            onClick={() => setMode(option)}
+            className={`kr-touch-btn rounded-md border px-2 text-xs font-semibold ${mode === option ? "kr-chip-active" : ""}`}
+          >
+            {option === "TOTAL" ? tr.bes.openingModeTotal : tr.bes.openingModeByFund}
+          </button>
+        ))}
       </div>
 
       {mode === "TOTAL" ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
           <label className="block text-xs text-slate-600">
-            {tr.bes.openingParticipantLabel}
+            {tr.besExtra.openingParticipantCurrentLabel}
             <input
               type="text"
               inputMode="decimal"
@@ -198,6 +215,18 @@ export function BesOpeningBalanceForm({
               }}
               placeholder="45000"
               data-testid="bes-opening-participant-total"
+              className="input-field kr-tabular mt-1 min-h-[48px] w-full"
+            />
+          </label>
+          <label className="block text-xs text-slate-600">
+            {tr.besExtra.openingParticipantPrincipalLabel}
+            <input
+              type="text"
+              inputMode="decimal"
+              value={participantPrincipal}
+              onChange={(e) => setParticipantPrincipal(e.target.value)}
+              placeholder="35000"
+              data-testid="bes-opening-participant-principal"
               className="input-field kr-tabular mt-1 min-h-[48px] w-full"
             />
           </label>
@@ -214,16 +243,30 @@ export function BesOpeningBalanceForm({
         </div>
       ) : (
         <div className="space-y-2">
-          <label className="block text-xs text-slate-600">
-            {tr.bes.openingDateLabel}
-            <input
-              type="date"
-              value={asOfDate}
-              onChange={(e) => setAsOfDate(e.target.value)}
-              data-testid="bes-opening-date"
-              className="input-field kr-tabular mt-1 min-h-[48px] w-full"
-            />
-          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs text-slate-600">
+              {tr.besExtra.openingParticipantPrincipalLabel}
+              <input
+                type="text"
+                inputMode="decimal"
+                value={participantPrincipal}
+                onChange={(e) => setParticipantPrincipal(e.target.value)}
+                placeholder="35000"
+                data-testid="bes-opening-participant-principal"
+                className="input-field kr-tabular mt-1 min-h-[48px] w-full"
+              />
+            </label>
+            <label className="block text-xs text-slate-600">
+              {tr.bes.openingDateLabel}
+              <input
+                type="date"
+                value={asOfDate}
+                onChange={(e) => setAsOfDate(e.target.value)}
+                data-testid="bes-opening-date"
+                className="input-field kr-tabular mt-1 min-h-[48px] w-full"
+              />
+            </label>
+          </div>
           <ul className="space-y-2">
             {fundRows.map((row, idx) => (
               <li key={row.key} className="grid gap-2 sm:grid-cols-3">
@@ -273,64 +316,23 @@ export function BesOpeningBalanceForm({
 
       <p className="text-xs text-slate-500">{tr.bes.openingPriceHint}</p>
 
-      <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2">
-        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-medium text-slate-800">
-          <input
-            type="checkbox"
-            checked={includeState}
-            onChange={(e) => setIncludeState(e.target.checked)}
-            data-testid="bes-opening-include-state"
-            className="h-5 w-5 shrink-0"
-          />
-          {tr.bes.openingIncludeStateLabel}
-        </label>
-
-        {includeState ? (
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block text-xs text-slate-600">
-              {tr.bes.openingStateAmountLabel}
-              <input
-                type="text"
-                inputMode="decimal"
-                value={stateAmountTry}
-                onChange={(e) => setStateAmountTry(e.target.value)}
-                placeholder="13500"
-                data-testid="bes-opening-state-amount"
-                className="input-field kr-tabular mt-1 min-h-[48px] w-full"
-              />
-            </label>
-            <label className="block text-xs text-slate-600">
-              {tr.bes.openingStateSymbolLabel}
-              <input
-                type="text"
-                value={stateSymbol}
-                onChange={(e) => {
-                  const nextSymbol = e.target.value;
-                  if (nextSymbol.trim().toUpperCase() !== stateSymbol.trim().toUpperCase()) {
-                    setStatePrice("");
-                  }
-                  setStateSymbol(nextSymbol);
-                }}
-                placeholder={tr.bes.openingStateSymbolPlaceholder}
-                data-testid="bes-opening-state-symbol"
-                className="input-field mt-1 min-h-[48px] w-full"
-              />
-            </label>
-            <label className="block text-xs text-slate-600">
-              {tr.bes.openingStatePriceLabel}
-              <input
-                type="text"
-                inputMode="decimal"
-                value={statePrice}
-                onChange={(e) => setStatePrice(e.target.value)}
-                placeholder={tr.bes.fundPricePlaceholder}
-                data-testid="bes-opening-state-price"
-                className="input-field kr-tabular mt-1 min-h-[48px] w-full"
-              />
-            </label>
-          </div>
-        ) : null}
-      </div>
+      <BesStateContributionFields
+        provider={contract.provider}
+        stateAmountTry={stateAmountTry}
+        onStateAmountChange={(val) => {
+          setFeedback(null);
+          setStateAmountTry(val);
+        }}
+        statePrincipalTry={statePrincipalTry}
+        onStatePrincipalChange={setStatePrincipalTry}
+        trackWithBefas={includeState}
+        onTrackWithBefasChange={setIncludeState}
+        stateSymbol={stateSymbol}
+        onStateSymbolChange={handleStateSymbolChange}
+        statePrice={statePrice}
+        onStatePriceChange={setStatePrice}
+        testIdPrefix="bes-opening"
+      />
 
       {feedback ? (
         <p className="kr-alert-success" data-testid="bes-opening-success">

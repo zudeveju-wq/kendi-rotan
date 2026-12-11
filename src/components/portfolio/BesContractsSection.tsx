@@ -71,6 +71,14 @@ export function BesContractsSection({
     return out;
   }, [balancesById]);
 
+  const stateBalancesById = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [id, bal] of Object.entries(balancesById)) {
+      out[id] = bal.stateTry;
+    }
+    return out;
+  }, [balancesById]);
+
   const detailContract = detailContractId
     ? contracts.find((item) => item.id === detailContractId) ?? null
     : null;
@@ -226,6 +234,12 @@ export function BesContractsSection({
             setFeedback(null);
             setModalMode({ type: "opening", contractId: id });
           }}
+          onOpenStateUpdate={() => {
+            const id = detailContract.id;
+            setDetailContractId(null);
+            setFeedback(null);
+            setModalMode({ type: "stateUpdate", contractId: id });
+          }}
           onOpenExtra={() => {
             const id = detailContract.id;
             setDetailContractId(null);
@@ -255,6 +269,7 @@ export function BesContractsSection({
           mode={modalMode}
           contracts={contracts}
           participantBalancesById={participantBalancesById}
+          stateBalancesById={stateBalancesById}
           actions={actions}
           onClose={() => setModalMode(null)}
           onNotify={setFeedback}

@@ -8,6 +8,18 @@ import {
   type BesPendingStatus,
 } from "@/core/finance";
 
+function safeOptionalMoney(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const text = String(raw).trim();
+  if (!text) return undefined;
+  try {
+    const dec = parseFiniteDecimal(text, "Opsiyonel BES tutarı");
+    return dec.gt(0) ? dec.toFixed(2) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function sanitizeBesContracts(raw: unknown): BesContract[] {
   if (!Array.isArray(raw)) {
     return [];
@@ -36,6 +48,9 @@ export function sanitizeBesContracts(raw: unknown): BesContract[] {
           paymentMethod: "BANK_ACCOUNT",
         },
         retirementEligible: rec.retirementEligible,
+        participantPrincipalTry: safeOptionalMoney(rec.participantPrincipalTry),
+        statePrincipalTry: safeOptionalMoney(rec.statePrincipalTry),
+        pendingContributionTry: safeOptionalMoney(rec.pendingContributionTry),
       });
       if (seen.has(valid.id)) {
         continue;

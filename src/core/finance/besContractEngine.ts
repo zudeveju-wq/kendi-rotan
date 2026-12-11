@@ -19,6 +19,7 @@ import type {
   BesContractFundInput,
   BesContractInput,
   BesContractRebalancePlan,
+  BesContractReturnSummary,
   BesContractVesting,
   BesPersonAnnualCapInput,
   BesPersonAnnualCapSummary,
@@ -119,6 +120,47 @@ function normalizeRecurringPlan(input: BesRecurringPlanInput): BesRecurringPlan 
   };
 }
 
+function optionalPositiveMoney(
+  raw: DecimalInput | null | undefined,
+  label: string,
+): string | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+  const text = String(raw).trim();
+  if (text.length === 0) {
+    return undefined;
+  }
+  const dec = requireNonNegativeDecimal(raw, label);
+  return dec.gt(ZERO) ? formatScale(dec, BES_MONEY_SCALE) : undefined;
+}
+
+export function calculateBesContractReturn(
+  currentTry: DecimalInput,
+  principalTry: DecimalInput | null | undefined,
+): BesContractReturnSummary | null {
+  if (principalTry === undefined || principalTry === null) {
+    return null;
+  }
+  const text = String(principalTry).trim();
+  if (text.length === 0) {
+    return null;
+  }
+  const principal = requireNonNegativeDecimal(principalTry, "Anapara");
+  if (principal.lte(ZERO)) {
+    return null;
+  }
+  const current = requireNonNegativeDecimal(currentTry, "Güncel bakiye");
+  const diff = current.minus(principal);
+  const pct = diff.div(principal).mul(HUNDRED);
+  return {
+    currentTry: formatScale(current, BES_MONEY_SCALE),
+    principalTry: formatScale(principal, BES_MONEY_SCALE),
+    returnTry: formatScale(diff, BES_MONEY_SCALE),
+    returnPct: formatScale(pct, BES_MONEY_SCALE),
+  };
+}
+
 export function createBesContract(input: BesContractInput): BesContract {
   const id = requireSymbolOrId(input.id, "BES sözleşme kimliği");
   const provider = requireText(input.provider, "BES şirketi", 64);
@@ -136,6 +178,18 @@ export function createBesContract(input: BesContractInput): BesContract {
   if (stateContributionMode !== "AMOUNT_ONLY" && stateContributionMode !== "FUND_UNIT") {
     throw new Error("Devlet katkısı modu AMOUNT_ONLY veya FUND_UNIT olmalıdır.");
   }
+  const participantPrincipalTry = optionalPositiveMoney(
+    input.participantPrincipalTry,
+    "Ödenen katılımcı anaparası",
+  );
+  const statePrincipalTry = optionalPositiveMoney(
+    input.statePrincipalTry,
+    "Yatırılan devlet katkısı",
+  );
+  const pendingContributionTry = optionalPositiveMoney(
+    input.pendingContributionTry,
+    "Valörde bekleyen ödeme",
+  );
   return {
     id,
     provider,
@@ -146,6 +200,9 @@ export function createBesContract(input: BesContractInput): BesContract {
     ...(rawStateSymbol ? { stateSymbol: rawStateSymbol } : {}),
     recurringPlan: normalizeRecurringPlan(input.recurringPlan),
     ...(input.retirementEligible ? { retirementEligible: true } : {}),
+    ...(participantPrincipalTry ? { participantPrincipalTry } : {}),
+    ...(statePrincipalTry ? { statePrincipalTry } : {}),
+    ...(pendingContributionTry ? { pendingContributionTry } : {}),
   };
 }
 

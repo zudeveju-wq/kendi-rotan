@@ -12,7 +12,12 @@ import {
   type BesPaymentMethod,
 } from "@/core/finance";
 import { BesFundRowsEditor, isValidFundRows, type BesFundRowDraft } from "./BesFundRowsEditor";
-import { getTodayIso, parsePositiveAmount, startDateFromTenureMonths } from "./besUiHelpers";
+import {
+  getTodayIso,
+  parseNonNegativeAmount,
+  parsePositiveAmount,
+  startDateFromTenureMonths,
+} from "./besUiHelpers";
 
 export interface BesContractFormProps {
   initialContract?: BesContract | null;
@@ -50,6 +55,9 @@ export function BesContractForm({
   );
   const [retirementEligible, setRetirementEligible] = useState(
     Boolean(initialContract?.retirementEligible),
+  );
+  const [pendingContributionTry, setPendingContributionTry] = useState(
+    initialContract?.pendingContributionTry ?? "",
   );
   const [funds, setFunds] = useState<BesFundRowDraft[]>(() =>
     initialContract?.funds.length
@@ -143,6 +151,9 @@ export function BesContractForm({
       const normalizedAmount = recurringEnabled
         ? (parsePositiveAmount(amountTry)?.toFixed(2) ?? "0.00")
         : "0.00";
+      const parsedPending = pendingContributionTry.trim()
+        ? parseNonNegativeAmount(pendingContributionTry)
+        : null;
       onSubmit({
         provider: resolvedProvider,
         label: label.trim(),
@@ -154,6 +165,8 @@ export function BesContractForm({
         stateContributionMode: initialContract?.stateContributionMode ?? "AMOUNT_ONLY",
         stateSymbol: initialContract?.stateSymbol,
         retirementEligible,
+        pendingContributionTry:
+          parsedPending && parsedPending.gt(0) ? parsedPending.toFixed(2) : null,
         recurringPlan: {
           enabled: recurringEnabled,
           paused: initialContract?.recurringPlan.paused ?? false,
@@ -318,6 +331,19 @@ export function BesContractForm({
           </div>
         ) : null}
       </div>
+
+      <label className="block text-xs text-slate-600">
+        {tr.besExtra.pendingContributionRowLabel} (TL) (İsteğe bağlı)
+        <input
+          type="text"
+          inputMode="decimal"
+          value={pendingContributionTry}
+          onChange={(e) => setPendingContributionTry(e.target.value)}
+          placeholder="0"
+          data-testid="bes-contract-pending-amount"
+          className="input-field kr-tabular mt-1 min-h-[48px] w-full"
+        />
+      </label>
 
       {error ? <p className="kr-alert-error">{error}</p> : null}
 

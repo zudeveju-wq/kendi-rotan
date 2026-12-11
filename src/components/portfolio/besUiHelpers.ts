@@ -33,7 +33,21 @@ export interface BesContractsActions {
     contractId: string;
     asOfDate?: string;
     participantBalanceTry: DecimalInput;
+    participantPrincipalTry?: DecimalInput | null;
     stateContributionBalanceTry?: DecimalInput;
+    statePrincipalTry?: DecimalInput | null;
+    trackStateWithBefas?: boolean;
+    stateSymbol?: string | null;
+    unitPricesBySymbol?: Record<string, DecimalInput | null | undefined>;
+    fundNamesBySymbol?: Record<string, string>;
+  }) => void;
+  updateBesContractStateContribution?: (input: {
+    contractId: string;
+    asOfDate?: string;
+    stateContributionBalanceTry: DecimalInput;
+    statePrincipalTry?: DecimalInput | null;
+    trackWithBefas?: boolean;
+    stateSymbol?: string | null;
     unitPricesBySymbol?: Record<string, DecimalInput | null | undefined>;
     fundNamesBySymbol?: Record<string, string>;
   }) => void;
@@ -67,6 +81,7 @@ export function pickBesActions(source: BesContractsActions): BesContractsActions
     toggleBesContractPause: source.toggleBesContractPause,
     changeBesContractAllocation: source.changeBesContractAllocation,
     applyBesContractOpeningBalance: source.applyBesContractOpeningBalance,
+    updateBesContractStateContribution: source.updateBesContractStateContribution,
     addExtraBesContribution: source.addExtraBesContribution,
     settlePendingBesContribution: source.settlePendingBesContribution,
   };
@@ -106,6 +121,46 @@ export function parsePositiveAmount(raw: string): Decimal | null {
   } catch {
     return null;
   }
+}
+
+export function parseNonNegativeAmount(raw: string): Decimal | null {
+  const clean = raw.trim().replace(/\s/g, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(clean)) return null;
+  try {
+    const dec = new Decimal(clean);
+    return dec.isFinite() && dec.gte(0) ? dec : null;
+  } catch {
+    return null;
+  }
+}
+
+export function summarizePendingContributionTry(
+  contract: Pick<BesContract, "pendingContributionTry">,
+  pendingItems: readonly BesPendingContribution[],
+): string {
+  let total = new Decimal(0);
+  if (contract.pendingContributionTry) {
+    try {
+      const manual = new Decimal(contract.pendingContributionTry);
+      if (manual.isFinite() && manual.gt(0)) {
+        total = total.plus(manual);
+      }
+    } catch {
+      // Bozuk tutar atlanir
+    }
+  }
+  for (const item of pendingItems) {
+    if (item.status !== "PENDING") continue;
+    try {
+      const amt = new Decimal(item.amountTry);
+      if (amt.isFinite() && amt.gt(0)) {
+        total = total.plus(amt);
+      }
+    } catch {
+      // Bozuk kayit atlanir
+    }
+  }
+  return total.toFixed(2);
 }
 
 export function summarizeContractBalances(

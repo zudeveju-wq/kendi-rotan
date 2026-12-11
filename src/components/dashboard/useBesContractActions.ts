@@ -15,6 +15,7 @@ import {
 import {
   applyBesContractAllocationChangeToState,
   applyBesContractOpeningBalanceToState,
+  applyBesContractStateContributionUpdateToState,
   settlePendingBesContributionToState,
 } from "./besPortfolioWrites";
 import { getTodayIsoDate, type StoredAppState } from "./portfolioStoreDefaults";
@@ -119,7 +120,11 @@ export function useBesContractActions(
       contractId: string;
       asOfDate?: string;
       participantBalanceTry: DecimalInput;
+      participantPrincipalTry?: DecimalInput | null;
       stateContributionBalanceTry?: DecimalInput;
+      statePrincipalTry?: DecimalInput | null;
+      trackStateWithBefas?: boolean;
+      stateSymbol?: string | null;
       unitPricesBySymbol?: Record<string, DecimalInput | null | undefined>;
       fundNamesBySymbol?: Record<string, string>;
     }) => {
@@ -132,11 +137,36 @@ export function useBesContractActions(
           contract,
           asOfDate: input.asOfDate ?? getTodayIsoDate(),
           participantBalanceTry: input.participantBalanceTry,
+          participantPrincipalTry: input.participantPrincipalTry,
           stateContributionBalanceTry: input.stateContributionBalanceTry,
+          statePrincipalTry: input.statePrincipalTry,
+          trackStateWithBefas: input.trackStateWithBefas,
+          stateSymbol: input.stateSymbol,
           unitPricesBySymbol: input.unitPricesBySymbol,
           fundNamesBySymbol: input.fundNamesBySymbol,
         });
       });
+    },
+    [setState],
+  );
+
+  const updateBesContractStateContribution = useCallback(
+    (input: {
+      contractId: string;
+      asOfDate?: string;
+      stateContributionBalanceTry: DecimalInput;
+      statePrincipalTry?: DecimalInput | null;
+      trackWithBefas?: boolean;
+      stateSymbol?: string | null;
+      unitPricesBySymbol?: Record<string, DecimalInput | null | undefined>;
+      fundNamesBySymbol?: Record<string, string>;
+    }) => {
+      setState((prev) =>
+        applyBesContractStateContributionUpdateToState(prev, {
+          ...input,
+          asOfDate: input.asOfDate ?? getTodayIsoDate(),
+        }),
+      );
     },
     [setState],
   );
@@ -251,6 +281,7 @@ export function useBesContractActions(
     toggleBesContractPause,
     changeBesContractAllocation,
     applyBesContractOpeningBalance,
+    updateBesContractStateContribution,
     syncDueBesContributions,
     addExtraBesContribution,
     settlePendingBesContribution: settlePendingBesContributionAction,

@@ -1,3 +1,4 @@
+import { trBesExtra } from "./trBes";
 import { trDemoMode, trOverviewPolish, trTransparency } from "./trOverviewAndPrivacy";
 import { trBulkAsset, trCustomPortfolios, trQuickAdd, trSimpleCsv } from "./trPortfolios";
 
@@ -378,6 +379,7 @@ export const tr = {
       "Cihazınızdaki yerel verileri ve şifreli bulut kasası kaydını kalıcı olarak nasıl sileceğinizi adım adım inceleyin.",
     lastUpdatedLabel: "Son güncelleme: 2026",
   },
+  besExtra: trBesExtra,
   customPortfolios: trCustomPortfolios,
   quickAdd: trQuickAdd,
   bulkAsset: trBulkAsset,

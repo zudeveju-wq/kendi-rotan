@@ -149,8 +149,9 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
     expect(getEl<HTMLButtonElement>("bes-opening-submit").disabled).toBe(false);
     await act(async () => {
       stateCheck.click();
+      setInput(getEl<HTMLInputElement>("bes-opening-state-amount"), "");
     });
-    // Devlet katkısı açılıp boş bırakılırsa buton tekrar pasif olmalı
+    // Devlet katkısı tutarı boş bırakılırsa buton pasif olmalı
     expect(getEl<HTMLButtonElement>("bes-opening-submit").disabled).toBe(true);
     await act(async () => {
       setInput(getEl<HTMLInputElement>("bes-opening-state-amount"), "7500");
