@@ -172,3 +172,17 @@ CREATE TABLE IF NOT EXISTS anonymous_daily_stats (
 
 CREATE INDEX IF NOT EXISTS idx_anonymous_daily_stats_date
     ON anonymous_daily_stats (stat_date DESC);
+
+-- 10. Resmi aylik TR TUFE ve ABD CPI-U makro enflasyon endeks serileri
+CREATE TABLE IF NOT EXISTS macro_cpi_series (
+    series_code TEXT NOT NULL CHECK (series_code IN ('TR_CPI', 'US_CPI')),
+    period_ym TEXT NOT NULL CHECK (period_ym ~ '^[0-9]{4}-[0-9]{2}$'),
+    index_value NUMERIC(18, 6) NOT NULL CHECK (index_value > 0),
+    monthly_pct NUMERIC(10, 4),
+    source TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (series_code, period_ym)
+);
+
+CREATE INDEX IF NOT EXISTS idx_macro_cpi_series_lookup
+    ON macro_cpi_series (series_code, period_ym DESC);

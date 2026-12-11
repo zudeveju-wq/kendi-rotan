@@ -8,6 +8,7 @@
 - `API /api/auth/drive/exchange` -> `src/app/api/auth/drive/exchange/route.ts`
 - `API /api/auth/drive/refresh` -> `src/app/api/auth/drive/refresh/route.ts`
 - `API /api/health` -> `src/app/api/health/route.ts`
+- `API /api/market-prices/cpi` -> `src/app/api/market-prices/cpi/route.ts`
 - `API /api/market-prices/daily-changes` -> `src/app/api/market-prices/daily-changes/route.ts`
 - `API /api/market-prices/fx-rate` -> `src/app/api/market-prices/fx-rate/route.ts`
 - `API /api/market-prices/history` -> `src/app/api/market-prices/history/route.ts`
@@ -35,6 +36,7 @@
 - `src/app/api/auth/drive/refresh/route.ts` (126 satir): `runtime`, `dynamic`, `POST`
 - `src/app/api/health/healthService.ts` (121 satir): `HealthStatus`, `DatabaseHealthState`, `MarketCacheSummary`, `HealthPayload`, `buildHealthPayload`
 - `src/app/api/health/route.ts` (17 satir): `dynamic`, `GET`
+- `src/app/api/market-prices/cpi/route.ts` (34 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/daily-changes/route.ts` (54 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/fx-rate/route.ts` (83 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/history/route.ts` (74 satir): `dynamic`, `GET`
@@ -61,6 +63,7 @@
 - `src/components/charts/ChartRangeMinMaxBar.tsx` (79 satir): `ChartPeriodRange`, `computeChartPeriodRange`, `ChartRangeMinMaxBarProps`, `ChartRangeMinMaxBar`
 - `src/components/charts/FinancialChartCard.tsx` (152 satir): `FinancialChartCardProps`, `FinancialChartCard`
 - `src/components/charts/LightweightMarketChart.tsx` (396 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
+- `src/components/charts/PortfolioBenchmarkCompareCard.tsx` (285 satir): `clearBenchmarkHistoryCache`, `PortfolioBenchmarkCompareCardProps`, `PortfolioBenchmarkCompareCard`
 - `src/components/charts/PortfolioWatchlistChart.tsx` (224 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
 - `src/components/charts/useCryptoLiveFeed.ts` (341 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `cryptoFeedStatusLabel`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `normalizeCryptoStreamPair`, `UseCryptoLiveFeedResult`, `tickerChangePct`, `useCryptoLiveFeed`
 - `src/components/charts/usePortfolioChartFeed.ts` (398 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromDailyCloses`, `changePctFromCandles`, `portfolioChartStatusBadge`, `usePortfolioChartFeed`
@@ -73,9 +76,9 @@
 - `src/components/dashboard/Faz3Dashboard.tsx` (365 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (177 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
-- `src/components/dashboard/OverviewTab.tsx` (318 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
+- `src/components/dashboard/OverviewTab.tsx` (325 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (200 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
-- `src/components/dashboard/RealPerformanceInflationCard.tsx` (177 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
+- `src/components/dashboard/RealPerformanceInflationCard.tsx` (301 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/SupportFooter.tsx` (119 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/ToolsTab.tsx` (165 satir): `ToolsTabProps`, `ToolsTab`
 - `src/components/dashboard/ToolsTabSections.tsx` (169 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsDataImportGroup`, `ToolsAppSupportGroup`
@@ -112,6 +115,7 @@
 - `src/components/dashboard/useBudgetAndTrActions.ts` (152 satir): `useBudgetAndTrActions`
 - `src/components/dashboard/useCustomPortfolioActions.ts` (289 satir): `useCustomPortfolioActions`
 - `src/components/dashboard/useDashboardFeedbackActions.ts` (276 satir): `useDashboardFeedbackActions`
+- `src/components/dashboard/useMacroCpiData.ts` (74 satir): `buildDefaultMacroCpiPayload`, `clearMacroCpiClientCache`, `useMacroCpiData`
 - `src/components/dashboard/usePortfolioStore.ts` (398 satir): `usePortfolioStore`
 - `src/components/dashboard/useRecordActions.ts` (188 satir): `useRecordActions`
 - `src/components/dashboard/useTradeActions.ts` (127 satir): `useTradeActions`
@@ -235,6 +239,7 @@
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
 - `src/content/tr.ts` (394 satir): `tr`, `TrDictionary`
 - `src/content/trBes.ts` (18 satir): `trBesExtra`
+- `src/content/trMacro.ts` (37 satir): `trMacro`
 - `src/content/trOverviewAndPrivacy.ts` (53 satir): `trDemoMode`, `trOverviewPolish`, `trTransparency`
 - `src/content/trPortfolios.ts` (91 satir): `trCustomPortfolios`, `trQuickAdd`, `trBulkAsset`, `trSimpleCsv`
 - `src/content/trTools.ts` (48 satir): `trTools`
@@ -253,6 +258,7 @@
 - `src/core/db/vaultRepository.ts` (336 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `VaultUnauthorizedError`, `SyncVaultRecordResult`, `DeleteVaultResult`, `assertDeviceVaultAccess`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`, `deleteEncryptedVaultByDevice`
 - `src/core/finance/anonymousSession.ts` (243 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `deriveVaultDeviceId`, `verifyRecoveryCode`, `deriveVaultAuthProof`, `isValidVaultAuthProof`, `hashVaultAuthProof`, `verifyVaultAuthProof`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (390 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
+- `src/core/finance/benchmarkComparisonEngine.ts` (290 satir): `BenchmarkId`, `BenchmarkDefinition`, `BENCHMARK_DEFINITIONS`, `getBenchmarkDefinition`, `BenchmarkNormalizedPoint`, `BenchmarkComparisonInput`, `BenchmarkComparisonResult`, `deriveGramGoldTrySeries`, `computeBenchmarkComparison`, `BenchmarkSvgGeometry`, `computeBenchmarkSvgGeometry`
 - `src/core/finance/besAllocationBasket.ts` (391 satir): `BES_MONEY_SCALE`, `BES_SHARE_SCALE`, `BesAllocationFundInput`, `BesStateContributionInput`, `BesMonthlyContributionInput`, `BesAllocationSlice`, `BesMonthlyContributionPlan`, `BesExistingFundPosition`, `BesRebalanceInput`, `BesRebalanceCloseLeg`, `BesRebalanceUpdateLeg`, `BesRebalancePlan`, `BesSuggestedTrade`, `BesWeightSummary`, `summarizeBesWeights`, `calculateShareQuantityFromTryAmount`, `calculateMonthlyBesContribution`, `buildBesContributionBuys`, `calculateBesRebalance`
 - `src/core/finance/besContractEngine.ts` (368 satir): `validateBesContractFunds`, `calculateBesContractReturn`, `createBesContract`, `calculateContractTenureMonths`, `calculateContractVesting`, `summarizePersonAnnualBesCap`, `calculateContractContributionPlan`, `calculateContractRebalancePlan`
 - `src/core/finance/besContractSchedule.ts` (387 satir): `requireBesPaymentMethod`, `requireBesSettlementDays`, `calculateBesSettlementDate`, `generateDueBesContributions`, `createExtraBesContribution`, `settlePendingBesContribution`, `calculateContractContributionPlan`, `calculateContractRebalancePlan`
@@ -262,6 +268,8 @@
 - `src/core/finance/bulkAssetPaste.ts` (301 satir): `BulkAssetDraftInput`, `BulkAssetDraftItem`, `BulkAssetDraftOptions`, `BulkPasteParseResult`, `createBulkAssetDraft`, `parseBulkAssetPaste`
 - `src/core/finance/cashflowEngine.ts` (366 satir): `CashflowType`, `CashflowTypeInput`, `INCOME_CATEGORIES`, `EXPENSE_CATEGORIES`, `IncomeCategory`, `ExpenseCategory`, `CashflowCategory`, `CashflowEntryInput`, `CashflowEntry`, `CashflowSummaryOptions`, `CashflowSummary`, `MonthlyCashflowSummary`, `AUTO_FIXED_INCOME_CATEGORIES`, `AUTO_FIXED_EXPENSE_CATEGORIES`, `inferAutoFixedCashflowPreset`, `normalizeCashflowType`, `isIncomeFlowType`, `resolveCashflowCategory`, `isValidIsoDate`, `createCashflowEntry`, `summarizeCashflows`, `groupCashflowsByMonth`
 - `src/core/finance/chartSeries.ts` (374 satir): `RawSeriesPoint`, `ChartPoint`, `PreparedChartSeries`, `PortfolioSnapshotInput`, `SvgCoordinate`, `SvgLineGeometry`, `sanitizeSeriesPoints`, `buildPortfolioSeries`, `buildFireProgressSeries`, `buildCashflowComparisonSeries`, `computeSvgLineGeometry`, `LockedChartSeriesDataPoint`, `LockedActiveChartSeries`, `lockActiveChartSeries`
+- `src/core/finance/cpiFallbackSeries.ts` (209 satir): `MacroCpiSeriesCode`, `MacroCpiPoint`, `MacroCpiPayload`, `FALLBACK_TR_CPI_SERIES`, `FALLBACK_US_CPI_SERIES`, `mergeMacroCpiSeries`, `formatPeriodYmTr`
+- `src/core/finance/cpiPurchasingPower.ts` (275 satir): `InflationMode`, `PurchasingPowerTradeInput`, `PurchasingPowerHoldingInput`, `TimeWeightedPurchasingPowerInput`, `TimeWeightedPurchasingPowerResult`, `findCpiEntryAtOrBefore`, `diffMonthsBetweenYm`, `formatElapsedMonthsTr`, `calculateTimeWeightedPurchasingPower`
 - `src/core/finance/cpiRealReturnEngine.ts` (150 satir): `CpiSeriesPoint`, `RealPortfolioReturnInput`, `RealPortfolioReturnResult`, `calculateRealReturnRate`, `calculateInflationFromCpiIndex`, `compoundMonthlyInflation`, `calculateRealPortfolioReturn`
 - `src/core/finance/csvParser.ts` (240 satir): `CellProvenance`, `ImportRawRow`, `SAMPLE_CSV_FILENAME`, `buildSampleSimpleCsv`, `normalizeHeaderKey`, `normalizeImportNumber`, `parseCsvToImportRows`
 - `src/core/finance/csvTradeGrouping.ts` (354 satir): `CsvGroupHoldingLike`, `GuardedCsvTradeInput`, `ShortfallGuardedReplayResult`, `CsvImportGroupSummary`, `CsvImportGroupingAnalysis`, `extractExistingImportFingerprints`, `buildCsvAssetGroupKey`, `compareChronologicalCsvItems`, `replayCsvTradesWithShortfallGuard`, `analyzeCsvImportGrouping`
@@ -275,7 +283,7 @@
 - `src/core/finance/importEngine.ts` (271 satir): `ImportTxType`, `ImportMarket`, `ImportPriceStatus`, `ImportedTransaction`, `SkippedDuplicateRow`, `InvalidImportRow`, `ImportBatchOptions`, `ImportBatchResult`, `VaultImportPlan`, `buildImportFingerprint`, `buildImportFileFingerprint`, `buildVaultImportPlan`, `importTransactionsFromRows`, `importTransactionsFromCsv`
 - `src/core/finance/importProvenance.ts` (116 satir): `ProvenanceIssueCode`, `ProvenanceIssue`, `formatProvenanceCoordinate`, `formatProvenanceMessage`, `locateFieldCell`, `makeProvenanceIssue`, `findSuspiciousAmountIssue`
 - `src/core/finance/importRowValidation.ts` (388 satir): `RowValidationFailure`, `RowValidationSuccess`, `validateImportRow`
-- `src/core/finance/index.ts` (385 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
+- `src/core/finance/index.ts` (388 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
 - `src/core/finance/ipoCeilingEngine.ts` (140 satir): `IpoCeilingInput`, `IpoCeilingScenarioRow`, `IpoCeilingResult`, `calculateIpoCeilingScenarios`
 - `src/core/finance/marketChartData.ts` (277 satir): `ChartTimeframe`, `ChartViewMode`, `CHART_TIMEFRAMES`, `CHART_INTERVAL_LABELS`, `quotePeriodChangePct`, `CHART_VIEW_MODES`, `OhlcPoint`, `PortfolioSnapshotSeriesInput`, `buildPortfolioValueHistory`, `buildCryptoHistory`, `chartSeriesPriceFormat`, `updateLatestCandle`
 - `src/core/finance/marketValuation.ts` (329 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `lockedQuoteCurrency`, `stripCryptoUsdtSuffix`, `displayAssetCode`, `applyMarketPricesToHoldings`
@@ -297,6 +305,7 @@
 - `src/core/market/historicalFxService.ts` (231 satir): `HistoricalFxSource`, `HistoricalFxLookupResult`, `HistoricalFxDeps`, `USD_TRY_FALLBACK_RATE`, `parseTcmbUsdTryXml`, `lookupHistoricalUsdTryRate`
 - `src/core/market/historicalKlinesService.ts` (377 satir): `HistoricalKlinesResult`, `normalizeHistoryParams`, `fetchHistoricalKlines`
 - `src/core/market/liveQuoteFetcher.ts` (384 satir): `LOOKUP_MARKETS`, `LiveQuoteAsset`, `LookupQuoteResult`, `isValidLookupMarket`, `normalizeLookupInput`, `normalizeSymbolForMarket`, `lookupAndCacheAssetQuote`
+- `src/core/market/macroCpiService.ts` (89 satir): `buildMacroCpiPayload`
 - `src/core/market/marketCacheService.ts` (199 satir): `PublicAssetQuote`, `PublicFxRates`, `MarketPricesPayload`, `buildMarketPricesPayload`
 - `src/core/market/marketStatusBadge.ts` (53 satir): `MarketBadgeKind`, `SessionHoldingRef`, `formatMarketBadge`, `isHoldingSessionOpen`, `resolvePortfolioBadge`
 - `src/core/market/providerQuotes.ts` (357 satir): `LookupMarket`, `FetchLike`, `VERIFIED_YAHOO_CRYPTO_MAP`, `resolveVerifiedYahooCryptoSymbol`, `fetchYahooQuote`, `fetchTefasQuote`, `fetchDerivedCommodityQuote`, `fetchCryptoQuote`, `fetchTcmbFxQuote`
@@ -415,6 +424,7 @@
 - `tests/paket-b2a-ozet-varliklarim-sadelestirme.test.ts` (371 satir): _sembol yok_
 - `tests/paket-b2b-ayarlar-ve-birlesik-ekle.test.ts` (254 satir): _sembol yok_
 - `tests/paket-b2b-butce-ve-hedef.test.ts` (332 satir): _sembol yok_
+- `tests/paket-c-enflasyon-ve-benchmark.test.ts` (323 satir): _sembol yok_
 - `tests/pil-dostu-canli-piyasa.test.ts` (195 satir): _sembol yok_
 - `tests/piyasa-canli-fiyat-tazelik.test.ts` (231 satir): _sembol yok_
 - `tests/piyasa-gunluk-degisim-dogrulugu.test.ts` (285 satir): _sembol yok_

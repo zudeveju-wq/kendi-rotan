@@ -1,29 +1,101 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { tr } from "@/content/tr";
+import { trMacro } from "@/content/trMacro";
+import type { HoldingRecord } from "@/components/dashboard/recordTypes";
+import { useMacroCpiData } from "@/components/dashboard/useMacroCpiData";
 import { convertTryToDisplay, type DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { metricTone } from "@/components/portfolio/portfolioPresentation";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { toDecimal, type FinancialXRayResult } from "@/core/finance";
+import { formatPeriodYmTr, type MacroCpiPayload } from "@/core/finance/cpiFallbackSeries";
+import {
+  calculateTimeWeightedPurchasingPower,
+  formatElapsedMonthsTr,
+  type InflationMode,
+} from "@/core/finance/cpiPurchasingPower";
 
 export interface RealPerformanceInflationCardProps {
   xray: FinancialXRayResult;
   displayCurrency: DisplayCurrency;
   usdTryRate: string;
+  holdings?: ReadonlyArray<HoldingRecord>;
+  cpiPayload?: MacroCpiPayload | null;
 }
+
+const modeTabClass = (active: boolean) =>
+  `kr-touch-target flex-1 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+    active
+      ? "bg-slate-900 text-white shadow-sm"
+      : "bg-transparent text-slate-600 hover:bg-slate-200/70"
+  }`;
 
 /**
  * Özet sekmesi 3. kartı: Gerçek Performans & Enflasyon.
- * TÜFE & USD reel getiri, alım gücü aşınması ve Kendi Katkın vs. Piyasa Büyümesi.
+ * Zaman ağırlıklı kümülatif alım gücü ([TL Enflasyonu | Dolar Enflasyonu])
+ * ve Kendi Katkın vs. Piyasa Büyümesi.
  */
 export function RealPerformanceInflationCard({
   xray,
   displayCurrency,
   usdTryRate,
+  holdings = [],
+  cpiPayload = null,
 }: RealPerformanceInflationCardProps) {
   const { isPrivacyMode } = usePrivacy();
+  const [inflationMode, setInflationMode] = useState<InflationMode>("TRY");
+  const cpiData = useMacroCpiData(cpiPayload, { enabled: holdings.length > 0 });
+
+  const purchasingPower = useMemo(
+    () =>
+      calculateTimeWeightedPurchasingPower({
+        holdings,
+        mode: inflationMode,
+        cpiSeries: inflationMode === "USD" ? cpiData.usCpi : cpiData.trCpi,
+        currentUsdTryRate: usdTryRate,
+      }),
+    [holdings, inflationMode, cpiData.trCpi, cpiData.usCpi, usdTryRate],
+  );
+
+  const useTimeWeighted = purchasingPower.hasData;
+  const activeCurrency: DisplayCurrency = useTimeWeighted
+    ? purchasingPower.currency
+    : inflationMode === "USD"
+      ? "USD"
+      : displayCurrency;
+
+  const requiredAmount = useTimeWeighted
+    ? purchasingPower.inflationAdjustedCost
+    : convertTryToDisplay(xray.inflationBreakevenTry, activeCurrency, usdTryRate);
+  const currentPortfolioAmount = useTimeWeighted
+    ? purchasingPower.currentValue
+    : convertTryToDisplay(xray.netWorthTry, activeCurrency, usdTryRate);
+  const realGapAmount = useTimeWeighted
+    ? purchasingPower.realGapAmount
+    : convertTryToDisplay(xray.inflationGapTry, activeCurrency, usdTryRate);
+  const realReturnPct = useTimeWeighted ? purchasingPower.realReturnPct : xray.cpiRealReturnPct;
+  const beatInflation = useTimeWeighted ? purchasingPower.beatInflation : xray.beatInflation;
+
+  const gapDec = toDecimal(realGapAmount);
+  const gapTone = metricTone(realReturnPct);
+  const gapColor =
+    gapTone === "positive"
+      ? "var(--positive-text)"
+      : gapTone === "negative"
+        ? "var(--negative-text)"
+        : "var(--text-primary)";
+
+  const latestPeriodYm =
+    (useTimeWeighted ? purchasingPower.latestPeriodYm : null) ??
+    (inflationMode === "USD" ? cpiData.latestUsPeriodYm : cpiData.latestTrPeriodYm);
+  const sourceLabel =
+    inflationMode === "USD" ? trMacro.inflation.sourceUsd : trMacro.inflation.sourceTry;
+  const elapsedLabel =
+    useTimeWeighted && purchasingPower.elapsedMonths > 0
+      ? formatElapsedMonthsTr(purchasingPower.elapsedMonths)
+      : null;
 
   const displayOwnContrib = convertTryToDisplay(xray.ownContributionTry, displayCurrency, usdTryRate);
   const displayMarketGrowth = convertTryToDisplay(xray.marketGrowthTry, displayCurrency, usdTryRate);
@@ -33,19 +105,7 @@ export function RealPerformanceInflationCard({
     displayCurrency,
     usdTryRate,
   );
-  const displayInflationGap = convertTryToDisplay(xray.inflationGapTry, displayCurrency, usdTryRate);
-
-  const inflationGapDec = toDecimal(xray.inflationGapTry);
-  const hasCostBase = toDecimal(xray.ownContributionTry).gt(0);
   const hasNetWorth = toDecimal(xray.netWorthTry).gt(0);
-  const inflationTone = metricTone(xray.cpiRealReturnPct);
-  const inflationColor =
-    inflationTone === "positive"
-      ? "var(--positive-text)"
-      : inflationTone === "negative"
-        ? "var(--negative-text)"
-        : "var(--text-primary)";
-  const inflationBasisLabel = toDecimal(xray.annualInflationPct).toDecimalPlaces(0).toFixed(0);
   const ownShareNum = Math.max(0, Math.min(100, Number(xray.ownContributionSharePct) || 0));
 
   return (
@@ -62,45 +122,106 @@ export function RealPerformanceInflationCard({
           </h2>
           <p className="text-xs text-slate-600">{xray.calmStatusMessage}</p>
         </div>
-        <span className={xray.beatInflation ? "kr-badge-emerald" : "kr-badge-neutral"}>
-          {xray.beatInflation ? tr.overview.xrayBadgeBeatInflation : tr.overview.xrayBadgeBalanced}
+        <span className={beatInflation ? "kr-badge-emerald" : "kr-badge-neutral"}>
+          {beatInflation ? tr.overview.xrayBadgeBeatInflation : tr.overview.xrayBadgeBalanced}
         </span>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div
           data-testid="xray-inflation-card"
-          className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+          className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2.5"
         >
-          <p className="text-xs font-medium uppercase text-slate-600">{tr.overview.realReturnTitle}</p>
-          <p className="kr-tabular mt-1 text-xl font-bold" style={{ color: inflationColor }}>
-            <MaskedMetric value={xray.cpiRealReturnPct} isPercentage maskWhenPrivate={false} />
-          </p>
-          {hasCostBase ? (
-            <p
-              data-testid="xray-inflation-gap"
-              className="kr-tabular mt-1.5 flex items-center justify-between gap-1 text-xs"
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase text-slate-600">
+              {tr.overview.realReturnTitle}
+            </p>
+            {useTimeWeighted ? (
+              <span className="kr-tabular text-[11px] text-slate-500">
+                {trMacro.inflation.cumulativeInflationPrefix}: %{purchasingPower.cumulativeInflationPct}
+              </span>
+            ) : null}
+          </div>
+
+          <div
+            role="tablist"
+            aria-label={trMacro.inflation.modeSwitchAria}
+            className="flex gap-1 rounded-lg bg-slate-200/70 p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={inflationMode === "TRY"}
+              data-testid="inflation-mode-TRY"
+              onClick={() => setInflationMode("TRY")}
+              className={modeTabClass(inflationMode === "TRY")}
             >
-              <span className="text-slate-600">
-                {inflationGapDec.gte(0)
-                  ? tr.overviewPolish.inflationGainLabel
-                  : tr.overviewPolish.inflationLossLabel}
+              {trMacro.inflation.tabTry}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={inflationMode === "USD"}
+              data-testid="inflation-mode-USD"
+              onClick={() => setInflationMode("USD")}
+              className={modeTabClass(inflationMode === "USD")}
+            >
+              {trMacro.inflation.tabUsd}
+            </button>
+          </div>
+
+          <div className="kr-tabular space-y-1.5 text-xs">
+            <div
+              data-testid="inflation-required-cost"
+              className="flex items-center justify-between gap-2"
+            >
+              <span className="text-slate-600">{trMacro.inflation.requiredToPreserveLabel}</span>
+              <strong className="font-semibold text-slate-800 whitespace-nowrap">
+                <MaskedAmount amount={requiredAmount} currency={activeCurrency} />
+              </strong>
+            </div>
+
+            <div
+              data-testid="inflation-current-value"
+              className="flex items-center justify-between gap-2"
+            >
+              <span className="text-slate-600">{trMacro.inflation.currentPortfolioValueLabel}</span>
+              <strong className="font-semibold text-slate-900 whitespace-nowrap">
+                <MaskedAmount amount={currentPortfolioAmount} currency={activeCurrency} />
+              </strong>
+            </div>
+
+            <div
+              data-testid="xray-inflation-gap"
+              className="flex items-center justify-between gap-2 border-t border-slate-200 pt-1.5"
+            >
+              <span className="font-medium text-slate-700">
+                {trMacro.inflation.realGapLabel}
+                {!useTimeWeighted ? (
+                  <span className="sr-only">
+                    {" "}
+                    ({gapDec.gte(0) ? tr.overviewPolish.inflationGainLabel : tr.overviewPolish.inflationLossLabel})
+                  </span>
+                ) : null}
               </span>
               <strong
-                className="font-semibold"
-                style={{
-                  color: inflationGapDec.gte(0) ? "var(--positive-text)" : "var(--negative-text)",
-                }}
+                data-testid="inflation-real-gap-value"
+                className="font-bold whitespace-nowrap"
+                style={{ color: gapColor }}
               >
-                {!isPrivacyMode && inflationGapDec.gt(0) ? "+" : ""}
-                <MaskedAmount amount={displayInflationGap} currency={displayCurrency} />
+                {!isPrivacyMode && gapDec.gt(0) ? "+" : ""}
+                <MaskedAmount amount={realGapAmount} currency={activeCurrency} />{" "}
+                <span className="text-[11px] font-semibold">
+                  (<MaskedMetric value={realReturnPct} isPercentage maskWhenPrivate={false} />)
+                </span>
               </strong>
-            </p>
-          ) : null}
-          {hasNetWorth ? (
+            </div>
+          </div>
+
+          {!useTimeWeighted && hasNetWorth ? (
             <div
               data-testid="xray-purchasing-power"
-              className="kr-tabular mt-1.5 space-y-0.5 border-t border-slate-200 pt-1.5 text-[11px] text-slate-600"
+              className="kr-tabular space-y-0.5 border-t border-slate-200 pt-1.5 text-[11px] text-slate-600"
             >
               <p className="flex items-center justify-between gap-1">
                 <span>{tr.overviewPolish.purchasingPowerNowLabel}</span>
@@ -117,10 +238,13 @@ export function RealPerformanceInflationCard({
               </p>
             </div>
           ) : null}
-          <p className="kr-tabular mt-1.5 text-[11px] text-slate-500">
-            {tr.overview.usdBasedLabel}{" "}
-            <MaskedMetric value={xray.usdRealReturnPct} isPercentage maskWhenPrivate={false} /> ·{" "}
-            {tr.overviewPolish.inflationBasisPrefix}: %{inflationBasisLabel}
+
+          <p
+            data-testid="inflation-source-footer"
+            className="kr-tabular border-t border-slate-200/80 pt-1.5 text-[11px] text-slate-500"
+          >
+            {sourceLabel} · {trMacro.inflation.updatedPrefix}: {formatPeriodYmTr(latestPeriodYm)}
+            {elapsedLabel ? ` · ${elapsedLabel}` : ""}
           </p>
         </div>
 

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { LightweightMarketChart } from "@/components/charts/LightweightMarketChart";
+import { PortfolioBenchmarkCompareCard } from "@/components/charts/PortfolioBenchmarkCompareCard";
 import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveFeed";
 import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
 import { buildHumanOverviewSummary } from "@/components/dashboard/dashboardInsights";
@@ -297,6 +298,11 @@ export function OverviewTab({
             ) : undefined
           }
         />
+        <PortfolioBenchmarkCompareCard
+          portfolioPoints={curvePoints}
+          timeframe={portfolioTimeframe}
+          portfolioScopeLabel={selectedCategory ? selectedCategory.label : undefined}
+        />
       </section>
 
       {/* 3. Gerçek Performans & Enflasyon */}
@@ -304,6 +310,7 @@ export function OverviewTab({
         xray={financialXRay}
         displayCurrency={displayCurrency}
         usdTryRate={usdTryRate}
+        holdings={holdings}
       />
 
       {/* 4. Varlık Sınıfı Dağılımı */}

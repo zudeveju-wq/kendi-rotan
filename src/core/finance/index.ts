@@ -383,3 +383,6 @@ export * from "./dailyPerformanceEngine";
 export * from "./customPortfolios";
 export * from "./importAssetMeta";
 export * from "./csvTradeGrouping";
+export * from "./cpiFallbackSeries";
+export * from "./cpiPurchasingPower";
+export * from "./benchmarkComparisonEngine";
