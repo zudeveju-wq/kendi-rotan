@@ -9,6 +9,7 @@ import {
   renameCustomPortfolio,
   sanitizeCustomPortfolios,
   type CustomPortfolio,
+  type PortfolioType,
 } from "@/core/finance";
 import {
   engageDriveWriteBrake,
@@ -77,7 +78,7 @@ export function useCustomPortfolioActions(
   const portfolios = sanitizeCustomPortfolios(renderedPortfolios ?? stateRef.current.portfolios);
 
   const createPortfolio = useCallback(
-    (name: string): CustomPortfolio => {
+    (name: string, portfolioType?: PortfolioType): CustomPortfolio => {
       const id = createPortfolioId();
       const nowIso = new Date().toISOString();
       const apply = (prev: StoredAppState) => {
@@ -87,6 +88,7 @@ export function useCustomPortfolioActions(
           id,
           nowIso,
           nowIso,
+          portfolioType,
         );
         return { state: { ...prev, portfolios: res.portfolios }, created: res.created };
       };

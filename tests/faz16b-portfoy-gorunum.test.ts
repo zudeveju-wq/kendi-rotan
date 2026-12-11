@@ -3,17 +3,14 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildDashboardInsights } from "@/components/dashboard/dashboardInsights";
 import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
 import { PortfolioCategoryGroup } from "@/components/portfolio/PortfolioCategoryGroup";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
-import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
 import { buildDonutSlices, DONUT_OTHER_KEY } from "@/components/portfolio/portfolioPresentation";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import {
   PRIVACY_MASK,
   createAssetHolding,
-  formatMoney,
   groupPortfolioHoldings,
   summarizeAssetAllocation,
 } from "@/core/finance";
@@ -194,42 +191,5 @@ describe("Faz 16B — portföy görünümü, dinamik donut ve TR etiketi", () =>
     expect(privateGroup).not.toContain("Birim Fiyat");
     expect(privateGroup).not.toContain("80,00");
     expect(privateGroup).not.toContain("1234");
-  });
-
-  it("Halka Arz kartı Hesaplayıcı rozeti taşır ve tutarı gizler", () => {
-    const insights = buildDashboardInsights("420000");
-    const profit = formatMoney(insights.ipoScenario.finalNetProfitTry, "TRY", false);
-    const openHtml = renderToStaticMarkup(
-      createElement(
-        PrivacyProvider,
-        { defaultPrivate: false },
-        createElement(TrMarketSummaryCard, {
-          dividendSummary: insights.dividendSummary,
-          besSummary: insights.besSummary,
-          realReturn: insights.realReturn,
-          ipoScenario: insights.ipoScenario,
-        }),
-      ),
-    );
-    expect(openHtml).toContain('data-testid="ipo-calculator-badge"');
-    expect(openHtml).toContain("Hesaplayıcı");
-    expect(openHtml).toContain("Halka Arz");
-    expect(openHtml).toContain(profit);
-
-    const privateHtml = renderToStaticMarkup(
-      createElement(
-        PrivacyProvider,
-        { defaultPrivate: true },
-        createElement(TrMarketSummaryCard, {
-          dividendSummary: insights.dividendSummary,
-          besSummary: insights.besSummary,
-          realReturn: insights.realReturn,
-          ipoScenario: insights.ipoScenario,
-        }),
-      ),
-    );
-    expect(privateHtml).toContain("Hesaplayıcı");
-    expect(privateHtml).toContain(PRIVACY_MASK);
-    expect(privateHtml).not.toContain(profit);
   });
 });

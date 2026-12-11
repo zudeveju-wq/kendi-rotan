@@ -7,13 +7,11 @@ import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
 import { LightweightMarketChart } from "@/components/charts/LightweightMarketChart";
 import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveFeed";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
-import { buildDashboardInsights } from "@/components/dashboard/dashboardInsights";
 import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
 import { PortfolioCategoryGroup } from "@/components/portfolio/PortfolioCategoryGroup";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { StackedAllocationCard } from "@/components/portfolio/StackedAllocationCard";
 import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
-import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import {
@@ -78,32 +76,6 @@ describe("Faz 11A — Profesyonel UI/UX Cilası", () => {
     expect(privateHtml).toContain(PRIVACY_MASK);
     expect(privateHtml).toContain("%100.00");
     expect(privateHtml).not.toContain("30.000");
-  });
-
-  it("TrMarketSummaryCard geliştirici jargonu içermez ve düzgün Türkçe metinler kullanır", () => {
-    const insights = buildDashboardInsights("420000");
-    const html = renderToStaticMarkup(
-      createElement(
-        PrivacyProvider,
-        { defaultPrivate: false },
-        createElement(TrMarketSummaryCard, {
-          dividendSummary: insights.dividendSummary,
-          besSummary: insights.besSummary,
-          realReturn: insights.realReturn,
-          ipoScenario: insights.ipoScenario,
-        }),
-      ),
-    );
-
-    expect(html).toContain("Türkiye Piyasa Özeti");
-    expect(html).toContain("Örnek Simülasyon");
-    expect(html).toContain("Net Temettü");
-    expect(html).toContain("BES %20 Devlet Katkısı");
-    expect(html).toContain("Hak Ediş");
-    expect(html).toContain("TÜFE Reel Getiri");
-    expect(html).toContain("Reel Değer");
-    expect(html).not.toContain("Faz 4");
-    expect(html).not.toContain("Decimal / NUMERIC");
   });
 
   it("Diğer UI bileşenlerinde ASCII Türkçe kaçağı bulunmaz", () => {

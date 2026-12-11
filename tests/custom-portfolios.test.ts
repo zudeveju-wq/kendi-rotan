@@ -131,7 +131,7 @@ describe("Kullanıcı tanımlı portföyler — çekirdek motor ve kayıpsız ge
     expect(base.portfolios).toEqual([{ id: DEFAULT_PORTFOLIO_ID, name: DEFAULT_PORTFOLIO_NAME }]);
 
     const renamed = renameCustomPortfolio(base.portfolios!, DEFAULT_PORTFOLIO_ID, "Ana Sepetim");
-    expect(renamed).toEqual([{ id: DEFAULT_PORTFOLIO_ID, name: "Ana Sepetim" }]);
+    expect(renamed).toEqual([{ id: DEFAULT_PORTFOLIO_ID, name: "Ana Sepetim", portfolioType: "genel" }]);
 
     const migrated = migrateHoldingsToCustomPortfolios(base.holdings, renamed);
     expect(migrated.portfolios[0]?.name).toBe("Ana Sepetim");
@@ -232,7 +232,7 @@ describe("Kullanıcı tanımlı portföyler — çekirdek motor ve kayıpsız ge
 
     const parsed = parseStoredAppState(legacyRaw, prev);
     expect(parsed).not.toBeNull();
-    expect(parsed!.portfolios).toEqual([{ id: DEFAULT_PORTFOLIO_ID, name: DEFAULT_PORTFOLIO_NAME }]);
+    expect(parsed!.portfolios).toEqual([{ id: DEFAULT_PORTFOLIO_ID, name: DEFAULT_PORTFOLIO_NAME, portfolioType: "genel" }]);
     expect(parsed!.holdings).toHaveLength(2);
     expect(parsed!.holdings.every((h) => h.portfolioId === DEFAULT_PORTFOLIO_ID)).toBe(true);
     expect(parsed!.holdings[0]?.tradeDate).toBe("2025-06-15");
@@ -244,7 +244,7 @@ describe("Kullanıcı tanımlı portföyler — çekirdek motor ve kayıpsız ge
       cashflows: [],
       usdTryRate: "36.00",
     });
-    expect(restored.portfolios).toEqual([{ id: DEFAULT_PORTFOLIO_ID, name: DEFAULT_PORTFOLIO_NAME }]);
+    expect(restored.portfolios).toEqual([{ id: DEFAULT_PORTFOLIO_ID, name: DEFAULT_PORTFOLIO_NAME, portfolioType: "genel" }]);
     expect(restored.holdings).toHaveLength(2);
     expect(restored.holdings.every((h) => h.portfolioId === DEFAULT_PORTFOLIO_ID)).toBe(true);
     expect(restored.holdings[0]?.tradeDate).toBe("2025-06-15");

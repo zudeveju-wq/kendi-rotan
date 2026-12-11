@@ -4,11 +4,16 @@ import React, { useEffect, useRef, useState } from "react";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
-import type { CustomPortfolio } from "@/core/finance";
+import {
+  DEFAULT_PORTFOLIO_TYPE,
+  PORTFOLIO_TYPES,
+  type CustomPortfolio,
+  type PortfolioType,
+} from "@/core/finance";
 
 export interface CreatePortfolioSheetProps {
   onClose: () => void;
-  onCreatePortfolio: (name: string) => CustomPortfolio | void;
+  onCreatePortfolio: (name: string, portfolioType?: PortfolioType) => CustomPortfolio | void;
   onCreated?: (portfolio: CustomPortfolio) => void;
 }
 
@@ -18,6 +23,7 @@ export function CreatePortfolioSheet({
   onCreated,
 }: CreatePortfolioSheetProps) {
   const [nameDraft, setNameDraft] = useState("");
+  const [portfolioType, setPortfolioType] = useState<PortfolioType>(DEFAULT_PORTFOLIO_TYPE);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const { isSubmitting, runGuarded } = useSubmitGuard();
@@ -31,7 +37,7 @@ export function CreatePortfolioSheet({
     setError(null);
     try {
       runGuarded(() => {
-        const created = onCreatePortfolio(nameDraft);
+        const created = onCreatePortfolio(nameDraft, portfolioType);
         if (created && typeof created === "object" && "id" in created) {
           onCreated?.(created);
         }
@@ -46,6 +52,7 @@ export function CreatePortfolioSheet({
     <RecordEditSheet
       title={tr.customPortfolios.newPortfolioSheetTitle}
       testId="create-portfolio-sheet"
+      closeButtonVariant="icon"
       onClose={onClose}
     >
       <form
@@ -79,6 +86,33 @@ export function CreatePortfolioSheet({
         </div>
 
         <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-slate-800">{tr.tools.portfolioTypes.label}</p>
+          <div
+            role="group"
+            aria-label={tr.tools.portfolioTypes.label}
+            className="flex flex-wrap gap-2"
+          >
+            {PORTFOLIO_TYPES.map((type) => {
+              const active = portfolioType === type;
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={active}
+                  data-testid={`portfolio-type-chip-${type}`}
+                  onClick={() => setPortfolioType(type)}
+                  className={`kr-touch-btn rounded-full border px-3 text-xs font-semibold ${
+                    active ? "kr-chip-active" : "kr-btn-secondary"
+                  }`}
+                >
+                  {tr.tools.portfolioTypes[type]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
           <p className="text-xs font-medium text-slate-600">
             {tr.customPortfolios.newPortfolioSuggestionsLabel}
           </p>
@@ -107,14 +141,7 @@ export function CreatePortfolioSheet({
           </p>
         ) : null}
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="kr-btn-secondary kr-touch-btn px-4 text-sm"
-          >
-            {tr.common.cancel}
-          </button>
+        <div className="flex items-center justify-end border-t border-slate-100 pt-3">
           <button
             type="submit"
             disabled={isSubmitting || nameDraft.trim().length === 0}

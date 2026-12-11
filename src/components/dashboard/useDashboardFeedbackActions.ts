@@ -144,8 +144,8 @@ export function useDashboardFeedbackActions(
         showToast(toast.message, toast.tone);
         return summary;
       },
-      createPortfolio: (name: string) => {
-        const created = store.createPortfolio(name);
+      createPortfolio: (name: string, portfolioType?: Parameters<typeof store.createPortfolio>[1]) => {
+        const created = store.createPortfolio(name, portfolioType);
         showToast(`"${created.name}" portföyü oluşturuldu.`, "success");
         return created;
       },

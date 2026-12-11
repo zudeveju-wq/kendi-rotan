@@ -10,10 +10,8 @@ import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { percentInputToRatio, ratioToPercentInput } from "@/components/fire/cashflowLabels";
 import { PortfolioCategoryGroup } from "@/components/portfolio/PortfolioCategoryGroup";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
-import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import {
-  PRIVACY_MASK,
   applyRecurringTemplateRevision,
   buildCategoryBreakdown,
   calculateBesNetWorthBreakdown,
@@ -287,35 +285,13 @@ describe("Faz 12D — Arayüz ve Kasa Geri Yükleme Doğrulaması", () => {
     expect(sheetHtml).toContain("cashflow-add-sheet");
   });
 
-  it("TrMarketSummaryCard, FinancialXRayCard ve PortfolioManagerCard BEFAS ayrımını ve Gizlilik Modunu korur", () => {
+  it("FinancialXRayCard ve PortfolioManagerCard BEFAS ayrımını ve Gizlilik Modunu korur", () => {
     const live = buildLiveDashboardInsights({
       annualExpense: "420000",
       holdings: [GHK_HOLDING],
       cashflows: [],
       besSettings: { tenureYears: "4", isRetired: false, annualGrossMinimumWage: "240030" },
     });
-    const summaryProps = {
-      dividendSummary: live.dividendSummary,
-      besSummary: live.besSummary,
-      realReturn: live.realReturn,
-      ipoScenario: live.ipoScenario,
-      isLiveData: true,
-      besBreakdown: live.besBreakdown,
-    };
-
-    const openHtml = renderToStaticMarkup(
-      createElement(PrivacyProvider, { defaultPrivate: false }, createElement(TrMarketSummaryCard, summaryProps)),
-    );
-    expect(openHtml).toContain("Gerçek Kasa Verisi");
-    expect(openHtml).toContain("befas-vesting-breakdown");
-    expect(openHtml).toContain("15.000,00 TL");
-    expect(openHtml).toContain("85.000,00 TL");
-
-    const privateHtml = renderToStaticMarkup(
-      createElement(PrivacyProvider, { defaultPrivate: true }, createElement(TrMarketSummaryCard, summaryProps)),
-    );
-    expect(privateHtml).toContain(PRIVACY_MASK);
-    expect(privateHtml).not.toContain("85.000");
 
     const xray = calculateFinancialXRay({
       totalPortfolioTry: live.besBreakdown!.netVestedPortfolioTry,

@@ -67,7 +67,7 @@
 - `src/components/charts/useRealPortfolioHistory.ts` (244 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
 - `src/components/dashboard/DashboardChrome.tsx` (262 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (60 satir): `DashboardHydratingSkeleton`
-- `src/components/dashboard/DashboardOverlays.tsx` (175 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
+- `src/components/dashboard/DashboardOverlays.tsx` (186 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
 - `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
 - `src/components/dashboard/Faz3Dashboard.tsx` (365 satir): `Faz3Dashboard`
@@ -77,7 +77,8 @@
 - `src/components/dashboard/QuickAddDrawer.tsx` (213 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (177 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/SupportFooter.tsx` (119 satir): `SupportFooterProps`, `SupportFooter`
-- `src/components/dashboard/ToolsTab.tsx` (162 satir): `ToolsTabProps`, `ToolsTab`
+- `src/components/dashboard/ToolsTab.tsx` (165 satir): `ToolsTabProps`, `ToolsTab`
+- `src/components/dashboard/ToolsTabSections.tsx` (169 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsDataImportGroup`, `ToolsAppSupportGroup`
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
 - `src/components/dashboard/androidCashflowBridge.ts` (106 satir): `AndroidCashflowSummaryPayload`, `buildAndroidCashflowSummaryPayload`, `publishAndroidCashflowSummary`, `useAndroidCashflowWidgetBridge`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
@@ -109,7 +110,7 @@
 - `src/components/dashboard/tradeDuplicateCheck.ts` (133 satir): `DuplicateTradeCandidate`, `DuplicateTradeMatch`, `findDuplicateManualTrade`
 - `src/components/dashboard/useBesContractActions.ts` (289 satir): `useBesContractActions`
 - `src/components/dashboard/useBudgetAndTrActions.ts` (152 satir): `useBudgetAndTrActions`
-- `src/components/dashboard/useCustomPortfolioActions.ts` (287 satir): `useCustomPortfolioActions`
+- `src/components/dashboard/useCustomPortfolioActions.ts` (289 satir): `useCustomPortfolioActions`
 - `src/components/dashboard/useDashboardFeedbackActions.ts` (276 satir): `useDashboardFeedbackActions`
 - `src/components/dashboard/usePortfolioStore.ts` (398 satir): `usePortfolioStore`
 - `src/components/dashboard/useRecordActions.ts` (188 satir): `useRecordActions`
@@ -126,7 +127,7 @@
 - `src/components/entry/SimpleCsvImportPanel.tsx` (372 satir): `SimpleCsvImportPanelProps`, `triggerSampleCsvDownload`, `SimpleCsvImportPanel`
 - `src/components/entry/localImportVault.ts` (54 satir): `sealVaultImportPlan`
 - `src/components/fire/BudgetUnifiedListCard.tsx` (161 satir): `BudgetUnifiedListCardProps`, `BudgetUnifiedListCard`
-- `src/components/fire/CashflowAddSheet.tsx` (326 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
+- `src/components/fire/CashflowAddSheet.tsx` (361 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
 - `src/components/fire/CashflowBarAndCategoryCard.tsx` (391 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
 - `src/components/fire/FireAndCashflowPanel.tsx` (359 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
@@ -155,7 +156,7 @@
 - `src/components/portfolio/BesStateContributionUpdateForm.tsx` (171 satir): `BesStateContributionUpdateFormProps`, `BesStateContributionUpdateForm`
 - `src/components/portfolio/CategoryPortfolioFilterBar.tsx` (272 satir): `CategoryPortfolioBucket`, `buildCategoryPortfolioBuckets`, `CategoryPortfolioFilterBarProps`, `CategoryPortfolioFilterBar`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
-- `src/components/portfolio/CreatePortfolioSheet.tsx` (130 satir): `CreatePortfolioSheetProps`, `CreatePortfolioSheet`
+- `src/components/portfolio/CreatePortfolioSheet.tsx` (157 satir): `CreatePortfolioSheetProps`, `CreatePortfolioSheet`
 - `src/components/portfolio/CustomPortfolioBar.tsx` (385 satir): `PortfolioBarActionMode`, `CustomPortfolioBarProps`, `CustomPortfolioBar`
 - `src/components/portfolio/DuplicateTradeWarningBanner.tsx` (58 satir): `DuplicateTradeWarningBannerProps`, `DuplicateTradeWarningBanner`
 - `src/components/portfolio/FundContractFilterBar.tsx` (173 satir): `FundFilterKey`, `FundFilterBucket`, `calculateBucketTotalTry`, `buildFundFilterBuckets`, `FundContractFilterBarProps`, `FundContractFilterBar`
@@ -178,9 +179,8 @@
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (231 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
 - `src/components/portfolio/TrCalculatorsPanel.tsx` (321 satir): `TrCalculatorsPanel`
-- `src/components/portfolio/TrMarketSummaryCard.tsx` (196 satir): `TrMarketSummaryCardProps`, `TrMarketSummaryCard`
 - `src/components/portfolio/TradeEntryBesTab.tsx` (76 satir): `TradeEntryBesTabProps`, `TradeEntryBesTab`
-- `src/components/portfolio/TradeEntrySheet.tsx` (88 satir): `TradeEntrySheetProps`, `TradeEntrySheet`
+- `src/components/portfolio/TradeEntrySheet.tsx` (129 satir): `TradeSheetMode`, `TradeEntrySheetProps`, `TradeEntrySheet`
 - `src/components/portfolio/TradeEntrySingleForm.tsx` (384 satir): `TradeEntrySingleFormProps`, `TradeEntrySingleForm`
 - `src/components/portfolio/TradeImpactPreview.tsx` (191 satir): `useHistoricalFxLookup`, `TradeFxInputField`, `TradeImpactPreview`
 - `src/components/portfolio/TradeRowEditPanel.tsx` (249 satir): `TradeRowEditPanelProps`, `TradeRowEditPanel`
@@ -233,10 +233,11 @@
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
 - `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
-- `src/content/tr.ts` (392 satir): `tr`, `TrDictionary`
+- `src/content/tr.ts` (394 satir): `tr`, `TrDictionary`
 - `src/content/trBes.ts` (18 satir): `trBesExtra`
 - `src/content/trOverviewAndPrivacy.ts` (53 satir): `trDemoMode`, `trOverviewPolish`, `trTransparency`
 - `src/content/trPortfolios.ts` (93 satir): `trCustomPortfolios`, `trQuickAdd`, `trBulkAsset`, `trSimpleCsv`
+- `src/content/trTools.ts` (48 satir): `trTools`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
 - `src/core/crypto/argon2id.ts` (285 satir): `Argon2idParams`, `MIN_ARGON2ID_MEMORY_KIB`, `MAX_ARGON2ID_MEMORY_KIB`, `MIN_ARGON2ID_ITERATIONS`, `MAX_ARGON2ID_ITERATIONS`, `MIN_ARGON2ID_PARALLELISM`, `MAX_ARGON2ID_PARALLELISM`, `MIN_ARGON2ID_SALT_BYTES`, `DEFAULT_ARGON2ID_PARAMS`, `validateArgon2idParams`, `argon2idRaw`, `deriveKeyArgon2id`
 - `src/core/crypto/blake2b.ts` (215 satir): `blake2b`, `blake2bLong`
@@ -264,7 +265,7 @@
 - `src/core/finance/cpiRealReturnEngine.ts` (150 satir): `CpiSeriesPoint`, `RealPortfolioReturnInput`, `RealPortfolioReturnResult`, `calculateRealReturnRate`, `calculateInflationFromCpiIndex`, `compoundMonthlyInflation`, `calculateRealPortfolioReturn`
 - `src/core/finance/csvParser.ts` (240 satir): `CellProvenance`, `ImportRawRow`, `SAMPLE_CSV_FILENAME`, `buildSampleSimpleCsv`, `normalizeHeaderKey`, `normalizeImportNumber`, `parseCsvToImportRows`
 - `src/core/finance/csvTradeGrouping.ts` (354 satir): `CsvGroupHoldingLike`, `GuardedCsvTradeInput`, `ShortfallGuardedReplayResult`, `CsvImportGroupSummary`, `CsvImportGroupingAnalysis`, `extractExistingImportFingerprints`, `buildCsvAssetGroupKey`, `compareChronologicalCsvItems`, `replayCsvTradesWithShortfallGuard`, `analyzeCsvImportGrouping`
-- `src/core/finance/customPortfolios.ts` (393 satir): `DEFAULT_PORTFOLIO_ID`, `DEFAULT_PORTFOLIO_NAME`, `PORTFOLIO_FILTER_ALL`, `PortfolioFilterId`, `CustomPortfolio`, `PortfolioTaggedHolding`, `CustomPortfolioSummary`, `createDefaultPortfolio`, `normalizePortfolioName`, `sanitizeCustomPortfolios`, `resolveFallbackPortfolioId`, `migrateHoldingsToCustomPortfolios`, `createCustomPortfolio`, `renameCustomPortfolio`, `DeletePortfolioMode`, `deleteCustomPortfolio`, `clearPortfolioHoldings`, `moveHoldingToPortfolio`, `filterHoldingsByPortfolio`, `summarizeCustomPortfolios`
+- `src/core/finance/customPortfolios.ts` (391 satir): `DEFAULT_PORTFOLIO_ID`, `DEFAULT_PORTFOLIO_NAME`, `PORTFOLIO_FILTER_ALL`, `PortfolioFilterId`, `CustomPortfolio`, `PortfolioTaggedHolding`, `CustomPortfolioSummary`, `createDefaultPortfolio`, `normalizePortfolioName`, `sanitizeCustomPortfolios`, `resolveFallbackPortfolioId`, `migrateHoldingsToCustomPortfolios`, `createCustomPortfolio`, `renameCustomPortfolio`, `DeletePortfolioMode`, `deleteCustomPortfolio`, `clearPortfolioHoldings`, `moveHoldingToPortfolio`, `filterHoldingsByPortfolio`, `summarizeCustomPortfolios`
 - `src/core/finance/dailyPerformanceEngine.ts` (378 satir): `DailyDisplayCurrency`, `DailyChangeMapLike`, `DailyPerformanceHoldingInput`, `DailyPerformanceOptions`, `EffectiveDailyRateResult`, `HoldingDailyPerformance`, `GroupDailyPerformance`, `PortfolioDailyPerformanceSummary`, `PortfolioDailyPerformanceReport`, `resolveAssetNativeDailyCurrency`, `extractUsdTryChangePct`, `calculateEffectiveDailyRate`, `calculatePortfolioDailyPerformance`
 - `src/core/finance/dividendEngine.ts` (238 satir): `DividendRecordInput`, `DividendRecord`, `DividendSymbolBreakdown`, `DividendMonthBreakdown`, `DividendSummaryOptions`, `DividendSummary`, `createDividendRecord`, `calculateDividendYield`, `summarizeDividends`
 - `src/core/finance/financialXRay.ts` (141 satir): `FinancialXRayInput`, `FinancialXRayResult`, `calculateFinancialXRay`
@@ -282,6 +283,7 @@
 - `src/core/finance/portfolioGrouping.ts` (335 satir): `PortfolioSortKey`, `GroupableHoldingLike`, `ConsolidatedHolding`, `PortfolioHoldingGroup`, `consolidateHoldingsBySymbol`, `groupPortfolioHoldings`, `CategoryValuationSummary`, `listOpenCategoryValuations`
 - `src/core/finance/portfolioHistoryEngine.ts` (344 satir): `HistoricalPortfolioTradeInput`, `HistoricalPortfolioHoldingInput`, `BuildRealPortfolioHistoryInput`, `RealPortfolioHistoryWithMetrics`, `portfolioHistoryAssetKey`, `resolveHoldingHistoryTarget`, `computeHoldingQuantityAtDate`, `buildRealPortfolioHistoryWithMetrics`, `buildRealPortfolioCurveSummary`, `buildRealPortfolioHistory`
 - `src/core/finance/portfolioTradeEngine.ts` (380 satir): `PortfolioTradeInput`, `PortfolioTradeRecord`, `PortfolioTradeReplayResult`, `LegacyHoldingSeedInput`, `replayHoldingTrades`, `buildOpeningSeedTrade`, `reconcileOpenCost`, `previewTradeImpact`
+- `src/core/finance/portfolioTypes.ts` (21 satir): `PORTFOLIO_TYPES`, `PortfolioType`, `DEFAULT_PORTFOLIO_TYPE`, `resolvePortfolioType`
 - `src/core/finance/privacyMask.ts` (261 satir): `PRIVACY_MASK`, `formatMoney`, `quoteFractionDigits`, `unitPriceFractionDigits`, `formatUnitPrice`, `formatQuotePrice`, `formatAxisQuote`, `formatApproxTry`, `formatApproxUsd`, `maskSensitiveValue`, `formatPercentageMetric`
 - `src/core/finance/quickEntry.ts` (108 satir): `QUICK_ENTRY_PRESETS`, `QuickEntryKind`, `QuickHoldingDraft`, `NetWorthSnapshot`, `buildQuickHolding`, `createNetWorthSnapshot`, `mergeNetWorthSnapshot`
 - `src/core/finance/recurringCashflowEngine.ts` (365 satir): `RecurringAmountRevisionInput`, `RecurringAmountRevision`, `RecurringCashflowTemplateInput`, `RecurringCashflowTemplate`, `CategoryBreakdownItem`, `isValidYearMonth`, `getDaysInMonth`, `shiftYearMonth`, `enumerateYearMonths`, `createRecurringTemplate`, `applyRecurringTemplateRevision`, `resolveTemplateAmountForMonth`, `materializeRecurringForMonth`, `mergeManualAndRecurringCashflows`, `buildCategoryBreakdown`
@@ -342,16 +344,16 @@
 - `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (297 satir): _sembol yok_
 - `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (377 satir): _sembol yok_
 - `tests/drive-oauth-code-flow-ve-cerez.test.ts` (353 satir): _sembol yok_
-- `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (396 satir): _sembol yok_
+- `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (397 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
 - `tests/faz10-tek-kasa-anahtari.test.ts` (219 satir): _sembol yok_
 - `tests/faz10-vault-device-fk.test.ts` (198 satir): _sembol yok_
-- `tests/faz11a-ui-ux-cilasi.test.ts` (288 satir): _sembol yok_
+- `tests/faz11a-ui-ux-cilasi.test.ts` (260 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
 - `tests/faz12a-tefas-altin-arama.test.ts` (240 satir): _sembol yok_
 - `tests/faz12b-kasa-guvenlik-anahtar-gecisi.test.ts` (332 satir): _sembol yok_
 - `tests/faz12c-portfoy-islem-kurgusu.test.ts` (357 satir): _sembol yok_
-- `tests/faz12d-butce-nakit-akisi-bes.test.ts` (394 satir): _sembol yok_
+- `tests/faz12d-butce-nakit-akisi-bes.test.ts` (370 satir): _sembol yok_
 - `tests/faz13a-tasarim-navigasyon-ve-sheet.test.ts` (235 satir): _sembol yok_
 - `tests/faz13b-guvenlik-ve-otomatik-kilit.test.ts` (144 satir): _sembol yok_
 - `tests/faz13c-bulut-senkron-kuyruk-ve-coklu-sekme.test.ts` (379 satir): _sembol yok_
@@ -364,10 +366,10 @@
 - `tests/faz15c-duzenle-kur.test.ts` (219 satir): _sembol yok_
 - `tests/faz15c-sayi-ayirici.test.ts` (103 satir): _sembol yok_
 - `tests/faz15d-gercek-portfoy-egrisi.test.ts` (389 satir): _sembol yok_
-- `tests/faz15g-sheet-ve-sabit-gelir.test.ts` (207 satir): _sembol yok_
+- `tests/faz15g-sheet-ve-sabit-gelir.test.ts` (212 satir): _sembol yok_
 - `tests/faz15h-kategori-degerleme-ve-rozet.test.ts` (244 satir): _sembol yok_
 - `tests/faz16a-otomatik-e2ee-senkron.test.ts` (394 satir): _sembol yok_
-- `tests/faz16b-portfoy-gorunum.test.ts` (235 satir): _sembol yok_
+- `tests/faz16b-portfoy-gorunum.test.ts` (195 satir): _sembol yok_
 - `tests/faz16c-fire-kilometre-taslari.test.ts` (186 satir): _sembol yok_
 - `tests/faz16d-bes-rebalance-ve-tutar-girisi.test.ts` (245 satir): _sembol yok_
 - `tests/faz16e-bes-kayit-ve-gorsel-cila.test.ts` (360 satir): _sembol yok_
@@ -411,6 +413,7 @@
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (256 satir): _sembol yok_
 - `tests/paket-b1-veri-dogrulugu-ve-koruma.test.ts` (391 satir): _sembol yok_
 - `tests/paket-b2a-ozet-varliklarim-sadelestirme.test.ts` (371 satir): _sembol yok_
+- `tests/paket-b2b-ayarlar-ve-birlesik-ekle.test.ts` (249 satir): _sembol yok_
 - `tests/paket-b2b-butce-ve-hedef.test.ts` (332 satir): _sembol yok_
 - `tests/pil-dostu-canli-piyasa.test.ts` (195 satir): _sembol yok_
 - `tests/piyasa-canli-fiyat-tazelik.test.ts` (231 satir): _sembol yok_
@@ -436,7 +439,7 @@
 - `tests/vault-access-proof-ve-rate-limit.test.ts` (184 satir): _sembol yok_
 - `tests/vault-ui-ve-api.test.ts` (114 satir): _sembol yok_
 - `tests/veri-butunlugu-ve-matematik-degismezleri.test.ts` (376 satir): _sembol yok_
-- `tests/veri-tutarliligi-nakit-ve-bes-hakedis.test.ts` (218 satir): _sembol yok_
+- `tests/veri-tutarliligi-nakit-ve-bes-hakedis.test.ts` (206 satir): _sembol yok_
 - `tests/wac-birim-usd-maliyet.test.ts` (92 satir): _sembol yok_
 - `tests/yahoo-istek-disiplini.test.ts` (118 satir): _sembol yok_
 - `tests/zk-e2ee-cekirdek.test.ts` (398 satir): _sembol yok_

@@ -3,13 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
 import {
-  buildDashboardInsights,
   buildLiveDashboardInsights,
   summarizeActiveMonthCashflow,
 } from "@/components/dashboard/dashboardInsights";
-import { TrMarketSummaryCard } from "@/components/portfolio/TrMarketSummaryCard";
+import { ToolsTab } from "@/components/dashboard/ToolsTab";
+import { createDefaultState } from "@/components/dashboard/portfolioStoreDefaults";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
-import { tr } from "@/content/tr";
 import {
   calculateBesNetWorthBreakdown,
   calculateContractVesting,
@@ -185,34 +184,23 @@ describe("Sözleşme bazlı BES hak ediş", () => {
   });
 });
 
-describe("TR özeti sözleşme notu", () => {
-  it("sözleşme varken eski yıl girişini gizler, boşken gösterir", () => {
-    const insights = buildDashboardInsights("120000");
-    const markup = (besContracts: ReadonlyArray<{ id: string }>) =>
-      renderToStaticMarkup(
-        createElement(
-          PrivacyProvider,
-          { defaultPrivate: false },
-          createElement(TrMarketSummaryCard, {
-            dividendSummary: insights.dividendSummary,
-            besSummary: insights.besSummary,
-            realReturn: insights.realReturn,
-            ipoScenario: insights.ipoScenario,
-            besSettings: { tenureYears: "4", isRetired: false, annualGrossMinimumWage: "240030" },
-            onUpdateBesSettings: () => {},
-            besContracts,
-          }),
-        ),
-      );
-
-    const withContracts = markup([{ id: "c1" }]);
-    expect(withContracts).not.toContain("bes-tenure-years-input");
-    expect(withContracts).not.toContain("bes-retired-checkbox");
-    expect(withContracts).toContain(tr.settings.besContractVestingNote);
-
-    const withoutContracts = markup([]);
-    expect(withoutContracts).toContain("bes-tenure-years-input");
-    expect(withoutContracts).toContain("bes-retired-checkbox");
-    expect(withoutContracts).not.toContain("bes-contract-vesting-note");
+describe("ToolsTab sadeleştirme", () => {
+  it("TrMarketSummaryCard ToolsTab içinden kaldırılmıştır", () => {
+    const state = createDefaultState();
+    const html = renderToStaticMarkup(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(ToolsTab, {
+          state,
+          isAndroidApp: false,
+          onResetToDemo: () => {},
+          onClearAll: () => {},
+          onRestoreState: () => {},
+          onVaultVersionChange: () => {},
+        }),
+      ),
+    );
+    expect(html).not.toContain("tr-market-summary-card");
   });
 });

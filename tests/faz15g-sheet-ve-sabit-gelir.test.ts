@@ -174,27 +174,32 @@ describe("Faz 15G — backdrop sürükleme ve sabit gelir", () => {
       }),
     );
 
-    expect(document.querySelector('[data-testid="cashflow-repeat-monthly"]')).toBeNull();
-    await chooseFlowType("FIXED_INCOME");
     const checkbox = document.querySelector<HTMLInputElement>('[data-testid="cashflow-repeat-monthly"]');
     expect(checkbox).not.toBeNull();
-    expect(document.body.textContent).toContain("Her ay otomatik tekrarla (düzenli şablon oluştur)");
+    expect(checkbox!.checked).toBe(false);
+    await chooseFlowType("FIXED_INCOME");
+    expect(document.body.textContent).toContain("Her ay tekrarla (düzenli şablon oluştur)");
     expect(document.body.textContent).toContain("Sabit Gelir");
     expect(document.body.textContent).toContain("Değişken Gelir");
 
+    const amountInput = document.querySelector<HTMLInputElement>('[data-testid="cashflow-amount-input"]')!;
     await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
+      setter?.call(amountInput, "3500");
+      amountInput.dispatchEvent(new Event("input", { bubbles: true }));
+      amountInput.dispatchEvent(new Event("change", { bubbles: true }));
       checkbox!.click();
     });
     await act(async () => {
       document.querySelector<HTMLButtonElement>('[data-testid="cashflow-submit-btn"]')!.click();
     });
 
-    expect(onAddCashflow).not.toHaveBeenCalled();
+    expect(onAddCashflow).toHaveBeenCalledTimes(1);
     expect(onAddRecurringTemplate).toHaveBeenCalledTimes(1);
     expect(onAddRecurringTemplate.mock.calls[0]?.[0]).toMatchObject({
       flowType: "FIXED_INCOME",
       category: "SALARY",
-      amount: "2500",
+      amount: "3500",
       dayOfMonth: 5,
       startMonth: "2026-12",
     });

@@ -179,24 +179,24 @@ export function TrCalculatorsPanel({
             <p className="text-sm text-rose-800">{ipoState.error}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="data-table">
+              <table className="data-table min-w-max w-full">
                 <thead>
                   <tr>
-                    <th>GÜN</th>
-                    <th>TAVAN FİYAT</th>
-                    <th>PORTFÖY DEĞERİ</th>
-                    <th>NET KÂR</th>
-                    <th>GETİRİ</th>
+                    <th className="whitespace-nowrap">GÜN</th>
+                    <th className="whitespace-nowrap">TAVAN FİYAT</th>
+                    <th className="whitespace-nowrap">PORTFÖY DEĞERİ</th>
+                    <th className="whitespace-nowrap">NET KÂR</th>
+                    <th className="whitespace-nowrap">GETİRİ</th>
                   </tr>
                 </thead>
                 <tbody>
                   {ipoState.data.scenarios.map((row) => (
-                    <tr key={row.day}>
-                      <td>{row.label}</td>
-                      <td><MaskedAmount amount={row.ceilingPrice} currency="TRY" /></td>
-                      <td><MaskedAmount amount={row.positionValueTry} currency="TRY" /></td>
-                      <td><MaskedAmount amount={row.netProfitTry} currency="TRY" /></td>
-                      <td><MaskedMetric value={row.netReturnPct} isPercentage maskWhenPrivate={false} /></td>
+                    <tr key={row.day} data-testid={`ipo-row-${row.day}`}>
+                      <td className="whitespace-nowrap kr-tabular">{row.label}</td>
+                      <td className="whitespace-nowrap kr-tabular"><MaskedAmount amount={row.ceilingPrice} currency="TRY" /></td>
+                      <td className="whitespace-nowrap kr-tabular"><MaskedAmount amount={row.positionValueTry} currency="TRY" /></td>
+                      <td className="whitespace-nowrap kr-tabular"><MaskedAmount amount={row.netProfitTry} currency="TRY" /></td>
+                      <td className="whitespace-nowrap kr-tabular"><MaskedMetric value={row.netReturnPct} isPercentage maskWhenPrivate={false} /></td>
                     </tr>
                   ))}
                 </tbody>

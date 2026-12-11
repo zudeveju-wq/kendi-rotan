@@ -273,8 +273,9 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
   it("Eski Neon kasası yeni kullanıcıda kapalı; bağlantılı, oturum kodlu veya bulut rozetinden gelindiğinde otomatik açık gelir", async () => {
     const newState = createDefaultState();
     const newHost = mountToolsTab(newState);
-    expect(newHost.innerHTML.indexOf('data-testid="data-transparency-box"')).toBeLessThan(
-      newHost.innerHTML.indexOf('data-testid="drive-file-backup-card"'),
+    expect(newHost.querySelector('[data-testid="data-transparency-box"]')).not.toBeNull();
+    expect(newHost.innerHTML.indexOf('data-testid="tools-group-backup"')).toBeLessThan(
+      newHost.innerHTML.indexOf('data-testid="tools-group-appearance"'),
     );
 
     const toggle = newHost.querySelector<HTMLButtonElement>('[data-testid="legacy-vault-bridge-toggle"]')!;

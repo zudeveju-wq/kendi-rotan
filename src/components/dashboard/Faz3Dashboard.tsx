@@ -316,9 +316,9 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
 
             {activeTab === "araclar" ? (
               <ToolsTab
-                state={state} insights={insights} besSettings={besSettings}
+                state={state} displayCurrency={displayCurrency}
                 isAndroidApp={isAndroidApp} legacyVaultOpenSignal={legacyVaultOpenSignal}
-                onUpdateBesSettings={store.updateBesSettings}
+                onToggleCurrency={store.toggleCurrency}
                 onResetToDemo={store.resetToDemo} onClearAll={store.clearAllData}
                 onRestoreState={feedback.restoreState} onVaultVersionChange={store.setVaultVersion}
                 onCommitBulkAssets={feedback.addBulkAssets} driveAutoSync={driveAutoSync}

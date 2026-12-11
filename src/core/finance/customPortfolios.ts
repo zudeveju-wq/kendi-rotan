@@ -1,6 +1,8 @@
 import Decimal from "decimal.js";
 import type { DecimalInput } from "./index";
 import type { GroupableHoldingLike } from "./portfolioGrouping";
+import { resolvePortfolioType, type PortfolioType } from "./portfolioTypes";
+export { DEFAULT_PORTFOLIO_TYPE, PORTFOLIO_TYPES, resolvePortfolioType, type PortfolioType } from "./portfolioTypes";
 
 export const DEFAULT_PORTFOLIO_ID = "portfolio-default";
 export const DEFAULT_PORTFOLIO_NAME = "Genel Portföy";
@@ -11,6 +13,7 @@ export type PortfolioFilterId = typeof PORTFOLIO_FILTER_ALL | string;
 export interface CustomPortfolio {
   id: string;
   name: string;
+  portfolioType?: PortfolioType;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -52,9 +55,7 @@ export function createDefaultPortfolio(
 
 export function normalizePortfolioName(raw: string): string {
   const cleaned = raw.trim().replace(/\s+/g, " ");
-  if (!cleaned) {
-    throw new Error("Portföy adı boş olamaz.");
-  }
+  if (!cleaned) throw new Error("Portföy adı boş olamaz.");
   if (cleaned.length > MAX_PORTFOLIO_NAME_LENGTH) {
     throw new Error(`Portföy adı en fazla ${MAX_PORTFOLIO_NAME_LENGTH} karakter olabilir.`);
   }
@@ -87,6 +88,7 @@ export function sanitizeCustomPortfolios(raw: unknown): CustomPortfolio[] {
     out.push({
       id,
       name: rawName.slice(0, MAX_PORTFOLIO_NAME_LENGTH),
+      portfolioType: resolvePortfolioType(candidate.portfolioType),
       ...(typeof candidate.createdAt === "string" && candidate.createdAt.trim()
         ? { createdAt: candidate.createdAt.trim() }
         : {}),
@@ -137,24 +139,20 @@ export function createCustomPortfolio(
   id: string,
   createdAt?: string,
   updatedAt?: string,
+  portfolioType?: PortfolioType,
 ): { portfolios: CustomPortfolio[]; created: CustomPortfolio } {
   const safe = sanitizeCustomPortfolios(portfolios);
   const cleanName = normalizePortfolioName(name);
   const cleanId = id.trim();
-  if (!cleanId) {
-    throw new Error("Geçerli bir portföy kimliği gereklidir.");
-  }
+  if (!cleanId) throw new Error("Geçerli bir portföy kimliği gereklidir.");
   const key = portfolioNameKey(cleanName);
-  if (safe.some((item) => portfolioNameKey(item.name) === key)) {
-    throw new Error("Bu adda bir portföy zaten var.");
-  }
-  if (safe.some((item) => item.id === cleanId)) {
-    throw new Error("Bu kimlikte bir portföy zaten var.");
-  }
+  if (safe.some((item) => portfolioNameKey(item.name) === key)) throw new Error("Bu adda bir portföy zaten var.");
+  if (safe.some((item) => item.id === cleanId)) throw new Error("Bu kimlikte bir portföy zaten var.");
   const cleanUpdatedAt = typeof updatedAt === "string" && updatedAt.trim() ? updatedAt.trim() : undefined;
   const created: CustomPortfolio = {
     id: cleanId,
     name: cleanName,
+    portfolioType: resolvePortfolioType(portfolioType),
     ...(createdAt ? { createdAt } : {}),
     ...(cleanUpdatedAt ? { updatedAt: cleanUpdatedAt } : {}),
   };

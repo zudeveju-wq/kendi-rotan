@@ -1,6 +1,7 @@
 import { trBesExtra } from "./trBes";
 import { trDemoMode, trOverviewPolish, trTransparency } from "./trOverviewAndPrivacy";
 import { trBulkAsset, trCustomPortfolios, trQuickAdd, trSimpleCsv } from "./trPortfolios";
+import { trTools } from "./trTools";
 
 /**
  * Merkezi Türkçe UI Sözlüğü (Calm Fintech tonu).
@@ -387,6 +388,7 @@ export const tr = {
   demoMode: trDemoMode,
   overviewPolish: trOverviewPolish,
   transparency: trTransparency,
+  tools: trTools,
 } as const;
 
 export type TrDictionary = typeof tr;

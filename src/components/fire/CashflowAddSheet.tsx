@@ -30,6 +30,14 @@ export interface CashflowAddSheetProps {
   onAddedMonth?: (month: string) => void;
 }
 
+function resolveDefaultDayOfMonth(isoDate: string): string {
+  const parsed = Number(isoDate.slice(8, 10));
+  if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 31) {
+    return String(parsed);
+  }
+  return "1";
+}
+
 /**
  * Tekil gelir/gider kaydı eklemek için 3 saniyelik hızlı etiket destekli Drawer / Bottom Sheet formu.
  */
@@ -52,15 +60,17 @@ export function CashflowAddSheet({
   const [autoFixedActive, setAutoFixedActive] = useState<boolean>(Boolean(initialAutoPreset));
   const [selectedTagId, setSelectedTagId] = useState<string | null>(initialTags[0]?.id ?? null);
   const [category, setCategory] = useState<CashflowCategory>(initialCategory);
-  const [amount, setAmount] = useState("2500");
+  const [amount, setAmount] = useState("");
   const [flowDate, setFlowDate] = useState<string>(defaultDate);
   const [note, setNote] = useState("");
   const [repeatMonthly, setRepeatMonthly] = useState(false);
+  const [repeatDay, setRepeatDay] = useState<string>(() => resolveDefaultDayOfMonth(defaultDate));
+  const [repeatDayTouched, setRepeatDayTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { isSubmitting, runGuarded } = useSubmitGuard();
   const isIncome = isIncomeFlowType(flowType);
   const isFixedType = flowType === "FIXED_INCOME" || flowType === "FIXED_EXPENSE";
-  const showRepeat = isFixedType && Boolean(onAddRecurringTemplate);
+  const showRepeat = Boolean(onAddRecurringTemplate);
 
   const availableCategories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
   const quickTags = getQuickCashflowTags(isIncome);
@@ -77,16 +87,10 @@ export function CashflowAddSheet({
       setAutoFixedActive(Boolean(preset));
       setSelectedTagId(nextTags[0]?.id ?? null);
       setCategory(nextCat);
-      if (resolvedFlowType !== "FIXED_INCOME" && resolvedFlowType !== "FIXED_EXPENSE") {
-        setRepeatMonthly(false);
-      }
       return;
     }
     setFlowType(next);
     setAutoFixedActive(false);
-    if (next !== "FIXED_INCOME" && next !== "FIXED_EXPENSE") {
-      setRepeatMonthly(false);
-    }
   };
 
   const applyCategoryFlowType = (nextCategory: CashflowCategory) => {
@@ -97,7 +101,6 @@ export function CashflowAddSheet({
     } else if (autoFixedActive) {
       setFlowType(isIncome ? "INCOME" : "VARIABLE_EXPENSE");
       setAutoFixedActive(false);
-      setRepeatMonthly(false);
     }
   };
 
@@ -121,28 +124,34 @@ export function CashflowAddSheet({
     const resolvedNote = resolveQuickCashflowNote(note, selectedTag, category);
     try {
       runGuarded(() => {
+        const autoPreset = resolveCategoryAutoFixedType(category);
+        const recurring = (showRepeat && repeatMonthly) || isFixedType || Boolean(autoPreset?.isRecurring);
+        onAddCashflow({
+          flowType,
+          category,
+          amount,
+          currency: "TRY",
+          flowDate: effectiveDate,
+          ...(recurring ? { isRecurring: true } : {}),
+          note: resolvedNote,
+        });
         if (showRepeat && repeatMonthly && onAddRecurringTemplate) {
-          const day = Number(effectiveDate.slice(8, 10));
+          const rawDay = Number(repeatDay);
+          const fallbackDay = Number(effectiveDate.slice(8, 10));
+          const resolvedDay =
+            Number.isInteger(rawDay) && rawDay >= 1 && rawDay <= 31
+              ? rawDay
+              : Number.isInteger(fallbackDay) && fallbackDay >= 1 && fallbackDay <= 31
+                ? fallbackDay
+                : 1;
           onAddRecurringTemplate({
             title: resolvedNote,
             flowType,
             category,
             amount,
             currency: "TRY",
-            dayOfMonth: Number.isInteger(day) && day >= 1 ? day : 1,
+            dayOfMonth: resolvedDay,
             startMonth: effectiveDate.slice(0, 7),
-            note: resolvedNote,
-          });
-        } else {
-          const autoPreset = resolveCategoryAutoFixedType(category);
-          const recurring = isFixedType || Boolean(autoPreset?.isRecurring);
-          onAddCashflow({
-            flowType,
-            category,
-            amount,
-            currency: "TRY",
-            flowDate: effectiveDate,
-            ...(recurring ? { isRecurring: true } : {}),
             note: resolvedNote,
           });
         }
@@ -201,6 +210,7 @@ export function CashflowAddSheet({
           <input
             type="text"
             inputMode="decimal"
+            placeholder="Örn: 1.500"
             data-testid="cashflow-amount-input"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
@@ -276,7 +286,13 @@ export function CashflowAddSheet({
             type="date"
             data-testid="cashflow-date-input"
             value={flowDate}
-            onChange={(e) => setFlowDate(e.target.value)}
+            onChange={(e) => {
+              const nextDate = e.target.value;
+              setFlowDate(nextDate);
+              if (!repeatDayTouched) {
+                setRepeatDay(resolveDefaultDayOfMonth(nextDate));
+              }
+            }}
             className="input-field kr-tabular mt-1"
           />
         </label>
@@ -295,15 +311,34 @@ export function CashflowAddSheet({
         </label>
 
         {showRepeat ? (
-          <label className="flex items-center gap-2 text-xs text-slate-700 sm:col-span-2">
-            <input
-              type="checkbox"
-              data-testid="cashflow-repeat-monthly"
-              checked={repeatMonthly}
-              onChange={(e) => setRepeatMonthly(e.target.checked)}
-            />
-            Her ay otomatik tekrarla (düzenli şablon oluştur)
-          </label>
+          <div className="space-y-2 sm:col-span-2">
+            <label className="flex items-center gap-2 text-xs text-slate-700">
+              <input
+                type="checkbox"
+                data-testid="cashflow-repeat-monthly"
+                checked={repeatMonthly}
+                onChange={(e) => setRepeatMonthly(e.target.checked)}
+              />
+              Her ay tekrarla (düzenli şablon oluştur)
+            </label>
+            {repeatMonthly ? (
+              <label className="block text-xs text-slate-600">
+                Ayın Günü (1-31)
+                <input
+                  type="number"
+                  min={1}
+                  max={31}
+                  data-testid="cashflow-repeat-day-input"
+                  value={repeatDay}
+                  onChange={(e) => {
+                    setRepeatDayTouched(true);
+                    setRepeatDay(e.target.value);
+                  }}
+                  className="input-field kr-tabular mt-1 w-28"
+                />
+              </label>
+            ) : null}
+          </div>
         ) : null}
 
         {error ? <p className="kr-alert-error sm:col-span-2">{error}</p> : null}

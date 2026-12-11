@@ -12,6 +12,7 @@ import type {
   CashflowEntryInput,
   CustomPortfolio,
   NetWorthSnapshot,
+  PortfolioType,
   RecurringCashflowTemplateInput,
 } from "@/core/finance";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
@@ -30,6 +31,8 @@ import type {
 export type ActiveOverlaySheet =
   | "quick_asset"
   | "trade"
+  | "trade_bulk"
+  | "trade_bes"
   | "cashflow"
   | "cashflow_income"
   | "new_portfolio"
@@ -62,7 +65,7 @@ export interface DashboardOverlaysProps {
   onUpdateQuickEntry: (id: string, patch: QuickEntryEditPatch) => void;
   onDeleteQuickEntry: (id: string) => void;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
-  onCreatePortfolio?: (name: string) => CustomPortfolio | void;
+  onCreatePortfolio?: (name: string, portfolioType?: PortfolioType) => CustomPortfolio | void;
   onCreatedPortfolio?: (portfolio: CustomPortfolio) => void;
   demoConfirmOpen?: boolean;
   onConfirmDemoCleanStart?: () => void;
@@ -133,16 +136,24 @@ export function DashboardOverlays({
         />
       ) : null}
 
-      {activeSheet === "trade" ? (
+      {activeSheet === "trade" || activeSheet === "trade_bulk" || activeSheet === "trade_bes" ? (
         <TradeEntrySheet
           holdings={holdings}
           usdTryRate={usdTryRate}
+          initialSheetMode={
+            activeSheet === "trade_bulk"
+              ? "bulk"
+              : activeSheet === "trade_bes"
+                ? "bes"
+                : "single"
+          }
           besContracts={besContracts}
           besActions={besActions}
           portfolios={portfolios}
           defaultPortfolioId={defaultPortfolioId}
           onClose={onCloseSheet}
           onSubmitTrade={onSubmitTrade}
+          onCommitBulkAssets={onCommitBulkAssets}
         />
       ) : null}
 
