@@ -60,7 +60,7 @@
 - `src/components/backup/useDriveAutoSync.ts` (397 satir): `NewerRemoteDriveBackup`, `UseDriveAutoSyncOptions`, `DriveAutoSyncController`, `useDriveAutoSync`
 - `src/components/charts/ChartRangeMinMaxBar.tsx` (79 satir): `ChartPeriodRange`, `computeChartPeriodRange`, `ChartRangeMinMaxBarProps`, `ChartRangeMinMaxBar`
 - `src/components/charts/FinancialChartCard.tsx` (152 satir): `FinancialChartCardProps`, `FinancialChartCard`
-- `src/components/charts/LightweightMarketChart.tsx` (394 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
+- `src/components/charts/LightweightMarketChart.tsx` (396 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
 - `src/components/charts/PortfolioWatchlistChart.tsx` (224 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
 - `src/components/charts/useCryptoLiveFeed.ts` (341 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `cryptoFeedStatusLabel`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `normalizeCryptoStreamPair`, `UseCryptoLiveFeedResult`, `tickerChangePct`, `useCryptoLiveFeed`
 - `src/components/charts/usePortfolioChartFeed.ts` (398 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromDailyCloses`, `changePctFromCandles`, `portfolioChartStatusBadge`, `usePortfolioChartFeed`
@@ -73,7 +73,7 @@
 - `src/components/dashboard/Faz3Dashboard.tsx` (365 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (177 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
-- `src/components/dashboard/OverviewTab.tsx` (323 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
+- `src/components/dashboard/OverviewTab.tsx` (318 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (213 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (177 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/SupportFooter.tsx` (119 satir): `SupportFooterProps`, `SupportFooter`
@@ -412,7 +412,7 @@
 - `tests/play-store-uyumluluk.test.ts` (117 satir): _sembol yok_
 - `tests/portfoy-bosalt-ve-varlikla-sil.test.ts` (308 satir): _sembol yok_
 - `tests/portfoy-bugun-ve-buton-hiyerarsisi.test.ts` (336 satir): _sembol yok_
-- `tests/portfoy-egrisi-hesaplama-tutarliligi.test.ts` (376 satir): _sembol yok_
+- `tests/portfoy-egrisi-hesaplama-tutarliligi.test.ts` (399 satir): _sembol yok_
 - `tests/portfoy-gunluk-degisim-canli-veri.test.ts` (219 satir): _sembol yok_
 - `tests/portfoy-kalicilik-ve-widget-yonlendirme.test.ts` (341 satir): _sembol yok_
 - `tests/privacy-auto-lock.test.ts` (141 satir): _sembol yok_

@@ -22,6 +22,7 @@ import {
   type OhlcPoint,
 } from "@/core/finance";
 
+const { chartFit, chartRange } = vi.hoisted(() => ({ chartFit: vi.fn(), chartRange: vi.fn() }));
 vi.mock("lightweight-charts", () => ({
   AreaSeries: "Area",
   CandlestickSeries: "Candle",
@@ -30,7 +31,8 @@ vi.mock("lightweight-charts", () => ({
   CrosshairMode: { Normal: 0 },
   createChart: () => ({
     addSeries: () => ({ setData: vi.fn(), applyOptions: vi.fn() }),
-    timeScale: () => ({ fitContent: vi.fn(), getVisibleLogicalRange: () => null, setVisibleLogicalRange: vi.fn() }),
+    timeScale: () => ({ fitContent: chartFit, getVisibleLogicalRange: () => null, setVisibleLogicalRange: chartRange }),
+    options: () => ({ timeScale: { rightOffset: 8 } }),
     subscribeCrosshairMove: vi.fn(),
     applyOptions: vi.fn(),
     resize: vi.fn(),
@@ -352,6 +354,7 @@ describe("Portföy Değer Eğrisi Hesaplama Tutarlılığı", () => {
     expect(flowStrip).not.toBeNull();
     expect(flowStrip?.textContent).toContain("Değer Değişimi:");
     expect(flowStrip?.textContent).toContain("Net Giriş/Çıkış:");
+    expect(flowStrip?.textContent).not.toContain("·");
 
     await act(async () => {
       open.root.unmount();
@@ -372,5 +375,25 @@ describe("Portföy Değer Eğrisi Hesaplama Tutarlılığı", () => {
       priv.root.unmount();
     });
     priv.container.remove();
+  });
+
+  it("kadraj bos ara ve kok degisimde oturur; son fiyat zoom bozmaz", async () => {
+    chartFit.mockClear(); chartRange.mockClear();
+    const host = document.createElement("div"); document.body.appendChild(host); const root = createRoot(host);
+    const draw = (points: OhlcPoint[], timeframe: "1Y" | "TÜMÜ") => root.render(createElement(
+      ThemeProvider, null, createElement(PrivacyProvider, { defaultPrivate: false }, createElement(LightweightMarketChart, {
+        title: "P", points, currency: "TRY", timeframe, onTimeframeChange: () => {},
+      })),
+    ));
+    const all = [pt("2026-01-01", 8), pt("2026-06-01", 9), pt("2026-11-01", 10), pt("2026-11-02", 11)];
+    await act(async () => { draw(all.slice(2), "1Y"); });
+    await act(async () => { draw([], "TÜMÜ"); });
+    await act(async () => { draw(all, "TÜMÜ"); });
+    const framed = chartRange.mock.calls.length; expect(framed).toBeGreaterThan(0);
+    await act(async () => { draw(all.map((p, i) => (i === all.length - 1 ? pt("2026-11-02", 99) : p)), "TÜMÜ"); });
+    expect(chartRange).toHaveBeenCalledTimes(framed);
+    await act(async () => { draw([pt("2026-03-01", 20), pt("2026-03-02", 21), pt("2026-03-03", 22)], "TÜMÜ"); });
+    expect(chartRange.mock.calls.length).toBeGreaterThan(framed);
+    await act(async () => { root.unmount(); }); host.remove();
   });
 });

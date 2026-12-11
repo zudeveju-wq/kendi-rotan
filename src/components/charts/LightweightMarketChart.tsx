@@ -80,11 +80,10 @@ function publishSeriesData(series: ChartSeriesHandle, data: object[], signatureR
   } catch { /* lightweight-charts setData hatası uygulamayı düşürmesin */ }
 }
 
-function fitChartContent(chart: IChartApi, timeframe: ChartTimeframe) {
-  chart.timeScale().fitContent();
-  if (timeframe !== "TÜMÜ") return;
-  const logical = chart.timeScale().getVisibleLogicalRange();
-  if (logical) chart.timeScale().setVisibleLogicalRange({ from: logical.from - 1, to: logical.to });
+function fitChartContent(chart: IChartApi, timeframe: ChartTimeframe, bars = 0) {
+  const scale = chart.timeScale();
+  if (timeframe === "TÜMÜ" && bars > 0) scale.setVisibleLogicalRange({ from: -1, to: bars - 1 + chart.options().timeScale.rightOffset });
+  else scale.fitContent();
 }
 
 export function LightweightMarketChart({
@@ -142,7 +141,7 @@ export function LightweightMarketChart({
   const lockedSeriesRef = useRef(lockedSeries);
   const timeframeRef = useRef(timeframe);
   const dataSignatureRef = useRef("");
-  const appliedTimeframeRef = useRef<ChartTimeframe | null>(null);
+  const fittedSpanRef = useRef("");
   const themeRef = useRef(resolvedTheme);
   lockedSeriesRef.current = lockedSeries;
   timeframeRef.current = timeframe;
@@ -191,7 +190,7 @@ export function LightweightMarketChart({
     const handle = activeSeries as unknown as ChartSeriesHandle;
     publishSeriesData(handle, initialLocked.chartData, dataSignatureRef);
     seriesRef.current = handle;
-    fitChartContent(chart, timeframeRef.current);
+    fitChartContent(chart, timeframeRef.current, initialLocked.points.length);
 
     chart.subscribeCrosshairMove((param) => {
       const item = param.seriesData?.get(activeSeries) as { value?: number; close?: number } | undefined;
@@ -229,11 +228,14 @@ export function LightweightMarketChart({
   useEffect(() => {
     const series = seriesRef.current;
     const chart = chartRef.current;
-    const timeframeChanged = appliedTimeframeRef.current !== null && appliedTimeframeRef.current !== timeframe;
-    appliedTimeframeRef.current = timeframe;
-    if (!series || !chart || lockedSeries.points.length === 0) return;
+    const pts = lockedSeries.points;
+    if (!series || !chart || pts.length === 0) return;
+    const span = `${timeframe}|${pts.map((p) => p.time).join(",")}`;
+    const prev = fittedSpanRef.current;
+    const tailAppend = prev.startsWith(`${timeframe}|`) && span.startsWith(`${prev},`);
     publishSeriesData(series, lockedSeries.chartData, dataSignatureRef);
-    if (timeframeChanged) fitChartContent(chart, timeframe);
+    if (prev && !tailAppend && prev !== span) fitChartContent(chart, timeframe, pts.length);
+    fittedSpanRef.current = span;
   }, [lockedSeries, timeframe]);
 
   useEffect(() => {

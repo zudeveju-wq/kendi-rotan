@@ -79,16 +79,14 @@ export function CategoryValuationSummaryStrip({
   return (
     <p
       data-testid="category-valuation-summary"
-      className="kr-tabular mb-3 flex flex-wrap items-center gap-x-2 text-xs text-slate-600"
+      className="kr-tabular mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600"
     >
       <span>
         {tr.overview.valuationSummaryValue} <MaskedAmount amount={valueTry} currency="TRY" />
       </span>
-      <span aria-hidden="true">·</span>
       <span>
         {tr.overview.valuationSummaryCost} <MaskedAmount amount={costTry} currency="TRY" />
       </span>
-      <span aria-hidden="true">·</span>
       <span
         data-testid="category-valuation-pnl"
         className="font-semibold"
@@ -285,9 +283,6 @@ export function OverviewTab({
                       )
                     </span>
                   ) : null}
-                </span>
-                <span aria-hidden="true" className="text-slate-400">
-                  ·
                 </span>
                 <span>
                   Net Giriş/Çıkış:{" "}
