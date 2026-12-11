@@ -92,6 +92,10 @@ export interface BenchmarkComparisonResult {
   endIsoDate: string | null;
   portfolioReturnPct: NumericString | null;
   benchmarkReturnPct: NumericString | null;
+  /** Dönemdeki ilk hizalı benchmark kapanışı (decimal.js, 2 hane). */
+  benchmarkStartPrice: NumericString | null;
+  /** Dönemdeki son hizalı benchmark kapanışı (decimal.js, 2 hane). */
+  benchmarkEndPrice: NumericString | null;
   alphaPct: NumericString | null;
   outperformed: boolean;
   points: BenchmarkNormalizedPoint[];
@@ -167,6 +171,8 @@ export function computeBenchmarkComparison(
     endIsoDate: null,
     portfolioReturnPct: null,
     benchmarkReturnPct: null,
+    benchmarkStartPrice: null,
+    benchmarkEndPrice: null,
     alphaPct: null,
     outperformed: false,
     points: [],
@@ -208,7 +214,10 @@ export function computeBenchmarkComparison(
   });
 
   const last = normalizedPoints[normalizedPoints.length - 1]!;
+  const lastAligned = aligned[aligned.length - 1]!;
   const alphaDec = new Decimal(last.portfolioPct).minus(last.benchmarkPct);
+  const quote = (value: Decimal): NumericString =>
+    value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
 
   return {
     benchmarkId: def.id,
@@ -219,6 +228,8 @@ export function computeBenchmarkComparison(
     endIsoDate: last.isoDate,
     portfolioReturnPct: last.portfolioPct,
     benchmarkReturnPct: last.benchmarkPct,
+    benchmarkStartPrice: quote(baseBenchmark),
+    benchmarkEndPrice: quote(lastAligned.benchmark),
     alphaPct: alphaDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     outperformed: alphaDec.gt(ZERO),
     points: normalizedPoints,

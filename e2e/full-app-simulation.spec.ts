@@ -286,8 +286,8 @@ test("TR araçları, CSV içe aktarma ve E2EE kasa", async ({ page }) => {
   const tools = page.getByRole("region", { name: "Etkileşimli Türkiye Piyasa Araçları" });
   await page.getByTestId("bes-tenure-years-input").fill("6");
   await expect(page.getByTestId("bes-tenure-years-input")).toHaveValue("6");
-  await page.getByRole("button", { name: "BES %30" }).click();
-  await expect(tools).toContainText("Hak Edilen %30 Katkı");
+  await page.getByRole("button", { name: "BES %20" }).click();
+  await expect(tools).toContainText("Hak Edilen %20 Katkı");
   await page.getByRole("button", { name: "Halka Arz Tavan" }).click();
   await expect(tools).toContainText("TAVAN FİYAT");
   const beforeIpo = await tools.locator("table").innerText();

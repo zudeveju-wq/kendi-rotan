@@ -1,16 +1,33 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { trMacro } from "@/content/trMacro";
-import { toDecimal } from "@/core/finance";
-import type {
-  BenchmarkComparisonResult,
-  BenchmarkSvgGeometry,
+import { PRIVACY_MASK, toDecimal } from "@/core/finance";
+import {
+  getBenchmarkDefinition,
+  type BenchmarkComparisonResult,
+  type BenchmarkSvgGeometry,
 } from "@/core/finance/benchmarkComparisonEngine";
+import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 
 export const BENCHMARK_PORTFOLIO_COLOR = "#3B82F6";
 export const BENCHMARK_TARGET_COLOR = "#F59E0B";
-export const BENCHMARK_ZERO_COLOR = "#64748B";
+export const BENCHMARK_ZERO_COLOR = "#94A3B8";
+const VIEWBOX_WIDTH = 640;
+
+export interface BenchmarkHoverReadout {
+  isoDate: string;
+  portfolioPct: string;
+  benchmarkPct: string;
+}
+
+export function formatBenchmarkQuoteTr(raw: string): string {
+  const dec = toDecimal(raw);
+  const absFixed = dec.abs().toDecimalPlaces(2).toFixed(2);
+  const [intPart, frac] = absFixed.split(".");
+  const grouped = (intPart ?? "0").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${dec.isNegative() ? "-" : ""}${grouped},${frac ?? "00"}`;
+}
 
 export function formatSignedPctTr(raw: string | null): string {
   if (!raw) return "%0,00";
@@ -32,19 +49,106 @@ export interface BenchmarkCompareChartSvgProps {
   comparison: BenchmarkComparisonResult;
   geometry: BenchmarkSvgGeometry;
   scopeLabel: string;
+  onHoverReadout?: (hover: BenchmarkHoverReadout | null) => void;
+}
+
+function nearestPointIndex(
+  clientX: number,
+  rectLeft: number,
+  rectWidth: number,
+  plotLeft: number,
+  plotRight: number,
+  pointCount: number,
+): number {
+  if (pointCount <= 1 || rectWidth <= 0) return 0;
+  const viewX = ((clientX - rectLeft) / rectWidth) * VIEWBOX_WIDTH;
+  const inner = Math.max(1, plotRight - plotLeft);
+  const ratio = (viewX - plotLeft) / inner;
+  const idx = Math.round(ratio * Math.max(1, pointCount - 1));
+  return Math.min(pointCount - 1, Math.max(0, idx));
+}
+
+function polylineX(polyline: string, index: number): number {
+  const x = Number((polyline.split(" ")[index] ?? "").split(",")[0]);
+  return Number.isFinite(x) ? x : 0;
+}
+
+function LegendCapsule({ color, testId }: { color: string; testId: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="16"
+      height="3"
+      viewBox="0 0 16 3"
+      data-testid={testId}
+      className="inline-block h-[3px] w-4 shrink-0 rounded-full"
+    >
+      <rect width="16" height="3" rx="1.5" fill={color} />
+    </svg>
+  );
+}
+
+function confirmLine(comparison: BenchmarkComparisonResult, masked: boolean): string | null {
+  const start = comparison.benchmarkStartPrice;
+  const end = comparison.benchmarkEndPrice;
+  if (!start || !end) return null;
+  const suffix = getBenchmarkDefinition(comparison.benchmarkId).currency === "TRY" ? " TL" : "";
+  if (masked) return `${comparison.benchmarkLabel}: ${PRIVACY_MASK} → ${PRIVACY_MASK}`;
+  return `${comparison.benchmarkLabel}: ${formatBenchmarkQuoteTr(start)} → ${formatBenchmarkQuoteTr(end)}${suffix}`;
 }
 
 /**
  * Tam genişlik (%100) responsive SVG benchmark kıyaslama grafiği:
- * Sol kenarda Y ekseni yüzde etiketleri (max %, %0, min %),
- * sabit mavi portföy çizgisi (#3B82F6), sabit amber benchmark çizgisi (#F59E0B),
- * kesikli gri %0,00 referans çizgisi (#64748B) ve açık renkli lejant.
+ * Sol kenarda Y ekseni yüzde etiketleri, sabit mavi/amber eğriler,
+ * kesikli açık gri %0 çizgisi (#94A3B8) ve SVG lejant kapsülleri.
  */
 export function BenchmarkCompareChartSvg({
   comparison,
   geometry,
   scopeLabel,
+  onHoverReadout,
 }: BenchmarkCompareChartSvgProps) {
+  const { isPrivacyMode } = usePrivacy();
+  const [guideX, setGuideX] = useState<number | null>(null);
+  const hoverIndexRef = useRef<number | null>(null);
+  const onHoverRef = useRef(onHoverReadout);
+  onHoverRef.current = onHoverReadout;
+
+  useEffect(() => {
+    hoverIndexRef.current = null;
+    setGuideX(null);
+    onHoverRef.current?.(null);
+  }, [comparison]);
+
+  const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const idx = nearestPointIndex(
+      event.clientX,
+      rect.left,
+      rect.width,
+      geometry.plotLeft,
+      geometry.plotRight,
+      comparison.points.length,
+    );
+    if (hoverIndexRef.current === idx) return;
+    const point = comparison.points[idx];
+    if (!point) return;
+    hoverIndexRef.current = idx;
+    setGuideX(polylineX(geometry.portfolioPolyline, idx));
+    onHoverRef.current?.({
+      isoDate: point.isoDate,
+      portfolioPct: point.portfolioPct,
+      benchmarkPct: point.benchmarkPct,
+    });
+  };
+
+  const onPointerLeave = () => {
+    hoverIndexRef.current = null;
+    setGuideX(null);
+    onHoverRef.current?.(null);
+  };
+
+  const priceText = confirmLine(comparison, isPrivacyMode);
   const labelX = Math.max(4, geometry.plotLeft - 8);
   const maxLabelY = geometry.plotTop + 4;
   const minLabelY = geometry.plotBottom + 3;
@@ -67,11 +171,7 @@ export function BenchmarkCompareChartSvg({
             data-testid="benchmark-legend-portfolio"
             className="inline-flex items-center gap-1.5 font-medium text-slate-800"
           >
-            <span
-              aria-hidden="true"
-              className="inline-block h-0.5 w-4 rounded-full"
-              style={{ backgroundColor: BENCHMARK_PORTFOLIO_COLOR }}
-            />
+            <LegendCapsule color={BENCHMARK_PORTFOLIO_COLOR} testId="benchmark-legend-portfolio-swatch" />
             {trMacro.benchmark.portfolioLegend} ({scopeLabel})
           </span>
 
@@ -79,11 +179,7 @@ export function BenchmarkCompareChartSvg({
             data-testid="benchmark-legend-target"
             className="inline-flex items-center gap-1.5 font-medium text-slate-800"
           >
-            <span
-              aria-hidden="true"
-              className="inline-block h-0.5 w-4 rounded-full"
-              style={{ backgroundColor: BENCHMARK_TARGET_COLOR }}
-            />
+            <LegendCapsule color={BENCHMARK_TARGET_COLOR} testId="benchmark-legend-target-swatch" />
             {comparison.benchmarkLabel} ({comparison.benchmarkSymbol})
           </span>
 
@@ -91,11 +187,24 @@ export function BenchmarkCompareChartSvg({
             data-testid="benchmark-legend-baseline"
             className="inline-flex items-center gap-1.5 text-slate-500"
           >
-            <span
+            <svg
               aria-hidden="true"
-              className="inline-block w-4 border-t-2 border-dashed"
-              style={{ borderColor: BENCHMARK_ZERO_COLOR }}
-            />
+              width="16"
+              height="3"
+              viewBox="0 0 16 3"
+              data-testid="benchmark-legend-zero-swatch"
+              className="inline-block h-[3px] w-4 shrink-0"
+            >
+              <line
+                x1="0"
+                y1="1.5"
+                x2="16"
+                y2="1.5"
+                stroke={BENCHMARK_ZERO_COLOR}
+                strokeWidth="1.5"
+                strokeDasharray="3 2"
+              />
+            </svg>
             {trMacro.benchmark.baselineLabel}
           </span>
         </div>
@@ -106,11 +215,13 @@ export function BenchmarkCompareChartSvg({
       </div>
 
       <svg
-        viewBox="0 0 640 200"
+        viewBox={`0 0 ${VIEWBOX_WIDTH} 200`}
         role="img"
         aria-label={`${scopeLabel} ve ${comparison.benchmarkLabel} %0 bazlı kıyaslama grafiği`}
         data-testid="benchmark-compare-svg"
         className="block h-48 w-full rounded-lg bg-slate-50/70 sm:h-52"
+        onPointerMove={onPointerMove}
+        onPointerLeave={onPointerLeave}
       >
         {/* Yatay yardımcı çizgiler (üst ve alt sınır) */}
         <line
@@ -196,7 +307,26 @@ export function BenchmarkCompareChartSvg({
           points={geometry.portfolioPolyline}
           data-testid="benchmark-portfolio-line"
         />
+
+        {guideX !== null ? (
+          <line
+            x1={guideX}
+            x2={guideX}
+            y1={geometry.plotTop}
+            y2={geometry.plotBottom}
+            stroke={BENCHMARK_ZERO_COLOR}
+            strokeWidth="1"
+            pointerEvents="none"
+            data-testid="benchmark-hover-guide"
+          />
+        ) : null}
       </svg>
+
+      {priceText ? (
+        <p data-testid="benchmark-price-confirm" className="kr-tabular text-xs text-slate-600">
+          {priceText}
+        </p>
+      ) : null}
     </div>
   );
 }

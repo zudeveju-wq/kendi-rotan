@@ -133,7 +133,7 @@ export function TrCalculatorsPanel({
         </h2>
         <div className="flex flex-wrap gap-2">
           {tabButton("IPO", "Halka Arz Tavan")}
-          {tabButton("BES", "BES %30")}
+          {tabButton("BES", "BES %20")}
           {tabButton("CPI", "TÜFE Reel Getiri")}
           {tabButton("CSV", "CSV / Excel Aktar")}
         </div>
@@ -238,7 +238,7 @@ export function TrCalculatorsPanel({
           ) : (
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Hak Edilen %30 Katkı</p>
+                <p className="text-xs text-slate-500">{tr.bes.capEligibleMatch}</p>
                 <p className="mt-1 text-base font-semibold text-slate-900">
                   <MaskedAmount amount={besState.calc.eligibleStateMatch} currency="TRY" />
                 </p>

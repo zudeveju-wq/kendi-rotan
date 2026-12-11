@@ -3,8 +3,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   BenchmarkCompareChartSvg,
-  formatSignedPctTr,
+  type BenchmarkHoverReadout,
 } from "@/components/charts/BenchmarkCompareChartSvg";
+import { BenchmarkSummaryReadout } from "@/components/charts/BenchmarkSummaryReadout";
 import {
   clearBenchmarkHistoryCache,
   fetchBenchmarkHistoryCached,
@@ -57,24 +58,20 @@ export interface PortfolioBenchmarkCompareCardProps {
   scopePortfolioPointsOverride?: Partial<Record<BenchmarkScopeId, ReadonlyArray<OhlcPoint>>>;
 }
 
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400/70";
+
 const chipClass = (active: boolean) =>
-  `kr-touch-target shrink-0 whitespace-nowrap rounded-md border px-2.5 text-xs font-semibold transition-colors ${
+  `kr-touch-target shrink-0 whitespace-nowrap rounded-md border px-2.5 text-xs font-semibold transition-colors ${FOCUS_RING} ${
     active ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
   }`;
 
 const rangeBtnClass = (active: boolean) =>
-  `kr-touch-target shrink-0 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors ${
+  `kr-touch-target shrink-0 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors ${FOCUS_RING} ${
     active
       ? "bg-slate-900 text-white shadow-sm"
       : "bg-transparent text-slate-600 hover:bg-slate-200/70"
   }`;
-
-function pctColor(raw: string | null): string {
-  if (!raw) return "var(--text-primary)";
-  const num = Number(raw);
-  if (!Number.isFinite(num) || num === 0) return "var(--text-primary)";
-  return num > 0 ? "var(--positive-text)" : "var(--negative-text)";
-}
 
 /**
  * %0 başlangıç bazlı portföy vs. benchmark kıyaslama kartı.
@@ -103,6 +100,7 @@ export function PortfolioBenchmarkCompareCard({
   );
   const [fetchedPoints, setFetchedPoints] = useState<OhlcPoint[]>([]);
   const [loadingBench, setLoadingBench] = useState<boolean>(false);
+  const [hoverReadout, setHoverReadout] = useState<BenchmarkHoverReadout | null>(null);
 
   const scopeOptions = useMemo(
     () => buildBenchmarkScopeOptions(holdings, customPortfolios),
@@ -260,33 +258,7 @@ export function PortfolioBenchmarkCompareCard({
           </p>
         </div>
 
-        {comparison.hasEnoughData ? (
-          <div
-            data-testid="benchmark-summary-badges"
-            className="kr-tabular flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs"
-          >
-            <span data-testid="benchmark-portfolio-pct" className="font-semibold text-slate-800">
-              {trMacro.benchmark.portfolioLegend}:{" "}
-              <strong style={{ color: pctColor(comparison.portfolioReturnPct) }}>
-                {formatSignedPctTr(comparison.portfolioReturnPct)}
-              </strong>
-            </span>
-            <span className="text-slate-300">·</span>
-            <span data-testid="benchmark-target-pct" className="font-semibold text-slate-800">
-              {comparison.benchmarkLabel}:{" "}
-              <strong style={{ color: pctColor(comparison.benchmarkReturnPct) }}>
-                {formatSignedPctTr(comparison.benchmarkReturnPct)}
-              </strong>
-            </span>
-            <span className="text-slate-300">·</span>
-            <span data-testid="benchmark-alpha-pct" className="font-semibold text-slate-800">
-              {trMacro.benchmark.diffLabel}:{" "}
-              <strong style={{ color: pctColor(comparison.alphaPct) }}>
-                {formatSignedPctTr(comparison.alphaPct)}
-              </strong>
-            </span>
-          </div>
-        ) : null}
+        <BenchmarkSummaryReadout comparison={comparison} hover={hoverReadout} />
       </div>
 
       {/* Kapsam Seçici (Tümü + aktif varlık sınıfları + özel portföyler) */}
@@ -374,6 +346,7 @@ export function PortfolioBenchmarkCompareCard({
           comparison={comparison}
           geometry={geometry}
           scopeLabel={resolvedScopeLabel}
+          onHoverReadout={setHoverReadout}
         />
       )}
     </div>

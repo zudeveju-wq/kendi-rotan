@@ -73,7 +73,7 @@ export function TradeEntrySheet({
     >
       {showTabBar ? (
         <div
-          className="mb-3 grid grid-cols-3 gap-1.5"
+          className="mb-3 grid w-full grid-cols-3 gap-1.5"
           role="tablist"
           aria-label={tr.tradeSheet.modeAria}
         >
@@ -87,7 +87,7 @@ export function TradeEntrySheet({
                 aria-selected={active}
                 data-testid={`trade-mode-${tab.mode}`}
                 onClick={() => setSheetMode(tab.mode)}
-                className={`kr-touch-btn min-h-[48px] whitespace-nowrap rounded-md border px-2 text-xs font-semibold sm:text-sm ${
+                className={`kr-touch-btn min-h-[48px] w-full min-w-0 whitespace-nowrap rounded-md border px-2 text-xs font-semibold sm:text-sm ${
                   active ? "kr-chip-active" : ""
                 }`}
               >

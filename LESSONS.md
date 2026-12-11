@@ -32,6 +32,11 @@ Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve 
 - **Kök Neden:** `globals.css` Tailwind derlemesi değil; `relative` / `absolute` / `sticky` tanımlı değildi. Grafik kabına piksel `width` yazılınca `ResizeObserver` kendi kutusunu izlediği için daralmıyordu.
 - **Kalıcı Önlem:** Eksik konum sınıfları ve `kr-chart-host` (`width: 100% !important`) eklendi; gözlemci `contentRect.width` ile `chart.resize` çağırıyor.
 
+### [2026-12-11] `grid-cols-3` sınıfı mobilde 3 kolon üretmiyordu
+- **Bağlam:** Yeni İşlem Ekle sekme çubuğu `grid grid-cols-3` taşıyordu; 390px genişlikte sekmeler alt alta düşüyordu.
+- **Kök Neden:** `globals.css` elle yazılmış yardımcı sınıflar kullanır. `.grid-cols-3` yalnız `sm:` ve `md:` kırılımlarında vardı; taban kural yoktu. Lejant `h-0.5` / `w-4` de tanımsız olduğu için renk çubukları sıfır boyutluydu.
+- **Kalıcı Önlem:** Taban `.grid-cols-3`, `.sm\:text-sm`, `.h-\[3px\]` ve `.w-4` eklendi. Benchmark lejantı SVG `fill`/`stroke` ile çiziliyor.
+
 ### [2026-12-11] BES form zamanlayıcısı happy-dom kapanınca `window` arıyor
 - **Bağlam:** `npm test` sonunda `tests/bes-devlet-katkisi-ve-anapara.test.ts` yeşil görünürken Vitest unhandled `ReferenceError: window is not defined` ile çıkış kodu 1 veriyordu.
 - **Kök Neden:** Devlet katkısı / açılış formları kayıttan 350 ms sonra `setSubmitting(false)` çağırıyor. Test ortamı bu süre dolmadan kapanınca React zamanlayıcısı silinmiş `window` üzerinde çalışıyor.

@@ -14,6 +14,32 @@ import type { DisplayCurrency } from "./portfolioStoreDefaults";
 const LEFT_TAB_IDS = ["ozet", "portfoy"] as const;
 const RIGHT_TAB_IDS = ["fire", "araclar"] as const;
 
+/** Mobil alt menü: (+) sütunu 48px; dört etiket kalan genişliği paylaşır. */
+const MOBILE_NAV_FIT_CSS = `
+@media (max-width: 767px) {
+  .kr-bottom-nav {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.12fr) 48px minmax(0, 1.55fr) minmax(0, 0.9fr);
+    gap: 0.125rem;
+    padding-left: max(0.2rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.2rem, env(safe-area-inset-right, 0px));
+  }
+  .kr-bottom-nav .kr-nav-item {
+    font-size: 10.5px;
+    line-height: 1.15;
+    padding-left: 0.125rem;
+    padding-right: 0.125rem;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+@media (min-width: 640px) and (max-width: 767px) {
+  .kr-bottom-nav .kr-nav-item {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}
+`;
+
 function TabIcon({ tabId }: { tabId: AppTab }) {
   const common = {
     width: 18,
@@ -209,15 +235,16 @@ export function DashboardChrome({
       data-active={activeTab === tabId}
       aria-current={activeTab === tabId ? "page" : undefined}
       onClick={() => onSelectTab(tabId)}
-      className="kr-nav-item"
+      className="kr-nav-item text-[10.5px] px-0.5 leading-tight sm:text-xs"
     >
       <TabIcon tabId={tabId} />
-      <span className="truncate max-w-full">{tr.nav.tabs[tabId].label}</span>
+      <span className="max-w-full whitespace-nowrap leading-tight">{tr.nav.tabs[tabId].label}</span>
     </button>
   );
 
   return (
     <>
+      <style>{MOBILE_NAV_FIT_CSS}</style>
       <header className="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">

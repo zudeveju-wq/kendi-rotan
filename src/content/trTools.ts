@@ -8,7 +8,7 @@ export const trTools = {
     appearanceTitle: "2. Görünüm & Gizlilik",
     appearanceDesc: "Tema, gizlilik modu (****), para birimi, bildirimler ve veri şeffaflığı.",
     calculatorsTitle: "3. Hesaplayıcılar & Araçlar",
-    calculatorsDesc: "Halka Arz tavan, BES %30 ve TÜFE reel getiri hesaplayıcıları.",
+    calculatorsDesc: "Halka Arz tavan, BES %20 ve TÜFE reel getiri hesaplayıcıları.",
     dataTitle: "4. Veri & İçe Aktarım",
     dataDesc: "CSV/Excel içe aktarma, örnek veri ve sıfırlama kontrolleri.",
     appTitle: "5. Uygulama & Destek",

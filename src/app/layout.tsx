@@ -39,7 +39,18 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const nonce = headerStore.get("x-nonce") ?? undefined;
 
   return (
-    <html lang="tr" data-theme="dark" data-theme-preference="dark" suppressHydrationWarning>
+    <html
+      lang="tr"
+      data-theme="dark"
+      data-theme-preference="dark"
+      suppressHydrationWarning
+      className="bg-black text-slate-100"
+      style={{
+        backgroundColor: THEME_TOKENS.dark.bgCanvas,
+        color: THEME_TOKENS.dark.textPrimary,
+        colorScheme: "dark",
+      }}
+    >
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>

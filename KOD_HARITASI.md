@@ -47,7 +47,7 @@
 - `src/app/api/vault/route.ts` (352 satir): `dynamic`, `GET`, `POST`, `DELETE`
 - `src/app/ayarlar/page.tsx` (10 satir): _sembol yok_
 - `src/app/gizlilik/page.tsx` (112 satir): `metadata`
-- `src/app/layout.tsx` (49 satir): `metadata`, `viewport`
+- `src/app/layout.tsx` (60 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (68 satir): _sembol yok_
 - `src/app/page.tsx` (10 satir): _sembol yok_
 - `src/app/veri-silme/page.tsx` (86 satir): `metadata`
@@ -60,17 +60,18 @@
 - `src/components/backup/driveBackupFlowHelpers.ts` (118 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `resolveDriveRestoreOutcome`
 - `src/components/backup/useDriveAndFileBackup.ts` (391 satir): `BackupBusyAction`, `useDriveAndFileBackup`
 - `src/components/backup/useDriveAutoSync.ts` (397 satir): `NewerRemoteDriveBackup`, `UseDriveAutoSyncOptions`, `DriveAutoSyncController`, `useDriveAutoSync`
-- `src/components/charts/BenchmarkCompareChartSvg.tsx` (202 satir): `BENCHMARK_PORTFOLIO_COLOR`, `BENCHMARK_TARGET_COLOR`, `BENCHMARK_ZERO_COLOR`, `formatSignedPctTr`, `formatAxisPctTr`, `BenchmarkCompareChartSvgProps`, `BenchmarkCompareChartSvg`
+- `src/components/charts/BenchmarkCompareChartSvg.tsx` (332 satir): `BENCHMARK_PORTFOLIO_COLOR`, `BENCHMARK_TARGET_COLOR`, `BENCHMARK_ZERO_COLOR`, `BenchmarkHoverReadout`, `formatBenchmarkQuoteTr`, `formatSignedPctTr`, `formatAxisPctTr`, `BenchmarkCompareChartSvgProps`, `BenchmarkCompareChartSvg`
+- `src/components/charts/BenchmarkSummaryReadout.tsx` (77 satir): `BenchmarkSummaryReadout`
 - `src/components/charts/ChartRangeMinMaxBar.tsx` (79 satir): `ChartPeriodRange`, `computeChartPeriodRange`, `ChartRangeMinMaxBarProps`, `ChartRangeMinMaxBar`
 - `src/components/charts/FinancialChartCard.tsx` (152 satir): `FinancialChartCardProps`, `FinancialChartCard`
 - `src/components/charts/LightweightMarketChart.tsx` (396 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
-- `src/components/charts/PortfolioBenchmarkCompareCard.tsx` (381 satir): `PortfolioBenchmarkCompareCardProps`, `PortfolioBenchmarkCompareCard`
+- `src/components/charts/PortfolioBenchmarkCompareCard.tsx` (354 satir): `PortfolioBenchmarkCompareCardProps`, `PortfolioBenchmarkCompareCard`
 - `src/components/charts/PortfolioWatchlistChart.tsx` (224 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
 - `src/components/charts/benchmarkHistoryClient.ts` (39 satir): `clearBenchmarkHistoryCache`, `fetchBenchmarkHistoryCached`
 - `src/components/charts/useCryptoLiveFeed.ts` (341 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `cryptoFeedStatusLabel`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `normalizeCryptoStreamPair`, `UseCryptoLiveFeedResult`, `tickerChangePct`, `useCryptoLiveFeed`
 - `src/components/charts/usePortfolioChartFeed.ts` (398 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromDailyCloses`, `changePctFromCandles`, `portfolioChartStatusBadge`, `usePortfolioChartFeed`
 - `src/components/charts/useRealPortfolioHistory.ts` (244 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
-- `src/components/dashboard/DashboardChrome.tsx` (262 satir): `DashboardChromeProps`, `DashboardChrome`
+- `src/components/dashboard/DashboardChrome.tsx` (289 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (60 satir): `DashboardHydratingSkeleton`
 - `src/components/dashboard/DashboardOverlays.tsx` (186 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
@@ -260,7 +261,7 @@
 - `src/core/db/vaultRepository.ts` (336 satir): `EncryptedVaultRecordRow`, `VaultVersionConflictError`, `VaultUnauthorizedError`, `SyncVaultRecordResult`, `DeleteVaultResult`, `assertDeviceVaultAccess`, `insertEncryptedVaultRecord`, `syncEncryptedVaultRecord`, `listEncryptedVaultRecords`, `deleteEncryptedVaultByDevice`
 - `src/core/finance/anonymousSession.ts` (243 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `deriveVaultDeviceId`, `verifyRecoveryCode`, `deriveVaultAuthProof`, `isValidVaultAuthProof`, `hashVaultAuthProof`, `verifyVaultAuthProof`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (390 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
-- `src/core/finance/benchmarkComparisonEngine.ts` (327 satir): `BenchmarkId`, `BenchmarkDefinition`, `BENCHMARK_DEFINITIONS`, `getBenchmarkDefinition`, `BenchmarkNormalizedPoint`, `BenchmarkComparisonInput`, `BenchmarkComparisonResult`, `deriveGramGoldTrySeries`, `computeBenchmarkComparison`, `BenchmarkSvgGeometry`, `BenchmarkSvgPadding`, `computeBenchmarkSvgGeometry`
+- `src/core/finance/benchmarkComparisonEngine.ts` (338 satir): `BenchmarkId`, `BenchmarkDefinition`, `BENCHMARK_DEFINITIONS`, `getBenchmarkDefinition`, `BenchmarkNormalizedPoint`, `BenchmarkComparisonInput`, `BenchmarkComparisonResult`, `deriveGramGoldTrySeries`, `computeBenchmarkComparison`, `BenchmarkSvgGeometry`, `BenchmarkSvgPadding`, `computeBenchmarkSvgGeometry`
 - `src/core/finance/benchmarkRanges.ts` (218 satir): `BenchmarkRange`, `BENCHMARK_RANGES`, `mapBenchmarkRangeToHistoryTimeframe`, `sliceSeriesByBenchmarkRange`, `BenchmarkClassScopeId`, `BenchmarkScopeId`, `BenchmarkScopeOption`, `BenchmarkScopeHoldingLike`, `buildBenchmarkScopeOptions`, `filterHoldingsByBenchmarkScope`, `sumScopeMarketValueTry`
 - `src/core/finance/besAllocationBasket.ts` (391 satir): `BES_MONEY_SCALE`, `BES_SHARE_SCALE`, `BesAllocationFundInput`, `BesStateContributionInput`, `BesMonthlyContributionInput`, `BesAllocationSlice`, `BesMonthlyContributionPlan`, `BesExistingFundPosition`, `BesRebalanceInput`, `BesRebalanceCloseLeg`, `BesRebalanceUpdateLeg`, `BesRebalancePlan`, `BesSuggestedTrade`, `BesWeightSummary`, `summarizeBesWeights`, `calculateShareQuantityFromTryAmount`, `calculateMonthlyBesContribution`, `buildBesContributionBuys`, `calculateBesRebalance`
 - `src/core/finance/besContractEngine.ts` (368 satir): `validateBesContractFunds`, `calculateBesContractReturn`, `createBesContract`, `calculateContractTenureMonths`, `calculateContractVesting`, `summarizePersonAnnualBesCap`, `calculateContractContributionPlan`, `calculateContractRebalancePlan`
@@ -456,4 +457,5 @@
 - `tests/veri-tutarliligi-nakit-ve-bes-hakedis.test.ts` (206 satir): _sembol yok_
 - `tests/wac-birim-usd-maliyet.test.ts` (92 satir): _sembol yok_
 - `tests/yahoo-istek-disiplini.test.ts` (118 satir): _sembol yok_
+- `tests/yayin-oncesi-pwa-ui-cilasi.test.ts` (318 satir): _sembol yok_
 - `tests/zk-e2ee-cekirdek.test.ts` (398 satir): _sembol yok_

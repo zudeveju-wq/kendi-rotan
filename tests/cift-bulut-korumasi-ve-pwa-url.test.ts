@@ -237,9 +237,9 @@ describe("/ayarlar URL temizliği, PWA Manifest ve Service Worker NetworkOnly ku
     );
   });
 
-  it("public/sw.js kendi-rotan-v5 kullanır; manifest, /api/auth/drive/* ve opaque/redirect yanıtları asla cache'lemez", async () => {
+  it("public/sw.js kendi-rotan-v2026-12-11 kullanır; manifest, /api/auth/drive/* ve opaque/redirect yanıtları asla cache'lemez", async () => {
     const swCode = fs.readFileSync(path.join(ROOT, "public/sw.js"), "utf8");
-    expect(swCode).toContain('const CACHE_NAME = "kendi-rotan-v5"');
+    expect(swCode).toContain('const CACHE_NAME = "kendi-rotan-v2026-12-11"');
     expect(swCode).not.toContain('"/manifest.webmanifest",\n');
 
     const listeners = new Map<string, (e: unknown) => void>();

@@ -116,7 +116,7 @@ test("1) Faz 16B-16E a11y, 48px dokunma hedefi, focus-visible, kontrast ve yatay
       ['label[for="vault-autosync-checkbox"]'],
       `${theme.attr}/TR-Kasa`,
     );
-    await page.getByRole("button", { name: "BES %30", exact: true }).click();
+    await page.getByRole("button", { name: "BES %20", exact: true }).click();
     await page.waitForTimeout(200);
     await expectNoHorizontalOverflow(page);
     await assertTouchTargets(

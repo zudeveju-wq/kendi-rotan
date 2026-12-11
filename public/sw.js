@@ -1,4 +1,4 @@
-const CACHE_NAME = "kendi-rotan-v5";
+const CACHE_NAME = "kendi-rotan-v2026-12-11";
 const NAVIGATION_TIMEOUT_MS = 4000;
 const MARKET_API_TIMEOUT_MS = 4500;
 const APP_SHELL = [

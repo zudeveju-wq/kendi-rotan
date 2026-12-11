@@ -195,7 +195,7 @@ export function TradeEntrySingleForm({
   const isLockedAsset = Boolean(presetHolding);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-3 pb-28">
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="İşlem yönü">
         {(["buy", "sell"] as const).map((option) => {
           const active = side === option;
@@ -373,7 +373,7 @@ export function TradeEntrySingleForm({
       ) : null}
       {error ? <p className="kr-alert-error">{error}</p> : null}
 
-      <div className="kr-sheet-sticky-action sticky bottom-0 z-10 flex items-center justify-between gap-2">
+      <div className="kr-sheet-sticky-action sticky bottom-0 z-10 flex items-center justify-between gap-2 border-t bg-white">
         <span className="text-[11px] text-slate-500">Güncel değer canlı fiyattan otomatik hesaplanır.</span>
         <button type="submit" disabled={isSubmitting} data-testid="trade-entry-submit" className="kr-btn-primary">
           {side === "buy" ? "Alımı Kaydet" : "Satımı Kaydet"}
