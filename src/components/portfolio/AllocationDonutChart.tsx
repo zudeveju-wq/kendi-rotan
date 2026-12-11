@@ -2,23 +2,16 @@
 
 import React from "react";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { allocationSegmentColor, CATEGORICAL_PALETTE } from "./allocationChartHelpers";
 
-export const ALLOCATION_SEGMENT_COLORS = [
-  "var(--accent-primary)",
-  "var(--positive)",
-  "var(--accent-gold)",
-  "var(--negative)",
-  "var(--text-secondary)",
-] as const;
-
-export function allocationSegmentColor(index: number): string {
-  return ALLOCATION_SEGMENT_COLORS[index % ALLOCATION_SEGMENT_COLORS.length] ?? ALLOCATION_SEGMENT_COLORS[0];
-}
+export { allocationSegmentColor };
+export const ALLOCATION_SEGMENT_COLORS = CATEGORICAL_PALETTE;
 
 export interface AllocationDonutItem {
   assetClass: string;
   label: string;
   allocationPct: string;
+  valueTry?: string;
 }
 
 export interface AllocationDonutCenterFocus {
@@ -36,7 +29,8 @@ export interface AllocationDonutChartProps {
 }
 
 /**
- * Sıfır-bağımlılık, erişilebilir SVG Halka (Donut) Portföy Dağılım Grafiği.
+ * Sıfır-bağımlılık, saat 12 yönünden saat yönünde sıralı SVG Halka (Donut) Dağılım Grafiği.
+ * Seçili dilimde merkezde kategori adı, tutar ve ağırlığı gösterir; tekrar dokununca toplama döner.
  * Gizlilik Modu açıkken ortada **** gösterir, dilim etiketlerinde tutar sızdırmaz.
  */
 export function AllocationDonutChart({
@@ -91,7 +85,7 @@ export function AllocationDonutChart({
             const dashOffset = -((cumulativePct / 100) * circumference);
             cumulativePct += pct;
 
-            const color = allocationSegmentColor(idx);
+            const color = allocationSegmentColor(idx, item.assetClass);
             const isSelected = selectedAssetClass === item.assetClass;
             const isDimmed = selectedAssetClass !== null && !isSelected;
 
@@ -110,10 +104,8 @@ export function AllocationDonutChart({
                 strokeDasharray={`${dashLength} ${circumference}`}
                 strokeDashoffset={dashOffset}
                 strokeLinecap="butt"
-                opacity={isDimmed ? 0.45 : 1}
+                opacity={isDimmed ? 0.35 : 1}
                 style={{ cursor: "pointer", transition: "opacity 150ms ease, stroke-width 150ms ease" }}
-                onMouseEnter={() => onSelectAssetClass(item.assetClass)}
-                onMouseLeave={() => onSelectAssetClass(null)}
                 onClick={() =>
                   onSelectAssetClass(isSelected ? null : item.assetClass)
                 }
@@ -129,10 +121,15 @@ export function AllocationDonutChart({
         >
           {selectedItem ? (
             <>
-              <span className="kr-donut-figure max-w-full text-[11px] font-medium text-slate-600">
+              <span className="kr-donut-figure max-w-full truncate text-[11px] font-medium text-slate-600">
                 {selectedItem.label}
               </span>
-              <span className="kr-donut-figure kr-donut-value font-bold text-slate-900">
+              {selectedItem.valueTry ? (
+                <span className="kr-donut-figure kr-donut-value font-bold text-slate-900">
+                  <MaskedAmount amount={selectedItem.valueTry} currency="TRY" forcePrivate={masked} />
+                </span>
+              ) : null}
+              <span className="kr-donut-figure kr-tabular text-xs font-semibold text-slate-700">
                 %{selectedItem.allocationPct}
               </span>
             </>

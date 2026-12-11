@@ -223,12 +223,9 @@ export function CustomPortfolioBar({
                 {selectedName}
               </span>
             </span>
-            <span className="kr-tabular flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold">
+            <span className="kr-tabular flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs font-semibold">
               <span className="text-slate-900" data-testid="portfolio-selector-total">
                 <MaskedAmount amount={selectedTotalTry} currency="TRY" />
-              </span>
-              <span aria-hidden="true" className="text-slate-400">
-                ·
               </span>
               <span
                 data-testid="portfolio-selector-pnl"

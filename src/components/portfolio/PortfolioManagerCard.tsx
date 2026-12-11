@@ -31,6 +31,7 @@ import type { PortfolioGroupingMode } from "./PortfolioSelectorSheet";
 import { TradeEntrySheet } from "./TradeEntrySheet";
 import type { PortfolioViewMode } from "./portfolioPresentation";
 import type { BesContractsActions } from "./besUiHelpers";
+import { buildAllocationStripModel, type CategoryPortfolioSelection } from "./allocationChartHelpers";
 import { useDailyMarketChanges, type DailyChangeIndex } from "./useDailyMarketChanges";
 
 export interface PortfolioManagerCardProps {
@@ -80,6 +81,7 @@ export function PortfolioManagerCard({
       ? rawActiveId
       : PORTFOLIO_FILTER_ALL;
   const handleSelectPortfolio = (next: PortfolioFilterId) => {
+    setCategoryPortfolioFilter(null);
     if (onSelectPortfolio) onSelectPortfolio(next);
     else setLocalPortfolioId(next);
   };
@@ -97,6 +99,7 @@ export function PortfolioManagerCard({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<AssetClass | "ALL">("ALL");
+  const [categoryPortfolioFilter, setCategoryPortfolioFilter] = useState<CategoryPortfolioSelection | null>(null);
   const [sortBy, setSortBy] = useState<PortfolioSortKey>("value_desc");
   const [groupingMode, setGroupingMode] = useState<PortfolioGroupingMode>("category");
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
@@ -151,6 +154,7 @@ export function PortfolioManagerCard({
 
   const handleCategoryFilter = (next: AssetClass | "ALL") => {
     setCategoryFilter(next);
+    setCategoryPortfolioFilter((prev) => (prev && prev.assetClass === next ? prev : null));
     if (next !== "ALL") setExpandedMap((prev) => ({ ...prev, [next]: true }));
   };
   const handleGroupingModeChange = (next: PortfolioGroupingMode) => {
@@ -167,6 +171,12 @@ export function PortfolioManagerCard({
       .map((h) => createAssetHolding(h));
     return summarizeAssetAllocation(openModels);
   }, [activePortfolioId, allocation, scopedHoldings]);
+  const activePortfolioName = activePortfolioId === PORTFOLIO_FILTER_ALL
+    ? null : (safePortfolios.find((p) => p.id === activePortfolioId)?.name ?? null);
+  const stripModel = useMemo(() => buildAllocationStripModel({
+    summary: scopedAllocation, scopedHoldings, categoryFilter,
+    activePortfolioName, categoryPortfolioFilter, portfolios: safePortfolios,
+  }), [activePortfolioName, categoryFilter, categoryPortfolioFilter, safePortfolios, scopedAllocation, scopedHoldings]);
   const totalPortfolioTry = useMemo(
     () => scopedAllocation?.totalValueTry ?? allGroups.reduce((acc, g) => acc.plus(toDecimal(g.totalValueTry)), toDecimal("0")).toFixed(2),
     [allGroups, scopedAllocation?.totalValueTry],
@@ -281,17 +291,13 @@ export function PortfolioManagerCard({
               {tr.portfolio.addTradeBtn}
             </button>
             <PortfolioHeaderMenu
-              isAllPortfolios={isAllPortfolios}
-              hasAnyTrades={hasAnyTrades}
-              hasScopedHoldings={scopedHoldings.length > 0}
-              canDeleteActive={safePortfolios.length > 1}
+              isAllPortfolios={isAllPortfolios} hasAnyTrades={hasAnyTrades}
+              hasScopedHoldings={scopedHoldings.length > 0} canDeleteActive={safePortfolios.length > 1}
               refreshingHistoricalFx={refreshingHistoricalFx}
               onRefreshHistoricalFx={onRefreshHistoricalFx ? () => void handleRefreshHistoricalFx() : undefined}
               onTriggerPortfolioAction={triggerBarAction}
-              hasCreatePortfolio={Boolean(onCreatePortfolio)}
-              hasRenamePortfolio={Boolean(onRenamePortfolio)}
-              hasClearPortfolio={Boolean(onClearPortfolio)}
-              hasDeletePortfolio={Boolean(onDeletePortfolio)}
+              hasCreatePortfolio={Boolean(onCreatePortfolio)} hasRenamePortfolio={Boolean(onRenamePortfolio)}
+              hasClearPortfolio={Boolean(onClearPortfolio)} hasDeletePortfolio={Boolean(onDeletePortfolio)}
             />
           </div>
         </div>
@@ -314,13 +320,7 @@ export function PortfolioManagerCard({
 
         <PortfolioBesGrossBanner besBreakdown={scopedBesBreakdown} />
 
-        {scopedAllocation && categoryFilter === "ALL" && groupingMode === "category" ? (
-          <PortfolioAllocationStrip
-            summary={scopedAllocation}
-            selectedAssetClass={null}
-            onSelectAssetClass={(assetClass) => handleCategoryFilter(assetClass ?? "ALL")}
-          />
-        ) : null}
+        {groupingMode === "category" && stripModel ? <PortfolioAllocationStrip model={stripModel} /> : null}
 
         {actionError ? <p className="kr-alert-error">{actionError}</p> : null}
 
@@ -353,6 +353,7 @@ export function PortfolioManagerCard({
             dailyChanges={dailyChanges} displayCurrency={displayCurrency} dailyPerformance={dailyPerformance}
             portfolios={safePortfolios} onMoveHoldingPortfolio={onMoveHoldingPortfolio}
             rawScopedHoldings={scopedHoldings} isAllPortfolios={isAllPortfolios}
+            onCategoryPortfolioChange={(_, sel) => setCategoryPortfolioFilter(sel)}
           />
         )}
 

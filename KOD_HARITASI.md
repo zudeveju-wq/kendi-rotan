@@ -126,7 +126,7 @@
 - `src/components/entry/localImportVault.ts` (54 satir): `sealVaultImportPlan`
 - `src/components/fire/BudgetUnifiedListCard.tsx` (161 satir): `BudgetUnifiedListCardProps`, `BudgetUnifiedListCard`
 - `src/components/fire/CashflowAddSheet.tsx` (326 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
-- `src/components/fire/CashflowBarAndCategoryCard.tsx` (273 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
+- `src/components/fire/CashflowBarAndCategoryCard.tsx` (391 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
 - `src/components/fire/FireAndCashflowPanel.tsx` (359 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
 - `src/components/fire/FireSettingsSheet.tsx` (117 satir): `FireSettingsSheetProps`, `FireSettingsSheet`
@@ -139,8 +139,8 @@
 - `src/components/notifications/NotificationPreferencesCard.tsx` (335 satir): `NotificationPreferencesCardProps`, `NotificationPreferencesCard`
 - `src/components/notifications/androidNotificationBridge.ts` (163 satir): `ANDROID_NOTIFICATION_PERMISSION_EVENT`, `NotificationPermissionState`, `AndroidNotificationPreferencesPayload`, `hasAndroidNotificationBridge`, `buildAndroidNotificationPayload`, `publishAndroidNotificationPreferences`, `normalizePermissionState`, `readPlatformNotificationPermissionStatus`, `requestPlatformNotificationPermission`, `detectAnonymousPlatform`, `reportAnonymousStat`
 - `src/components/notifications/notificationPreferences.ts` (113 satir): `NOTIFICATION_PREFS_STORAGE_KEY`, `NotificationPreferences`, `DEFAULT_NOTIFICATION_PREFERENCES`, `isValidClockTime`, `sanitizeNotificationPreferences`, `loadNotificationPreferences`, `saveNotificationPreferences`
-- `src/components/portfolio/AllocationDonutChart.tsx` (160 satir): `ALLOCATION_SEGMENT_COLORS`, `allocationSegmentColor`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
-- `src/components/portfolio/AssetAllocationCard.tsx` (285 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
+- `src/components/portfolio/AllocationDonutChart.tsx` (157 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
+- `src/components/portfolio/AssetAllocationCard.tsx` (303 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/BesAllocationChangeForm.tsx` (210 satir): `BesAllocationChangeFormProps`, `BesAllocationChangeForm`
 - `src/components/portfolio/BesContractCard.tsx` (120 satir): `visibleBesContractFunds`, `BesContractCardProps`, `BesContractCard`
 - `src/components/portfolio/BesContractDetailSheet.tsx` (306 satir): `BesContractDetailSheetProps`, `BesContractDetailSheet`
@@ -153,7 +153,7 @@
 - `src/components/portfolio/CategoryPortfolioFilterBar.tsx` (280 satir): `CategoryPortfolioBucket`, `buildCategoryPortfolioBuckets`, `CategoryPortfolioFilterBarProps`, `CategoryPortfolioFilterBar`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
 - `src/components/portfolio/CreatePortfolioSheet.tsx` (130 satir): `CreatePortfolioSheetProps`, `CreatePortfolioSheet`
-- `src/components/portfolio/CustomPortfolioBar.tsx` (388 satir): `PortfolioBarActionMode`, `CustomPortfolioBarProps`, `CustomPortfolioBar`
+- `src/components/portfolio/CustomPortfolioBar.tsx` (385 satir): `PortfolioBarActionMode`, `CustomPortfolioBarProps`, `CustomPortfolioBar`
 - `src/components/portfolio/DuplicateTradeWarningBanner.tsx` (58 satir): `DuplicateTradeWarningBannerProps`, `DuplicateTradeWarningBanner`
 - `src/components/portfolio/FundContractFilterBar.tsx` (173 satir): `FundFilterKey`, `FundFilterBucket`, `calculateBucketTotalTry`, `buildFundFilterBuckets`, `FundContractFilterBarProps`, `FundContractFilterBar`
 - `src/components/portfolio/HoldingDetailBreakdown.tsx` (92 satir): `HoldingDetailBreakdownProps`, `HoldingDetailBreakdown`
@@ -163,13 +163,13 @@
 - `src/components/portfolio/HoldingListRow.tsx` (341 satir): `HoldingListRowProps`, `HoldingListRow`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
 - `src/components/portfolio/HoldingTradeHistorySection.tsx` (221 satir): `HoldingTradeHistorySectionProps`, `HoldingTradeHistorySection`
-- `src/components/portfolio/HoldingsMarketList.tsx` (278 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
+- `src/components/portfolio/HoldingsMarketList.tsx` (282 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
 - `src/components/portfolio/PortfolioActionPanels.tsx` (187 satir): `PortfolioActionPanelsProps`, `PortfolioActionPanels`
-- `src/components/portfolio/PortfolioAllocationStrip.tsx` (106 satir): `PortfolioAllocationStripProps`, `PortfolioAllocationStrip`
+- `src/components/portfolio/PortfolioAllocationStrip.tsx` (146 satir): `PortfolioAllocationStripProps`, `PortfolioAllocationStrip`
 - `src/components/portfolio/PortfolioBesGrossBanner.tsx` (41 satir): `PortfolioBesGrossBannerProps`, `PortfolioBesGrossBanner`
-- `src/components/portfolio/PortfolioCategoryGroup.tsx` (325 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
+- `src/components/portfolio/PortfolioCategoryGroup.tsx` (346 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
 - `src/components/portfolio/PortfolioHeaderMenu.tsx` (135 satir): `PortfolioHeaderMenuProps`, `PortfolioHeaderMenu`
-- `src/components/portfolio/PortfolioManagerCard.tsx` (398 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
+- `src/components/portfolio/PortfolioManagerCard.tsx` (399 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/PortfolioSelectorSheet.tsx` (322 satir): `PortfolioGroupingMode`, `PORTFOLIO_GROUPING_OPTIONS`, `PortfolioSelectorSheetProps`, `PortfolioSelectorSheet`
 - `src/components/portfolio/PortfolioViewSwitch.tsx` (61 satir): `PortfolioViewSwitch`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
@@ -181,6 +181,7 @@
 - `src/components/portfolio/TradeEntrySingleForm.tsx` (384 satir): `TradeEntrySingleFormProps`, `TradeEntrySingleForm`
 - `src/components/portfolio/TradeImpactPreview.tsx` (191 satir): `useHistoricalFxLookup`, `TradeFxInputField`, `TradeImpactPreview`
 - `src/components/portfolio/TradeRowEditPanel.tsx` (249 satir): `TradeRowEditPanelProps`, `TradeRowEditPanel`
+- `src/components/portfolio/allocationChartHelpers.ts` (203 satir): `CATEGORICAL_PALETTE`, `OTHER_SLICE_COLOR`, `STRIP_VISIBLE_LIMIT`, `STRIP_OTHER_KEY`, `allocationSegmentColor`, `AllocationStripItem`, `AllocationStripModel`, `CategoryPortfolioSelection`, `buildAllocationStripModel`
 - `src/components/portfolio/besFundPrice.ts` (174 satir): `BesFundPriceRow`, `CachedQuote`, `quoteUnitPrice`, `priceFromQuoteCache`, `loadMarketPriceCache`, `resolveBefasUnitPrice`, `useBesFundPriceAutofill`
 - `src/components/portfolio/besUiHelpers.ts` (174 satir): `BesContractsActions`, `pickBesActions`, `getTodayIso`, `formatIsoToTrDate`, `startDateFromTenureMonths`, `parsePositiveAmount`, `summarizeContractBalances`, `collectAnnualBesContributions`, `collectUnitPricesForSymbols`
 - `src/components/portfolio/portfolioPresentation.ts` (258 satir): `PortfolioViewMode`, `DONUT_VISIBLE_LIMIT`, `DONUT_OTHER_KEY`, `DONUT_OTHER_LABEL`, `DonutSliceSource`, `DonutSlice`, `portfolioHoldingTitle`, `unitPriceTry`, `unrealizedPnl`, `buildDonutSlices`, `holdingDisplaySymbol`, `holdingQuoteSuffix`, `tryToUsd`, `MetricTone`, `metricTone`, `signedPctLabel`, `holdingPortfolioSharePct`, `holdingCategorySharePct`, `formatSharePctLabel`, `formatCompactPct`, `STALE_PRICE_THRESHOLD_MS`, `STALE_FUND_THRESHOLD_MS`, `STALE_PRICE_LABEL`, `isHoldingPriceStale24h`
@@ -331,6 +332,7 @@
 - `tests/csv-islem-birlestirme-ve-poka-yoke.test.ts` (369 satir): _sembol yok_
 - `tests/custom-portfolios.test.ts` (367 satir): _sembol yok_
 - `tests/demo-real-data-separation.test.ts` (234 satir): _sembol yok_
+- `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (271 satir): _sembol yok_
 - `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (377 satir): _sembol yok_
 - `tests/drive-oauth-code-flow-ve-cerez.test.ts` (353 satir): _sembol yok_
 - `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (396 satir): _sembol yok_
@@ -343,7 +345,7 @@
 - `tests/faz12b-kasa-guvenlik-anahtar-gecisi.test.ts` (332 satir): _sembol yok_
 - `tests/faz12c-portfoy-islem-kurgusu.test.ts` (357 satir): _sembol yok_
 - `tests/faz12d-butce-nakit-akisi-bes.test.ts` (394 satir): _sembol yok_
-- `tests/faz13a-tasarim-navigasyon-ve-sheet.test.ts` (233 satir): _sembol yok_
+- `tests/faz13a-tasarim-navigasyon-ve-sheet.test.ts` (235 satir): _sembol yok_
 - `tests/faz13b-guvenlik-ve-otomatik-kilit.test.ts` (144 satir): _sembol yok_
 - `tests/faz13c-bulut-senkron-kuyruk-ve-coklu-sekme.test.ts` (379 satir): _sembol yok_
 - `tests/faz13d-kategorili-portfoy-ve-gercek-grafik.test.ts` (184 satir): _sembol yok_
@@ -391,7 +393,7 @@
 - `tests/kasa-senkron-stabilite.test.ts` (293 satir): _sembol yok_
 - `tests/kasa-silme-kaydi-tombstone.test.ts` (158 satir): _sembol yok_
 - `tests/kategori-ici-portfoy-kz-ve-buton-kontrast.test.ts` (338 satir): _sembol yok_
-- `tests/kategori-ici-urun-agirlik-bari.test.ts` (224 satir): _sembol yok_
+- `tests/kategori-ici-urun-agirlik-bari.test.ts` (227 satir): _sembol yok_
 - `tests/kayit-kaliciligi-ve-senkron-yarisi.test.ts` (377 satir): _sembol yok_
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_
 - `tests/main-bug-taramasi-regresyon.test.ts` (338 satir): _sembol yok_
@@ -399,7 +401,7 @@
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
 - `tests/otomatik-drive-senkron-ve-koruma.test.ts` (387 satir): _sembol yok_
 - `tests/overview-and-transparency.test.ts` (278 satir): _sembol yok_
-- `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (250 satir): _sembol yok_
+- `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (256 satir): _sembol yok_
 - `tests/paket-b1-veri-dogrulugu-ve-koruma.test.ts` (391 satir): _sembol yok_
 - `tests/paket-b2a-ozet-varliklarim-sadelestirme.test.ts` (371 satir): _sembol yok_
 - `tests/paket-b2b-butce-ve-hedef.test.ts` (332 satir): _sembol yok_

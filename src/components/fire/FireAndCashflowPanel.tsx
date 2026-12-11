@@ -264,6 +264,13 @@ export function FireAndCashflowPanel({
             </div>
           </section>
 
+          <CashflowBarAndCategoryCard
+            monthlySummaries={monthlySummaries}
+            selectedMonth={selectedMonth}
+            selectedMonthSummary={selectedMonthSummary}
+            onSelectMonth={setSelectedMonth}
+          />
+
           <BudgetUnifiedListCard
             selectedMonth={selectedMonth}
             allManualCashflows={cashflows}
@@ -276,13 +283,6 @@ export function FireAndCashflowPanel({
             onReviseRecurringTemplate={onReviseRecurringTemplate}
             onToggleRecurringTemplate={onToggleRecurringTemplate}
             onRemoveRecurringTemplate={onRemoveRecurringTemplate}
-          />
-
-          <CashflowBarAndCategoryCard
-            monthlySummaries={monthlySummaries}
-            selectedMonth={selectedMonth}
-            selectedMonthSummary={selectedMonthSummary}
-            onSelectMonth={setSelectedMonth}
           />
         </>
       ) : (

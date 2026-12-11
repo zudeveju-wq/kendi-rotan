@@ -215,10 +215,12 @@ describe("Faz 13A — Özet Tek Tıkla Drawer ve Bütçe Drawer Akışı", () =>
     );
 
     expect(html).toContain('data-testid="budget-add-cashflow-btn"');
-    const listIdx = html.indexOf('data-testid="manual-cashflow-list-section"');
+    const categoryIdx = html.indexOf('data-testid="cashflow-category-breakdown-card"');
     const chartIdx = html.indexOf('data-testid="cashflow-bar-chart-card"');
-    expect(listIdx).toBeGreaterThan(-1);
-    expect(chartIdx).toBeGreaterThan(listIdx);
+    const listIdx = html.indexOf('data-testid="manual-cashflow-list-section"');
+    expect(categoryIdx).toBeGreaterThan(-1);
+    expect(chartIdx).toBeGreaterThan(categoryIdx);
+    expect(listIdx).toBeGreaterThan(chartIdx);
 
     const sheetHtml = renderToStaticMarkup(
       createElement(CashflowAddSheet, {
