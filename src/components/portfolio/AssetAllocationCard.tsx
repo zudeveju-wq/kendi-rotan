@@ -103,7 +103,7 @@ function AllocationLegend({
   onSelect: (assetClass: string | null) => void;
 }) {
   return (
-    <ul className="mt-3 divide-y divide-[var(--holding-divider)]" data-testid="allocation-legend">
+    <ul className="kr-alloc-legend-list mt-3" data-testid="allocation-legend">
       {rows.map((row, index) => {
         const selected = selectedAssetClass === row.key;
         const isDimmed = selectedAssetClass !== null && !selected;
@@ -113,7 +113,7 @@ function AllocationLegend({
           <li
             key={row.key}
             data-asset-class={row.key}
-            className="py-1.5 first:pt-0 last:pb-0 transition-opacity"
+            className="kr-alloc-legend-row py-1.5"
             style={{ opacity: isDimmed ? 0.55 : 1 }}
           >
             <button
@@ -124,7 +124,7 @@ function AllocationLegend({
               onClick={() => onSelect(selected ? null : row.key)}
               className="kr-alloc-legend"
             >
-              <span className="flex min-w-0 items-center gap-2.5">
+              <span className="flex min-w-0 items-center">
                 <span
                   className="kr-alloc-swatch"
                   data-testid={`allocation-swatch-${row.key}`}

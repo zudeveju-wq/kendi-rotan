@@ -139,7 +139,7 @@
 - `src/components/notifications/NotificationPreferencesCard.tsx` (335 satir): `NotificationPreferencesCardProps`, `NotificationPreferencesCard`
 - `src/components/notifications/androidNotificationBridge.ts` (163 satir): `ANDROID_NOTIFICATION_PERMISSION_EVENT`, `NotificationPermissionState`, `AndroidNotificationPreferencesPayload`, `hasAndroidNotificationBridge`, `buildAndroidNotificationPayload`, `publishAndroidNotificationPreferences`, `normalizePermissionState`, `readPlatformNotificationPermissionStatus`, `requestPlatformNotificationPermission`, `detectAnonymousPlatform`, `reportAnonymousStat`
 - `src/components/notifications/notificationPreferences.ts` (113 satir): `NOTIFICATION_PREFS_STORAGE_KEY`, `NotificationPreferences`, `DEFAULT_NOTIFICATION_PREFERENCES`, `isValidClockTime`, `sanitizeNotificationPreferences`, `loadNotificationPreferences`, `saveNotificationPreferences`
-- `src/components/portfolio/AllocationDonutChart.tsx` (157 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
+- `src/components/portfolio/AllocationDonutChart.tsx` (159 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
 - `src/components/portfolio/AssetAllocationCard.tsx` (303 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/BesAllocationChangeForm.tsx` (210 satir): `BesAllocationChangeFormProps`, `BesAllocationChangeForm`
 - `src/components/portfolio/BesContractCard.tsx` (120 satir): `visibleBesContractFunds`, `BesContractCardProps`, `BesContractCard`
@@ -150,7 +150,7 @@
 - `src/components/portfolio/BesExtraContributionForm.tsx` (279 satir): `BesExtraContributionFormProps`, `BesExtraContributionForm`
 - `src/components/portfolio/BesFundRowsEditor.tsx` (219 satir): `BesFundRowDraft`, `BesFundRowsEditorProps`, `safeSummarizeFundRowWeights`, `isValidFundRows`, `BesFundRowsEditor`
 - `src/components/portfolio/BesOpeningBalanceForm.tsx` (370 satir): `BesOpeningBalanceFormProps`, `BesOpeningBalanceForm`
-- `src/components/portfolio/CategoryPortfolioFilterBar.tsx` (280 satir): `CategoryPortfolioBucket`, `buildCategoryPortfolioBuckets`, `CategoryPortfolioFilterBarProps`, `CategoryPortfolioFilterBar`
+- `src/components/portfolio/CategoryPortfolioFilterBar.tsx` (272 satir): `CategoryPortfolioBucket`, `buildCategoryPortfolioBuckets`, `CategoryPortfolioFilterBarProps`, `CategoryPortfolioFilterBar`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
 - `src/components/portfolio/CreatePortfolioSheet.tsx` (130 satir): `CreatePortfolioSheetProps`, `CreatePortfolioSheet`
 - `src/components/portfolio/CustomPortfolioBar.tsx` (385 satir): `PortfolioBarActionMode`, `CustomPortfolioBarProps`, `CustomPortfolioBar`
@@ -332,7 +332,7 @@
 - `tests/csv-islem-birlestirme-ve-poka-yoke.test.ts` (369 satir): _sembol yok_
 - `tests/custom-portfolios.test.ts` (367 satir): _sembol yok_
 - `tests/demo-real-data-separation.test.ts` (234 satir): _sembol yok_
-- `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (271 satir): _sembol yok_
+- `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (297 satir): _sembol yok_
 - `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (377 satir): _sembol yok_
 - `tests/drive-oauth-code-flow-ve-cerez.test.ts` (353 satir): _sembol yok_
 - `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (396 satir): _sembol yok_
@@ -349,7 +349,7 @@
 - `tests/faz13b-guvenlik-ve-otomatik-kilit.test.ts` (144 satir): _sembol yok_
 - `tests/faz13c-bulut-senkron-kuyruk-ve-coklu-sekme.test.ts` (379 satir): _sembol yok_
 - `tests/faz13d-kategorili-portfoy-ve-gercek-grafik.test.ts` (184 satir): _sembol yok_
-- `tests/faz13e-donut-gizlilik-ve-pwa.test.ts` (299 satir): _sembol yok_
+- `tests/faz13e-donut-gizlilik-ve-pwa.test.ts` (302 satir): _sembol yok_
 - `tests/faz14a-kritik-yerlesim-ve-grafik.test.ts` (111 satir): _sembol yok_
 - `tests/faz14b-veri-akis.test.ts` (221 satir): _sembol yok_
 - `tests/faz15a-katki-ve-grafik.test.ts` (279 satir): _sembol yok_
@@ -392,7 +392,7 @@
 - `tests/kasa-salt-koruma-ve-senkron-mesaji.test.ts` (180 satir): _sembol yok_
 - `tests/kasa-senkron-stabilite.test.ts` (293 satir): _sembol yok_
 - `tests/kasa-silme-kaydi-tombstone.test.ts` (158 satir): _sembol yok_
-- `tests/kategori-ici-portfoy-kz-ve-buton-kontrast.test.ts` (338 satir): _sembol yok_
+- `tests/kategori-ici-portfoy-kz-ve-buton-kontrast.test.ts` (344 satir): _sembol yok_
 - `tests/kategori-ici-urun-agirlik-bari.test.ts` (227 satir): _sembol yok_
 - `tests/kayit-kaliciligi-ve-senkron-yarisi.test.ts` (377 satir): _sembol yok_
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_

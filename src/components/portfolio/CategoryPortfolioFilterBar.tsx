@@ -232,16 +232,12 @@ export function CategoryPortfolioFilterBar({
             {activeBucket.portfolioName} · {assetClassLabel}
           </span>
 
-          <div className="kr-tabular flex flex-wrap items-center gap-3">
+          <div className="kr-tabular flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-slate-600">
               Değer:{" "}
               <strong className="font-bold text-slate-900">
                 <MaskedAmount amount={activeBucket.totalValueTry} currency="TRY" />
               </strong>
-            </span>
-
-            <span aria-hidden="true" className="text-slate-400">
-              ·
             </span>
 
             <span
@@ -251,10 +247,6 @@ export function CategoryPortfolioFilterBar({
               Net K/Z:{" "}
               <MaskedAmount amount={activeBucket.pnlTry} currency="TRY" /> (
               <MaskedMetric value={activeBucket.pnlPct} isPercentage maskWhenPrivate={false} />)
-            </span>
-
-            <span aria-hidden="true" className="text-slate-400">
-              ·
             </span>
 
             <span

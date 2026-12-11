@@ -169,10 +169,24 @@ describe("Dinamik Dağılım Çubuğu, Özet Halka, Bütçe Combo Grafik & Mikro
     await click(host, "allocation-donut-segment-CRYPTO");
     expect(center?.getAttribute("data-center-mode")).toBe("total");
 
+    const svg = host.querySelector('[data-testid="allocation-donut-chart"] svg');
+    expect(svg?.innerHTML).toContain("rotate(-90 94 94)");
+    expect(svg?.querySelector('[data-testid="allocation-donut-center"]')).toBeNull();
+    expect(center?.textContent).toContain("Toplam");
+
+    const swatch = host.querySelector('[data-testid="allocation-swatch-BIST"]') as HTMLElement | null;
+    expect(swatch?.parentElement?.className).toContain("flex");
+    const rows = host.querySelectorAll(".kr-alloc-legend-row");
+    expect(rows.length).toBeGreaterThan(1);
+
     // CSS içinde button.kr-alloc-legend satır ortası border-bottom içermez
     const css = fs.readFileSync(path.resolve(__dirname, "..", "src/app/globals.css"), "utf8");
     const ruleBlock = css.slice(css.indexOf("button.kr-alloc-legend"), css.indexOf("button.kr-alloc-legend") + 320);
     expect(ruleBlock).not.toContain("border-bottom");
+    const swatchRule = css.slice(css.indexOf(".kr-alloc-swatch {"), css.indexOf(".kr-alloc-swatch {") + 220);
+    expect(swatchRule).toContain("margin-right: 0.5rem");
+    expect(css).toContain(".kr-alloc-legend-list > .kr-alloc-legend-row + .kr-alloc-legend-row");
+    expect(css).toContain("border-top: 1px solid var(--border-subtle)");
   });
 
   it("Bütçe sekmesi sıralaması ve Combo Chart (negatif net + tek ay koruması + gizlilik) doğru çalışır", async () => {
@@ -267,5 +281,17 @@ describe("Dinamik Dağılım Çubuğu, Özet Halka, Bütçe Combo Grafik & Mikro
     const sortSelect = host.querySelector('[data-testid="portfolio-sort-select"]');
     expect(sortSelect?.className).toContain("pr-8");
     expect(sortSelect?.className).toContain("min-w-[12rem]");
+    expect(sortSelect?.className).toContain("kr-sort-select");
+    const optionLabels = Array.from(sortSelect?.querySelectorAll("option") ?? []).map((option) => option.textContent);
+    expect(optionLabels).toEqual([
+      "Güncel Değer (Azalan)",
+      "Getiri % (Azalan)",
+      "Maliyet (Azalan)",
+      "Sembol (A-Z)",
+    ]);
+    const css = fs.readFileSync(path.resolve(__dirname, "..", "src/app/globals.css"), "utf8");
+    expect(css).toContain("select.kr-sort-select.input-field");
+    expect(css).toContain("@media (max-width: 390px)");
+    expect(css).toMatch(/select\.kr-sort-select\.input-field\s*\{[^}]*max-width:\s*none/);
   });
 });

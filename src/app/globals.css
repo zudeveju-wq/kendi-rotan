@@ -1084,6 +1084,45 @@ html[data-privacy="1"] .kr-sensitive-prehydrate {
   gap: 0.5rem;
 }
 
+.kr-market-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kr-sort-select-wrap {
+  flex: 1 1 18rem;
+  max-width: 100%;
+}
+
+select.kr-sort-select.input-field {
+  width: 100%;
+  min-width: 18rem;
+  max-width: none;
+}
+
+@media (max-width: 390px) {
+  .kr-market-controls {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .kr-sort-select-wrap {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 100%;
+  }
+
+  select.kr-sort-select.input-field {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
 .kr-market-tabs {
   display: flex;
   flex: 1 1 12rem;
@@ -1308,6 +1347,11 @@ button.kr-alloc-legend[data-selected="true"] {
   height: 0.75rem;
   border-radius: 9999px;
   flex-shrink: 0;
+  margin-right: 0.5rem;
+}
+
+.kr-alloc-legend-list > .kr-alloc-legend-row + .kr-alloc-legend-row {
+  border-top: 1px solid var(--border-subtle);
 }
 
 .kr-alloc-name {

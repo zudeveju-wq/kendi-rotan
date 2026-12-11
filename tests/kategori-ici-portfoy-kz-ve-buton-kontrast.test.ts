@@ -145,6 +145,12 @@ describe("Kategori içi portföy bazlı K/Z ve alt filtre", () => {
     const summary = host.querySelector('[data-testid="category-pf-summary-CRYPTO"]');
     expect(summary).toBeTruthy();
     expect(summary?.textContent).toContain("BinanceTR · Kripto");
+    const metrics = summary?.querySelector(".kr-tabular");
+    expect(metrics?.className).toContain("gap-x-3");
+    expect(metrics?.className).toContain("gap-y-1");
+    const orphanDots = Array.from(metrics?.children ?? []).filter((el) => el.textContent?.trim() === "·");
+    expect(orphanDots).toHaveLength(0);
+    expect(metrics?.innerHTML ?? "").not.toContain(">·<");
     expect(summary?.textContent).toContain("5.000,00");
     expect(summary?.textContent).toContain("25");
     expect(host.querySelector('[data-testid="holding-row-h-arb-btr"]')).toBeTruthy();

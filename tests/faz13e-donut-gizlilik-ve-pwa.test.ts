@@ -54,6 +54,9 @@ describe("Faz 13E — Donut Grafiği, Gerçek USD Reel Getiri ve Tam Gizlilik Mo
       ),
     );
     expect(openHtml).toContain("allocation-donut-chart");
+    expect(openHtml).toContain("rotate(-90 94 94)");
+    const svgEnd = openHtml.indexOf("</svg>");
+    expect(openHtml.indexOf('data-testid="allocation-donut-center"')).toBeGreaterThan(svgEnd);
     expect(openHtml).toContain("allocation-view-donut");
     expect(openHtml).toContain("allocation-view-bar");
     expect(openHtml).toContain('aria-pressed="true"');

@@ -68,50 +68,52 @@ export function AllocationDonutChart({
               ? "Portföy varlık dağılımı halka grafiği (gizli)"
               : "Portföy varlık dağılımı halka grafiği"
           }
-          className="h-full w-full -rotate-90 overflow-visible"
+          className="h-full w-full overflow-visible"
         >
-          <circle
-            cx={center}
-            cy={center}
-            r={radius}
-            fill="none"
-            stroke="var(--border-subtle)"
-            strokeWidth={strokeWidth}
-            opacity={0.35}
-          />
-          {items.map((item, idx) => {
-            const pct = Math.max(0, Math.min(100, Number(item.allocationPct) || 0));
-            const dashLength = (pct / 100) * circumference;
-            const dashOffset = -((cumulativePct / 100) * circumference);
-            cumulativePct += pct;
+          <g transform={`rotate(-90 ${center} ${center})`}>
+            <circle
+              cx={center}
+              cy={center}
+              r={radius}
+              fill="none"
+              stroke="var(--border-subtle)"
+              strokeWidth={strokeWidth}
+              opacity={0.35}
+            />
+            {items.map((item, idx) => {
+              const pct = Math.max(0, Math.min(100, Number(item.allocationPct) || 0));
+              const dashLength = (pct / 100) * circumference;
+              const dashOffset = -((cumulativePct / 100) * circumference);
+              cumulativePct += pct;
 
-            const color = allocationSegmentColor(idx, item.assetClass);
-            const isSelected = selectedAssetClass === item.assetClass;
-            const isDimmed = selectedAssetClass !== null && !isSelected;
+              const color = allocationSegmentColor(idx, item.assetClass);
+              const isSelected = selectedAssetClass === item.assetClass;
+              const isDimmed = selectedAssetClass !== null && !isSelected;
 
-            return (
-              <circle
-                key={item.assetClass}
-                data-testid={`allocation-donut-segment-${item.assetClass}`}
-                data-segment-color={color}
-                data-selected={isSelected ? "true" : "false"}
-                cx={center}
-                cy={center}
-                r={radius}
-                fill="none"
-                stroke={color}
-                strokeWidth={isSelected ? strokeWidth + 4 : strokeWidth}
-                strokeDasharray={`${dashLength} ${circumference}`}
-                strokeDashoffset={dashOffset}
-                strokeLinecap="butt"
-                opacity={isDimmed ? 0.35 : 1}
-                style={{ cursor: "pointer", transition: "opacity 150ms ease, stroke-width 150ms ease" }}
-                onClick={() =>
-                  onSelectAssetClass(isSelected ? null : item.assetClass)
-                }
-              />
-            );
-          })}
+              return (
+                <circle
+                  key={item.assetClass}
+                  data-testid={`allocation-donut-segment-${item.assetClass}`}
+                  data-segment-color={color}
+                  data-selected={isSelected ? "true" : "false"}
+                  cx={center}
+                  cy={center}
+                  r={radius}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth={isSelected ? strokeWidth + 4 : strokeWidth}
+                  strokeDasharray={`${dashLength} ${circumference}`}
+                  strokeDashoffset={dashOffset}
+                  strokeLinecap="butt"
+                  opacity={isDimmed ? 0.35 : 1}
+                  style={{ cursor: "pointer", transition: "opacity 150ms ease, stroke-width 150ms ease" }}
+                  onClick={() =>
+                    onSelectAssetClass(isSelected ? null : item.assetClass)
+                  }
+                />
+              );
+            })}
+          </g>
         </svg>
 
         <div

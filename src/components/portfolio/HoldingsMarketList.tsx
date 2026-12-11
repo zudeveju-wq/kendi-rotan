@@ -181,19 +181,19 @@ export function HoldingsMarketList({
                 : "Güncel Değere Göre Sıralı Liste"}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="kr-market-controls flex flex-wrap items-center gap-2">
           {onViewModeChange ? (
             <PortfolioViewSwitch mode={viewMode} onChange={onViewModeChange} />
           ) : null}
           {groupingMode === "category" ? (
-            <label className="flex shrink-0 items-center gap-2 text-xs font-medium text-slate-600">
+            <label className="kr-sort-select-wrap flex items-center gap-2 text-xs font-medium text-slate-600">
               <span className="sr-only">Sıralama</span>
               <select
                 data-testid="portfolio-sort-select"
                 aria-label="Sıralama ölçütü"
                 value={sortBy}
                 onChange={(event) => onSort(event.target.value as PortfolioSortKey)}
-                className="input-field min-h-[48px] w-auto min-w-[12rem] max-w-full pr-8 text-xs font-semibold"
+                className="kr-sort-select input-field min-h-[48px] w-full min-w-[12rem] max-w-full pr-8 text-xs font-semibold"
               >
                 {SORT_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
