@@ -26,6 +26,14 @@ const FONFIYAT_ALL_URL = "https://fonfiyat.com.tr/v1/funds.json?tip=all";
 const FONFIYAT_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const FONFIYAT_TIMEOUT_MS = 5000;
 const MAX_RESULTS = 10;
+const BES_BLOCKED_TEFAS_CODES = new Set(["DAV", "DOV", "DRD", "DSD"]);
+
+/** BES aramasında yalnızca BEFAS emeklilik fonları kalır; TEFAS serbest fonlar elenir. */
+export function isBesPensionSearchHit(item: Pick<SymbolSearchItem, "symbol" | "market" | "subType">): boolean {
+  const symbol = item.symbol.trim().toUpperCase();
+  if (BES_BLOCKED_TEFAS_CODES.has(symbol)) return false;
+  return item.market === "BEFAS" && item.subType === "EMEKLILIK";
+}
 
 let cachedFonfiyatItems: SymbolSearchItem[] | null = null;
 let cachedFonfiyatAtMs = 0;
@@ -298,6 +306,7 @@ export async function searchSymbolDirectory(
   rawQuery: string | null | undefined,
   options?: {
     assetClass?: string | null;
+    category?: string | null;
     executorOverride?: SqlExecutor | null;
     fetchFn?: FetchLike;
     nowMs?: number;
@@ -311,6 +320,7 @@ export async function searchSymbolDirectory(
   const classFilter = isValidAssetClassFilter(options?.assetClass)
     ? (options!.assetClass!.trim().toUpperCase() as AssetClass)
     : null;
+  const besOnly = options?.category?.trim().toUpperCase() === "BES";
   const fetchFn = options?.fetchFn ?? fetch;
   const nowMs = options?.nowMs ?? Date.now();
 
@@ -364,6 +374,9 @@ export async function searchSymbolDirectory(
   const scored: Array<{ item: SymbolSearchItem; score: number }> = [];
   for (const item of merged.values()) {
     if (classFilter && item.assetClass !== classFilter) {
+      continue;
+    }
+    if (besOnly && !isBesPensionSearchHit(item)) {
       continue;
     }
     const score = scoreMatch(item, foldedQuery);

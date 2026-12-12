@@ -87,6 +87,26 @@ export function pickBesActions(source: BesContractsActions): BesContractsActions
   };
 }
 
+/** Fon kodu adın başında yineleniyorsa `LKT · LKT` tekrarını tek etikete indirir. */
+export function formatBesFundLabel(symbol: string, name?: string | null): string {
+  const code = symbol.trim().toUpperCase();
+  const raw = (name ?? "").trim();
+  if (!code) return raw;
+  if (!raw || raw.toUpperCase() === code) return code;
+  const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const duplicated = raw.match(new RegExp(`^${escaped}\\s*[·\\-–—:]\\s*${escaped}(?:\\s*[·\\-–—:]\\s*|\\s+)?(.*)$`, "i"));
+  if (duplicated) {
+    const tail = (duplicated[1] ?? "").trim();
+    return tail && tail.toUpperCase() !== code ? `${code} · ${tail}` : code;
+  }
+  if (raw.toUpperCase().startsWith(code)) {
+    const tail = raw.slice(code.length).replace(/^[\s·\-–—:]+/, "").trim();
+    if (!tail || tail.toUpperCase() === code) return code;
+    return `${code} · ${tail}`;
+  }
+  return `${code} · ${raw}`;
+}
+
 export function getTodayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }

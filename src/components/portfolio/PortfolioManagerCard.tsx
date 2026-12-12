@@ -7,7 +7,6 @@ import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
 import type {
   HoldingEditPatch, HoldingRecord, PortfolioTradeEditPatch, PortfolioTradeSubmitInput,
 } from "@/components/dashboard/recordTypes";
-import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import {
   calculateBesNetWorthBreakdown, calculatePortfolioDailyPerformance, consolidateHoldingsBySymbol,
@@ -20,15 +19,15 @@ import {
 } from "@/core/finance";
 import type { BesSettings } from "@/components/dashboard/portfolioStoreDefaults";
 import { BesContractsSection } from "./BesContractsSection";
+import { PortfolioManagerOverlays } from "./PortfolioManagerOverlays";
+import { buildConsolidatedTradeIndex } from "./portfolioDetailOwners";
 import { ClosedHoldingsList } from "./ClosedHoldingsList";
 import { CustomPortfolioBar, type PortfolioBarActionMode } from "./CustomPortfolioBar";
-import { HoldingDetailSheet } from "./HoldingDetailSheet";
 import { HoldingsMarketList } from "./HoldingsMarketList";
 import { PortfolioAllocationStrip } from "./PortfolioAllocationStrip";
 import { PortfolioBesGrossBanner } from "./PortfolioBesGrossBanner";
 import { PortfolioHeaderMenu } from "./PortfolioHeaderMenu";
 import type { PortfolioGroupingMode } from "./PortfolioSelectorSheet";
-import { TradeEntrySheet } from "./TradeEntrySheet";
 import type { PortfolioViewMode } from "./portfolioPresentation";
 import type { BesContractsActions } from "./besUiHelpers";
 import { buildAllocationStripModel, type CategoryPortfolioSelection } from "./allocationChartHelpers";
@@ -164,6 +163,13 @@ export function PortfolioManagerCard({
   };
 
   const openCount = useMemo(() => allGroups.reduce((acc, g) => acc + g.holdingCount, 0), [allGroups]);
+  const listedCount = useMemo(() => visibleGroups.reduce((acc, g) => acc + g.holdingCount, 0), [visibleGroups]);
+  const summaryOverride = useMemo(() => {
+    if (categoryFilter === "ALL" || visibleGroups.length !== 1) return null;
+    const group = visibleGroups[0];
+    if (!group || group.assetClass !== categoryFilter) return null;
+    return { totalTry: group.totalValueTry, pnlTry: group.pnlTry, pnlPct: group.pnlPct };
+  }, [categoryFilter, visibleGroups]);
   const scopedAllocation = useMemo(() => {
     if (activePortfolioId === PORTFOLIO_FILTER_ALL) return allocation;
     const openModels = scopedHoldings
@@ -200,26 +206,10 @@ export function PortfolioManagerCard({
   const detailHolding = detailConsolidated ?? holdings.find((item) => item.id === detailId) ?? null;
   const detailBreakdown = detailConsolidated?.constituentHoldings;
   const isConsolidatedDetail = Boolean(detailBreakdown && detailBreakdown.length > 1);
-  const { tradeOwnerMap, tradePortfolioNames } = useMemo(() => {
-    const ownerMap = new Map<string, string>();
-    const portfolioNames: Record<string, string> = {};
-    if (!detailBreakdown || detailBreakdown.length <= 1) {
-      return { tradeOwnerMap: ownerMap, tradePortfolioNames: portfolioNames };
-    }
-    const fallbackId = safePortfolios.length > 0 ? resolveFallbackPortfolioId(safePortfolios) : undefined;
-    for (const item of detailBreakdown) {
-      const pfId =
-        item.portfolioId && safePortfolios.some((p) => p.id === item.portfolioId)
-          ? item.portfolioId
-          : fallbackId;
-      const pfName = pfId ? safePortfolios.find((p) => p.id === pfId)?.name : undefined;
-      for (const t of item.trades ?? []) {
-        ownerMap.set(t.id, item.id);
-        if (pfName) portfolioNames[t.id] = pfName;
-      }
-    }
-    return { tradeOwnerMap: ownerMap, tradePortfolioNames: portfolioNames };
-  }, [detailBreakdown, safePortfolios]);
+  const { tradeOwnerMap, tradePortfolioNames } = useMemo(
+    () => buildConsolidatedTradeIndex(detailBreakdown, safePortfolios),
+    [detailBreakdown, safePortfolios],
+  );
 
   const handleRefreshDetailHistoricalFx = () => {
     if (!onRefreshHistoricalFx || refreshingHistoricalFx || !detailHolding) return;
@@ -268,8 +258,8 @@ export function PortfolioManagerCard({
       <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-slate-900">
-              {tr.portfolio.titlePrefix} ({openCount})
+            <h2 data-testid="portfolio-position-count" data-count={listedCount} className="whitespace-nowrap text-base font-semibold text-slate-900">
+              {tr.portfolio.titlePrefix} ({listedCount})
             </h2>
             <p className="text-xs text-slate-500">{tr.portfolio.subtitle}</p>
           </div>
@@ -316,6 +306,8 @@ export function PortfolioManagerCard({
           onRenamePortfolio={onRenamePortfolio}
           onDeletePortfolio={onDeletePortfolio}
           onClearPortfolio={onClearPortfolio}
+          summaryOverride={summaryOverride}
+          positionCount={listedCount}
         />
 
         <PortfolioBesGrossBanner besBreakdown={scopedBesBreakdown} />
@@ -324,15 +316,44 @@ export function PortfolioManagerCard({
 
         {actionError ? <p className="kr-alert-error">{actionError}</p> : null}
 
-        {tradeSheetState.open ? (
-          <TradeEntrySheet
-            holdings={holdings} usdTryRate={usdTryRate} presetHolding={presetTradeHolding}
-            initialSide={tradeSheetState.side} besContracts={besContracts} besActions={besActions}
-            portfolios={safePortfolios} defaultPortfolioId={defaultTradePortfolioId}
-            onClose={() => setTradeSheetState({ open: false, side: "buy" })}
-            onSubmitTrade={handleTradeSubmit}
-          />
-        ) : null}
+        <PortfolioManagerOverlays
+          tradeOpen={tradeSheetState.open}
+          tradeSide={tradeSheetState.side}
+          holdings={holdings}
+          usdTryRate={usdTryRate}
+          presetHolding={presetTradeHolding}
+          besContracts={besContracts}
+          besActions={besActions}
+          portfolios={safePortfolios}
+          defaultPortfolioId={defaultTradePortfolioId}
+          onCloseTrade={() => setTradeSheetState({ open: false, side: "buy" })}
+          onSubmitTrade={handleTradeSubmit}
+          detailHolding={detailHolding}
+          totalPortfolioTry={totalPortfolioTry}
+          holdingDaily={detailHolding ? dailyPerformance.byHoldingId.get(detailHolding.id) ?? null : null}
+          dailyByHoldingId={dailyPerformance.byHoldingId}
+          onCloseDetail={() => { setDetailId(null); setDetailIndividualMode(false); }}
+          onAddTrade={(side) => {
+            const targetId = detailHolding?.id;
+            setDetailId(null);
+            if (targetId) setTradeSheetState({ open: true, holdingId: targetId, side });
+          }}
+          onEditHolding={!isConsolidatedDetail && detailHolding ? () => { const targetId = detailHolding.id; setDetailId(null); setEditingId(targetId); } : undefined}
+          onDeleteHolding={!isConsolidatedDetail && detailHolding ? () => onRemoveHolding(detailHolding.id) : undefined}
+          onUpdateTrade={onUpdateTrade && detailHolding ? (tradeId, patch) => onUpdateTrade(tradeOwnerMap.get(tradeId) ?? detailHolding.id, tradeId, patch) : undefined}
+          onDeleteTrade={onDeleteTrade && detailHolding ? (tradeId) => handleDeleteTrade(tradeOwnerMap.get(tradeId) ?? detailHolding.id, tradeId) : undefined}
+          onRefreshHistoricalFx={onRefreshHistoricalFx ? handleRefreshDetailHistoricalFx : undefined}
+          refreshingHistoricalFx={refreshingHistoricalFx}
+          onOpenChart={onOpenChart}
+          onMovePortfolio={onMoveHoldingPortfolio && !isConsolidatedDetail && detailHolding ? (targetPortfolioId) => onMoveHoldingPortfolio(detailHolding.id, targetPortfolioId) : undefined}
+          portfolioBreakdown={detailBreakdown}
+          isConsolidated={isConsolidatedDetail}
+          tradePortfolioNames={isConsolidatedDetail ? tradePortfolioNames : undefined}
+          onSelectBreakdownHolding={(id) => { setDetailIndividualMode(true); setDetailId(id); }}
+          editingHolding={editingHolding}
+          onCloseEdit={() => setEditingId(null)}
+          onSaveEdit={(patch) => { if (editingHolding) onUpdateHolding(editingHolding.id, patch); }}
+        />
 
         {openCount === 0 ? (
           <EmptyStateCard
@@ -354,38 +375,11 @@ export function PortfolioManagerCard({
             portfolios={safePortfolios} onMoveHoldingPortfolio={onMoveHoldingPortfolio}
             rawScopedHoldings={scopedHoldings} isAllPortfolios={isAllPortfolios}
             onCategoryPortfolioChange={(_, sel) => setCategoryPortfolioFilter(sel)}
+            suppressHeaderValue={visibleGroups.length <= 1}
           />
         )}
 
         <ClosedHoldingsList holdings={closedHoldings} onSelectDetail={openDetail} onRemove={onRemoveHolding} />
-
-        {detailHolding ? (
-          <HoldingDetailSheet
-            holding={detailHolding} usdTryRate={usdTryRate} totalPortfolioTry={totalPortfolioTry} holdingDaily={dailyPerformance.byHoldingId.get(detailHolding.id) ?? null} dailyByHoldingId={dailyPerformance.byHoldingId}
-            onClose={() => { setDetailId(null); setDetailIndividualMode(false); }}
-            onAddTrade={(side) => { const targetId = detailHolding.id; setDetailId(null); setTradeSheetState({ open: true, holdingId: targetId, side }); }}
-            onEditHolding={!isConsolidatedDetail ? () => { const targetId = detailHolding.id; setDetailId(null); setEditingId(targetId); } : undefined}
-            onDeleteHolding={!isConsolidatedDetail ? () => onRemoveHolding(detailHolding.id) : undefined}
-            onUpdateTrade={onUpdateTrade ? (tradeId, patch) => onUpdateTrade(tradeOwnerMap.get(tradeId) ?? detailHolding.id, tradeId, patch) : undefined}
-            onDeleteTrade={onDeleteTrade ? (tradeId) => handleDeleteTrade(tradeOwnerMap.get(tradeId) ?? detailHolding.id, tradeId) : undefined}
-            onRefreshHistoricalFx={onRefreshHistoricalFx ? handleRefreshDetailHistoricalFx : undefined}
-            refreshingHistoricalFx={refreshingHistoricalFx}
-            onOpenChart={onOpenChart}
-            portfolios={safePortfolios}
-            onMovePortfolio={onMoveHoldingPortfolio && !isConsolidatedDetail ? (targetPortfolioId) => onMoveHoldingPortfolio(detailHolding.id, targetPortfolioId) : undefined}
-            portfolioBreakdown={detailBreakdown}
-            isConsolidated={isConsolidatedDetail}
-            tradePortfolioNames={isConsolidatedDetail ? tradePortfolioNames : undefined}
-            onSelectBreakdownHolding={(id) => { setDetailIndividualMode(true); setDetailId(id); }}
-          />
-        ) : null}
-
-        {editingHolding ? (
-          <HoldingEditSheet
-            holding={editingHolding} usdTryRate={usdTryRate}
-            onClose={() => setEditingId(null)} onSave={(patch) => onUpdateHolding(editingHolding.id, patch)}
-          />
-        ) : null}
       </section>
 
       {besActions ? (

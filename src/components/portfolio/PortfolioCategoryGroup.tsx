@@ -53,6 +53,7 @@ export interface PortfolioCategoryGroupProps {
   rawScopedHoldings?: ReadonlyArray<HoldingRecord>;
   isAllPortfolios?: boolean;
   sortBy?: PortfolioSortKey;
+  suppressHeaderValue?: boolean;
   onCategoryPortfolioChange?: (
     assetClass: PortfolioHoldingGroup<HoldingRecord>["assetClass"],
     selection: CategoryPortfolioSelection | null,
@@ -84,6 +85,7 @@ export function PortfolioCategoryGroup({
   rawScopedHoldings,
   isAllPortfolios = false,
   sortBy = "value_desc",
+  suppressHeaderValue = false,
   onCategoryPortfolioChange,
 }: PortfolioCategoryGroupProps) {
   const safePortfolios = useMemo(
@@ -214,7 +216,11 @@ export function PortfolioCategoryGroup({
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate text-sm font-semibold text-slate-900">{group.label}</span>
-            <span className="kr-badge-neutral kr-tabular shrink-0 text-[11px]">
+            <span
+              data-testid={`category-open-count-${group.assetClass}`}
+              data-count={group.holdingCount}
+              className="kr-badge-neutral kr-tabular shrink-0 whitespace-nowrap text-[11px]"
+            >
               {group.holdingCount} varlık
             </span>
           </div>
@@ -272,7 +278,7 @@ export function PortfolioCategoryGroup({
         </div>
 
         <div className="flex shrink-0 items-center gap-2.5">
-          {valueMode ? (
+          {valueMode && !suppressHeaderValue ? (
             <span className="kr-tabular whitespace-nowrap text-sm font-bold text-slate-900">
               <MaskedAmount amount={group.totalValueTry} currency="TRY" />
             </span>

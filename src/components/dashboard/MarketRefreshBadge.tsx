@@ -21,10 +21,15 @@ export function MarketRefreshBadge({ statusMessage, loading, onRefresh }: Market
   const tone = badgeTone(statusMessage);
 
   return (
-    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-      <span data-testid="market-sync-status" data-badge-tone={tone} className="kr-status-dot-badge max-w-full truncate tabular-nums">
+    <div className="flex min-w-0 items-center gap-1.5">
+      <span
+        data-testid="market-sync-status"
+        data-badge-tone={tone}
+        aria-label={statusMessage ?? "Piyasa durumu"}
+        className="kr-status-dot-badge max-w-full shrink-0 tabular-nums"
+      >
         <span className="kr-status-dot" data-tone={tone} aria-hidden="true" />
-        {statusMessage}
+        <span className="hidden truncate sm:inline">{statusMessage}</span>
       </span>
       <button
         type="button"
@@ -38,9 +43,13 @@ export function MarketRefreshBadge({ statusMessage, loading, onRefresh }: Market
             .then(() => onRefresh())
             .finally(() => endRefreshClick(lockRef.current));
         }}
-        className="kr-btn-secondary kr-touch-btn shrink-0 px-2.5 text-xs"
+        className="kr-btn-secondary inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 px-2 text-xs"
       >
-        Fiyatları Yenile
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+          <path d="M21 12a9 9 0 1 1-2.2-5.9" />
+          <path d="M21 3v6h-6" />
+        </svg>
+        <span className="hidden sm:inline">Fiyatları Yenile</span>
       </button>
     </div>
   );

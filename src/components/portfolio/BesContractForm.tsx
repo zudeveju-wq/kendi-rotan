@@ -18,6 +18,7 @@ import {
   parsePositiveAmount,
   startDateFromTenureMonths,
 } from "./besUiHelpers";
+import { useBesFormGate } from "./useBesFormGate";
 
 export interface BesContractFormProps {
   initialContract?: BesContract | null;
@@ -89,6 +90,7 @@ export function BesContractForm({
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { showValidation, markTouched, markSubmitted } = useBesFormGate();
 
   const resolvedProvider =
     providerPreset === OTHER_PROVIDER ? customProvider.trim() : providerPreset;
@@ -144,7 +146,10 @@ export function BesContractForm({
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (validationHint || submitting) return;
+    if (validationHint || submitting) {
+      markSubmitted();
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -184,7 +189,7 @@ export function BesContractForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} data-testid="bes-contract-form" className="space-y-3">
+    <form onSubmit={handleSubmit} onChange={markTouched} data-testid="bes-contract-form" className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-xs text-slate-600">
           {tr.bes.providerLabel}
@@ -263,7 +268,7 @@ export function BesContractForm({
         {tr.bes.retirementEligibleLabel}
       </label>
 
-      <BesFundRowsEditor rows={funds} onChange={setFunds} testIdPrefix="bes-contract-fund" />
+      <BesFundRowsEditor rows={funds} onChange={setFunds} testIdPrefix="bes-contract-fund" emphasizeGap={showValidation} onInteract={markTouched} />
 
       <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-3">
         <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-medium text-slate-800">
@@ -367,7 +372,7 @@ export function BesContractForm({
             {submitLabel ?? (initialContract ? tr.bes.updateContractBtn : tr.bes.saveContractBtn)}
           </button>
         </div>
-        {validationHint ? (
+        {showValidation && validationHint ? (
           <p className="text-right text-xs text-slate-500" data-testid="bes-contract-validation-hint">
             {validationHint}
           </p>

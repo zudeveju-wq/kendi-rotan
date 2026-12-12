@@ -99,7 +99,7 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
     });
     const submitBtn = getEl<HTMLButtonElement>("bes-contract-submit");
     expect(submitBtn.disabled).toBe(true);
-    expect(getEl("bes-contract-validation-hint").textContent).toBeTruthy();
+    expect(document.querySelector('[data-testid="bes-contract-validation-hint"]')).toBeNull();
 
     // Etiket, süre (40 ay -> %15 hak ediş), fon (AEY %100), düzenli ödeme (4500 TL)
     await act(async () => {

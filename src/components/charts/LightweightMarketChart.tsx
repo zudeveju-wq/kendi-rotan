@@ -18,6 +18,7 @@ import {
   formatApproxTry,
   formatAxisQuote,
   formatQuotePrice,
+  formatSignedTrPercent,
   lockActiveChartSeries,
   type ChartTimeframe,
   type ChartViewMode,
@@ -342,7 +343,7 @@ export function LightweightMarketChart({
                 ? `${periodChangeLabel ?? "Dönem"}: —`
                 : masked
                   ? `${periodChangeLabel ?? "Dönem Değişimi"}: ${PRIVACY_MASK}`
-                  : `${periodChangeLabel ?? "Dönem"}: ${periodChangePct.startsWith("-") ? periodChangePct : `+${periodChangePct}`}%`}
+                  : `${periodChangeLabel ?? "Dönem"}: ${formatSignedTrPercent(periodChangePct)}`}
             </span>
           </div>
         </div>

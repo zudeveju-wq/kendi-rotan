@@ -350,7 +350,7 @@ describe("Portföy Değer Eğrisi Hesaplama Tutarlılığı", () => {
     const open = await renderOverview(false);
     const badge = open.container.querySelector('[data-testid="chart-period-change"]');
     const flowStrip = open.container.querySelector('[data-testid="portfolio-curve-flow-summary"]');
-    expect(badge?.textContent).toContain("Piyasa Getirisi (TWR): +5.00%");
+    expect(badge?.textContent).toContain("Piyasa Getirisi (TWR): +%5,00");
     expect(flowStrip).not.toBeNull();
     expect(flowStrip?.textContent).toContain("Değer Değişimi:");
     expect(flowStrip?.textContent).toContain("Net Giriş/Çıkış:");

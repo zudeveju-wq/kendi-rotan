@@ -196,6 +196,7 @@ export {
   formatAxisQuote,
   formatMoney,
   formatPercentageMetric,
+  formatSignedTrPercent,
   formatQuotePrice,
   formatUnitPrice,
   maskSensitiveValue,

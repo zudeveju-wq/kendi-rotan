@@ -56,6 +56,7 @@ export interface HoldingsMarketListProps {
   rawScopedHoldings?: ReadonlyArray<HoldingRecord>;
   isAllPortfolios?: boolean;
   onCategoryPortfolioChange?: (assetClass: AssetClass, selection: CategoryPortfolioSelection | null) => void;
+  suppressHeaderValue?: boolean;
 }
 
 export function HoldingsMarketList({
@@ -83,6 +84,7 @@ export function HoldingsMarketList({
   rawScopedHoldings,
   isAllPortfolios = false,
   onCategoryPortfolioChange,
+  suppressHeaderValue = false,
 }: HoldingsMarketListProps) {
   const safePortfolios = useMemo(
     () => (portfolios && portfolios.length > 1 ? sanitizeCustomPortfolios(portfolios) : []),
@@ -248,6 +250,7 @@ export function HoldingsMarketList({
               isAllPortfolios={isAllPortfolios}
               sortBy={sortBy}
               onCategoryPortfolioChange={onCategoryPortfolioChange}
+              suppressHeaderValue={suppressHeaderValue}
             />
           ))}
         </div>

@@ -26,12 +26,18 @@ function foldProvider(raw: string): string {
     .toLowerCase();
 }
 
+const TEFAS_FREE_FUND_CODES = new Set(["DAV", "DOV", "DRD", "DSD"]);
+
+export function isBlockedTefasFreeFund(code: string): boolean {
+  return TEFAS_FREE_FUND_CODES.has(code.trim().toUpperCase());
+}
+
 export function getStateFundSuggestionsForProvider(provider: string): string[] {
   const folded = foldProvider(provider);
   if (!folded) return [];
   for (const entry of BES_STATE_FUND_SUGGESTIONS) {
     if (entry.providerKeywords.some((kw) => folded.includes(foldProvider(kw)))) {
-      return [...entry.codes];
+      return entry.codes.filter((code) => !isBlockedTefasFreeFund(code));
     }
   }
   return [];

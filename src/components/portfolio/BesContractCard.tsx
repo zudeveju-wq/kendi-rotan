@@ -12,7 +12,7 @@ import {
   type BesContractFund,
   type BesPendingContribution,
 } from "@/core/finance";
-import { summarizePendingContributionTry } from "./besUiHelpers";
+import { formatBesFundLabel, summarizePendingContributionTry } from "./besUiHelpers";
 
 /** Yuvarlandığında %0 olan (< %0,5) artık fonları sözleşme görünümünden gizler. */
 export function visibleBesContractFunds(
@@ -101,6 +101,12 @@ export function BesContractCard({
               <MaskedAmount amount={balances.stateTry} currency="TRY" />
             </span>
           </div>
+
+          {visibleBesContractFunds(contract.funds).length > 0 ? (
+            <p className="truncate text-[11px] text-slate-500" data-testid={`bes-card-funds-${contract.id}`}>
+              {visibleBesContractFunds(contract.funds).map((fund) => formatBesFundLabel(fund.symbol)).join(" · ")}
+            </p>
+          ) : null}
 
           {participantReturn ? (
             <p

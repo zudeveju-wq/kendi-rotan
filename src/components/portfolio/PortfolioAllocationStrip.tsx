@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { MaskedAmount } from "@/components/privacy/MaskedAmount";
-import { tr } from "@/content/tr";
 import type { AssetClass, PortfolioAllocationSummary } from "@/core/finance";
 import {
   buildAllocationStripModel,
@@ -71,13 +69,6 @@ export function PortfolioAllocationStrip({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span data-testid="allocation-strip-title" className="font-semibold text-slate-700">
           {effectiveModel.title}
-        </span>
-        <span
-          data-testid="allocation-strip-total"
-          className="kr-tabular font-bold text-slate-900"
-        >
-          {tr.portfolio.allocationStripTotalLabel}:{" "}
-          <MaskedAmount amount={effectiveModel.totalValueTry} currency="TRY" />
         </span>
       </div>
 
