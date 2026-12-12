@@ -12,7 +12,6 @@ import {
   ToolsAppSupportGroup,
   ToolsAppearanceGroup,
   ToolsDataImportGroup,
-  ToolsGroupHeader,
   ToolsGuideGroup,
   ToolsLegalGroup,
 } from "./ToolsTabSections";
@@ -44,21 +43,37 @@ export function ToolsTab({
   driveAutoSync,
 }: ToolsTabProps) {
   return (
-    <div className="space-y-4" data-testid="tools-tab-root">
+    <div className="space-y-3" data-testid="tools-tab-root">
       <VoluntarySupportCard isAndroidApp={isAndroidApp} />
 
-      <section
-        aria-label={tr.tools.groups.backupTitle}
+      <details
         data-testid="tools-group-backup"
-        className="kr-card space-y-4 p-4"
+        className="kr-card group p-3"
       >
-        <ToolsGroupHeader title={tr.tools.groups.backupTitle} desc={tr.tools.groups.backupDesc} />
-        <DriveAndFileBackupCard
-          state={state}
-          onRestoreState={onRestoreState}
-          driveAutoSync={driveAutoSync}
-        />
-      </section>
+        <summary
+          aria-label={tr.tools.groups.backupTitle}
+          className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"
+        >
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-slate-900">
+              {tr.tools.groups.backupTitle}
+            </span>
+            <span className="block truncate text-xs text-slate-500">
+              {tr.tools.groups.backupDesc}
+            </span>
+          </span>
+          <span className="shrink-0 text-xs font-medium text-slate-500 transition-transform group-open:rotate-180">
+            ▾
+          </span>
+        </summary>
+        <div className="mt-3 border-t border-slate-100 pt-3">
+          <DriveAndFileBackupCard
+            state={state}
+            onRestoreState={onRestoreState}
+            driveAutoSync={driveAutoSync}
+          />
+        </div>
+      </details>
 
       <ToolsAppearanceGroup
         displayCurrency={displayCurrency ?? state.displayCurrency}

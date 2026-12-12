@@ -66,8 +66,7 @@ export function VoluntarySupportCard({ isAndroidApp, donationUrl }: VoluntarySup
         </button>
       </div>
       <p data-testid="support-voluntary-disclosure" className="text-xs text-slate-600">
-        {trLegal.voluntaryDonationDisclosure} Uygulama %100 ücretsiz, reklamsız ve takipçisizdir;
-        rozet, özel tema veya kilitli özellik yoktur.
+        {trLegal.voluntaryDonationDisclosure}
       </p>
       {expanded ? (
         <div
