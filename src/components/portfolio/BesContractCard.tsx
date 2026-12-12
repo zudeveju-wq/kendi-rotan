@@ -83,7 +83,10 @@ export function BesContractCard({
               {contract.provider} · {contract.label}
             </h3>
             {pendingItems.length > 0 ? (
-              <span className="kr-badge-amber shrink-0 text-[11px]">
+              <span
+                className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                style={{ backgroundColor: "var(--gold-soft)", color: "var(--warning-text)" }}
+              >
                 {pendingItems.length} bekleyen
               </span>
             ) : null}
@@ -93,7 +96,15 @@ export function BesContractCard({
             <span className="kr-badge-neutral shrink-0" data-testid={`bes-tenure-${contract.id}`}>
               {vesting.tenureMonths} {tr.bes.tenureSuffix}
             </span>
-            <span className="kr-badge-emerald shrink-0" data-testid={`bes-vesting-${contract.id}`}>
+            <span
+              className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+              style={
+                vestingRateDec.gt(0)
+                  ? { backgroundColor: "var(--positive-soft)", color: "var(--positive-text)" }
+                  : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+              }
+              data-testid={`bes-vesting-${contract.id}`}
+            >
               {tr.bes.vestingLabel} {vestingPctLabel}
             </span>
             <span className="min-w-0 truncate text-[11px] text-slate-500">

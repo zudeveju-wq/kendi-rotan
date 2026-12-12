@@ -211,7 +211,12 @@ export function BesContractDetailSheet({
                 {vesting.tenureMonths} {tr.bes.tenureSuffix}
               </span>
               <span
-                className="kr-badge-emerald kr-tabular shrink-0"
+                className="kr-tabular inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                style={
+                  vestingRateDec.gt(0)
+                    ? { backgroundColor: "var(--positive-soft)", color: "var(--positive-text)" }
+                    : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                }
                 data-testid={`bes-detail-vesting-${contract.id}`}
               >
                 {tr.bes.vestingLabel} {vestingPctLabel}

@@ -20,7 +20,11 @@ export function BesContractPendingList({
 }) {
   if (pendingItems.length === 0) return null;
   return (
-    <div data-testid={`bes-pending-list-${contractId}`} className="space-y-2 rounded-md border p-2.5 kr-tone-gold">
+    <div
+      data-testid={`bes-pending-list-${contractId}`}
+      className="space-y-2.5 rounded-md border kr-tone-gold"
+      style={{ padding: "12px" }}
+    >
       <p className="text-xs font-semibold">{tr.bes.pendingSectionLabel}</p>
       <ul className="space-y-2">
         {pendingItems.map((item) => {
@@ -29,7 +33,8 @@ export function BesContractPendingList({
             <li
               key={item.id}
               data-testid={`bes-pending-item-${item.id}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 kr-surface p-2 text-xs text-slate-800"
+              className="flex flex-wrap items-center justify-between gap-2.5 rounded-md border border-slate-200 kr-surface text-xs text-slate-800"
+              style={{ padding: "10px 12px" }}
             >
               <span className="min-w-0 break-words">
                 <MaskedAmount amount={item.amountTry} currency="TRY" className="font-semibold" />{" "}

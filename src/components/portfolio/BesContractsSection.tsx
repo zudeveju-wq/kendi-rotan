@@ -125,7 +125,10 @@ export function BesContractsSection({
           </span>
         </div>
 
-        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+        <div
+          className="h-2 w-full overflow-hidden rounded-full"
+          style={{ backgroundColor: "var(--border-subtle)" }}
+        >
           <div
             className="h-full rounded-full"
             style={{

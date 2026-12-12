@@ -179,7 +179,7 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
 
     const settleBtn = document.querySelector<HTMLButtonElement>('[data-testid^="bes-settle-"]');
     expect(settleBtn).not.toBeNull();
-    expect(document.body.textContent).toContain("5.000,00 TL blokajda");
+    expect(document.body.textContent).toContain("5.000,00 TL valörde");
     await act(async () => {
       settleBtn!.click();
     });
