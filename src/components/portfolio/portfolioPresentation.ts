@@ -47,6 +47,109 @@ export function portfolioHoldingTitle(
   return { symbol: cleanSymbol, secondaryName: cleanName };
 }
 
+function sameLabel(a: string, b: string): boolean {
+  return a.trim().toLocaleUpperCase("tr-TR") === b.trim().toLocaleUpperCase("tr-TR");
+}
+
+function cryptoBase(symbol: string): { title: string; pair: string } {
+  const compact = symbol.trim().toLocaleUpperCase("tr-TR").replace(/[-/\s]/g, "");
+  if (compact.endsWith("USDT") && compact.length > 4) return { title: compact.slice(0, -4), pair: "USDT" };
+  if (compact.endsWith("USDC") && compact.length > 4) return { title: compact.slice(0, -4), pair: "USDC" };
+  if (compact.endsWith("BUSD") && compact.length > 4) return { title: compact.slice(0, -4), pair: "BUSD" };
+  return { title: compact, pair: "USDT" };
+}
+
+function echoesSymbol(name: string, symbol: string, title: string): boolean {
+  const tokens = name
+    .toLocaleUpperCase("tr-TR")
+    .split(/[^A-Z0-9]+/u)
+    .filter((token) => token.length > 0);
+  if (tokens.length === 0) return true;
+  const allowed = new Set([
+    symbol.trim().toLocaleUpperCase("tr-TR"),
+    title,
+    `${title}USDT`,
+    `${title}USDC`,
+    `${title}.IS`,
+    `${title}.US`,
+  ]);
+  return tokens.every((token) => allowed.has(token));
+}
+
+export interface HoldingDetailHeading {
+  title: string;
+  subtitle: string;
+  chip: string | null;
+}
+
+/** Çekmece başlığı: ham parite tekrar etmez; alt satır ad veya sınıf/parite etiketidir. */
+export function holdingDetailHeading(input: {
+  symbol: string;
+  name?: string | null;
+  assetClass: string;
+  subType?: string | null;
+}): HoldingDetailHeading {
+  const symbol = input.symbol.trim();
+  const crypto = input.assetClass === "CRYPTO" ? cryptoBase(symbol) : null;
+  const title = crypto ? crypto.title : holdingDisplaySymbol(symbol);
+  const upper = symbol.toLocaleUpperCase("tr-TR");
+  const pair = crypto
+    ? `Kripto · ${crypto.pair}`
+    : input.assetClass === "BIST"
+      ? "BIST · TRY"
+      : input.assetClass === "US_EQUITY"
+        ? "ABD · USD"
+        : input.assetClass === "FUND"
+          ? input.subType === "EMEKLILIK"
+            ? "BEFAS · TRY"
+            : "Fon · TRY"
+          : input.assetClass === "COMMODITY"
+            ? upper.includes("GUMUS") || upper.includes("SILVER")
+              ? "Emtia · TRY"
+              : "Altın · TRY"
+            : input.assetClass === "FX"
+              ? "Döviz · TRY"
+              : input.assetClass === "EUROBOND"
+                ? "Eurobond · USD"
+                : "Nakit · TRY";
+  const name = (input.name ?? "").trim();
+  const readable =
+    name.length > 0 && !sameLabel(name, symbol) && !sameLabel(name, title) && !echoesSymbol(name, symbol, title);
+  return { title, subtitle: readable ? name : pair, chip: readable ? pair : null };
+}
+
+/** Kripto 7/24 piyasada 24s; seanslı varlıklarda günlük etiket. */
+export function dailyChangeLabel(assetClass: string): "24s Değişim" | "Günlük Değişim" {
+  return assetClass === "CRYPTO" ? "24s Değişim" : "Günlük Değişim";
+}
+
+/** tr-TR gruplama. `trimTrailing` sondaki sıfırları atar; kur satırı sabit hane tutar. */
+export function formatTrDecimal(raw: string, maxFraction = 8, trimTrailing = true): string {
+  let dec: Decimal;
+  try {
+    dec = new Decimal(raw);
+  } catch {
+    return "0";
+  }
+  if (!dec.isFinite()) return "0";
+  const digits = Math.max(0, Math.min(8, maxFraction));
+  const fixed = dec.abs().toDecimalPlaces(digits, Decimal.ROUND_HALF_UP).toFixed(digits);
+  const [intPart, fracRaw] = fixed.split(".");
+  let frac = fracRaw ?? "";
+  if (trimTrailing) frac = frac.replace(/0+$/, "");
+  const grouped = (intPart ?? "0").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const body = frac.length > 0 ? `${grouped},${frac}` : grouped;
+  return dec.isNegative() ? `-${body}` : body;
+}
+
+export function formatTrQuantity(raw: string): string {
+  return formatTrDecimal(raw, 8, true);
+}
+
+export function formatTrRate(raw: string): string {
+  return formatTrDecimal(raw, 4, false);
+}
+
 export function unitPriceTry(marketValueTry: string, quantity: string): string {
   const qty = money(quantity);
   const value = money(marketValueTry);

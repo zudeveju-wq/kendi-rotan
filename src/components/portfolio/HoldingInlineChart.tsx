@@ -20,7 +20,7 @@ export function HoldingInlineChart({ holding, usdTryRate }: HoldingInlineChartPr
   const feed = usePortfolioChartFeed(singleList, usdTryRate, holding.symbol);
 
   return (
-    <div data-testid="holding-inline-chart" className="min-w-0 w-full overflow-hidden">
+    <div data-testid="holding-inline-chart" data-right-price-scale="visible" className="min-w-0 w-full overflow-x-auto">
       <LightweightMarketChart
         title={`${feed.activeItem.displaySymbol} Fiyat Grafiği`}
         subtitle={feed.subtitle}

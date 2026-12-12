@@ -125,7 +125,14 @@ export function BottomSheetShell({
         <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2">
           <div className="min-w-0">
             <h3 className="min-w-0 text-base font-semibold">{title}</h3>
-            {subtitle ? <p className="truncate text-xs text-slate-600">{subtitle}</p> : null}
+            {subtitle ? (
+              <p
+                data-testid={dataTestId ? `${dataTestId}-subtitle` : undefined}
+                className="truncate text-xs text-slate-600"
+              >
+                {subtitle}
+              </p>
+            ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {headerActions}

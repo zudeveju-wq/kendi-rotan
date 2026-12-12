@@ -225,21 +225,32 @@ export function buildCryptoHistory(
   return buildPortfolioValueHistory(baseDec, startDec, timeframe, anchorIsoDate);
 }
 
+function seriesPrecisionFor(value: number): number {
+  if (!Number.isFinite(value) || value === 0) return 2;
+  const abs = Math.abs(value);
+  if (abs < 0.0001) return 8;
+  if (abs < 0.01) return 6;
+  if (abs < 10) return 4;
+  return 2;
+}
+
 /**
- * Seride 1 altinda fiyat varsa eksen minMove 0.0001, aksi halde 0.01.
+ * Fiyat büyüklüğüne göre eksen hassasiyeti.
+ * < 0,0001 → 8, < 0,01 → 6, < 10 → 4, aksi halde 2 hane. 0,00'a yuvarlanmaz.
  */
 export function chartSeriesPriceFormat(points: ReadonlyArray<Pick<OhlcPoint, "open" | "high" | "low" | "close" | "value">>): {
   type: "price";
   precision: number;
   minMove: number;
 } {
-  const needsFine = points.some((point) =>
-    [point.open, point.high, point.low, point.close, point.value].some(
-      (value) => Number.isFinite(value) && Math.abs(value) > 0 && Math.abs(value) < 1,
-    ),
-  );
-  const precision = needsFine ? 4 : 2;
-  return { type: "price", precision, minMove: precision === 4 ? 0.0001 : 0.01 };
+  let precision = 2;
+  for (const point of points) {
+    for (const value of [point.open, point.high, point.low, point.close, point.value]) {
+      if (typeof value !== "number") continue;
+      precision = Math.max(precision, seriesPrecisionFor(value));
+    }
+  }
+  return { type: "price", precision, minMove: Number((10 ** -precision).toFixed(precision)) };
 }
 
 /**

@@ -361,7 +361,7 @@ export function PortfolioManagerCard({
 
         {detailHolding ? (
           <HoldingDetailSheet
-            holding={detailHolding} usdTryRate={usdTryRate} totalPortfolioTry={totalPortfolioTry}
+            holding={detailHolding} usdTryRate={usdTryRate} totalPortfolioTry={totalPortfolioTry} holdingDaily={dailyPerformance.byHoldingId.get(detailHolding.id) ?? null} dailyByHoldingId={dailyPerformance.byHoldingId}
             onClose={() => { setDetailId(null); setDetailIndividualMode(false); }}
             onAddTrade={(side) => { const targetId = detailHolding.id; setDetailId(null); setTradeSheetState({ open: true, holdingId: targetId, side }); }}
             onEditHolding={!isConsolidatedDetail ? () => { const targetId = detailHolding.id; setDetailId(null); setEditingId(targetId); } : undefined}

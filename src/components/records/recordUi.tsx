@@ -7,6 +7,7 @@ import { undoAmount, type UndoEntry } from "@/components/dashboard/recordTypes";
 
 export function RecordEditSheet({
   title,
+  subtitle,
   testId,
   onClose,
   headerRightExtra,
@@ -14,6 +15,7 @@ export function RecordEditSheet({
   children,
 }: {
   title: string;
+  subtitle?: string;
   testId: string;
   onClose: () => void;
   headerRightExtra?: React.ReactNode;
@@ -26,6 +28,7 @@ export function RecordEditSheet({
       open
       onClose={onClose}
       title={title}
+      subtitle={subtitle}
       dataTestId={testId}
       headerActions={headerRightExtra}
       footer={footer}
