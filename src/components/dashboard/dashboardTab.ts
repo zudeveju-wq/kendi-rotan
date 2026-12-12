@@ -58,7 +58,9 @@ const QUICK_DRAWER_ACTIONS = new Set(["quick_add", "quick-add", "add", "ekle"]);
 export function normalizeAppTab(raw: string | null | undefined): AppTab | null {
   if (!raw) return null;
   const normalized = raw.trim().toLocaleLowerCase("tr-TR");
-  return LEGACY_AND_ALIAS_TAB_MAP[normalized] ?? null;
+  return Object.hasOwn(LEGACY_AND_ALIAS_TAB_MAP, normalized)
+    ? LEGACY_AND_ALIAS_TAB_MAP[normalized]
+    : null;
 }
 
 export function readSavedTab(
@@ -108,7 +110,9 @@ export function parseWidgetNavigationIntent(searchOverride?: string): WidgetNavi
     .toLocaleLowerCase("tr-TR");
 
   if (rawQuick) {
-    const mappedSheet = QUICK_SHEET_MAP[rawQuick];
+    const mappedSheet = Object.hasOwn(QUICK_SHEET_MAP, rawQuick)
+      ? QUICK_SHEET_MAP[rawQuick]
+      : undefined;
     if (mappedSheet) {
       return {
         tab: "ozet",

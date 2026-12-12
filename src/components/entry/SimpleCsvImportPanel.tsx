@@ -12,6 +12,7 @@ import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
 import {
+  MAX_CSV_BYTES,
   SAMPLE_CSV_FILENAME,
   analyzeCsvImportGrouping,
   buildSampleSimpleCsv,
@@ -138,6 +139,13 @@ export function SimpleCsvImportPanel({
   const handleCsvFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > MAX_CSV_BYTES) {
+      const limitMessage = "CSV dosyası en fazla 2 MB olabilir. Lütfen dosyayı bölüp tekrar deneyin.";
+      setVaultStatus(limitMessage);
+      showToast(limitMessage, "warning");
+      e.target.value = "";
+      return;
+    }
     const text = await file.text();
     setCsvText(text);
     setVaultStatus(null);

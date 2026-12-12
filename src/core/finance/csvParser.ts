@@ -95,6 +95,31 @@ const HEADER_ALIASES: Record<string, ImportValueField> = {
 };
 
 export const SAMPLE_CSV_FILENAME = "kendi-rotan-ornek.csv";
+export const MAX_CSV_BYTES = 2 * 1024 * 1024;
+export const MAX_IMPORT_ROWS = 2_000;
+export const MAX_NUMERIC_CELL_LENGTH = 40;
+
+/** Metnin UTF-8 bayt uzunlugunun verilen siniri asip asmadigini sifir bellek ayirarak kontrol eder. */
+export function exceedsUtf8ByteLimit(text: string, maxBytes: number): boolean {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code <= 0x7f) {
+      bytes += 1;
+    } else if (code <= 0x7ff) {
+      bytes += 2;
+    } else if (code >= 0xd800 && code <= 0xdbff) {
+      bytes += 4;
+      i += 1;
+    } else {
+      bytes += 3;
+    }
+    if (bytes > maxBytes) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /** Excel'de Türkçe karakter bozulmayan UTF-8 BOM + `;` ayraçlı sade örnek CSV üretir. */
 export function buildSampleSimpleCsv(): string {
@@ -127,6 +152,9 @@ export function normalizeImportNumber(raw: string, label: string): string {
   const trimmed = raw.trim();
   if (!trimmed) {
     throw new Error(`${label} bos olamaz.`);
+  }
+  if (trimmed.length > MAX_NUMERIC_CELL_LENGTH) {
+    throw new Error(`${label} en fazla ${MAX_NUMERIC_CELL_LENGTH} karakter olabilir.`);
   }
   const hasComma = trimmed.includes(",");
   const hasDot = trimmed.includes(".");
@@ -185,13 +213,26 @@ function detectDelimiter(headerLine: string): string {
   return ",";
 }
 
+export interface CsvParseLimitResult {
+  rows: ImportRawRow[];
+  limitError: string | null;
+}
+
 /**
- * CSV metnini (virgul, noktali virgul veya tab ayirici destekli) ham islem satirlarina donusturur.
+ * CSV metnini bayt (2 MB) ve satir (2.000) ust sinirlariyla guvenle ayristirir.
+ * Sinir asiminda tarayiciyi kilitlemeden kontrollu limitError dondurur.
  */
-export function parseCsvToImportRows(csvText: string): ImportRawRow[] {
+export function parseCsvToImportRowsSafe(csvText: string): CsvParseLimitResult {
+  if (exceedsUtf8ByteLimit(csvText, MAX_CSV_BYTES)) {
+    return {
+      rows: [],
+      limitError: "CSV içeriği 2 MB üst sınırını aşıyor. Lütfen dosyayı bölüp tekrar deneyin.",
+    };
+  }
+
   const withoutBom = csvText.replace(/^\uFEFF/, "");
   if (!withoutBom.trim()) {
-    return [];
+    return { rows: [], limitError: null };
   }
 
   const lines = withoutBom.split(/\r?\n/);
@@ -203,7 +244,7 @@ export function parseCsvToImportRows(csvText: string): ImportRawRow[] {
     }
   }
   if (headerLineIndex < 0) {
-    return [];
+    return { rows: [], limitError: null };
   }
 
   const delimiter = detectDelimiter(lines[headerLineIndex]);
@@ -215,12 +256,18 @@ export function parseCsvToImportRows(csvText: string): ImportRawRow[] {
     if (lines[lineIndex].trim().length === 0) {
       continue;
     }
+    if (rows.length >= MAX_IMPORT_ROWS) {
+      return {
+        rows: [],
+        limitError: `CSV tek seferde en fazla ${MAX_IMPORT_ROWS} veri satırı içerebilir. Lütfen dosyayı bölüp tekrar deneyin.`,
+      };
+    }
     const cells = splitCsvLine(lines[lineIndex], delimiter);
     const fileRowNumber = lineIndex + 1;
     const row: ImportRawRow = { fileRowNumber, cells: [] };
     headers.forEach((normKey, idx) => {
       const rawValue = cells[idx] ?? "";
-      const mapped = HEADER_ALIASES[normKey];
+      const mapped = Object.hasOwn(HEADER_ALIASES, normKey) ? HEADER_ALIASES[normKey] : undefined;
       const provenance: CellProvenance = {
         rowNumber: fileRowNumber,
         columnIndex: idx + 1,
@@ -236,5 +283,16 @@ export function parseCsvToImportRows(csvText: string): ImportRawRow[] {
     rows.push(row);
   }
 
-  return rows;
+  return { rows, limitError: null };
+}
+
+/**
+ * CSV metnini (virgul, noktali virgul veya tab ayirici destekli) ham islem satirlarina donusturur.
+ */
+export function parseCsvToImportRows(csvText: string): ImportRawRow[] {
+  const result = parseCsvToImportRowsSafe(csvText);
+  if (result.limitError) {
+    throw new Error(result.limitError);
+  }
+  return result.rows;
 }

@@ -257,10 +257,18 @@ export function useDashboardFeedbackActions(
         store.deleteNetWorthSnapshot(fingerprint);
         showToast("Aylık özet silindi.", "info");
       },
-      restoreState: (nextState: Partial<StoredAppState>) => {
+      restoreState: (nextState: Partial<StoredAppState>): boolean => {
         setPendingDemoCommit(null);
-        store.restoreState(nextState);
+        const persisted = store.restoreState(nextState);
+        if (persisted === false) {
+          showToast(
+            "Tarayıcı depolama alanı dolu olduğu için yedek kaydedilemedi. Eski verileri temizleyip tekrar deneyin.",
+            "warning",
+          );
+          return false;
+        }
         showToast("Yedek verileri geri yüklendi.", "success");
+        return true;
       },
     };
   }, [store, showToast]);

@@ -15,6 +15,7 @@ import {
   uploadBackupToDrive,
 } from "@/lib/backup/googleDriveBackup";
 import {
+  STORAGE_QUOTA_RESTORE_WARNING,
   clearPendingDriveIntent,
   consumePendingDriveIntent,
   formatBackupErrorMessage,
@@ -54,7 +55,7 @@ export type BackupBusyAction =
 
 export function useDriveAndFileBackup(
   state: StoredAppState,
-  onRestoreState: (nextState: Partial<StoredAppState>) => void,
+  onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void,
   externalAutoSync?: DriveAutoSyncController,
 ) {
   const { showToast } = useActionToast();
@@ -132,7 +133,11 @@ export function useDriveAndFileBackup(
         const outcome = await resolveDriveRestoreOutcome(accessToken, stateRef.current, passphraseRef.current);
         if (outcome.kind === "immediate") {
           const syncedAt = outcome.remoteModifiedTime ?? outcome.envelope.exportedAt;
-          onRestoreRef.current(outcome.envelope.payload);
+          if (onRestoreRef.current(outcome.envelope.payload) === false) {
+            setErrorMsg(STORAGE_QUOTA_RESTORE_WARNING);
+            showToast(STORAGE_QUOTA_RESTORE_WARNING, "warning");
+            return;
+          }
           writeLastDriveBackupAt(syncedAt);
           setLastDriveBackupAt(syncedAt);
           autoSyncRef.current.notifyManualSyncComplete(outcome.envelope.exportedAt, { clearDirty: true, isRestore: true, remoteModifiedTime: outcome.remoteModifiedTime, checksumSha256: outcome.envelope.checksumSha256 });
@@ -338,25 +343,26 @@ export function useDriveAndFileBackup(
 
   const handleConfirmRestore = () => {
     if (!pendingRestore) return;
-    const restoredSource = pendingRestore.source;
-    const restoredExportedAt = pendingRestore.envelope.exportedAt;
-    const { assetCount, tradeCount } = pendingRestore.summary;
-    const payload = pendingRestore.envelope.payload;
+    const { source: restoredSource, envelope, summary, remoteModifiedTime } = pendingRestore;
     setPendingRestore(null);
     setErrorMsg(null);
-    onRestoreState(payload);
+    if (onRestoreState(envelope.payload) === false) {
+      setErrorMsg(STORAGE_QUOTA_RESTORE_WARNING);
+      showToast(STORAGE_QUOTA_RESTORE_WARNING, "warning");
+      return;
+    }
     if (restoredSource === "drive") {
-      const syncedAt = pendingRestore.remoteModifiedTime ?? restoredExportedAt;
+      const syncedAt = remoteModifiedTime ?? envelope.exportedAt;
       writeLastDriveBackupAt(syncedAt);
       setLastDriveBackupAt(syncedAt);
-      autoSyncRef.current.notifyManualSyncComplete(restoredExportedAt, { clearDirty: true, isRestore: true, remoteModifiedTime: pendingRestore.remoteModifiedTime, checksumSha256: pendingRestore.envelope.checksumSha256 });
+      autoSyncRef.current.notifyManualSyncComplete(envelope.exportedAt, { clearDirty: true, isRestore: true, remoteModifiedTime, checksumSha256: envelope.checksumSha256 });
     } else {
-      updateDriveSyncMeta({ dirtyAt: null, localUpdatedAt: restoredExportedAt });
+      updateDriveSyncMeta({ dirtyAt: null, localUpdatedAt: envelope.exportedAt });
     }
     showToast(
       restoredSource === "drive"
-        ? `Drive yedeği geri yüklendi (${assetCount} varlık, ${tradeCount} işlem).`
-        : `Yedek dosyasındaki veriler geri yüklendi (${assetCount} varlık, ${tradeCount} işlem).`,
+        ? `Drive yedeği geri yüklendi (${summary.assetCount} varlık, ${summary.tradeCount} işlem).`
+        : `Yedek dosyasındaki veriler geri yüklendi (${summary.assetCount} varlık, ${summary.tradeCount} işlem).`,
       "success",
     );
   };

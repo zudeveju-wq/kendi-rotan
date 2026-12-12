@@ -14,7 +14,7 @@ import { useDriveAndFileBackup } from "./useDriveAndFileBackup";
 
 export interface DriveAndFileBackupCardProps {
   state: StoredAppState;
-  onRestoreState: (nextState: Partial<StoredAppState>) => void;
+  onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void;
   driveAutoSync?: DriveAutoSyncController;
 }
 

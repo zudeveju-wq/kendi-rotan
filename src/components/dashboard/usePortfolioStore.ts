@@ -83,6 +83,7 @@ export function usePortfolioStore() {
         lastPersistedRawRef.current = result.serialized;
         publishCrossTabMessage("STATE_UPDATED");
       }
+      return result;
     },
     [],
   );
@@ -342,13 +343,15 @@ export function usePortfolioStore() {
   useEffect(() => () => clearBesBasketTemplateBridge(), []);
 
   const restoreState = useCallback(
-    (incoming: Partial<StoredAppState>) => {
+    (incoming: Partial<StoredAppState>): boolean => {
       hasMutatedBeforeHydrateRef.current = true;
       savePreRestoreEmergencySnapshot(latestStateRef.current);
       const durable = buildDurableRestoredState(latestStateRef.current, incoming);
-      persistSynchronously(durable, false);
+      const persisted = persistSynchronously(durable, false);
+      if (!persisted.written) return false;
       setStateAtomic((prev) => buildDurableRestoredState(prev, incoming));
       records.dismissUndo();
+      return true;
     },
     [persistSynchronously, records, setStateAtomic],
   );

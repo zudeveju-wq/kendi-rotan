@@ -82,12 +82,12 @@ function sanitizeHttpStatus(raw: unknown): number | undefined {
   return raw >= 100 && raw <= 599 ? raw : undefined;
 }
 
-function resolveAppVersion(): string {
+export function resolveAppVersion(): string {
   const buildId = process.env.NEXT_PUBLIC_BUILD_ID;
   if (buildId && buildId.trim().length > 0) {
-    return sanitizeVersion(`v2.0-${buildId.trim()}`);
+    return sanitizeVersion(`v1.0-${buildId.trim()}`);
   }
-  return "v2.0";
+  return "v1.0";
 }
 
 export function detectBlackBoxPlatform(): BlackBoxPlatform {

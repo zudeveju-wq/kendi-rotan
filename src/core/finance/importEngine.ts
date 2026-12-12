@@ -1,15 +1,20 @@
 import Decimal from "decimal.js";
 import {
+  MAX_CSV_BYTES,
+  MAX_IMPORT_ROWS,
+  MAX_NUMERIC_CELL_LENGTH,
   SAMPLE_CSV_FILENAME,
   buildSampleSimpleCsv,
   type CellProvenance,
   type ImportRawRow,
   parseCsvToImportRows,
+  parseCsvToImportRowsSafe,
 } from "./csvParser";
 import type { CustomPortfolio } from "./customPortfolios";
 import { validateImportRow } from "./importRowValidation";
 import {
   formatProvenanceCoordinate,
+  makeProvenanceIssue,
   type ProvenanceIssue,
   type ProvenanceIssueCode,
 } from "./importProvenance";
@@ -17,10 +22,14 @@ import type { CurrencyCode, NumericString } from "./types";
 
 export type { CellProvenance, ImportRawRow, ProvenanceIssue, ProvenanceIssueCode };
 export {
+  MAX_CSV_BYTES,
+  MAX_IMPORT_ROWS,
+  MAX_NUMERIC_CELL_LENGTH,
   SAMPLE_CSV_FILENAME,
   buildSampleSimpleCsv,
   formatProvenanceCoordinate,
   parseCsvToImportRows,
+  parseCsvToImportRowsSafe,
 };
 
 export type ImportTxType =
@@ -133,6 +142,15 @@ function fnv1aHex(input: string, seed: number): string {
   return hash.toString(16).padStart(8, "0");
 }
 
+function fnv1aHexReverse(input: string, seed: number): string {
+  let hash = seed >>> 0;
+  for (let i = input.length - 1; i >= 0; i -= 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
 /**
  * Tekrar yuklemelerde deterministik tekillestirme icin kanonik parmak izi uretir.
  */
@@ -160,7 +178,7 @@ export function buildImportFingerprint(tx: {
   ].join("|");
 
   const partA = fnv1aHex(canonical, 2166136261);
-  const partB = fnv1aHex(canonical.split("").reverse().join(""), 2166136261);
+  const partB = fnv1aHexReverse(canonical, 2166136261);
   return `imp_${partA}${partB}`;
 }
 
@@ -168,7 +186,7 @@ export function buildImportFingerprint(tx: {
 export function buildImportFileFingerprint(source: string): string {
   const normalized = source.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trim();
   const partA = fnv1aHex(normalized, 2166136261);
-  const partB = fnv1aHex(normalized.split("").reverse().join(""), 2166136261);
+  const partB = fnv1aHexReverse(normalized, 2166136261);
   return `file_${partA}${partB}`;
 }
 
@@ -265,7 +283,36 @@ export function importTransactionsFromCsv(
   csvText: string,
   options: ImportBatchOptions = {},
 ): ImportBatchResult {
-  const rows = parseCsvToImportRows(csvText);
+  const parsed = parseCsvToImportRowsSafe(csvText);
+  if (parsed.limitError) {
+    const issue = makeProvenanceIssue(
+      { rowNumber: 1, columnIndex: 1, columnHeader: "CSV", rawValue: "" },
+      "error",
+      "INVALID_ROW_FORMAT",
+      parsed.limitError,
+    );
+    return {
+      imported: [],
+      skippedDuplicates: [],
+      invalidRows: [
+        {
+          rowNumber: 1,
+          fileRowNumber: 1,
+          errors: [parsed.limitError],
+          issues: [issue],
+          raw: { fileRowNumber: 1 },
+        },
+      ],
+      newPortfolioNames: [],
+      fileFingerprint: null,
+      summary: {
+        totalRows: 0,
+        importedCount: 0,
+        duplicateCount: 0,
+        invalidCount: 1,
+      },
+    };
+  }
   const fileFingerprint = buildImportFileFingerprint(csvText);
-  return importTransactionsFromRows(rows, { ...options, fileFingerprint });
+  return importTransactionsFromRows(parsed.rows, { ...options, fileFingerprint });
 }

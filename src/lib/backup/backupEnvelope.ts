@@ -11,6 +11,10 @@ export const BACKUP_FORMAT = "kendi-rotan/backup/v2" as const;
 export const BACKUP_SCHEMA_VERSION = 2 as const;
 /** Dosya ve Drive yedekleri icin ortak boyut siniri (10 MB). */
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
+/** Kanonik JSON serilestirme derinlik tavanı (stack overflow korumasi). */
+export const MAX_JSON_DEPTH = 32;
+/** Yedek icindeki tekil dizi alanlari icin ust kayit siniri. */
+export const MAX_BACKUP_ARRAY_ITEMS = 10_000;
 
 export type BackupPayload = StoredAppState;
 
@@ -112,6 +116,12 @@ function assertArray(value: unknown, label: string): unknown[] {
   if (!Array.isArray(value)) {
     throw new BackupError("MISSING_FIELD", `Yedek eksik veya bozuk: "${label}" listesi bulunamadı.`);
   }
+  if (value.length > MAX_BACKUP_ARRAY_ITEMS) {
+    throw new BackupError(
+      "INVALID_STRUCTURE",
+      `Yedek bozuk: "${label}" listesi en fazla ${MAX_BACKUP_ARRAY_ITEMS} kayıt içerebilir.`,
+    );
+  }
   return value;
 }
 
@@ -144,8 +154,13 @@ export function validateBackupPayload(payload: unknown): asserts payload is Back
         assertMoneyString(holding[field], `holdings[${index}].${field}`);
       }
     }
-    if (holding.trades !== undefined && !Array.isArray(holding.trades)) {
-      throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: ${index + 1}. varlığın işlem listesi okunamadı.`);
+    if (holding.trades !== undefined) {
+      if (!Array.isArray(holding.trades) || holding.trades.length > MAX_BACKUP_ARRAY_ITEMS) {
+        throw new BackupError(
+          "INVALID_STRUCTURE",
+          `Yedek bozuk: ${index + 1}. varlığın işlem listesi geçersiz veya sınır dışı.`,
+        );
+      }
     }
   });
 
@@ -159,8 +174,9 @@ export function validateBackupPayload(payload: unknown): asserts payload is Back
 
   assertArray(payload.netWorthSnapshots, "netWorthSnapshots");
   for (const field of OPTIONAL_ARRAY_FIELDS) {
-    if (payload[field] !== undefined && !Array.isArray(payload[field])) {
-      throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: "${field}" listesi okunamadı.`);
+    const candidate = payload[field];
+    if (candidate !== undefined && (!Array.isArray(candidate) || candidate.length > MAX_BACKUP_ARRAY_ITEMS)) {
+      throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: "${field}" listesi geçersiz veya sınır dışı.`);
     }
   }
 
@@ -177,15 +193,21 @@ export function validateBackupPayload(payload: unknown): asserts payload is Back
 }
 
 /** Anahtarlari siralayan kanonik JSON; checksum her ortamda ayni sonucu verir. */
-export function canonicalStringify(value: unknown): string {
+export function canonicalStringify(value: unknown, depth = 0): string {
+  if (depth > MAX_JSON_DEPTH) {
+    throw new BackupError(
+      "INVALID_STRUCTURE",
+      `Yedek yapısı en fazla ${MAX_JSON_DEPTH} düzey derinliğinde olabilir.`,
+    );
+  }
   if (Array.isArray(value)) {
-    return `[${value.map((item) => (item === undefined ? "null" : canonicalStringify(item))).join(",")}]`;
+    return `[${value.map((item) => (item === undefined ? "null" : canonicalStringify(item, depth + 1))).join(",")}]`;
   }
   if (isRecord(value)) {
     const parts = Object.keys(value)
       .filter((key) => value[key] !== undefined)
       .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonicalStringify(value[key])}`);
+      .map((key) => `${JSON.stringify(key)}:${canonicalStringify(value[key], depth + 1)}`);
     return `{${parts.join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";

@@ -30,7 +30,7 @@ export const trTools = {
   },
   appInfo: {
     versionLabel: "Sürüm",
-    versionValue: "v2.0 (Yerel Depolama + Google Drive E2EE · $0/ay)",
+    versionValue: "v1.0 (Yerel Depolama + Google Drive E2EE · $0/ay)",
     howToUseLabel: "Uygulama Rehberi",
   },
   tradeTabs: {

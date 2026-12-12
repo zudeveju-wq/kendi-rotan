@@ -26,7 +26,7 @@ export interface ToolsTabProps {
   onUpdateBesSettings?: (next: Partial<BesSettings>) => void;
   onResetToDemo: () => void;
   onClearAll: () => void;
-  onRestoreState: (nextState: Partial<StoredAppState>) => void;
+  onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
   driveAutoSync?: DriveAutoSyncController;
 }
