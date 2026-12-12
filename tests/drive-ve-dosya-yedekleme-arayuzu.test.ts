@@ -301,10 +301,15 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     const assignSpy = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
     const { host } = mountBackupCard(makeUserState());
 
-    await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="drive-backup-btn"]')!.click(); });
+    const refreshSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 401 }));
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="drive-backup-btn"]')!.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     await vi.waitFor(() => {
       expect(host.querySelector('[data-testid="backup-error-banner"]')?.textContent ?? "").toContain("kapatıldı");
     });
+    refreshSpy.mockRestore();
 
     const fallbackBtn = host.querySelector<HTMLButtonElement>('[data-testid="drive-redirect-fallback-btn"]')!;
     expect(fallbackBtn).not.toBeNull();
