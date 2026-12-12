@@ -42,7 +42,7 @@ export const trTransparency = {
     {
       id: "encrypted-cloud",
       lead: "Sunucuya açık gitmez:",
-      body: "Google Drive yedeği yalnızca kendi Google hesabındaki gizli uygulama klasörüne kaydedilir ve Kendi Rotan sunucularından geçmez; eski bulut kasası ise cihazda şifrelenir.",
+      body: "Google Drive yedeği yalnızca kendi Google hesabındaki gizli uygulama klasörüne kaydedilir ve Kendi Rotan sunucularından geçmez; yerel .json yedeği ise cihazında kalır.",
     },
     {
       id: "no-ads-no-tracking",

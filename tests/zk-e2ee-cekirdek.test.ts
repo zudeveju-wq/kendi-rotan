@@ -21,10 +21,7 @@ import {
   type Argon2idParams,
   type HybridKemProvider,
 } from "@/core/crypto";
-import { insertEncryptedVaultRecord, type SqlExecutor, type SqlParam } from "@/core/db";
 import { createAnonymousSession, type EntropySource } from "@/core/finance";
-import { deriveVaultAuthProof } from "@/core/finance/anonymousSession";
-import { POST as postVaultRoute } from "@/app/api/vault/route";
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -274,22 +271,6 @@ describe("Faz 6 — Neon Zero-Knowledge Semasi ve Sunucu Poka-Yoke Bekcisi", () 
     expect(inspection.clean).toBe(false);
     expect(inspection.financialFields).toEqual(expect.arrayContaining(["costTry", "balance"]));
 
-    // HTTP POST /api/vault rotasi duz metin finansal yukte HTTP 400 dondurmeli
-    const badReq = new Request("http://localhost/api/vault", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Vault-Proof": deriveVaultAuthProof(session.recoveryCode) },
-      body: JSON.stringify({
-        deviceId: session.deviceId,
-        amount: "85000",
-        envelope: validEnvelope,
-      }),
-    });
-    const badRes = await postVaultRoute(badReq);
-    expect(badRes.status).toBe(400);
-    const badBody = (await badRes.json()) as { error: string; offendingPaths: string[] };
-    expect(badBody.error).toBe("PLAINTEXT_FINANCIAL_FIELD");
-    expect(badBody.offendingPaths).toContain("amount");
-
     // Parola sizintisi da reddedilmeli
     expect(() =>
       assertZeroKnowledgeVaultPayload({
@@ -298,28 +279,6 @@ describe("Faz 6 — Neon Zero-Knowledge Semasi ve Sunucu Poka-Yoke Bekcisi", () 
         envelope: validEnvelope,
       }),
     ).toThrow(ZeroKnowledgeViolationError);
-
-    // Gecerli sifreli zarf DB deposuna yalnizca ciphertext ve zarf meta alanlariyla yazilmali
-    const sqlCalls: Array<{ sql: string; params: ReadonlyArray<SqlParam> }> = [];
-    const mockExec: SqlExecutor = async (sql, params = []) => {
-      sqlCalls.push({ sql, params });
-      return { rows: [], rowCount: 1 };
-    };
-    const stored = await insertEncryptedVaultRecord(mockExec, {
-      deviceId: session.deviceId,
-      envelope: validEnvelope,
-    });
-    expect(stored).toEqual({
-      stored: true,
-      deviceId: session.deviceId,
-      recordType: "portfolio",
-      keyVersion: 1,
-    });
-    expect(sqlCalls).toHaveLength(2);
-    expect(sqlCalls[0].sql).toMatch(/INSERT\s+INTO\s+devices/i);
-    expect(sqlCalls[0].params[1]).toBe(`zk-device:${session.deviceId}`);
-    expect(sqlCalls[1].sql).toMatch(/INSERT\s+INTO\s+encrypted_vault_records/i);
-    expect(JSON.stringify(sqlCalls[1].params)).not.toContain("GARAN.IS");
   });
 });
 

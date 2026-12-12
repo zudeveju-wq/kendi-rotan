@@ -28,9 +28,9 @@ describe("Google Play Store TWA & Yasal Sayfa Uyumlulugu", () => {
 
     const html = renderToStaticMarkup(createElement(VeriSilmePolitikasiPage));
     expect(html).toContain("Veri Silme Politikası");
-    expect(html).toContain("Ayarlar → Tüm Veriyi Sil");
-    expect(html).toContain("Bulut Kasasını Sil");
-    expect(html).toContain("Kasa şifresi unutulduğunda");
+    expect(html).toContain("Ayarlar → Tüm Verileri Temizle");
+    expect(html).toContain("drive.appdata");
+    expect(html).toContain("Parola unutulduğunda");
     expect(html).toContain('href="/gizlilik"');
     expect(html).toContain('href="/"');
   });

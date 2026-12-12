@@ -13,8 +13,6 @@ import { BesContractsSection } from "@/components/portfolio/BesContractsSection"
 import type { BesContractsActions } from "@/components/portfolio/besUiHelpers";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
-import { VaultConflictBanner } from "@/components/privacy/VaultConflictBanner";
-import { VaultCredentialsForm } from "@/components/privacy/VaultCredentialsForm";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { summarizeAssetAllocation } from "@/core/finance";
 
@@ -202,23 +200,7 @@ describe("Tasarım / UX Cilası — İlk Açılış Rehberi, Başparmak Bölgesi
     expect(css).toContain("padding-bottom: calc(0.25rem + env(safe-area-inset-bottom, 0px))");
   });
 
-  it("VaultConflictBanner sade adımlı rehber sunar ve InlineConfirmButton 2 adımlı onay uygular", async () => {
-    const onForcePushLocal = vi.fn();
-    const bannerHtml = renderToStaticMarkup(
-      createElement(VaultConflictBanner, {
-        conflict: { currentVersion: 4, expectedVersion: 2, message: "conflict" },
-        busy: false,
-        merging: false,
-        onRefreshFromServer: vi.fn(),
-        onMergeAndSync: vi.fn(),
-        onForcePushLocal,
-      }),
-    );
-    expect(bannerHtml).toContain("İkisini Birleştir (Önerilen)");
-    expect(bannerHtml).toContain("Buluttaki Güncel Veriyi Al");
-    expect(bannerHtml).toContain("Bu Cihazdakini Koru");
-    expect(bannerHtml).not.toContain("409");
-
+  it("InlineConfirmButton 2 adımlı onay uygular", async () => {
     const onConfirm = vi.fn();
     roots.push(
       await render(
@@ -253,35 +235,5 @@ describe("Tasarım / UX Cilası — İlk Açılış Rehberi, Başparmak Bölgesi
       document.querySelector<HTMLButtonElement>('[data-testid="del-confirm-btn"]')?.click();
     });
     expect(onConfirm).toHaveBeenCalledTimes(1);
-  });
-
-  it("VaultCredentialsForm anahtar hatasını doğrudan Kasa Anahtarı kutusunun altında işaretler", async () => {
-    roots.push(
-      await render(
-        createElement(VaultCredentialsForm, {
-          recoveryCode: "",
-          passphrase: "",
-          showPassphrase: false,
-          copied: false,
-          busyAction: null,
-          onRecoveryCodeChange: vi.fn(),
-          onPassphraseChange: vi.fn(),
-          onToggleShowPassphrase: vi.fn(),
-          onGenerateCode: vi.fn(),
-          onCopyCode: vi.fn(),
-          onSubmitSync: (e) => e.preventDefault(),
-          onDownloadEncryptedBackup: vi.fn(),
-          onOpenRecoveryCard: vi.fn(),
-          errorMessage: "Kurtarma anahtarı XXXX-XXXX-XXXX-XXXX biçiminde olmalıdır.",
-        }),
-      ),
-    );
-
-    const input = document.querySelector<HTMLInputElement>('[data-testid="vault-recovery-code-input"]');
-    const inlineError = document.querySelector('[data-testid="vault-recovery-code-error"]');
-    expect(input?.getAttribute("aria-invalid")).toBe("true");
-    expect(input?.className).toContain("kr-input-error");
-    expect(inlineError?.textContent).toContain("XXXX-XXXX-XXXX-XXXX");
-    expect(document.querySelector('[data-testid="vault-error-msg"]')).not.toBeNull();
   });
 });

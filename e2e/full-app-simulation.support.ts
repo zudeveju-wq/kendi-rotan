@@ -68,42 +68,6 @@ export async function installSimulationMocks(page: Page) {
   await page.route("**/api/fx-rate**", async (route) => {
     await route.fulfill(json({ found: true, usdTry: "36.00", rate: "36.00", source: "db" }));
   });
-
-  const vaults = new Map<string, Record<string, unknown>>();
-  await page.route("**/api/vault**", async (route) => {
-    const req = route.request();
-    if (req.method() === "POST") {
-      const body = req.postDataJSON() as { deviceId?: string; envelope?: Record<string, unknown> };
-      vaults.set(String(body.deviceId ?? ""), body.envelope ?? {});
-      await route.fulfill(json({ stored: true, deviceId: body.deviceId, recordType: "full_vault", keyVersion: 1, vaultVersion: 1 }, 201));
-      return;
-    }
-    if (req.method() === "GET") {
-      const deviceId = new URL(req.url()).searchParams.get("deviceId") ?? "";
-      const envelope = vaults.get(deviceId);
-      const records = envelope
-        ? [{
-            device_id: deviceId,
-            record_type: envelope.recordType,
-            envelope_version: envelope.v,
-            alg: envelope.alg,
-            kdf: envelope.kdf,
-            pq_kem: envelope.pqKem,
-            ciphertext: envelope.ciphertext,
-            auth_tag: envelope.authTag,
-            iv: envelope.iv,
-            salt: envelope.salt,
-            key_version: envelope.keyVersion,
-            vault_version: 1,
-            kdf_params_json: JSON.stringify(envelope.kdfParams),
-            pq_kem_meta_json: JSON.stringify(envelope.pqKemMeta),
-          }]
-        : [];
-      await route.fulfill(json({ deviceId, records }));
-      return;
-    }
-    await route.continue();
-  });
 }
 
 export function watchPage(page: Page, info: TestInfo) {

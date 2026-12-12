@@ -62,7 +62,6 @@ describe("Paket B2-B — 1. Ayarlar (ToolsTab) 5 Gruplu Menü ve Halka Arz", () 
           onResetToDemo: vi.fn(),
           onClearAll: vi.fn(),
           onRestoreState: vi.fn(),
-          onVaultVersionChange: vi.fn(),
         }),
       ),
     );

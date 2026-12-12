@@ -14,7 +14,6 @@ import { ToolsTab } from "@/components/dashboard/ToolsTab";
 import { buildDashboardInsights } from "@/components/dashboard/dashboardInsights";
 import { createDefaultState, type StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
-import { SESSION_VAULT_KEY_STORAGE } from "@/components/privacy/vaultRecoveryHelpers";
 import { ActionToastProvider } from "@/components/ui/ActionToastProvider";
 import { createBackupEnvelope, serializeBackupEnvelope } from "@/lib/backup/backupEnvelope";
 import {
@@ -69,12 +68,12 @@ function mountBackupCard(state: StoredAppState, onRestoreState = vi.fn()) {
   return { host, onRestoreState };
 }
 
-function mountToolsTab(state: StoredAppState, legacyVaultOpenSignal = 0) {
+function mountToolsTab(state: StoredAppState) {
   return mount(createElement(PrivacyProvider, { defaultPrivate: false }, createElement(ActionToastProvider, null,
     createElement(ToolsTab, {
       state, insights: buildDashboardInsights("420000"), besSettings: state.besSettings!,
-      isAndroidApp: false, legacyVaultOpenSignal, onUpdateBesSettings: vi.fn(),
-      onResetToDemo: vi.fn(), onClearAll: vi.fn(), onRestoreState: vi.fn(), onVaultVersionChange: vi.fn(),
+      isAndroidApp: false, onUpdateBesSettings: vi.fn(),
+      onResetToDemo: vi.fn(), onClearAll: vi.fn(), onRestoreState: vi.fn(),
     }))));
 }
 
@@ -270,35 +269,14 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     expect(onRestoreRedirect).not.toHaveBeenCalled();
   });
 
-  it("Eski Neon kasası yeni kullanıcıda kapalı; bağlantılı, oturum kodlu veya bulut rozetinden gelindiğinde otomatik açık gelir", async () => {
-    const newState = createDefaultState();
-    const newHost = mountToolsTab(newState);
+  it("ToolsTab eski bulut kasası olmadan yedekleme ve şeffaflık kutusunu üstte gösterir", () => {
+    const newHost = mountToolsTab(createDefaultState());
     expect(newHost.querySelector('[data-testid="data-transparency-box"]')).not.toBeNull();
     expect(newHost.innerHTML.indexOf('data-testid="tools-group-backup"')).toBeLessThan(
       newHost.innerHTML.indexOf('data-testid="tools-group-appearance"'),
     );
-
-    const toggle = newHost.querySelector<HTMLButtonElement>('[data-testid="legacy-vault-bridge-toggle"]')!;
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(newHost.querySelector('[data-testid="legacy-vault-bridge-section"]')).toBeNull();
     expect(newHost.querySelector('[data-testid="privacy-backup-sheet"]')).toBeNull();
-
-    await act(async () => { toggle.click(); });
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(newHost.querySelector('[data-testid="privacy-backup-sheet"]')).not.toBeNull();
-
-    const legacyHost = mountToolsTab(makeUserState({ syncedVaultDeviceId: "11111111-1111-4111-8111-111111111111" }));
-    expect(legacyHost.querySelector('[data-testid="legacy-vault-bridge-toggle"]')?.getAttribute("aria-expanded")).toBe("true");
-    expect(legacyHost.querySelector('[data-testid="privacy-backup-sheet"]')).not.toBeNull();
-
-    const badgeTriggeredHost = mountToolsTab(newState, 1);
-    expect(badgeTriggeredHost.querySelector('[data-testid="legacy-vault-bridge-toggle"]')?.getAttribute("aria-expanded")).toBe("true");
-    expect(badgeTriggeredHost.querySelector('[data-testid="privacy-backup-sheet"]')).not.toBeNull();
-
-    window.sessionStorage.setItem(SESSION_VAULT_KEY_STORAGE, "ABCD-EFGH-JKLM-NPQR");
-    const sessionHost = mountToolsTab(newState);
-    await waitMs();
-    expect(sessionHost.querySelector('[data-testid="legacy-vault-bridge-toggle"]')?.getAttribute("aria-expanded")).toBe("true");
-    expect(sessionHost.querySelector('[data-testid="privacy-backup-sheet"]')).not.toBeNull();
   });
 
   it("popup kapandiginda ayni sekmede redirect dugmesini gosterir ve Tum Verileri Sil akisinda Drive token'ini temizler", async () => {
@@ -335,9 +313,9 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     );
     await requestAccessTokenWithPopup();
     expect(getCachedAccessToken()).toBe("token-before-wipe");
-    const toolsHost = mountToolsTab(makeUserState({ syncedVaultDeviceId: "11111111-1111-4111-8111-111111111111" }));
-    await act(async () => { toolsHost.querySelector<HTMLButtonElement>('[data-testid="clear-all-btn"]')!.click(); });
-    await act(async () => { toolsHost.querySelector<HTMLButtonElement>('[data-testid="confirm-clear-btn"]')!.click(); });
+    const toolsHost = mountToolsTab(makeUserState());
+    await act(async () => { toolsHost.querySelector<HTMLButtonElement>('[data-testid="tools-clear-all-btn"]')!.click(); });
+    await act(async () => { toolsHost.querySelector<HTMLButtonElement>('[data-testid="tools-clear-all-confirm"]')!.click(); });
     await waitMs();
     expect(getCachedAccessToken()).toBeNull();
   });

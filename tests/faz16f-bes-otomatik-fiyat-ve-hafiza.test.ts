@@ -9,7 +9,6 @@ import { parseStoredAppState } from "@/components/dashboard/portfolioStoreStorag
 import { usePortfolioStore } from "@/components/dashboard/usePortfolioStore";
 import { BesAllocationChangeForm } from "@/components/portfolio/BesAllocationChangeForm";
 import { BesOpeningBalanceForm } from "@/components/portfolio/BesOpeningBalanceForm";
-import { VAULT_SYNC_META_STORAGE_KEY } from "@/components/privacy/vaultOfflineQueue";
 import { createBesContract } from "@/core/finance";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -209,10 +208,6 @@ describe("Faz 16F — BES otomatik fiyat ve sözleşme hafızası", () => {
     expect(Number(document.querySelector('[data-testid="seq"]')?.textContent)).toBeGreaterThan(0);
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as StoredAppState;
     expect(stored.besContracts?.map((row) => row.provider)).toEqual(["AgeSA"]);
-    const meta = JSON.parse(localStorage.getItem(VAULT_SYNC_META_STORAGE_KEY) ?? "{}") as {
-      dirty?: boolean;
-    };
-    expect(meta.dirty).toBe(true);
     await act(async () => {
       first.root.unmount();
     });

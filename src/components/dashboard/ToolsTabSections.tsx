@@ -10,6 +10,7 @@ import { PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { tr } from "@/content/tr";
+import { disconnectGoogleDrive } from "@/lib/backup/googleDriveAuth";
 import { SupportFooter } from "./SupportFooter";
 
 export function ToolsGroupHeader({ title, desc }: { title: string; desc: string }) {
@@ -134,7 +135,10 @@ export function ToolsDataImportGroup({
           <InlineConfirmButton
             label={tr.tools.dataControls.clearAllBtn}
             confirmLabel={tr.tools.dataControls.clearAllConfirm}
-            onConfirm={onClearAll}
+            onConfirm={() => {
+              void disconnectGoogleDrive().catch(() => undefined);
+              onClearAll();
+            }}
             testId="tools-clear-all-btn"
             confirmTestId="tools-clear-all-confirm"
           />

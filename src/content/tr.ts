@@ -327,7 +327,7 @@ export const tr = {
     realValueLabel: "Reel Değer:",
     supportAria: "Proje bilgisi ve gönüllü destek",
     supportTitle: "Kendi Rotan — %100 Ücretsiz, Reklamsız ve Sıfır İzleyici",
-    supportSubtitle: "Ücret duvarı veya abonelik yoktur. Verileriniz tarayıcınızda ve şifreli kasada kalır.",
+    supportSubtitle: "Ücret duvarı veya abonelik yoktur. Verileriniz cihazınızda ve kendi Google Drive alanınızda kalır.",
     supportButton: "Projeyi Yaşat / Destekle",
     supportDescription: "Kendi Rotan açık kaynak ve $0/ay maliyetli topluluk ilkeleriyle geliştirilir. Gönüllü destekler yalnızca alan adı ve açık veri altyapısının sürekliliği için kullanılır.",
     supportOpenLink: "Gönüllü Destek Sayfasını Aç",
@@ -377,7 +377,7 @@ export const tr = {
       "Kendi Rotan, sıfır bilgi mimarisiyle çalışan, reklamsız ve izleyicisiz bir portföy takip uygulamasıdır.",
     dataDeletionTitle: "Veri Silme Politikası",
     dataDeletionSubtitle:
-      "Cihazınızdaki yerel verileri ve şifreli bulut kasası kaydını kalıcı olarak nasıl sileceğinizi adım adım inceleyin.",
+      "Cihazınızdaki yerel verileri ve Google Drive (drive.appdata) yedeğinizi kalıcı olarak nasıl sileceğinizi adım adım inceleyin.",
     lastUpdatedLabel: "Son güncelleme: 2026",
   },
   besExtra: trBesExtra,

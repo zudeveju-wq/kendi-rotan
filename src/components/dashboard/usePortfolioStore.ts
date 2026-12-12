@@ -8,7 +8,6 @@ import {
 } from "@/core/finance";
 import { isValidDeviceId } from "@/core/finance/anonymousSession";
 import { markLocalDataUpdatedAt } from "@/components/backup/driveAutoSyncState";
-import { markVaultClean, markVaultDirty } from "@/components/privacy/vaultOfflineQueue";
 import { publishCrossTabMessage } from "./crossTabSync";
 import {
   convertTryToDisplay, createDefaultState, derivePortfolioMetrics,
@@ -200,7 +199,6 @@ export function usePortfolioStore() {
       skipNextPersistRef.current = false;
       setStateAtomic(updater);
       setUserMutationSeq((seq) => seq + 1);
-      markVaultDirty();
       markLocalDataUpdatedAt();
     },
     [setStateAtomic],
@@ -292,7 +290,6 @@ export function usePortfolioStore() {
       ...prev, vaultVersion: nextVersion,
       ...(normalizedVaultId ? { syncedVaultDeviceId: normalizedVaultId } : {}),
     }));
-    markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
   }, [setStateAtomic]);
 
   const updateFireSettings = useCallback(
@@ -314,7 +311,6 @@ export function usePortfolioStore() {
     setStateAtomic((prev) => ({
       ...createDefaultState(), deviceId: prev.deviceId, vaultVersion: prev.vaultVersion,
     }));
-    markVaultDirty();
     records.dismissUndo();
   }, [persistSynchronously, records, setStateAtomic]);
 
@@ -352,7 +348,6 @@ export function usePortfolioStore() {
       const durable = buildDurableRestoredState(latestStateRef.current, incoming);
       persistSynchronously(durable, false);
       setStateAtomic((prev) => buildDurableRestoredState(prev, incoming));
-      markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
       records.dismissUndo();
     },
     [persistSynchronously, records, setStateAtomic],
@@ -367,10 +362,7 @@ export function usePortfolioStore() {
         ...mergeVaultStatesDeterministically(prev, remote, { isLocalDirty }).state,
         isDemoData: false,
       }));
-      if (options?.keepDirty) {
-        markVaultDirty();
-      } else {
-        markVaultClean({ syncedAtIso: new Date().toISOString(), clearConflict: true });
+      if (!options?.keepDirty) {
         records.dismissUndo();
       }
     },

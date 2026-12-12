@@ -33,17 +33,18 @@ export default function GizlilikPolitikasiPage() {
           1. Zero-Knowledge (Sıfır Bilgi) Mimarisi
         </h2>
         <p className="text-sm text-slate-700">
-          Kendi Rotan, finansal mahremiyetinizi korumak için uçtan uca sıfır bilgi
-          (Zero-Knowledge) mimarisiyle tasarlanmıştır. Portföy varlıklarınız, alım-satım
-          işlemleriniz, nakit akışı kayıtlarınız ve BES sözleşme verileriniz yalnızca
-          kendi cihazınızda <strong>Argon2id + AES-256-GCM</strong> algoritmalarıyla
-          şifrelenir.
+          Kendi Rotan, finansal mahremiyetinizi korumak için sıfır bilgi (Zero-Knowledge)
+          mimarisiyle tasarlanmıştır. Portföy varlıklarınız, alım-satım işlemleriniz, nakit
+          akışı kayıtlarınız ve BES sözleşme verileriniz varsayılan olarak yalnızca kendi
+          cihazınızın tarayıcı/uygulama deposunda saklanır.
         </p>
         <p className="text-sm text-slate-700">
-          Bulut senkronizasyonu kullanmayı seçtiğinizde dahi sunuculara yalnızca cihazınızda
-          şifrelenmiş kasa verisi (ciphertext) iletilir. Sunucuya ve geliştiriciye asla
-          düz metin finansal veri, kimlik numarası, ad-soyad, telefon numarası veya
-          e-posta adresi gönderilmez.
+          İsteğe bağlı Google Drive yedeklemesini kullanmayı seçtiğinizde yedek dosyası
+          yalnızca kendi Google hesabınızdaki gizli uygulama klasörüne (
+          <code className="font-mono text-xs">drive.appdata</code>) kaydedilir; parola ile
+          korumayı açarsanız cihaz içinde <strong>Argon2id + AES-256-GCM</strong> ile
+          şifrelenir. Kendi Rotan sunucularına asla düz metin finansal veri, kimlik numarası,
+          ad-soyad, telefon numarası veya e-posta adresi gönderilmez.
         </p>
       </section>
 
@@ -90,8 +91,9 @@ export default function GizlilikPolitikasiPage() {
         </h2>
         <p className="text-sm text-slate-700">
           Verilerinizin tek sahibi sizsiniz. İstediğiniz zaman cihazınızdaki tüm yerel
-          verileri ve varsa sunucudaki şifreli bulut kasası kaydınızı kalıcı olarak
-          silebilirsiniz.
+          verileri ve varsa Google Drive (<code className="font-mono text-xs">drive.appdata</code>)
+          yedeğinizi kalıcı olarak silebilir, ayrıca verilerinizi tek tıkla yerel{" "}
+          <code className="font-mono text-xs">.json</code> dosyası olarak dışa aktarabilirsiniz.
         </p>
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <Link

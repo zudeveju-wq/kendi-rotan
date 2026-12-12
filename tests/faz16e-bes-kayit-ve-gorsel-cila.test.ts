@@ -9,7 +9,6 @@ import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { ManualCashflowSection } from "@/components/fire/ManualCashflowSection";
 import { PortfolioCategoryGroup } from "@/components/portfolio/PortfolioCategoryGroup";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
-import { VAULT_SYNC_META_STORAGE_KEY } from "@/components/privacy/vaultOfflineQueue";
 import { createRecurringTemplate, type CashflowEntry } from "@/core/finance";
 import {
   buildBesContributionBuys,
@@ -175,8 +174,6 @@ describe("Faz 16E — BES kayıt bağlantısı ve görsel cila", () => {
     expect(rebalanced).toContain("NEW2:100.000000:400.00:fon");
     expect(new Decimal(rebalanced.match(/AAA:([^:]+)/)?.[1] ?? "1").isZero()).toBe(true);
     expect(rowText(host, "thyao")).toBe("1000");
-    const meta = JSON.parse(localStorage.getItem(VAULT_SYNC_META_STORAGE_KEY) ?? "{}") as { dirty?: boolean };
-    expect(meta.dirty).toBe(true);
 
     await act(async () => {
       root.unmount();
