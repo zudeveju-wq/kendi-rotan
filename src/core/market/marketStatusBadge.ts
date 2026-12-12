@@ -1,4 +1,11 @@
-import { isBistSessionOpen, isCryptoAlwaysOpen, isListedSessionOpen, formatIstanbulHhmm } from "./sessionCalendar";
+import {
+  isBistSessionOpen,
+  isCryptoAlwaysOpen,
+  isIstanbulWeekday,
+  isListedSessionOpen,
+  isUsCashSessionOpen,
+  formatIstanbulHhmm,
+} from "./sessionCalendar";
 
 export type MarketBadgeKind = "live" | "closed" | "cache" | "offline";
 
@@ -24,6 +31,42 @@ export function isHoldingSessionOpen(holding: SessionHoldingRef, now: Date): boo
 
 function isSessionAsset(assetClass: string): boolean {
   return assetClass === "CRYPTO" || assetClass === "BIST" || assetClass === "US_EQUITY";
+}
+
+export interface CategoryChangeLabel {
+  label: string;
+  isOpen: boolean;
+  statusTitle: string;
+}
+
+/**
+ * Varlik sinifina ve seans takvimine gore gunluk degisim etiketini cozer.
+ * Dunya standardi: kapali piyasada kirmizi yerine notr gri nokta ve
+ * "Son seans" / "Son is gunu" / "Son kapanis" ifadesi kullanilir.
+ */
+export function resolveCategoryChangeLabel(
+  assetClass: string,
+  now: Date = new Date(),
+): CategoryChangeLabel {
+  if (assetClass === "CRYPTO") {
+    return { label: "Bugün", isOpen: true, statusTitle: "7/24 açık" };
+  }
+  if (assetClass === "FUND") {
+    return { label: "Son iş günü", isOpen: false, statusTitle: "TEFAS/BEFAS günlük fiyat" };
+  }
+  if (assetClass === "BIST") {
+    return isBistSessionOpen(now)
+      ? { label: "Bugün", isOpen: true, statusTitle: "Seans açık" }
+      : { label: "Son seans", isOpen: false, statusTitle: "Piyasa kapalı" };
+  }
+  if (assetClass === "US_EQUITY") {
+    return isUsCashSessionOpen(now)
+      ? { label: "Bugün", isOpen: true, statusTitle: "Seans açık" }
+      : { label: "Son seans", isOpen: false, statusTitle: "Piyasa kapalı" };
+  }
+  return isIstanbulWeekday(now)
+    ? { label: "Bugün", isOpen: true, statusTitle: "Piyasa açık" }
+    : { label: "Son kapanış", isOpen: false, statusTitle: "Piyasa kapalı" };
 }
 
 /**

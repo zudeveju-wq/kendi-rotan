@@ -102,6 +102,12 @@ export function isCryptoAlwaysOpen(): boolean {
   return true;
 }
 
+/** Europe/Istanbul saat diliminde hafta ici (Pzt-Cum) mi? */
+export function isIstanbulWeekday(now: Date): boolean {
+  const clock = zonedClock(now, "Europe/Istanbul");
+  return clock !== null && WEEKDAYS.has(clock.weekday);
+}
+
 function exchangeSuffix(symbol: string): string | null {
   const match = /\.([A-Z]{1,4})$/.exec(symbol.trim().toUpperCase());
   return match ? match[1] : null;

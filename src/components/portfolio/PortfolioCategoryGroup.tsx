@@ -17,6 +17,7 @@ import {
   type PortfolioHoldingGroup,
   type PortfolioSortKey,
 } from "@/core/finance";
+import { resolveCategoryChangeLabel } from "@/core/market/marketStatusBadge";
 import {
   buildCategoryPortfolioBuckets,
   CategoryPortfolioFilterBar,
@@ -101,6 +102,10 @@ export function PortfolioCategoryGroup({
   const groupPnlDec = toDecimal(group.pnlTry);
   const isGroupPositive = groupPnlDec.gte(0);
   const valueMode = viewMode === "value";
+  const sessionMeta = useMemo(
+    () => resolveCategoryChangeLabel(group.assetClass),
+    [group.assetClass],
+  );
 
   const portfolioBuckets = useMemo(
     () =>
@@ -216,7 +221,20 @@ export function PortfolioCategoryGroup({
       >
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-sm font-semibold text-slate-900">{group.label}</span>
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <span
+                data-testid={`category-session-dot-${group.assetClass}`}
+                data-session-open={sessionMeta.isOpen ? "true" : "false"}
+                title={sessionMeta.statusTitle}
+                aria-label={sessionMeta.statusTitle}
+                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{
+                  backgroundColor: sessionMeta.isOpen ? "var(--positive)" : "var(--text-secondary)",
+                  opacity: sessionMeta.isOpen ? 1 : 0.6,
+                }}
+              />
+              <span className="truncate text-sm font-semibold text-slate-900">{group.label}</span>
+            </span>
             <span
               data-testid={`category-open-count-${group.assetClass}`}
               data-count={group.holdingCount}
@@ -239,7 +257,7 @@ export function PortfolioCategoryGroup({
                   color: groupDaily ? toneTextColor(groupDailyTone) : "var(--text-secondary)",
                 }}
               >
-                {tr.portfolio.todayLabel}{" "}
+                {sessionMeta.label}{" "}
                 {groupDaily ? (
                   <>
                     {signedPctLabel(groupDaily.dailyChangePct)} ({groupDailyPositivePrefix}
