@@ -58,72 +58,88 @@ export function FinancialXRayCard({
     : toDecimal(xray.marketGrowthTry).lt(0)
       ? "negative"
       : "neutral";
+  const pnlColor =
+    pnlTone === "positive"
+      ? "var(--positive-text)"
+      : pnlTone === "negative"
+        ? "var(--negative-text)"
+        : "var(--text-secondary)";
 
   return (
     <section
       aria-label={tr.overview.totalNetWorth}
       data-testid="financial-xray-card"
       data-overview-card="true"
-      className="kr-card space-y-2 p-3"
+      className="kr-card space-y-3 p-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-600">{tr.overview.totalNetWorth}</p>
-          {besBreakdown && toDecimal(besBreakdown.unvestedStateContributionTry).gt(0) ? (
-            <p data-testid="xray-net-bes-label" className="text-xs font-medium text-slate-600">
-              {tr.overview.netWorthExcludingUnvestedBes}
+      <div className="space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-600">{tr.overview.totalNetWorth}</p>
+            {besBreakdown && toDecimal(besBreakdown.unvestedStateContributionTry).gt(0) ? (
+              <p data-testid="xray-net-bes-label" className="text-[11px] text-slate-500">
+                {tr.overview.netWorthExcludingUnvestedBes}
+              </p>
+            ) : null}
+          </div>
+          <span
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium text-slate-600"
+            style={{ backgroundColor: "var(--bg-elevated)" }}
+          >
+            <span className="kr-status-dot" data-tone={xray.beatInflation ? "positive" : "neutral"} aria-hidden="true" />
+            {xray.beatInflation ? tr.overview.xrayBadgeBeatInflation : tr.overview.xrayBadgeBalanced}
+          </span>
+        </div>
+
+        <p className="kr-tabular text-2xl font-bold tracking-tight text-slate-900">
+          <MaskedAmount amount={displayNetWorth} currency={displayCurrency} />
+        </p>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          {displayCurrency === "TRY" && approxUsdLabel ? (
+            <p
+              data-testid="xray-approx-usd"
+              data-privacy-masked={isPrivacyMode ? "true" : "false"}
+              aria-label={tr.overviewPolish.approxUsdAria}
+              className="kr-tabular text-slate-500"
+            >
+              {approxUsdLabel}
             </p>
-          ) : null}
-          <p className="kr-tabular mt-0.5 text-2xl font-bold tracking-tight text-slate-900">
-            <MaskedAmount amount={displayNetWorth} currency={displayCurrency} />
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            {displayCurrency === "TRY" && approxUsdLabel ? (
-              <p
-                data-testid="xray-approx-usd"
-                data-privacy-masked={isPrivacyMode ? "true" : "false"}
-                aria-label={tr.overviewPolish.approxUsdAria}
-                className="kr-tabular text-xs text-slate-500"
-              >
-                {approxUsdLabel}
-              </p>
-            ) : (
-              <p data-testid="xray-approx-try" className="kr-tabular text-xs text-slate-500">
-                <MaskedAmount amount={xray.netWorthTry} currency="TRY" />
-              </p>
-            )}
-            {resolvedDaily ? (
-              <p data-testid="xray-daily-change" className="kr-status-dot-badge" style={{ color: dailyColor }}>
-                <span className="kr-status-dot" data-tone={dailyTone === "flat" ? "neutral" : dailyTone} aria-hidden="true" />
-                <span>{tr.portfolio.todayLabel}</span>
-                <span data-testid="xray-daily-pct">{signedPctLabel(resolvedDaily.dailyChangePct)}</span>
+          ) : (
+            <p data-testid="xray-approx-try" className="kr-tabular text-slate-500">
+              <MaskedAmount amount={xray.netWorthTry} currency="TRY" />
+            </p>
+          )}
+          {resolvedDaily ? (
+            <p data-testid="xray-daily-change" className="kr-tabular inline-flex items-center gap-1 text-slate-500">
+              <span>{tr.portfolio.todayLabel}</span>
+              <span className="font-medium" style={{ color: dailyColor }}>
+                <span data-testid="xray-daily-pct">{signedPctLabel(resolvedDaily.dailyChangePct)}</span>{" "}
                 <span data-testid="xray-daily-amt">
                   ({dailyPlus}
                   <MaskedAmount amount={resolvedDaily.dailyDelta} currency={resolvedDaily.currency} />)
                 </span>
-              </p>
-            ) : null}
-            <p data-testid="xray-total-pnl" className="kr-status-dot-badge">
-              <span className="kr-status-dot" data-tone={pnlTone} aria-hidden="true" />
-              <span>
-                {besBreakdown && toDecimal(besBreakdown.unvestedStateContributionTry).gt(0)
-                  ? "Toplam K/Z (Net)"
-                  : "Toplam K/Z"}
               </span>
-              <MaskedAmount amount={displayPnl} currency={displayCurrency} />
             </p>
-          </div>
+          ) : null}
         </div>
-        <span className="kr-status-dot-badge">
-          <span className="kr-status-dot" data-tone={xray.beatInflation ? "positive" : "neutral"} aria-hidden="true" />
-          {xray.beatInflation ? tr.overview.xrayBadgeBeatInflation : tr.overview.xrayBadgeBalanced}
-        </span>
+
+        <p data-testid="xray-total-pnl" className="kr-tabular flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
+          <span>
+            {besBreakdown && toDecimal(besBreakdown.unvestedStateContributionTry).gt(0)
+              ? "Toplam K/Z (Net):"
+              : "Toplam K/Z:"}
+          </span>
+          <span className="font-medium" style={{ color: pnlColor }}>
+            <MaskedAmount amount={displayPnl} currency={displayCurrency} />
+          </span>
+        </p>
       </div>
 
       {besBreakdown?.hasStateContributionFunds ? (
         <p
           data-testid="xray-bes-vesting-note"
-          className="kr-tabular text-xs text-slate-500"
+          className="kr-tabular text-[11px] text-slate-500"
         >
           {tr.overview.grossLabel}{" "}
           <MaskedAmount
@@ -146,7 +162,8 @@ export function FinancialXRayCard({
         <div
           aria-label={tr.overviewPolish.humanSummaryAria}
           data-testid="overview-human-summary"
-          className="kr-surface-subtle space-y-0.5 rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700"
+          className="space-y-0.5 rounded-md px-3 py-2 text-xs text-slate-700"
+          style={{ backgroundColor: "var(--bg-elevated)" }}
         >
           {humanSummary.map((line, index) => (
             <p key={index}>{line}</p>

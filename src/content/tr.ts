@@ -85,7 +85,7 @@ export const tr = {
     xrayBadgeBeatInflation: "Enflasyon Üstü Reel Büyüme",
     xrayBadgeBalanced: "Dengeli Birikim",
     totalNetWorth: "Toplam Net Varlık",
-    netWorthExcludingUnvestedBes: "Net Varlık (hak edilmemiş BES katkısı hariç)",
+    netWorthExcludingUnvestedBes: "Hak edilmemiş BES katkısı hariç",
     grossTotalIncludingUnvestedBes: "Brüt Toplam (hak edilmemiş BES katkısı dahil)",
     besGrossNetDiffLabel: "Fark (hak edilmemiş BES):",
     usdEquivalent: "USD Karşılığı:",
