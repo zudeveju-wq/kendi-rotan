@@ -121,7 +121,7 @@
 - `src/components/dashboard/useCustomPortfolioActions.ts` (289 satir): `useCustomPortfolioActions`
 - `src/components/dashboard/useDashboardFeedbackActions.ts` (276 satir): `useDashboardFeedbackActions`
 - `src/components/dashboard/useMacroCpiData.ts` (74 satir): `buildDefaultMacroCpiPayload`, `clearMacroCpiClientCache`, `useMacroCpiData`
-- `src/components/dashboard/useMobileBackGuard.ts` (263 satir): `DOUBLE_BACK_EXIT_WINDOW_MS`, `MOBILE_BACK_EXIT_PROMPT`, `MobileBackDecisionInput`, `MobileBackDecision`, `resolveMobileBackAction`, `isStandaloneAppMode`, `MobileBackGuardRuntimeOptions`, `attachMobileBackGuard`, `UseMobileBackGuardOptions`, `useMobileBackGuard`
+- `src/components/dashboard/useMobileBackGuard.ts` (294 satir): `DOUBLE_BACK_EXIT_WINDOW_MS`, `MOBILE_BACK_EXIT_PROMPT`, `MobileBackDecisionInput`, `MobileBackDecision`, `resolveMobileBackAction`, `isStandaloneAppMode`, `MobileBackGuardRuntimeOptions`, `attachMobileBackGuard`, `UseMobileBackGuardOptions`, `useMobileBackGuard`
 - `src/components/dashboard/usePortfolioStore.ts` (390 satir): `usePortfolioStore`
 - `src/components/dashboard/useRecordActions.ts` (188 satir): `useRecordActions`
 - `src/components/dashboard/useTradeActions.ts` (127 satir): `useTradeActions`
@@ -355,8 +355,8 @@
 - `tests/demo-real-data-separation.test.ts` (234 satir): _sembol yok_
 - `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (297 satir): _sembol yok_
 - `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (385 satir): _sembol yok_
-- `tests/drive-oauth-code-flow-ve-cerez.test.ts` (378 satir): _sembol yok_
-- `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (389 satir): _sembol yok_
+- `tests/drive-oauth-code-flow-ve-cerez.test.ts` (380 satir): _sembol yok_
+- `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (394 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (193 satir): _sembol yok_
 - `tests/faz11a-ui-ux-cilasi.test.ts` (260 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
@@ -405,7 +405,7 @@
 - `tests/kasa-silme-kaydi-tombstone.test.ts` (158 satir): _sembol yok_
 - `tests/kategori-ici-portfoy-kz-ve-buton-kontrast.test.ts` (344 satir): _sembol yok_
 - `tests/kategori-ici-urun-agirlik-bari.test.ts` (228 satir): _sembol yok_
-- `tests/konsol-temizligi-ve-mobil-geri-tusu.test.ts` (309 satir): _sembol yok_
+- `tests/konsol-temizligi-ve-mobil-geri-tusu.test.ts` (392 satir): _sembol yok_
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_
 - `tests/main-bug-taramasi-regresyon.test.ts` (338 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (196 satir): _sembol yok_

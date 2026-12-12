@@ -95,9 +95,11 @@ describe("driveOAuthCookie — AES-256-GCM durumsuz şifreleme ve koruma", () =>
     expect(enc1).not.toContain(plain);
     expect(decryptDriveRefreshToken(enc1, key)).toBe(plain);
 
-    // Kurcalanmis ciphertext / tag / format reddi
+    // Kurcalanmis ciphertext: son base64url karakteri degil, gercek bir bayt cevrilir.
     const parts = enc1.split(".");
-    const tampered = `${parts[0]}.${parts[1]}.${parts[2]}.${parts[3]!.slice(0, -2)}AA`;
+    const cipher = Buffer.from(parts[3]!, "base64url");
+    cipher[cipher.length - 1] ^= 0xff;
+    const tampered = `${parts[0]}.${parts[1]}.${parts[2]}.${cipher.toString("base64url")}`;
     expect(decryptDriveRefreshToken(tampered, key)).toBeNull();
     expect(decryptDriveRefreshToken("v2.abc.def.ghi", key)).toBeNull();
     expect(decryptDriveRefreshToken("bozuk-cerez", key)).toBeNull();

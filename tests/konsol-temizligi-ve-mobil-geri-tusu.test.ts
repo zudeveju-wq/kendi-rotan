@@ -209,7 +209,7 @@ describe("Konsol Temizligi (BES-DK, Hydration #418), Yasal Sekme Adi ve Mobil Ge
     expect(firstClientHtml).toBe(serverHtml);
   });
 
-  it("ilk yuklemede pushState yapmaz; ilk etkilesimde (pointerdown/keydown) passive+once tek sentinel kurar ve cift sentinel uretmez", () => {
+  it("ilk yuklemede pushState yapmaz; kalici passive dokunusta tek sentinel kurar ve cift sentinel uretmez", () => {
     let historyState: Record<string, unknown> | null = { page: "home" };
     const pushStateCalls: Array<Record<string, unknown>> = [];
     const backSpy = vi.fn();
@@ -223,6 +223,9 @@ describe("Konsol Temizligi (BES-DK, Hydration #418), Yasal Sekme Adi ve Mobil Ge
         pushState(state: Record<string, unknown>) {
           historyState = state;
           pushStateCalls.push(state);
+        },
+        replaceState(state: Record<string, unknown>) {
+          historyState = state;
         },
         back: backSpy,
       },
@@ -266,15 +269,15 @@ describe("Konsol Temizligi (BES-DK, Hydration #418), Yasal Sekme Adi ve Mobil Ge
 
     // Chrome History Manipulation Intervention uyumu: ilk yuklemede pushState yok
     expect(pushStateCalls).toHaveLength(0);
-    expect(listeners.get("pointerdown")?.[0]?.options).toEqual({ once: true, passive: true });
-    expect(listeners.get("keydown")?.[0]?.options).toEqual({ once: true, passive: true });
+    expect(listeners.get("pointerdown")?.[0]?.options).toEqual({ passive: true });
+    expect(listeners.get("keydown")?.[0]?.options).toEqual({ passive: true });
 
-    // Ilk kullanici etkilesimi sentinel kurar, ikinci etkilesim cift sentinel uretmez
+    // Ilk kullanici etkilesimi sentinel kurar; dinleyici kalir, ikinci etkilesim cift sentinel uretmez
     emit("pointerdown");
     expect(pushStateCalls).toHaveLength(1);
     expect(pushStateCalls[0]).toEqual({ page: "home", __krBackGuard: true });
-    expect(listeners.get("pointerdown") ?? []).toHaveLength(0);
-    expect(listeners.get("keydown") ?? []).toHaveLength(0);
+    expect(listeners.get("pointerdown") ?? []).toHaveLength(1);
+    expect(listeners.get("keydown") ?? []).toHaveLength(1);
 
     emit("keydown");
     expect(pushStateCalls).toHaveLength(1);
@@ -305,5 +308,85 @@ describe("Konsol Temizligi (BES-DK, Hydration #418), Yasal Sekme Adi ve Mobil Ge
 
     detach();
     expect(listeners.get("popstate") ?? []).toHaveLength(0);
+  });
+
+  it("ilk dokunus, ozet geri, ikinci dokunus ve ikinci geri sentinel yeniler; history yigilmaz", () => {
+    const stack: Array<Record<string, unknown>> = [{ page: "home" }];
+    let index = 0;
+    let pushCount = 0;
+    const backSpy = vi.fn();
+    const listeners = new Map<string, EventListener[]>();
+    const fakeWindow = {
+      history: {
+        get state() {
+          return stack[index];
+        },
+        pushState(state: Record<string, unknown>) {
+          stack.splice(index + 1);
+          stack.push(state);
+          index += 1;
+          pushCount += 1;
+        },
+        replaceState(state: Record<string, unknown>) {
+          stack[index] = state;
+        },
+        back: backSpy,
+      },
+      addEventListener(type: string, fn: EventListener) {
+        listeners.set(type, [...(listeners.get(type) ?? []), fn]);
+      },
+      removeEventListener(type: string, fn: EventListener) {
+        listeners.set(type, (listeners.get(type) ?? []).filter((entry) => entry !== fn));
+      },
+    } as unknown as Window;
+    const emit = (type: string) => {
+      if (type === "popstate" && index > 0) index -= 1;
+      for (const fn of [...(listeners.get(type) ?? [])]) fn(new Event(type));
+    };
+    const onCloseTopOverlay = vi.fn();
+    const onGoOverview = vi.fn();
+    let activeTab: "ozet" | "portfoy" | "araclar" = "portfoy";
+    let hasOpenOverlay = false;
+    const detach = attachMobileBackGuard({
+      targetWindow: fakeWindow,
+      isStandaloneOrApp: true,
+      getState: () => ({ hasOpenOverlay, activeTab, onCloseTopOverlay, onGoOverview, showToast: vi.fn() }),
+      now: () => 80_000,
+    });
+
+    emit("pointerdown");
+    expect(pushCount).toBe(1);
+    expect(stack).toHaveLength(2);
+    expect(listeners.get("pointerdown")).toHaveLength(1);
+    expect(listeners.get("keydown")).toHaveLength(1);
+
+    emit("popstate");
+    expect(onGoOverview).toHaveBeenCalledTimes(1);
+    expect(backSpy).not.toHaveBeenCalled();
+    expect(pushCount).toBe(2);
+    expect(stack).toHaveLength(2);
+
+    activeTab = "araclar";
+    hasOpenOverlay = true;
+    emit("pointerdown");
+    expect(pushCount).toBe(2);
+    expect(stack).toHaveLength(2);
+    expect(stack[index]?.__krBackGuard).toBe(true);
+
+    emit("popstate");
+    expect(onCloseTopOverlay).toHaveBeenCalledTimes(1);
+    expect(backSpy).not.toHaveBeenCalled();
+    expect(stack).toHaveLength(2);
+
+    for (let i = 0; i < 4; i += 1) {
+      emit("keydown");
+      emit("popstate");
+    }
+    expect(backSpy).not.toHaveBeenCalled();
+    expect(stack).toHaveLength(2);
+    expect(pushCount).toBe(7);
+    detach();
+    expect(listeners.get("pointerdown") ?? []).toHaveLength(0);
+    expect(listeners.get("keydown") ?? []).toHaveLength(0);
   });
 });

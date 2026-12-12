@@ -101,6 +101,37 @@ function ensureBackGuardSentinel(targetWindow: Window = window): boolean {
   return true;
 }
 
+function readHistoryRecord(targetWindow: Window): Record<string, unknown> {
+  if (!targetWindow.history.state || typeof targetWindow.history.state !== "object") {
+    return {};
+  }
+  return { ...(targetWindow.history.state as Record<string, unknown>) };
+}
+
+function withoutBackGuardSentinel(state: Record<string, unknown>): Record<string, unknown> {
+  if (!(BACK_GUARD_STATE_FLAG in state)) {
+    return state;
+  }
+  const next = { ...state };
+  delete next[BACK_GUARD_STATE_FLAG];
+  return next;
+}
+
+/**
+ * Kullanici etkilesiminde en fazla 1 sentinel:
+ * yoksa replaceState + tek pushState, varsa yalnizca replaceState ile tazeler.
+ */
+function refreshSentinelWithUserActivation(targetWindow: Window): void {
+  const base = withoutBackGuardSentinel(readHistoryRecord(targetWindow));
+  const sentinel = { ...base, [BACK_GUARD_STATE_FLAG]: true };
+  if (hasBackGuardSentinel(targetWindow)) {
+    targetWindow.history.replaceState(sentinel, "");
+    return;
+  }
+  targetWindow.history.replaceState(base, "");
+  targetWindow.history.pushState(sentinel, "");
+}
+
 export interface MobileBackGuardRuntimeOptions {
   targetWindow: Window;
   targetDocument?: Document;
@@ -118,8 +149,10 @@ export interface MobileBackGuardRuntimeOptions {
 /**
  * Chrome History Manipulation Intervention uyumlu geri tusu koruyucusunu baglar:
  * - Ilk yuklemede kullanici etkilesimi olmadan pushState yapmaz.
- * - Ilk gercek kullanici etkilesiminde (pointerdown / keydown, once + passive) sentinel'i tek sefer kurar.
- * - popstate geldiginde 3 kademeli karar motorunu calistirir ve cift sentinel eklemez.
+ * - pointerdown / keydown dinleyicileri passive ve kalicidir; her gercek dokunusta
+ *   kullanici etkilesimli sentinel eksikse yenilenir (en fazla 1 aktif sentinel).
+ * - popstate yakalaninca anlik pushState korumayi surdurur ve bir sonraki dokunusta
+ *   sentinel'in yeniden user-activation ile kurulmasini ister.
  */
 export function attachMobileBackGuard({
   targetWindow,
@@ -135,7 +168,7 @@ export function attachMobileBackGuard({
   let lastBackPressAtMs: number | null = null;
   let resetTimer: ReturnType<typeof setTimeout> | null = null;
   let allowExit = false;
-  let gestureArmed = false;
+  let hasUserActivatedSentinel = false;
 
   const clearResetTimer = () => {
     if (resetTimer !== null) {
@@ -145,17 +178,16 @@ export function attachMobileBackGuard({
   };
 
   const removeGestureListeners = () => {
-    targetWindow.removeEventListener("pointerdown", handleFirstGesture);
-    targetWindow.removeEventListener("keydown", handleFirstGesture);
+    targetWindow.removeEventListener("pointerdown", handleUserGesture);
+    targetWindow.removeEventListener("keydown", handleUserGesture);
   };
 
-  const handleFirstGesture = () => {
-    if (gestureArmed) {
+  const handleUserGesture = () => {
+    if (hasUserActivatedSentinel) {
       return;
     }
-    gestureArmed = true;
-    removeGestureListeners();
-    ensureBackGuardSentinel(targetWindow);
+    refreshSentinelWithUserActivation(targetWindow);
+    hasUserActivatedSentinel = true;
   };
 
   const handlePopState = () => {
@@ -196,15 +228,14 @@ export function attachMobileBackGuard({
     }
 
     if (decision.pushSentinel) {
-      gestureArmed = true;
-      removeGestureListeners();
       ensureBackGuardSentinel(targetWindow);
+      hasUserActivatedSentinel = false;
     }
   };
 
-  const passiveOnce: AddEventListenerOptions = { once: true, passive: true };
-  targetWindow.addEventListener("pointerdown", handleFirstGesture, passiveOnce);
-  targetWindow.addEventListener("keydown", handleFirstGesture, passiveOnce);
+  const passive: AddEventListenerOptions = { passive: true };
+  targetWindow.addEventListener("pointerdown", handleUserGesture, passive);
+  targetWindow.addEventListener("keydown", handleUserGesture, passive);
   targetWindow.addEventListener("popstate", handlePopState);
 
   return () => {
