@@ -1,3 +1,4 @@
+import { recordBlackBoxEvent } from "@/core/observability/blackBox";
 import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { hasPersonalVaultData } from "@/components/dashboard/vaultConflictMerge";
@@ -161,6 +162,11 @@ export async function runDriveAutoPush(
     const isAuthErr =
       error instanceof GoogleDriveError &&
       (error.code === "UNAUTHORIZED" || error.code === "AUTH_FAILED");
+    recordBlackBoxEvent({
+      code: isAuthErr ? "KR-DRV-01" : "KR-DRV-02",
+      module: "drive",
+      severity: isAuthErr ? "warn" : "error",
+    });
     updateDriveSyncMeta({
       dirtyAt: current.dirtyAt ?? new Date().toISOString(),
       ...(isAuthErr ? { sessionNeedsRefresh: true } : {}),
@@ -233,9 +239,11 @@ export async function runDriveSmartPullCheck(
       return { status: "skipped" };
     }
     if (error instanceof GoogleDriveError && error.code === "UNAUTHORIZED") {
+      recordBlackBoxEvent({ code: "KR-DRV-01", module: "drive", severity: "warn" });
       updateDriveSyncMeta({ sessionNeedsRefresh: true });
       return { status: "session_refresh_required" };
     }
+    recordBlackBoxEvent({ code: "KR-DRV-02", module: "drive", severity: "warn" });
     return { status: "skipped" };
   }
 }

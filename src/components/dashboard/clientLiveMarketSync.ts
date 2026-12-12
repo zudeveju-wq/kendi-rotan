@@ -6,6 +6,7 @@ import {
   type MarketPriceQuote,
   type ValuationHoldingLike,
 } from "@/core/finance";
+import { recordBlackBoxEvent } from "@/core/observability/blackBox";
 import { formatMarketBadge, type MarketBadgeKind } from "@/core/market/marketStatusBadge";
 import { isBistSessionOpen } from "@/core/market/sessionCalendar";
 
@@ -187,9 +188,24 @@ async function fetchTickerRows(symbols: readonly string[], fetchImpl: typeof fet
     query.set("symbols", JSON.stringify(symbols));
     const endpoint = `${LIVE_CRYPTO_TICKER_ENDPOINT}?${query.toString()}`;
     const response = await fetchImpl(endpoint, { signal: controller.signal, cache: "no-store" });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      recordBlackBoxEvent({
+        code: "KR-MKT-01",
+        module: "market",
+        severity: "warn",
+        httpStatus: response.status,
+      });
+      return null;
+    }
     return parseTickerRows(await response.json());
-  } catch {
+  } catch (err) {
+    const isTimeout =
+      err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError");
+    recordBlackBoxEvent({
+      code: isTimeout ? "KR-NET-01" : "KR-MKT-01",
+      module: "market",
+      severity: "warn",
+    });
     return null;
   } finally {
     clearTimeout(timer);

@@ -1,4 +1,5 @@
 import { createNeonHttpExecutor, getDatabaseStatus, type SqlExecutor } from "@/core/db";
+import type { KrErrorCode } from "@/core/observability/errorCatalog";
 
 export type HealthStatus = "ok" | "degraded";
 export type DatabaseHealthState = "connected" | "unconfigured" | "error";
@@ -15,6 +16,7 @@ export interface HealthPayload {
   timestamp: string;
   db: DatabaseHealthState;
   marketCache: MarketCacheSummary | null;
+  errorCode?: KrErrorCode;
 }
 
 interface AssetHealthRow extends Record<string, unknown> {
@@ -65,6 +67,7 @@ export async function buildHealthPayload(
         timestamp,
         db: "error",
         marketCache: null,
+        errorCode: "KR-NET-01",
       };
     }
   }
@@ -86,6 +89,7 @@ export async function buildHealthPayload(
       timestamp,
       db: "error",
       marketCache: null,
+      errorCode: "KR-NET-01",
     };
   }
 

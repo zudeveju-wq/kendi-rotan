@@ -1,3 +1,6 @@
+import { reportAnonymousErrorCode } from "@/core/observability/anonymousErrorReporter";
+import { recordBlackBoxEvent } from "@/core/observability/blackBox";
+import { resolveSafeError } from "@/core/observability/errorCatalog";
 import {
   BackupError,
   type BackupEnvelope,
@@ -126,10 +129,14 @@ export function formatBackupDateTimeTr(iso: string): string {
 }
 
 export function formatBackupErrorMessage(error: unknown, fallback: string): string {
+  const safeEntry = resolveSafeError(error, "KR-DRV-02");
+  recordBlackBoxEvent({
+    code: safeEntry.code,
+    module: safeEntry.module,
+    severity: safeEntry.severity,
+  });
+  void reportAnonymousErrorCode(safeEntry.code);
   if (error instanceof BackupError || error instanceof GoogleDriveError) {
-    return error.message;
-  }
-  if (error instanceof Error && error.message.trim().length > 0) {
     return error.message;
   }
   return fallback;

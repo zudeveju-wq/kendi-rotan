@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import type { DisplayCurrency, StoredAppState } from "./portfolioStoreDefaults";
 import { SimpleCsvImportPanel } from "@/components/entry/SimpleCsvImportPanel";
+import { FeedbackDrawer } from "@/components/help/FeedbackDrawer";
 import { HowToUseLauncher } from "@/components/help/HowToUseModal";
 import { NotificationPreferencesCard } from "@/components/notifications/NotificationPreferencesCard";
 import { PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
@@ -149,6 +150,8 @@ export function ToolsDataImportGroup({
 }
 
 export function ToolsAppSupportGroup({ isAndroidApp }: { isAndroidApp: boolean }) {
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+
   return (
     <section
       aria-label={tr.tools.groups.appTitle}
@@ -164,8 +167,20 @@ export function ToolsAppSupportGroup({ isAndroidApp }: { isAndroidApp: boolean }
             {tr.tools.appInfo.versionLabel}: {tr.tools.appInfo.versionValue}
           </p>
         </div>
-        <HowToUseLauncher />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="tools-feedback-open-btn"
+            onClick={() => setFeedbackOpen(true)}
+            className="min-h-[48px] rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+          >
+            Sorun Bildir / Geri Bildirim
+          </button>
+          <HowToUseLauncher />
+        </div>
       </div>
+
+      <FeedbackDrawer open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
 
       <SupportFooter hideSupport={isAndroidApp} />
     </section>

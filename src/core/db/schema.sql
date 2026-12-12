@@ -173,6 +173,32 @@ CREATE TABLE IF NOT EXISTS anonymous_daily_stats (
 CREATE INDEX IF NOT EXISTS idx_anonymous_daily_stats_date
     ON anonymous_daily_stats (stat_date DESC);
 
+-- 9b. Anonim gunluk teknik hata kodlari (yalnizca sabit opak KR-* kodlari, sifir PII, sifir serbest metin)
+CREATE TABLE IF NOT EXISTS anonymous_daily_error_counts (
+    stat_date DATE NOT NULL,
+    error_code TEXT NOT NULL CHECK (
+        error_code IN (
+            'KR-NET-01',
+            'KR-MKT-01',
+            'KR-DRV-01',
+            'KR-DRV-02',
+            'KR-E2EE-01',
+            'KR-BCK-01',
+            'KR-IMP-01',
+            'KR-PWA-01',
+            'KR-UI-01',
+            'KR-UNK-01'
+        )
+    ),
+    platform TEXT NOT NULL DEFAULT 'web' CHECK (platform IN ('web', 'android', 'pwa')),
+    error_count INTEGER NOT NULL DEFAULT 1 CHECK (error_count >= 1),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (stat_date, error_code, platform)
+);
+
+CREATE INDEX IF NOT EXISTS idx_anonymous_daily_error_counts_date
+    ON anonymous_daily_error_counts (stat_date DESC);
+
 -- 10. Resmi aylik TR TUFE ve ABD CPI-U makro enflasyon endeks serileri
 CREATE TABLE IF NOT EXISTS macro_cpi_series (
     series_code TEXT NOT NULL CHECK (series_code IN ('TR_CPI', 'US_CPI')),
