@@ -6,6 +6,8 @@ import {
 } from "@/core/finance";
 import {
   findCustomCashflowCategory,
+  formatFallbackCustomCategoryId,
+  pickFallbackCustomCategoryColor,
   type CustomCashflowCategory,
 } from "./customCashflowCategories";
 
@@ -102,7 +104,8 @@ export function cashflowCategoryLabel(
     return CATEGORY_LABELS[category as CashflowCategory];
   }
   const custom = findCustomCashflowCategory(category, customCategories);
-  return custom ? custom.name : category;
+  if (custom) return custom.name;
+  return formatFallbackCustomCategoryId(category) ?? category;
 }
 
 export function expenseCategoryColor(
@@ -111,6 +114,7 @@ export function expenseCategoryColor(
 ): string {
   const custom = findCustomCashflowCategory(category, customCategories);
   if (custom) return custom.color;
+  if (category.trim().startsWith("cat_")) return pickFallbackCustomCategoryColor(category);
   return EXPENSE_CATEGORY_COLORS[category as CashflowCategory] ?? "var(--negative)";
 }
 
@@ -120,6 +124,7 @@ export function incomeCategoryColor(
 ): string {
   const custom = findCustomCashflowCategory(category, customCategories);
   if (custom) return custom.color;
+  if (category.trim().startsWith("cat_")) return pickFallbackCustomCategoryColor(category);
   return "var(--positive-text)";
 }
 

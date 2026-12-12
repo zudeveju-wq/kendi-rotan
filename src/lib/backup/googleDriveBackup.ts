@@ -158,7 +158,7 @@ export async function isRemoteDriveBackupEncrypted(accessToken: string): Promise
 /** Drive yedegini indirir ve SHA-256 butunlugu ile (varsa E2EE) dogrular; hata durumunda yerel veriye dokunulmaz. */
 export async function downloadBackupFromDrive(
   accessToken: string,
-  options: { passphrase?: string } = {},
+  options: { passphrase?: string; onMetadata?: (meta: DriveBackupMetadata) => void } = {},
 ): Promise<BackupEnvelope> {
   const meta = await getDriveBackupMetadata(accessToken);
   if (!meta) {
@@ -167,6 +167,7 @@ export async function downloadBackupFromDrive(
       "Google Drive'da kayıtlı yedek bulunamadı. Önce 'Şimdi Yedekle' ile yedek oluşturun.",
     );
   }
+  options.onMetadata?.(meta);
   const response = await driveFetch(`${DRIVE_FILES_URL}/${encodeURIComponent(meta.id)}?alt=media`, accessToken);
   const declared = Number(response.headers?.get?.("content-length") ?? 0);
   if (declared > MAX_BACKUP_BYTES) {

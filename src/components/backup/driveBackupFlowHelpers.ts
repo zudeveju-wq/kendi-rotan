@@ -34,7 +34,7 @@ import {
 } from "./driveAutoSyncState";
 
 export type DriveRestoreOutcome =
-  | { kind: "immediate"; envelope: BackupEnvelope }
+  | { kind: "immediate"; envelope: BackupEnvelope; remoteModifiedTime?: string | null }
   | { kind: "preview"; preview: PendingRestorePreview };
 
 /** Cihazdaki portfoy/islem verilerine dokunmadan Drive baglantisini keser. */
@@ -119,14 +119,21 @@ export async function resolveDriveRestoreOutcome(
   passphrase?: string,
 ): Promise<DriveRestoreOutcome> {
   let envelope: BackupEnvelope;
+  let capturedModifiedTime: string | null = null;
   try {
-    envelope = await downloadBackupFromDrive(accessToken, { passphrase });
+    envelope = await downloadBackupFromDrive(accessToken, {
+      passphrase,
+      onMetadata: (meta) => {
+        capturedModifiedTime = meta.modifiedTime;
+      },
+    });
   } catch (error) {
     if (error instanceof BackupError && (error.code === "PASSPHRASE_REQUIRED" || error.code === "DECRYPTION_FAILED")) {
       updateDriveSyncMeta({ e2eeEnabled: true, e2eeSyncPaused: true });
     }
     throw error;
   }
+  const remoteModifiedTime = capturedModifiedTime ?? envelope.exportedAt;
   const summary = summarizeBackupEnvelope(envelope);
   enableDriveAutoSyncOnFirstConnect();
   updateDriveSyncMeta({
@@ -135,7 +142,7 @@ export async function resolveDriveRestoreOutcome(
   });
 
   if (isDemoDataActive(currentState) || !hasPersonalVaultData(currentState)) {
-    return { kind: "immediate", envelope };
+    return { kind: "immediate", envelope, remoteModifiedTime };
   }
 
   const freshnessCheck = isLocalDataNewerThanBackup({
@@ -149,6 +156,7 @@ export async function resolveDriveRestoreOutcome(
       source: "drive",
       envelope,
       summary,
+      remoteModifiedTime,
       localNewerWarning: freshnessCheck.isLocalNewer,
       localUpdatedAt: freshnessCheck.localTimestamp,
     },
