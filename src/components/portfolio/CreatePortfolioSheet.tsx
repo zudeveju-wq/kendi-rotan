@@ -101,7 +101,7 @@ export function CreatePortfolioSheet({
                   aria-pressed={active}
                   data-testid={`portfolio-type-chip-${type}`}
                   onClick={() => setPortfolioType(type)}
-                  className={`kr-touch-btn rounded-full border px-3 text-xs font-semibold ${
+                  className={`kr-touch-btn inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold leading-none ${
                     active ? "kr-chip-active" : "kr-btn-secondary"
                   }`}
                 >
@@ -127,7 +127,7 @@ export function CreatePortfolioSheet({
                   setError(null);
                   inputRef.current?.focus();
                 }}
-                className="kr-btn-secondary kr-touch-btn rounded-full px-3 text-xs"
+                className="kr-btn-secondary kr-touch-btn inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-full px-3.5 py-2 text-xs leading-none"
               >
                 {suggestion}
               </button>

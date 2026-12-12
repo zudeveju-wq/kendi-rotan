@@ -11,26 +11,41 @@ import {
 } from "@/core/finance";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
-import { CASHFLOW_TYPE_OPTIONS, CATEGORY_LABELS } from "@/components/fire/cashflowLabels";
+import {
+  CASHFLOW_TYPE_OPTIONS,
+  CATEGORY_LABELS,
+  getQuickCashflowTags,
+} from "@/components/fire/cashflowLabels";
+import type { CustomCashflowCategory, CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
+import { QuickCategoryTagRow } from "@/components/fire/QuickCategoryTagRow";
 import { PrivateNumberInput, RecordEditSheet, pickDraft } from "./recordUi";
 
 export function CashflowEditSheet({
   entry,
+  customCategories = [],
+  onAddCustomCategory,
   onClose,
   onSave,
 }: {
   entry: CashflowEntry;
+  customCategories?: ReadonlyArray<CustomCashflowCategory>;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onClose: () => void;
   onSave: (patch: CashflowEditPatch) => void;
 }) {
   const { isPrivacyMode } = usePrivacy();
   const [flowType, setFlowType] = useState<CashflowType>(entry.flowType);
-  const [category, setCategory] = useState(entry.category);
+  const [category, setCategory] = useState<string>(entry.category);
   const [flowDate, setFlowDate] = useState(entry.flowDate);
   const [amount, setAmount] = useState(isPrivacyMode ? "" : entry.amount);
   const [note, setNote] = useState(entry.note ?? "");
   const [error, setError] = useState<string | null>(null);
-  const categories = isIncomeFlowType(flowType) ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const isIncome = isIncomeFlowType(flowType);
+  const activeFlow: CustomCategoryFlow = isIncome ? "INCOME" : "EXPENSE";
+  const categories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const flowCustomCategories = customCategories.filter((item) => item.flow === activeFlow);
+  const quickTags = getQuickCashflowTags(isIncome);
+  const selectedTagId = quickTags.find((tag) => tag.category === category)?.id ?? null;
 
   const save = (event: React.FormEvent) => {
     event.preventDefault();
@@ -38,7 +53,7 @@ export function CashflowEditSheet({
     try {
       onSave({
         flowType,
-        category,
+        category: category as CashflowCategory,
         flowDate,
         amount: pickDraft(amount, entry.amount, isPrivacyMode),
         currency: "TRY",
@@ -71,12 +86,27 @@ export function CashflowEditSheet({
             ))}
           </select>
         </label>
+        <QuickCategoryTagRow
+          flow={activeFlow}
+          builtInTags={quickTags}
+          customCategories={customCategories}
+          selectedTagId={selectedTagId}
+          selectedCategory={category}
+          onSelectBuiltInTag={(tag) => setCategory(tag.category)}
+          onSelectCustomCategory={(cat) => setCategory(cat.id)}
+          onAddCustomCategory={onAddCustomCategory}
+        />
         <label className="block text-xs text-slate-600">
           Kategori
-          <select className="input-field mt-1 w-full" value={category} onChange={(event) => setCategory(event.target.value as CashflowCategory)}>
+          <select className="input-field mt-1 w-full" value={category} onChange={(event) => setCategory(event.target.value)}>
             {categories.map((item) => (
               <option key={item} value={item}>
                 {CATEGORY_LABELS[item]}
+              </option>
+            ))}
+            {flowCustomCategories.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
               </option>
             ))}
           </select>

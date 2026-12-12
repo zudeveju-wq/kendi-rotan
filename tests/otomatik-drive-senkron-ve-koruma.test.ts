@@ -19,6 +19,7 @@ import { DRIVE_APPDATA_SCOPE, clearGoogleDriveToken, trySilentAccessToken } from
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const ORIGINAL_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+const realSetTimeout = globalThis.setTimeout.bind(globalThis);
 const mounted: Array<{ host: HTMLDivElement; root: Root }> = [];
 
 function mountEl(element: ReactElement) {
@@ -73,19 +74,20 @@ function setOnline(value: boolean) {
   Object.defineProperty(window.navigator, "onLine", { value, configurable: true });
 }
 
-async function flushAsyncIo(rounds = 6) {
+async function flushAsyncIo(rounds = 8) {
   for (let i = 0; i < rounds; i += 1) {
     await act(async () => {
-      await new Promise<void>((resolve) => setImmediate(resolve));
+      await new Promise<void>((resolve) => realSetTimeout(resolve, 2));
     });
   }
 }
 
-async function waitUntil(predicate: () => boolean, maxRounds = 200) {
-  for (let i = 0; i < maxRounds; i += 1) {
+async function waitUntil(predicate: () => boolean, maxWaitMs = 3000) {
+  const deadline = performance.now() + maxWaitMs;
+  while (performance.now() < deadline) {
     if (predicate()) return;
     await act(async () => {
-      await new Promise<void>((resolve) => setImmediate(resolve));
+      await new Promise<void>((resolve) => realSetTimeout(resolve, 5));
     });
   }
 }
@@ -99,13 +101,14 @@ beforeEach(() => {
   setOnline(true);
 });
 
-afterEach(() => {
-  vi.useRealTimers();
+afterEach(async () => {
   while (mounted.length > 0) {
     const entry = mounted.pop()!;
     act(() => { entry.root.unmount(); });
     entry.host.remove();
   }
+  await flushAsyncIo(4);
+  vi.useRealTimers();
   clearGoogleDriveToken();
   vi.restoreAllMocks();
   if (ORIGINAL_CLIENT_ID === undefined) delete process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;

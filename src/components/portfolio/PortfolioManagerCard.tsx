@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState } from "react";
 import { tr } from "@/content/tr";
-import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
 import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
 import type {
   HoldingEditPatch, HoldingRecord, PortfolioTradeEditPatch, PortfolioTradeSubmitInput,
@@ -65,7 +64,7 @@ export interface PortfolioManagerCardProps {
 }
 
 export function PortfolioManagerCard({
-  holdings, usdTryRate, marketSyncInfo, onRefreshMarketPrices, onRefreshHistoricalFx,
+  holdings, usdTryRate, marketSyncInfo, onRefreshHistoricalFx,
   onAddHolding, onRecordTrade, onUpdateTrade, onDeleteTrade, onRemoveHolding, onUpdateHolding,
   onOpenChart, allocation, besContracts = [], besPendingContributions = [], besSettings, besActions,
   displayCurrency = "TRY", dailyChanges: externalDailyChanges, dailyPerformance: externalDailyPerformance,
@@ -265,13 +264,6 @@ export function PortfolioManagerCard({
           </div>
 
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-            {onRefreshMarketPrices ? (
-              <MarketRefreshBadge
-                statusMessage={marketSyncInfo?.statusMessage ?? null}
-                loading={Boolean(marketSyncInfo?.loading)}
-                onRefresh={onRefreshMarketPrices}
-              />
-            ) : null}
             <button
               type="button"
               data-testid="open-trade-entry-button"
@@ -307,6 +299,7 @@ export function PortfolioManagerCard({
           onDeletePortfolio={onDeletePortfolio}
           onClearPortfolio={onClearPortfolio}
           summaryOverride={summaryOverride}
+          besBreakdown={scopedBesBreakdown}
           positionCount={listedCount}
         />
 

@@ -1,6 +1,7 @@
 import { recordBlackBoxEvent } from "@/core/observability/blackBox";
 
 export const CHUNK_RELOAD_FLAG_KEY = "kr_chunk_reload_once";
+export const SW_UPDATE_RELOAD_FLAG_KEY = "kr_sw_update_reload_once";
 
 export function resolvePwaBuildId(raw?: string): string {
   const source = raw ?? process.env.NEXT_PUBLIC_BUILD_ID ?? "";
@@ -96,18 +97,75 @@ export function installChunkLoadRecovery(): () => void {
   };
 }
 
+export function attemptOneTimeSwUpdateReload(
+  storage: Storage | null = getSafeSessionStorage(),
+  reload: () => void = () => {
+    if (typeof window !== "undefined") window.location.reload();
+  },
+): boolean {
+  if (!storage) return false;
+  try {
+    if (storage.getItem(SW_UPDATE_RELOAD_FLAG_KEY) === "1") {
+      return false;
+    }
+    storage.setItem(SW_UPDATE_RELOAD_FLAG_KEY, "1");
+  } catch {
+    return false;
+  }
+  reload();
+  return true;
+}
+
+export function requestWaitingWorkerSkipWaiting(
+  registration: Pick<ServiceWorkerRegistration, "waiting"> | null | undefined,
+  hasExistingController: boolean,
+): boolean {
+  if (!hasExistingController || !registration?.waiting) {
+    return false;
+  }
+  try {
+    registration.waiting.postMessage({ type: "SKIP_WAITING" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function registerAndMonitorServiceWorker(buildId?: string): () => void {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
     return () => undefined;
   }
   let activeRegistration: ServiceWorkerRegistration | null = null;
   let disposed = false;
+  let hadInitialController = Boolean(navigator.serviceWorker.controller);
+
+  const attachUpdateListeners = (registration: ServiceWorkerRegistration) => {
+    requestWaitingWorkerSkipWaiting(registration, hadInitialController);
+    registration.addEventListener?.("updatefound", () => {
+      const installing = registration.installing;
+      if (!installing) return;
+      installing.addEventListener?.("statechange", () => {
+        if (installing.state === "installed" && navigator.serviceWorker.controller) {
+          hadInitialController = true;
+          requestWaitingWorkerSkipWaiting(registration, true);
+        }
+      });
+    });
+  };
+
+  const onControllerChange = () => {
+    if (disposed || !hadInitialController) return;
+    attemptOneTimeSwUpdateReload();
+  };
+
+  navigator.serviceWorker.addEventListener?.("controllerchange", onControllerChange);
 
   navigator.serviceWorker
     .register(buildServiceWorkerUrl(buildId), { updateViaCache: "none" })
     .then((registration) => {
       if (disposed) return;
       activeRegistration = registration;
+      attachUpdateListeners(registration);
       registration.update().catch(() => undefined);
     })
     .catch(() => {
@@ -120,14 +178,22 @@ export function registerAndMonitorServiceWorker(buildId?: string): () => void {
       activeRegistration?.update().catch(() => undefined);
     }
   };
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) {
+      activeRegistration?.update().catch(() => undefined);
+    }
+  };
 
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", onVisibilityChange);
   }
+  window.addEventListener("pageshow", onPageShow);
   return () => {
     disposed = true;
+    navigator.serviceWorker.removeEventListener?.("controllerchange", onControllerChange);
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", onVisibilityChange);
     }
+    window.removeEventListener("pageshow", onPageShow);
   };
 }

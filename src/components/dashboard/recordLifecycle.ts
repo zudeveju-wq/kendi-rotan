@@ -9,6 +9,7 @@ import {
   toDecimal,
   type NetWorthSnapshot,
 } from "@/core/finance";
+import { sanitizeCustomCashflowCategories } from "@/components/fire/customCashflowCategories";
 import { repairBesStateContributionPortfolios } from "./besStateContributionWrites";
 import { SSR_PLACEHOLDER_DEVICE_ID, type StoredAppState } from "./portfolioStoreDefaults";
 import { assertPositive, assertTradeDate, resolveHoldingCost } from "./recordCost";
@@ -366,19 +367,10 @@ export function restoreStoredRecords(
     portfolios: migrated.portfolios,
     holdings,
     cashflows: rawCashflows.map((item) => {
-      const model = createCashflowEntry(item);
-      return {
-        id: model.id,
-        flowType: model.flowType,
-        category: model.category,
-        amount: model.amount,
-        currency: model.currency,
-        flowDate: model.flowDate,
-        isRecurring: model.isRecurring,
-        note: model.note,
-        ...(model.updatedAt ? { updatedAt: model.updatedAt } : {}),
-      };
+      const m = createCashflowEntry(item);
+      return { id: m.id, flowType: m.flowType, category: m.category, amount: m.amount, currency: m.currency, flowDate: m.flowDate, isRecurring: m.isRecurring, note: m.note, ...(m.updatedAt ? { updatedAt: m.updatedAt } : {}) };
     }),
+    customCashflowCategories: sanitizeCustomCashflowCategories(incoming.customCashflowCategories),
     recurringTemplates: sanitizeRecurringTemplates(incoming.recurringTemplates),
     dividends: sanitizeDividends(incoming.dividends),
     besSettings: sanitizeBesSettings(incoming.besSettings, prev.besSettings),

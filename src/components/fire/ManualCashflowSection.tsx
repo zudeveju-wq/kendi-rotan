@@ -9,6 +9,7 @@ import { RecordActions } from "@/components/records/recordUi";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { normalizeCashflowType, type CashflowEntry } from "@/core/finance";
 import { CASHFLOW_TYPE_OPTIONS, cashflowCategoryLabel, formatYearMonthTr } from "./cashflowLabels";
+import type { CustomCashflowCategory, CustomCategoryFlow } from "./customCashflowCategories";
 
 function cashflowFlowLabel(flowType: string): string {
   try {
@@ -23,6 +24,8 @@ export interface ManualCashflowSectionProps {
   selectedMonth: string;
   allManualCashflows: CashflowEntry[];
   selectedMonthEntries: CashflowEntry[];
+  customCategories?: ReadonlyArray<CustomCashflowCategory>;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onRemoveCashflow: (id: string) => void;
   onUpdateCashflow: (id: string, patch: CashflowEditPatch) => void;
   onOpenAddSheet?: () => void;
@@ -36,6 +39,8 @@ export function ManualCashflowSection({
   selectedMonth,
   allManualCashflows,
   selectedMonthEntries,
+  customCategories = [],
+  onAddCustomCategory,
   onRemoveCashflow,
   onUpdateCashflow,
   onOpenAddSheet,
@@ -85,7 +90,7 @@ export function ManualCashflowSection({
               >
                 <div data-cashflow-main className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-slate-900">
-                    <span>{cashflowCategoryLabel(cf.category)}</span>
+                    <span>{cashflowCategoryLabel(cf.category, customCategories)}</span>
                     <span className="kr-tabular text-xs text-slate-500"> ({cf.flowDate})</span>
                   </p>
                   <p className="kr-tabular text-xs text-slate-600">
@@ -104,8 +109,8 @@ export function ManualCashflowSection({
                     <span className="text-[11px] text-slate-400">Şablondan</span>
                   ) : (
                     <RecordActions
-                      editLabel={`${cashflowCategoryLabel(cf.category)} kaydını düzenle`}
-                      deleteLabel={`${cashflowCategoryLabel(cf.category)} kaydını sil`}
+                      editLabel={`${cashflowCategoryLabel(cf.category, customCategories)} kaydını düzenle`}
+                      deleteLabel={`${cashflowCategoryLabel(cf.category, customCategories)} kaydını sil`}
                       editTestId={`cashflow-edit-${cf.id}`}
                       deleteTestId={`cashflow-delete-${cf.id}`}
                       onEdit={() => setEditingId(cf.id)}
@@ -122,6 +127,8 @@ export function ManualCashflowSection({
       {editing ? (
         <CashflowEditSheet
           entry={editing}
+          customCategories={customCategories}
+          onAddCustomCategory={onAddCustomCategory}
           onClose={() => setEditingId(null)}
           onSave={(patch) => onUpdateCashflow(editing.id, patch)}
         />

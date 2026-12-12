@@ -14,12 +14,21 @@ import {
   type RecurringCashflowTemplate,
   type RecurringCashflowTemplateInput,
 } from "@/core/finance";
-import { CASHFLOW_TYPE_OPTIONS, cashflowCategoryLabel, formatYearMonthTr } from "./cashflowLabels";
+import {
+  CASHFLOW_TYPE_OPTIONS,
+  cashflowCategoryLabel,
+  formatYearMonthTr,
+  getQuickCashflowTags,
+} from "./cashflowLabels";
+import type { CustomCashflowCategory, CustomCategoryFlow } from "./customCashflowCategories";
+import { QuickCategoryTagRow } from "./QuickCategoryTagRow";
 
 export type RecurringTemplateSheetProps =
   | {
       mode: "create";
       selectedMonth: string;
+      customCategories?: ReadonlyArray<CustomCashflowCategory>;
+      onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
       onClose: () => void;
       onAddTemplate: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
     }
@@ -27,6 +36,8 @@ export type RecurringTemplateSheetProps =
       mode: "revise";
       template: RecurringCashflowTemplate;
       selectedMonth: string;
+      customCategories?: ReadonlyArray<CustomCashflowCategory>;
+      onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
       onClose: () => void;
       onReviseTemplate: (templateId: string, effectiveFromMonth: string, newAmount: DecimalInput) => void;
     };
@@ -43,12 +54,14 @@ export function RecurringTemplateSheet(props: RecurringTemplateSheetProps) {
 
 function CreateTemplateForm({
   selectedMonth,
+  customCategories = [],
+  onAddCustomCategory,
   onClose,
   onAddTemplate,
 }: Extract<RecurringTemplateSheetProps, { mode: "create" }>) {
   const [title, setTitle] = useState("");
   const [flowType, setFlowType] = useState<CashflowType>("INCOME");
-  const [category, setCategory] = useState<CashflowCategory>("SALARY");
+  const [category, setCategory] = useState<string>("SALARY");
   const [amount, setAmount] = useState("");
   const [dayOfMonth, setDayOfMonth] = useState("1");
   const [startMonth, setStartMonth] = useState(selectedMonth);
@@ -56,7 +69,12 @@ function CreateTemplateForm({
   const [formError, setFormError] = useState<string | null>(null);
   const { isSubmitting, runGuarded } = useSubmitGuard();
 
-  const categories = isIncomeFlowType(flowType) ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const isIncome = isIncomeFlowType(flowType);
+  const activeFlow: CustomCategoryFlow = isIncome ? "INCOME" : "EXPENSE";
+  const categories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const flowCustomCategories = customCategories.filter((item) => item.flow === activeFlow);
+  const quickTags = getQuickCashflowTags(isIncome);
+  const selectedTagId = quickTags.find((tag) => tag.category === category)?.id ?? null;
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -64,9 +82,9 @@ function CreateTemplateForm({
     runGuarded(() => {
       try {
         onAddTemplate({
-          title: title.trim() || cashflowCategoryLabel(category),
+          title: title.trim() || cashflowCategoryLabel(category, customCategories),
           flowType,
-          category,
+          category: category as CashflowCategory,
           amount,
           currency: "TRY",
           dayOfMonth: Number(dayOfMonth) || 1,
@@ -128,18 +146,34 @@ function CreateTemplateForm({
             Kategori
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value as CashflowCategory)}
+              onChange={(e) => setCategory(e.target.value)}
               data-testid="recurring-category-select"
               className="input-field mt-1 w-full"
             >
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cashflowCategoryLabel(cat)}
+                  {cashflowCategoryLabel(cat, customCategories)}
+                </option>
+              ))}
+              {flowCustomCategories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
                 </option>
               ))}
             </select>
           </label>
         </div>
+
+        <QuickCategoryTagRow
+          flow={activeFlow}
+          builtInTags={quickTags}
+          customCategories={customCategories}
+          selectedTagId={selectedTagId}
+          selectedCategory={category}
+          onSelectBuiltInTag={(tag) => setCategory(tag.category)}
+          onSelectCustomCategory={(cat) => setCategory(cat.id)}
+          onAddCustomCategory={onAddCustomCategory}
+        />
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-xs text-slate-600">

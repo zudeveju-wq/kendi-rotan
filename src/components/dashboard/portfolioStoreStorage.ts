@@ -2,6 +2,7 @@
 
 import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
 import { migrateHoldingsToCustomPortfolios } from "@/core/finance";
+import { sanitizeCustomCashflowCategories } from "@/components/fire/customCashflowCategories";
 import { stripLegacyVaultFields } from "@/lib/backup/backupEnvelope";
 import { repairBesStateContributionPortfolios } from "./besStateContributionWrites";
 import { subscribeCrossTabMessages } from "./crossTabSync";
@@ -113,6 +114,7 @@ export function parseStoredAppState(
         : undefined,
       portfolios: migrated.portfolios,
       holdings: repairedHoldings,
+      customCashflowCategories: sanitizeCustomCashflowCategories(parsed.customCashflowCategories),
       recurringTemplates: sanitizeRecurringTemplates(parsed.recurringTemplates),
       dividends: sanitizeDividends(parsed.dividends),
       besSettings: sanitizeBesSettings(parsed.besSettings, prev.besSettings),

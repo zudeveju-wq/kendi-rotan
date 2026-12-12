@@ -206,7 +206,7 @@ export function usePortfolioStore() {
 
   const records = useRecordActions(latestStateRef, setUserState);
   const trades = useTradeActions(latestStateRef, setUserState, refreshMarketPrices);
-  const budgetTr = useBudgetAndTrActions(setUserState);
+  const budgetTr = useBudgetAndTrActions(setUserState, latestStateRef);
   const besContractsActions = useBesContractActions(setUserState, latestStateRef);
   const customPortfolios = useCustomPortfolioActions(
     latestStateRef, setUserState, state.portfolios, records.registerUndo,

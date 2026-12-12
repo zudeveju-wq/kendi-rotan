@@ -22,6 +22,7 @@ import {
 import { BudgetUnifiedListCard } from "./BudgetUnifiedListCard";
 import { CashflowAddSheet } from "./CashflowAddSheet";
 import { CashflowBarAndCategoryCard } from "./CashflowBarAndCategoryCard";
+import type { CustomCashflowCategory, CustomCategoryFlow } from "./customCashflowCategories";
 import { FireMilestonesCard } from "./FireMilestonesCard";
 import { FireSettingsSheet } from "./FireSettingsSheet";
 import {
@@ -39,6 +40,8 @@ export interface FireAndCashflowPanelProps {
   monthlyIncome?: string;
   cashflows: CashflowEntry[];
   recurringTemplates?: RecurringCashflowTemplate[];
+  customCategories?: ReadonlyArray<CustomCashflowCategory>;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   initialSubTab?: "budget" | "goal";
   onUpdateFireSettings: (patch: {
     annualExpense?: string;
@@ -70,6 +73,8 @@ export function FireAndCashflowPanel({
   monthlyIncome,
   cashflows,
   recurringTemplates = [],
+  customCategories = [],
+  onAddCustomCategory,
   initialSubTab = "budget",
   onUpdateFireSettings,
   onAddCashflow,
@@ -133,7 +138,7 @@ export function FireAndCashflowPanel({
     }
   }, [annualExpense, currentPortfolio, expectedRealReturn, monthlyContribution, monthlyIncome, withdrawalRate]);
 
-  const realReturnPctLabel = ratioToPercentInput(expectedRealReturn) || "0";
+  const realReturnPctLabel = (ratioToPercentInput(expectedRealReturn) || "0").replace(".", ",");
 
   return (
     <div className="space-y-4">
@@ -237,27 +242,27 @@ export function FireAndCashflowPanel({
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
+              <div className="min-w-0 rounded-md border border-slate-100 bg-slate-50 p-3">
                 <p className="text-[11px] uppercase text-slate-500">{tr.cashflow.incomeLabel}</p>
-                <p className="kr-tabular mt-1 text-base font-semibold" style={{ color: "var(--positive-text)" }}>
+                <p className="kr-tabular mt-1 whitespace-nowrap text-base font-semibold" style={{ color: "var(--positive-text)" }}>
                   <MaskedAmount amount={selectedMonthSummary.totalIncome} currency="TRY" />
                 </p>
               </div>
-              <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
+              <div className="min-w-0 rounded-md border border-slate-100 bg-slate-50 p-3">
                 <p className="text-[11px] uppercase text-slate-500">{tr.cashflow.expenseLabel}</p>
-                <p className="kr-tabular mt-1 text-base font-semibold" style={{ color: "var(--negative-text)" }}>
+                <p className="kr-tabular mt-1 whitespace-nowrap text-base font-semibold" style={{ color: "var(--negative-text)" }}>
                   <MaskedAmount amount={selectedMonthSummary.totalExpense} currency="TRY" />
                 </p>
               </div>
-              <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
+              <div className="min-w-0 rounded-md border border-slate-100 bg-slate-50 p-3">
                 <p className="text-[11px] uppercase text-slate-500">{tr.cashflow.netCashflowLabel}</p>
-                <p className="kr-tabular mt-1 text-base font-semibold text-slate-900">
+                <p className="kr-tabular mt-1 whitespace-nowrap text-base font-semibold text-slate-900">
                   <MaskedAmount amount={selectedMonthSummary.netCashflow} currency="TRY" />
                 </p>
               </div>
-              <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
+              <div className="min-w-0 rounded-md border border-slate-100 bg-slate-50 p-3">
                 <p className="text-[11px] uppercase text-slate-500">{tr.cashflow.savingsRateLabel}</p>
-                <p className="kr-tabular mt-1 text-base font-semibold text-slate-900">
+                <p className="kr-tabular mt-1 whitespace-nowrap text-base font-semibold text-slate-900">
                   <MaskedMetric value={selectedMonthSummary.savingsRatePct} isPercentage maskWhenPrivate={false} />
                 </p>
               </div>
@@ -268,6 +273,7 @@ export function FireAndCashflowPanel({
             monthlySummaries={monthlySummaries}
             selectedMonth={selectedMonth}
             selectedMonthSummary={selectedMonthSummary}
+            customCategories={customCategories}
             onSelectMonth={setSelectedMonth}
           />
 
@@ -276,6 +282,8 @@ export function FireAndCashflowPanel({
             allManualCashflows={cashflows}
             selectedMonthEntries={selectedMonthEntries}
             recurringTemplates={recurringTemplates}
+            customCategories={customCategories}
+            onAddCustomCategory={onAddCustomCategory}
             onRemoveCashflow={onRemoveCashflow}
             onUpdateCashflow={onUpdateCashflow}
             onOpenAddCashflowSheet={() => setIsCashflowSheetOpen(true)}
@@ -339,6 +347,8 @@ export function FireAndCashflowPanel({
       {isCashflowSheetOpen ? (
         <CashflowAddSheet
           defaultDate={todayIso}
+          customCategories={customCategories}
+          onAddCustomCategory={onAddCustomCategory}
           onClose={() => setIsCashflowSheetOpen(false)}
           onAddCashflow={onAddCashflow}
           onAddRecurringTemplate={onAddRecurringTemplate}

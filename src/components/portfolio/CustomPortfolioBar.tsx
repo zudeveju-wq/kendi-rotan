@@ -18,6 +18,7 @@ import {
   summarizeCustomPortfolios,
   toDecimal,
   type AssetClass,
+  type BesNetWorthBreakdown,
   type CustomPortfolio,
   type PortfolioFilterId,
   type PortfolioTaggedHolding,
@@ -44,6 +45,7 @@ export interface CustomPortfolioBarProps {
   ) => void;
   onClearPortfolio?: (portfolioId: string) => void;
   summaryOverride?: { totalTry: string; pnlTry: string; pnlPct: string } | null;
+  besBreakdown?: BesNetWorthBreakdown | null;
   positionCount?: number;
 }
 
@@ -62,6 +64,7 @@ export function CustomPortfolioBar({
   onDeletePortfolio,
   onClearPortfolio,
   summaryOverride = null,
+  besBreakdown = null,
   positionCount,
 }: CustomPortfolioBarProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -73,33 +76,18 @@ export function CustomPortfolioBar({
   const [error, setError] = useState<string | null>(null);
   const { isSubmitting, runGuarded } = useSubmitGuard();
 
-  const summaries = useMemo(
-    () => summarizeCustomPortfolios(holdings, portfolios),
-    [holdings, portfolios],
-  );
+  const summaries = useMemo(() => summarizeCustomPortfolios(holdings, portfolios), [holdings, portfolios]);
   const grandTotalTry = useMemo(
-    () =>
-      summaries
-        .reduce((acc, item) => acc.plus(toDecimal(item.totalValueTry)), toDecimal("0"))
-        .toFixed(2),
+    () => summaries.reduce((acc, item) => acc.plus(toDecimal(item.totalValueTry)), toDecimal("0")).toFixed(2),
     [summaries],
   );
   const grandPnl = useMemo(() => {
-    const totalCost = summaries.reduce(
-      (acc, item) => acc.plus(toDecimal(item.totalCostTry)),
-      new Decimal(0),
-    );
-    const totalPnl = summaries.reduce(
-      (acc, item) => acc.plus(toDecimal(item.pnlTry)),
-      new Decimal(0),
-    );
+    const totalCost = summaries.reduce((acc, item) => acc.plus(toDecimal(item.totalCostTry)), new Decimal(0));
+    const totalPnl = summaries.reduce((acc, item) => acc.plus(toDecimal(item.pnlTry)), new Decimal(0));
     const pct = totalCost.gt(0)
       ? totalPnl.div(totalCost).mul(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)
       : "0.00";
-    return {
-      pnlTry: totalPnl.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
-      pnlPct: pct,
-    };
+    return { pnlTry: totalPnl.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2), pnlPct: pct };
   }, [summaries]);
 
   const activePortfolio =
@@ -115,11 +103,7 @@ export function CustomPortfolioBar({
   const activeTotalHoldingCount = useMemo(() => {
     if (!activePortfolio) return 0;
     return filterHoldingsByPortfolio(holdings, portfolios, activePortfolio.id).filter((item) => {
-      try {
-        return toDecimal(item.quantity).gt(0);
-      } catch {
-        return false;
-      }
+      try { return toDecimal(item.quantity).gt(0); } catch { return false; }
     }).length;
   }, [activePortfolio, holdings, portfolios]);
   const otherPortfolios = useMemo(
@@ -204,10 +188,14 @@ export function CustomPortfolioBar({
     }
   };
 
+  const hasUnvestedBes =
+    !summaryOverride && Boolean(besBreakdown && toDecimal(besBreakdown.unvestedStateContributionTry).gt(0));
   const selectedName = activePortfolio ? activePortfolio.name : tr.customPortfolios.allLabel;
-  const selectedTotalTry = summaryOverride?.totalTry ?? (activeSummary ? activeSummary.totalValueTry : grandTotalTry);
-  const selectedPnlTry = summaryOverride?.pnlTry ?? (activeSummary ? activeSummary.pnlTry : grandPnl.pnlTry);
-  const selectedPnlPct = summaryOverride?.pnlPct ?? (activeSummary ? activeSummary.pnlPct : grandPnl.pnlPct);
+  const selectedTotalTry =
+    summaryOverride?.totalTry ??
+    (hasUnvestedBes && besBreakdown ? besBreakdown.netVestedPortfolioTry : activeSummary?.totalValueTry ?? grandTotalTry);
+  const selectedPnlTry = summaryOverride?.pnlTry ?? activeSummary?.pnlTry ?? grandPnl.pnlTry;
+  const selectedPnlPct = summaryOverride?.pnlPct ?? activeSummary?.pnlPct ?? grandPnl.pnlPct;
   const isSelectedPnlPositive = toDecimal(selectedPnlTry).gte(0);
   const activeGroupingLabel =
     PORTFOLIO_GROUPING_OPTIONS.find((opt) => opt.id === groupingMode)?.label ?? "Kategoriye Göre";
@@ -237,6 +225,7 @@ export function CustomPortfolioBar({
             </span>
             <span className="kr-tabular flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs font-semibold">
               <span className="whitespace-nowrap text-slate-900" data-testid="portfolio-selector-total" data-summary-scope={summaryOverride ? "category" : "portfolio"}>
+                {hasUnvestedBes ? <span className="mr-1 font-medium text-slate-500">Net</span> : null}
                 <MaskedAmount amount={selectedTotalTry} currency="TRY" />
               </span>
               <span

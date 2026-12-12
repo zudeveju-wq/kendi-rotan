@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import {
   applyRecurringTemplateRevision,
   createDividendRecord,
@@ -9,6 +9,11 @@ import {
   type DividendRecordInput,
   type RecurringCashflowTemplateInput,
 } from "@/core/finance";
+import {
+  createCustomCashflowCategory,
+  type CustomCashflowCategory,
+  type CustomCategoryFlow,
+} from "@/components/fire/customCashflowCategories";
 import type { BesMonthlyContributionPlan, BesRebalancePlan, BesSuggestedTrade } from "@/core/finance/besAllocationBasket";
 import { applyBesContributionToState, applyBesRebalanceToState } from "./besPortfolioWrites";
 import { DEFAULT_BES_SETTINGS, type BesSettings, type StoredAppState } from "./portfolioStoreDefaults";
@@ -22,6 +27,7 @@ function createLocalId(prefix: string): string {
 
 export function useBudgetAndTrActions(
   setState: Dispatch<SetStateAction<StoredAppState>>,
+  latestStateRef?: MutableRefObject<StoredAppState>,
 ) {
   const addRecurringTemplate = useCallback(
     (input: Omit<RecurringCashflowTemplateInput, "id">) => {
@@ -138,11 +144,52 @@ export function useBudgetAndTrActions(
     [setState],
   );
 
+  const addCustomCashflowCategory = useCallback(
+    (name: string, flow: CustomCategoryFlow): CustomCashflowCategory => {
+      const currentExisting = latestStateRef?.current.customCashflowCategories ?? [];
+      const created = createCustomCashflowCategory(name, flow, currentExisting);
+      if (latestStateRef) {
+        latestStateRef.current = {
+          ...latestStateRef.current,
+          isDemoData: false,
+          customCashflowCategories: [...currentExisting, created],
+        };
+      }
+      setState((prev) => {
+        const existing = prev.customCashflowCategories ?? [];
+        if (existing.some((item) => item.id === created.id)) {
+          return prev;
+        }
+        return {
+          ...prev,
+          isDemoData: false,
+          customCashflowCategories: [...existing, created],
+        };
+      });
+      return created;
+    },
+    [latestStateRef, setState],
+  );
+
+  const deleteCustomCashflowCategory = useCallback(
+    (categoryId: string) => {
+      setState((prev) => ({
+        ...prev,
+        customCashflowCategories: (prev.customCashflowCategories ?? []).filter(
+          (item) => item.id !== categoryId,
+        ),
+      }));
+    },
+    [setState],
+  );
+
   return {
     addRecurringTemplate,
     reviseRecurringTemplate,
     toggleRecurringTemplate,
     removeRecurringTemplate,
+    addCustomCashflowCategory,
+    deleteCustomCashflowCategory,
     addDividend,
     removeDividend,
     applyBesContribution,

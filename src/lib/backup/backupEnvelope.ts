@@ -76,6 +76,7 @@ const MONEY_HOLDING_FIELDS = [
 
 const OPTIONAL_ARRAY_FIELDS = [
   "portfolios",
+  "customCashflowCategories",
   "recurringTemplates",
   "dividends",
   "besContracts",

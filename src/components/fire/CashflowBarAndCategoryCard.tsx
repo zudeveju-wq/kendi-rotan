@@ -10,12 +10,20 @@ import {
   type CashflowSummary,
   type MonthlyCashflowSummary,
 } from "@/core/finance";
-import { cashflowCategoryLabel, expenseCategoryColor, formatShortMonthTr, formatYearMonthTr } from "./cashflowLabels";
+import {
+  cashflowCategoryLabel,
+  expenseCategoryColor,
+  formatShortMonthTr,
+  formatYearMonthTr,
+  incomeCategoryColor,
+} from "./cashflowLabels";
+import type { CustomCashflowCategory } from "./customCashflowCategories";
 
 export interface CashflowBarAndCategoryCardProps {
   monthlySummaries: MonthlyCashflowSummary[];
   selectedMonth: string;
   selectedMonthSummary: CashflowSummary;
+  customCategories?: ReadonlyArray<CustomCashflowCategory>;
   onSelectMonth?: (month: string) => void;
   forcePrivate?: boolean;
 }
@@ -43,6 +51,7 @@ export function CashflowBarAndCategoryCard({
   monthlySummaries,
   selectedMonth,
   selectedMonthSummary,
+  customCategories = [],
   onSelectMonth,
   forcePrivate,
 }: CashflowBarAndCategoryCardProps) {
@@ -184,27 +193,21 @@ export function CashflowBarAndCategoryCard({
           <ul className="space-y-2.5">
             {activeBreakdown.map((item) => {
               const pctNum = Math.max(2, Math.min(100, Number(item.sharePct) || 0));
+              const barColor = breakdownMode === "EXPENSE" ? expenseCategoryColor(item.category, customCategories) : incomeCategoryColor(item.category, customCategories);
               return (
                 <li key={item.category} data-category={item.category} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-800">{cashflowCategoryLabel(item.category)}</span>
-                    <span className="kr-tabular text-slate-700">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-slate-800">
+                      <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: barColor }} aria-hidden="true" />
+                      <span className="truncate">{cashflowCategoryLabel(item.category, customCategories)}</span>
+                    </span>
+                    <span className="kr-tabular shrink-0 whitespace-nowrap text-slate-700">
                       <MaskedAmount amount={item.amount} currency="TRY" forcePrivate={masked} />{" "}
-                      <span className="text-slate-500">
-                        (<MaskedMetric value={item.sharePct} isPercentage maskWhenPrivate={false} forcePrivate={masked} />)
-                      </span>
+                      <span className="text-slate-500">(<MaskedMetric value={item.sharePct} isPercentage maskWhenPrivate={false} forcePrivate={masked} />)</span>
                     </span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        height: "100%",
-                        width: masked ? "50%" : `${pctNum}%`,
-                        backgroundColor:
-                          breakdownMode === "EXPENSE" ? expenseCategoryColor(item.category) : "var(--positive-text)",
-                      }}
-                    />
+                    <div className="h-full rounded-full" style={{ height: "100%", width: masked ? "50%" : `${pctNum}%`, backgroundColor: barColor }} />
                   </div>
                 </li>
               );
