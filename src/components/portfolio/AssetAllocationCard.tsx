@@ -36,13 +36,16 @@ function AllocationPnlLine({
   masked: boolean;
 }) {
   const pnl = allocationPnl(valueTry, costTry);
+  const plusPrefix = !masked && toDecimal(pnl.pnlTry).gt(0) ? "+" : "";
+  const plusPctPrefix = !masked && toDecimal(pnl.pnlPct).gt(0) ? "+" : "";
   return (
     <span
       data-testid={`allocation-pnl-${assetClass}`}
       className="kr-tabular mt-0.5 block text-right text-[11px] font-semibold"
       style={{ color: pnl.positive ? "var(--positive-text)" : "var(--negative-text)" }}
     >
-      {tr.portfolio.allocationNetPnl} <MaskedAmount amount={pnl.pnlTry} currency="TRY" forcePrivate={masked} /> (
+      {tr.portfolio.allocationNetPnl} {plusPrefix}
+      <MaskedAmount amount={pnl.pnlTry} currency="TRY" forcePrivate={masked} /> ({plusPctPrefix}
       <MaskedMetric value={pnl.pnlPct} isPercentage maskWhenPrivate={false} forcePrivate={masked} />)
     </span>
   );
@@ -94,11 +97,13 @@ function buildSortedLegendRows(
 function AllocationLegend({
   rows,
   masked,
+  showBesGap = false,
   selectedAssetClass,
   onSelect,
 }: {
   rows: LegendRow[];
   masked: boolean;
+  showBesGap?: boolean;
   selectedAssetClass: string | null;
   onSelect: (assetClass: string | null) => void;
 }) {
@@ -147,6 +152,7 @@ function AllocationLegend({
                       className="kr-status-dot-badge"
                     >
                       {singleSub.label}
+                      {showBesGap && singleSub.subType === "EMEKLILIK" ? " (brüt)" : ""}
                     </span>
                   ) : null}
                   {row.delayedCount > 0 ? (
@@ -295,12 +301,24 @@ export function AssetAllocationCard({
         </div>
         <p className="kr-tabular text-xs font-medium text-slate-500">
           Getiri:{" "}
-          <MaskedMetric
-            value={summary.returnPct}
-            isPercentage
-            maskWhenPrivate={false}
-            forcePrivate={masked}
-          />
+          <span
+            className="font-semibold"
+            style={{
+              color: toDecimal(summary.returnPct).gt(0)
+                ? "var(--positive-text)"
+                : toDecimal(summary.returnPct).lt(0)
+                  ? "var(--negative-text)"
+                  : "var(--text-primary)",
+            }}
+          >
+            {!masked && toDecimal(summary.returnPct).gt(0) ? "+" : ""}
+            <MaskedMetric
+              value={summary.returnPct}
+              isPercentage
+              maskWhenPrivate={false}
+              forcePrivate={masked}
+            />
+          </span>
         </p>
       </div>
 
@@ -322,6 +340,7 @@ export function AssetAllocationCard({
       <AllocationLegend
         rows={sortedRows}
         masked={masked}
+        showBesGap={showBesGap}
         selectedAssetClass={selectedAssetClass}
         onSelect={setSelectedAssetClass}
       />
