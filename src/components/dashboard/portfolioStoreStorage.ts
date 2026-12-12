@@ -2,6 +2,8 @@
 
 import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
 import { migrateHoldingsToCustomPortfolios } from "@/core/finance";
+import { stripLegacyVaultFields } from "@/lib/backup/backupEnvelope";
+import { repairBesStateContributionPortfolios } from "./besStateContributionWrites";
 import { subscribeCrossTabMessages } from "./crossTabSync";
 import { resolveParsedDemoFlag } from "./demoDataMode";
 import {
@@ -94,6 +96,13 @@ export function parseStoredAppState(
       parsed.portfolios ?? prev.portfolios,
     );
 
+    const besContracts = sanitizeBesContracts(parsed.besContracts);
+    const repairedHoldings = repairBesStateContributionPortfolios(
+      migrated.holdings,
+      besContracts,
+      migrated.portfolios,
+    );
+
     const candidate: StoredAppState = {
       ...prev,
       ...parsed,
@@ -103,14 +112,14 @@ export function parseStoredAppState(
         ? (parsed.syncedVaultDeviceId as string).toLowerCase()
         : undefined,
       portfolios: migrated.portfolios,
-      holdings: migrated.holdings,
+      holdings: repairedHoldings,
       recurringTemplates: sanitizeRecurringTemplates(parsed.recurringTemplates),
       dividends: sanitizeDividends(parsed.dividends),
       besSettings: sanitizeBesSettings(parsed.besSettings, prev.besSettings),
       besBasketTemplate: Object.prototype.hasOwnProperty.call(parsed, "besBasketTemplate")
         ? sanitizeBesBasketTemplate(parsed.besBasketTemplate)
         : null,
-      besContracts: sanitizeBesContracts(parsed.besContracts),
+      besContracts,
       besPendingContributions: sanitizeBesPendingContributions(parsed.besPendingContributions),
       netWorthSnapshots: sanitizeSnapshots(parsed.netWorthSnapshots),
       quickEntries: sanitizeQuickEntries(parsed.quickEntries),
@@ -156,7 +165,11 @@ export function writeStoredAppState(
         return { written: false, serialized: null, blockedDemoOverwrite: true };
       }
     }
-    const serialized = JSON.stringify(nextState);
+    const sanitizedState = stripLegacyVaultFields({
+      ...nextState,
+      deletedRecords: sanitizeDeletedRecords(nextState.deletedRecords),
+    });
+    const serialized = JSON.stringify(sanitizedState);
     storage.setItem(STORAGE_KEY, serialized);
     return { written: true, serialized, blockedDemoOverwrite: false };
   } catch {

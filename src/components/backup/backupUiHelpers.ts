@@ -3,6 +3,7 @@ import {
   type BackupEnvelope,
   type BackupSummary,
 } from "@/lib/backup/backupEnvelope";
+import type { FileBackupExportResult } from "@/lib/backup/fileBackup";
 import { GoogleDriveError } from "@/lib/backup/googleDriveAuth";
 
 export const DRIVE_LAST_BACKUP_STORAGE_KEY = "kendi_rotan_drive_last_backup_at";
@@ -132,6 +133,30 @@ export function formatBackupErrorMessage(error: unknown, fallback: string): stri
     return error.message;
   }
   return fallback;
+}
+
+export function resolveFileExportFeedback(
+  result: FileBackupExportResult,
+): { toast?: string; error?: string } {
+  if (result.status === "shared") {
+    return {
+      toast: result.fileName
+        ? `Yedek dosyası paylaşıldı (${result.fileName}).`
+        : "Yedek dosyası paylaşıldı.",
+    };
+  }
+  if (result.status === "downloaded") {
+    return {
+      toast: result.fileName
+        ? `Yedek dosyası indirildi (${result.fileName}).`
+        : "Yedek dosyası indirildi.",
+    };
+  }
+  if (result.status === "failed") {
+    return { error: result.error ?? "Yedek dosyası hazırlanamadı. Lütfen tekrar deneyin." };
+  }
+  // cancelled -> sessiz/notr kal; sahte basari toast'i gosterme.
+  return {};
 }
 
 export function buildSystemBrowserSettingsUrl(): string {

@@ -9,6 +9,7 @@ import {
   toDecimal,
   type NetWorthSnapshot,
 } from "@/core/finance";
+import { repairBesStateContributionPortfolios } from "./besStateContributionWrites";
 import { SSR_PLACEHOLDER_DEVICE_ID, type StoredAppState } from "./portfolioStoreDefaults";
 import { assertPositive, assertTradeDate, resolveHoldingCost } from "./recordCost";
 import { cloneRecord, insertAt } from "./recordList";
@@ -350,6 +351,8 @@ export function restoreStoredRecords(
     isValidDeviceId(incoming.deviceId) && incoming.deviceId !== SSR_PLACEHOLDER_DEVICE_ID
       ? (incoming.deviceId as string)
       : prev.deviceId;
+  const besContracts = sanitizeBesContracts(incoming.besContracts);
+  const holdings = repairBesStateContributionPortfolios(migrated.holdings, besContracts, migrated.portfolios);
   return {
     version: 1,
     deviceId: resolvedDeviceId,
@@ -361,7 +364,7 @@ export function restoreStoredRecords(
     displayCurrency: incoming.displayCurrency === "USD" ? "USD" : "TRY",
     usdTryRate: fxFallback,
     portfolios: migrated.portfolios,
-    holdings: migrated.holdings,
+    holdings,
     cashflows: rawCashflows.map((item) => {
       const model = createCashflowEntry(item);
       return {
@@ -382,7 +385,7 @@ export function restoreStoredRecords(
     besBasketTemplate: Object.prototype.hasOwnProperty.call(incoming, "besBasketTemplate")
       ? sanitizeBesBasketTemplate(incoming.besBasketTemplate)
       : null,
-    besContracts: sanitizeBesContracts(incoming.besContracts),
+    besContracts,
     besPendingContributions: sanitizeBesPendingContributions(incoming.besPendingContributions),
     netWorthSnapshots: sanitizeSnapshots(incoming.netWorthSnapshots),
     quickEntries: sanitizeQuickEntries(incoming.quickEntries),
@@ -390,8 +393,7 @@ export function restoreStoredRecords(
     fireSettings: {
       annualExpense: incoming.fireSettings?.annualExpense ?? prev.fireSettings.annualExpense,
       withdrawalRate: incoming.fireSettings?.withdrawalRate ?? prev.fireSettings.withdrawalRate,
-      expectedRealReturn:
-        incoming.fireSettings?.expectedRealReturn ?? prev.fireSettings.expectedRealReturn,
+      expectedRealReturn: incoming.fireSettings?.expectedRealReturn ?? prev.fireSettings.expectedRealReturn,
     },
   };
 }

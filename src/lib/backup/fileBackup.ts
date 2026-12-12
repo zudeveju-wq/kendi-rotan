@@ -9,7 +9,15 @@ import {
 } from "./backupEnvelope";
 
 export const BACKUP_FILE_PREFIX = "kendi-rotan-yedek-";
-const REVOKE_DELAY_MS = 4000;
+export const REVOKE_DELAY_MS = 15_000;
+
+export type FileBackupExportStatus = "shared" | "downloaded" | "cancelled" | "failed";
+
+export interface FileBackupExportResult {
+  status: FileBackupExportStatus;
+  fileName?: string;
+  error?: string;
+}
 
 export interface FileBackupReadResult {
   envelope: BackupEnvelope;
@@ -27,19 +35,98 @@ export function buildBackupFileName(now: Date = new Date()): string {
   return `${BACKUP_FILE_PREFIX}${formatLocalDate(now)}.json`;
 }
 
-/** Zarfi once yeniden dogrular, sonra UTF-8 JSON olarak indirir. Dosya adini dondurur. */
-export async function exportBackupToFile(envelope: BackupEnvelope, now: Date = new Date()): Promise<string> {
+function isMobileOrTouchEnvironment(): boolean {
+  if (typeof navigator === "undefined") {
+    return false;
+  }
+  const ua = navigator.userAgent || "";
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) {
+    return true;
+  }
+  const hasCoarsePointer =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: coarse)").matches;
+  return hasCoarsePointer || navigator.maxTouchPoints > 1;
+}
+
+function isAbortError(error: unknown): boolean {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+  return (error as { name?: unknown }).name === "AbortError";
+}
+
+function canShareBackupFile(file: File): boolean {
+  if (
+    typeof navigator === "undefined" ||
+    typeof navigator.share !== "function" ||
+    typeof navigator.canShare !== "function"
+  ) {
+    return false;
+  }
+  try {
+    return navigator.canShare({ files: [file] });
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Zarfi once yeniden dogrular, sonra mobil/dokunmatik ortamda Web Share API ile
+ * paylasmayi dener; desteklenmiyorsa veya masaustundeyse gecikmeli revokeObjectURL
+ * ile klasik `<a download>` yoluna duser.
+ */
+export async function exportBackupToFile(
+  envelope: BackupEnvelope,
+  now: Date = new Date(),
+): Promise<FileBackupExportResult> {
   const json = serializeBackupEnvelope(envelope);
   // Bozuk/oynanmis zarfin diske yazilmasini engelle.
   await parseAndValidateBackupEnvelope(json);
 
-  if (typeof document === "undefined" || typeof URL === "undefined" || typeof Blob === "undefined") {
-    throw new BackupError("INVALID_STRUCTURE", "Dosya indirme bu ortamda desteklenmiyor.");
-  }
   const fileName = buildBackupFileName(now);
+
+  if (typeof Blob === "undefined") {
+    return {
+      status: "failed",
+      fileName,
+      error: "Dosya indirme bu ortamda desteklenmiyor.",
+    };
+  }
+
   const blob = new Blob([json], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
+
+  if (isMobileOrTouchEnvironment() && typeof File !== "undefined") {
+    const file = new File([blob], fileName, { type: "application/json" });
+    if (canShareBackupFile(file)) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: "Kendi Rotan Yedek Dosyası",
+          text: `${fileName} yedeğini güvenle kaydedin.`,
+        });
+        return { status: "shared", fileName };
+      } catch (error) {
+        if (isAbortError(error)) {
+          return { status: "cancelled", fileName };
+        }
+        // Paylasim API beklenmeyen bir sekilde basarisiz olursa klasik indirmeye dus.
+      }
+    }
+  }
+
+  if (typeof document === "undefined" || typeof URL === "undefined") {
+    return {
+      status: "failed",
+      fileName,
+      error: "Dosya indirme bu ortamda desteklenmiyor.",
+    };
+  }
+
+  let url: string | null = null;
   try {
+    url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = fileName;
@@ -48,11 +135,20 @@ export async function exportBackupToFile(envelope: BackupEnvelope, now: Date = n
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
+    return { status: "downloaded", fileName };
+  } catch {
+    return {
+      status: "failed",
+      fileName,
+      error: "Yedek dosyası indirilemedi. Lütfen tekrar deneyin.",
+    };
   } finally {
-    // iOS Safari indirmeyi baslatmadan once URL'i iptal etmesin diye kisa gecikme.
-    setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
+    if (url) {
+      const objectUrl = url;
+      // Android WebView/Chrome ve iOS Safari indirmeyi tamamlamadan URL iptal olmasin diye 15 sn gecikme.
+      setTimeout(() => URL.revokeObjectURL(objectUrl), REVOKE_DELAY_MS);
+    }
   }
-  return fileName;
 }
 
 /** Secilen dosyayi boyut sinirini ve zarf butunlugunu dogrulayarak okur. */

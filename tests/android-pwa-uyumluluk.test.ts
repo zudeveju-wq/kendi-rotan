@@ -51,7 +51,8 @@ describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
     expect(assetLinks[0]?.target?.sha256_cert_fingerprints).toEqual([sampleFp]);
 
     const swSource = fs.readFileSync(path.join(ROOT, "public/sw.js"), "utf8");
-    expect(swSource).toContain("kendi-rotan-v2026-12-11");
+    expect(swSource).toContain("resolveCacheVersion");
+    expect(swSource).toContain("kendi-rotan-${resolveCacheVersion()}");
     expect(swSource).toContain("/_next/static/");
     expect(swSource).toContain("background:#0b0f14;color:#e6edf3");
     expect(swSource).toContain("prefers-color-scheme: light");
