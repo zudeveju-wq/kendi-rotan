@@ -92,8 +92,25 @@ export function resolveQuickCashflowNote(
 }
 
 const EXPENSE_CATEGORY_COLORS: Partial<Record<CashflowCategory, string>> = {
-  LOAN_INSTALLMENT: "var(--accent-gold)",
+  HOUSING: "var(--negative)",
   CREDIT_CARD: "var(--accent-primary)",
+  LOAN_INSTALLMENT: "var(--accent-gold)",
+  FOOD: "oklch(0.68 0.16 42)",
+  INVESTMENT: "oklch(0.66 0.15 162)",
+  UTILITIES: "oklch(0.68 0.13 210)",
+  TRANSPORT: "oklch(0.66 0.13 190)",
+  HEALTH: "oklch(0.66 0.17 345)",
+  EDUCATION: "oklch(0.64 0.17 285)",
+  ENTERTAINMENT: "oklch(0.66 0.16 315)",
+  OTHER_EXPENSE: "oklch(0.64 0.04 256)",
+};
+
+const INCOME_CATEGORY_COLORS: Partial<Record<CashflowCategory, string>> = {
+  SALARY: "var(--positive-text)",
+  DIVIDEND: "var(--accent-primary)",
+  FREELANCE: "var(--accent-gold)",
+  RENTAL: "oklch(0.68 0.13 205)",
+  OTHER_INCOME: "oklch(0.64 0.15 292)",
 };
 
 export function cashflowCategoryLabel(
@@ -125,7 +142,7 @@ export function incomeCategoryColor(
   const custom = findCustomCashflowCategory(category, customCategories);
   if (custom) return custom.color;
   if (category.trim().startsWith("cat_")) return pickFallbackCustomCategoryColor(category);
-  return "var(--positive-text)";
+  return INCOME_CATEGORY_COLORS[category as CashflowCategory] ?? "var(--positive-text)";
 }
 
 const TR_MONTHS = [
