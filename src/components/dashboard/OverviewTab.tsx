@@ -30,6 +30,7 @@ import {
   type PreparedChartSeries,
 } from "@/core/finance";
 import {
+  groupPortfolioHoldings,
   listOpenCategoryValuations,
   type CategoryValuationSummary,
 } from "@/core/finance/portfolioGrouping";
@@ -160,8 +161,12 @@ export function OverviewTab({
   const showFlowSummary = liveHistory && categoryHistory.metrics.hasCapitalFlows;
 
   const uniqueAssetCount = useMemo(
-    () => categories.reduce((acc, item) => acc + item.count, 0),
-    [categories],
+    () =>
+      groupPortfolioHoldings(holdings, { consolidateBySymbol: true }).reduce(
+        (acc, item) => acc + item.holdingCount,
+        0,
+      ),
+    [holdings],
   );
 
   const humanSummary = useMemo(
