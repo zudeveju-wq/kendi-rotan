@@ -26,6 +26,25 @@ const TEST_SECRET_HEX = crypto.randomBytes(32).toString("hex");
 const TEST_CLIENT_ID = "test-client-id.apps.googleusercontent.com";
 const TEST_CLIENT_SECRET = "test-client-secret-value";
 
+function makeSameOriginNextRequest(
+  url: string,
+  init: { method: string; headers?: Record<string, string>; body?: string },
+): NextRequest {
+  const req = new NextRequest(url, init);
+  const rawHeaders = new Map<string, string>();
+  req.headers.forEach((v, k) => rawHeaders.set(k.toLowerCase(), v));
+  rawHeaders.set("origin", "https://kendirotan.app");
+  for (const [k, v] of Object.entries(init.headers ?? {})) {
+    rawHeaders.set(k.toLowerCase(), v);
+  }
+  const origGet = req.headers.get.bind(req.headers);
+  vi.spyOn(req.headers, "get").mockImplementation((name: string) => {
+    const key = name.toLowerCase();
+    return rawHeaders.has(key) ? rawHeaders.get(key)! : origGet(name);
+  });
+  return req;
+}
+
 function setServerOAuthEnv() {
   vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", TEST_CLIENT_ID);
   vi.stubEnv("GOOGLE_OAUTH_CLIENT_SECRET", TEST_CLIENT_SECRET);
@@ -100,9 +119,9 @@ describe("/api/auth/drive/* sunucu rotaları (exchange, refresh, disconnect)", (
       ),
     );
 
-    const req = new NextRequest("https://kendirotan.app/api/auth/drive/exchange", {
+    const req = makeSameOriginNextRequest("https://kendirotan.app/api/auth/drive/exchange", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { Origin: "https://kendirotan.app", "Content-Type": "application/json" },
       body: JSON.stringify({ code: "4/0AdQt8q_valid_code" }),
     });
 
@@ -140,9 +159,9 @@ describe("/api/auth/drive/* sunucu rotaları (exchange, refresh, disconnect)", (
     vi.stubEnv("DRIVE_TOKEN_COOKIE_SECRET", "");
 
     const exRes = await exchangePost(
-      new NextRequest("https://kendirotan.app/api/auth/drive/exchange", {
+      makeSameOriginNextRequest("https://kendirotan.app/api/auth/drive/exchange", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { Origin: "https://kendirotan.app", "Content-Type": "application/json" },
         body: JSON.stringify({ code: "4/0AdQt8q_valid_code" }),
       }),
     );
@@ -151,7 +170,10 @@ describe("/api/auth/drive/* sunucu rotaları (exchange, refresh, disconnect)", (
     expect(await exRes.json()).toMatchObject({ code: "OAUTH_SERVER_NOT_CONFIGURED" });
 
     const rfRes = await refreshPost(
-      new NextRequest("https://kendirotan.app/api/auth/drive/refresh", { method: "POST" }),
+      makeSameOriginNextRequest("https://kendirotan.app/api/auth/drive/refresh", {
+        method: "POST",
+        headers: { Origin: "https://kendirotan.app" },
+      }),
     );
     expect(rfRes.status).toBe(503);
     expect(rfRes.headers.get("Cache-Control")).toBe("no-store");
@@ -173,8 +195,9 @@ describe("/api/auth/drive/* sunucu rotaları (exchange, refresh, disconnect)", (
       ),
     );
 
-    const okReq = new NextRequest("https://kendirotan.app/api/auth/drive/refresh", {
+    const okReq = makeSameOriginNextRequest("https://kendirotan.app/api/auth/drive/refresh", {
       method: "POST",
+      headers: { Origin: "https://kendirotan.app" },
     });
     okReq.cookies.set(DRIVE_REFRESH_COOKIE_NAME, encryptedCookie);
     const okRes = await refreshPost(okReq);
@@ -195,8 +218,9 @@ describe("/api/auth/drive/* sunucu rotaları (exchange, refresh, disconnect)", (
       }),
     );
 
-    const failReq = new NextRequest("https://kendirotan.app/api/auth/drive/refresh", {
+    const failReq = makeSameOriginNextRequest("https://kendirotan.app/api/auth/drive/refresh", {
       method: "POST",
+      headers: { Origin: "https://kendirotan.app" },
     });
     failReq.cookies.set(DRIVE_REFRESH_COOKIE_NAME, encryptedCookie);
     const failRes = await refreshPost(failReq);
@@ -218,8 +242,9 @@ describe("/api/auth/drive/* sunucu rotaları (exchange, refresh, disconnect)", (
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response("", { status: 200 }));
 
-    const req = new NextRequest("https://kendirotan.app/api/auth/drive/disconnect", {
+    const req = makeSameOriginNextRequest("https://kendirotan.app/api/auth/drive/disconnect", {
       method: "POST",
+      headers: { Origin: "https://kendirotan.app" },
     });
     req.cookies.set(DRIVE_REFRESH_COOKIE_NAME, encryptedCookie);
     const res = await disconnectPost(req);

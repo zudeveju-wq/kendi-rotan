@@ -16,6 +16,8 @@ export interface DriveSyncMeta {
   lastAutoSyncAt: string | null;
   lastKnownRemoteModifiedAt: string | null;
   sessionNeedsRefresh: boolean;
+  e2eeEnabled?: boolean;
+  e2eeSyncPaused?: boolean;
 }
 
 export type DriveFreshnessStatus = "remote_newer" | "local_newer" | "in_sync";
@@ -26,6 +28,8 @@ export const DEFAULT_DRIVE_SYNC_META: DriveSyncMeta = {
   lastAutoSyncAt: null,
   lastKnownRemoteModifiedAt: null,
   sessionNeedsRefresh: false,
+  e2eeEnabled: false,
+  e2eeSyncPaused: false,
 };
 
 const DEFAULT_META: DriveSyncMeta = DEFAULT_DRIVE_SYNC_META;
@@ -130,6 +134,8 @@ export function readDriveSyncMeta(): DriveSyncMeta {
       lastAutoSyncAt: normalizeIso(parsed.lastAutoSyncAt),
       lastKnownRemoteModifiedAt: normalizeIso(parsed.lastKnownRemoteModifiedAt),
       sessionNeedsRefresh: parsed.sessionNeedsRefresh === true,
+      e2eeEnabled: parsed.e2eeEnabled === true,
+      e2eeSyncPaused: parsed.e2eeSyncPaused === true,
     };
   } catch {
     return { ...DEFAULT_META };
@@ -156,6 +162,12 @@ export function updateDriveSyncMeta(patch: Partial<DriveSyncMeta>): DriveSyncMet
       patch.sessionNeedsRefresh !== undefined
         ? Boolean(patch.sessionNeedsRefresh)
         : current.sessionNeedsRefresh,
+    e2eeEnabled:
+      patch.e2eeEnabled !== undefined ? Boolean(patch.e2eeEnabled) : current.e2eeEnabled === true,
+    e2eeSyncPaused:
+      patch.e2eeSyncPaused !== undefined
+        ? Boolean(patch.e2eeSyncPaused)
+        : current.e2eeSyncPaused === true,
   };
   const storage = safeLocalStorage();
   if (storage) {
@@ -197,6 +209,8 @@ export function resetDriveAccountSessionMeta(): DriveSyncMeta {
     lastKnownRemoteModifiedAt: null,
     lastAutoSyncAt: null,
     sessionNeedsRefresh: false,
+    e2eeEnabled: false,
+    e2eeSyncPaused: false,
   });
 }
 

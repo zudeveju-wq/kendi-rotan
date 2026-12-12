@@ -37,6 +37,7 @@ import {
   performDriveSwitchAccount,
   resolveDriveAccessToken,
   resolveDriveRestoreOutcome,
+  syncDriveE2eeMetaAfterUpload,
 } from "./driveBackupFlowHelpers";
 import {
   useDriveAutoSync,
@@ -104,6 +105,7 @@ export function useDriveAndFileBackup(
         const savedAt = meta.modifiedTime || pkg.exportedAt;
         writeLastDriveBackupAt(savedAt);
         setLastDriveBackupAt(savedAt);
+        syncDriveE2eeMetaAfterUpload(pkg);
         autoSyncRef.current.notifyManualSyncComplete(savedAt, { clearDirty: true });
         showToast("Verileriniz Google Drive'a güvenle yedeklendi.", "success");
       } catch (error) {
@@ -174,49 +176,51 @@ export function useDriveAndFileBackup(
     if (redirectProcessedRef.current || typeof window === "undefined") return;
     redirectProcessedRef.current = true;
 
-    const hash = window.location.hash;
-    if (!hash) return;
+    const search = window.location.search;
+    if (!search) return;
 
-    let token: string | null = null;
-    try {
-      token = handleRedirectAuthCallback(hash);
-    } catch (error) {
-      clearPendingDriveIntent();
-      const message = formatBackupErrorMessage(
-        error,
-        "Google yetkilendirmesi tamamlanamadı. Lütfen yeniden deneyin.",
-      );
-      setErrorMsg(message);
-      showToast(message, "warning");
-      return;
-    }
+    void (async () => {
+      let token: string | null = null;
+      try {
+        token = await handleRedirectAuthCallback(search);
+      } catch (error) {
+        clearPendingDriveIntent();
+        const message = formatBackupErrorMessage(
+          error,
+          "Google yetkilendirmesi tamamlanamadı. Lütfen yeniden deneyin.",
+        );
+        setErrorMsg(message);
+        showToast(message, "warning");
+        return;
+      }
 
-    if (!token) return;
+      if (!token) return;
 
-    enableDriveAutoSyncOnFirstConnect();
-    updateDriveSyncMeta({ sessionNeedsRefresh: false });
+      enableDriveAutoSyncOnFirstConnect();
+      updateDriveSyncMeta({ sessionNeedsRefresh: false });
 
-    const pendingIntent = consumePendingDriveIntent();
-    if (pendingIntent === "backup") {
-      void executeDriveBackupWithToken(token);
-    } else if (pendingIntent === "restore") {
-      void executeDriveRestoreWithToken(token);
-    } else if (pendingIntent === "refresh") {
-      void completeDriveRefresh(autoSyncRef.current.flushPendingPushNow, token, showToast).catch(
-        (error) => {
-          const message = formatBackupErrorMessage(
-            error,
-            "Google Drive oturumu yenilenemedi. Mevcut verileriniz korundu.",
-          );
-          setErrorMsg(message);
-          showToast(message, "warning");
-        },
-      );
-    } else if (pendingIntent === "switch") {
-      completeDriveSwitch(autoSyncRef.current.triggerSmartPullCheck, showToast);
-    } else {
-      showToast("Google Drive bağlantısı hazır.", "info");
-    }
+      const pendingIntent = consumePendingDriveIntent();
+      if (pendingIntent === "backup") {
+        void executeDriveBackupWithToken(token);
+      } else if (pendingIntent === "restore") {
+        void executeDriveRestoreWithToken(token);
+      } else if (pendingIntent === "refresh") {
+        void completeDriveRefresh(autoSyncRef.current.flushPendingPushNow, token, showToast).catch(
+          (error) => {
+            const message = formatBackupErrorMessage(
+              error,
+              "Google Drive oturumu yenilenemedi. Mevcut verileriniz korundu.",
+            );
+            setErrorMsg(message);
+            showToast(message, "warning");
+          },
+        );
+      } else if (pendingIntent === "switch") {
+        completeDriveSwitch(autoSyncRef.current.triggerSmartPullCheck, showToast);
+      } else {
+        showToast("Google Drive bağlantısı hazır.", "info");
+      }
+    })();
   }, [executeDriveBackupWithToken, executeDriveRestoreWithToken, showToast]);
 
   const runDriveIntent = (intent: DrivePendingIntent, preferRedirect = false) => {

@@ -243,14 +243,22 @@ describe("Google Drive Hesap Değiştir, Bağlantıyı Kes ve Tek Tıkla Geri Y�
     const emptyState = makeEmptyState();
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ code: "NO_COOKIE" }), { status: 401 })),
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === "/api/auth/drive/exchange") {
+          return new Response(JSON.stringify({ accessToken: "redir-tok", expiresIn: 3600, hasRefreshCookie: true }), {
+            status: 200,
+          });
+        }
+        return new Response(JSON.stringify({ code: "NO_COOKIE" }), { status: 401 });
+      }),
     );
     const originalLocation = window.location;
     Object.defineProperty(window, "location", {
-      value: { ...originalLocation, origin: "https://kendirotan.app", assign: vi.fn(), hash: "" },
+      value: { ...originalLocation, origin: "https://kendirotan.app", assign: vi.fn(), search: "" },
       configurable: true,
     });
-    startRedirectAuth(Date.now(), "select_account consent");
+    await startRedirectAuth(Date.now(), "select_account consent");
     const oauthRaw = window.sessionStorage.getItem("kendi_rotan_oauth_state");
     const oauthState = (JSON.parse(String(oauthRaw)) as { state: string }).state;
     savePendingDriveIntent("switch");
@@ -258,7 +266,7 @@ describe("Google Drive Hesap Değiştir, Bağlantıyı Kes ve Tek Tıkla Geri Y�
     window.history.replaceState(
       null,
       "",
-      `/ayarlar#access_token=redir-tok&expires_in=3600&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${oauthState}`,
+      `/ayarlar?code=redir-pkce-code&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${oauthState}`,
     );
 
     const { host } = mountBackupCard(emptyState);

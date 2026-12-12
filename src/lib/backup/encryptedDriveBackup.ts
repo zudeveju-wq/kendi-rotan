@@ -18,7 +18,7 @@ import {
 
 export const ENCRYPTED_DRIVE_BACKUP_FORMAT = "kendi-rotan/backup-e2ee/v1" as const;
 export const ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION = 1 as const;
-export const MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH = 6;
+export const MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH = 10;
 
 export interface EncryptedDriveBackupPackage {
   schemaVersion: typeof ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION;
@@ -92,6 +92,55 @@ export async function createEncryptedDriveBackup(
 }
 
 /**
+ * Şifreli Drive yedek paketinin şema, sürüm, AES-256-GCM/Argon2id zarf yapısı ve
+ * SHA-256 bütünlük özetini parola gerekmeden (yükleme öncesi veya çözüm öncesi) doğrular.
+ */
+export async function validateEncryptedDriveBackupPackage(
+  raw: string | unknown,
+): Promise<EncryptedDriveBackupPackage> {
+  const parsed = parseMaybeJson(raw);
+  if (!isRecord(parsed) || parsed.format !== ENCRYPTED_DRIVE_BACKUP_FORMAT) {
+    throw new BackupError("INVALID_STRUCTURE", "Şifreli yedek paketi biçimi geçersiz.");
+  }
+  if (parsed.schemaVersion !== ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION) {
+    throw new BackupError("UNSUPPORTED_VERSION", "Bu şifreli yedek sürümü desteklenmiyor.");
+  }
+  if (typeof parsed.exportedAt !== "string" || Number.isNaN(Date.parse(parsed.exportedAt))) {
+    throw new BackupError("INVALID_STRUCTURE", "Şifreli yedek tarih alanı geçersiz.");
+  }
+  if (typeof parsed.appVersion !== "string" || parsed.appVersion.trim() === "") {
+    throw new BackupError("INVALID_STRUCTURE", "Şifreli yedek uygulama sürümü eksik.");
+  }
+  if (typeof parsed.integritySha256 !== "string" || !/^[0-9a-f]{64}$/.test(parsed.integritySha256)) {
+    throw new BackupError("INVALID_STRUCTURE", "Şifreli yedek bütünlük özeti (SHA-256) geçersiz.");
+  }
+
+  let validatedEnvelope: EncryptedEnvelopeV2;
+  try {
+    validatedEnvelope = validateEncryptedEnvelope(parsed.encryptedEnvelope);
+  } catch {
+    throw new BackupError("INVALID_STRUCTURE", "Şifreli yedek zarfı doğrulanamadı.");
+  }
+
+  const actualIntegrity = await computePayloadChecksum(parsed.encryptedEnvelope);
+  if (actualIntegrity !== parsed.integritySha256) {
+    throw new BackupError(
+      "CHECKSUM_MISMATCH",
+      "Şifreli yedek bütünlük doğrulaması (SHA-256) başarısız: dosya değiştirilmiş veya bozulmuş. Mevcut verileriniz korundu.",
+    );
+  }
+
+  return {
+    schemaVersion: ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION,
+    format: ENCRYPTED_DRIVE_BACKUP_FORMAT,
+    exportedAt: parsed.exportedAt,
+    appVersion: parsed.appVersion,
+    integritySha256: parsed.integritySha256,
+    encryptedEnvelope: validatedEnvelope,
+  };
+}
+
+/**
  * Şifreli Drive yedek paketinin önce SHA-256 bütünlüğünü doğrular, ardından
  * AES-256-GCM + Argon2id ile çözüp iç BackupEnvelope bütünlüğünü teyit eder.
  */
@@ -107,35 +156,11 @@ export async function decryptEncryptedDriveBackup(
     );
   }
 
-  const parsed = parseMaybeJson(raw);
-  if (!isRecord(parsed) || parsed.format !== ENCRYPTED_DRIVE_BACKUP_FORMAT) {
-    throw new BackupError("INVALID_STRUCTURE", "Şifreli yedek paketi biçimi geçersiz.");
-  }
-  if (parsed.schemaVersion !== ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION) {
-    throw new BackupError("UNSUPPORTED_VERSION", "Bu şifreli yedek sürümü desteklenmiyor.");
-  }
-  if (typeof parsed.integritySha256 !== "string" || !/^[0-9a-f]{64}$/.test(parsed.integritySha256)) {
-    throw new BackupError("INVALID_STRUCTURE", "Şifreli yedek bütünlük özeti (SHA-256) geçersiz.");
-  }
-
-  const actualIntegrity = await computePayloadChecksum(parsed.encryptedEnvelope);
-  if (actualIntegrity !== parsed.integritySha256) {
-    throw new BackupError(
-      "CHECKSUM_MISMATCH",
-      "Şifreli yedek bütünlük doğrulaması (SHA-256) başarısız: dosya değiştirilmiş veya bozulmuş. Mevcut verileriniz korundu.",
-    );
-  }
-
-  let validatedEnvelope: EncryptedEnvelopeV2;
-  try {
-    validatedEnvelope = validateEncryptedEnvelope(parsed.encryptedEnvelope);
-  } catch {
-    throw new BackupError("INVALID_STRUCTURE", "Şifreli yedek zarfı doğrulanamadı.");
-  }
+  const pkg = await validateEncryptedDriveBackupPackage(raw);
 
   let decrypted: unknown;
   try {
-    decrypted = await decryptVaultRecord<BackupEnvelope>(validatedEnvelope, trimmed);
+    decrypted = await decryptVaultRecord<BackupEnvelope>(pkg.encryptedEnvelope, trimmed);
   } catch {
     throw new BackupError(
       "DECRYPTION_FAILED",

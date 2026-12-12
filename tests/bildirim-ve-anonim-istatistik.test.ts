@@ -147,7 +147,11 @@ describe("/api/stats/anonymous HTTP Uc Noktasi", () => {
     const badFieldsRes = await postAnonymousStats(
       new Request("https://kendirotan.app/api/stats/anonymous", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-forwarded-for": "10.0.0.1" },
+        headers: {
+          origin: "https://kendirotan.app",
+          "content-type": "application/json",
+          "x-forwarded-for": "10.0.0.1",
+        },
         body: JSON.stringify({ eventType: "app_open", platform: "web", email: "test@example.com" }),
       }),
     );
@@ -156,7 +160,11 @@ describe("/api/stats/anonymous HTTP Uc Noktasi", () => {
     const tooLargeRes = await postAnonymousStats(
       new Request("https://kendirotan.app/api/stats/anonymous", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-forwarded-for": "10.0.0.2" },
+        headers: {
+          origin: "https://kendirotan.app",
+          "content-type": "application/json",
+          "x-forwarded-for": "10.0.0.2",
+        },
         body: "x".repeat(2_500),
       }),
     );
@@ -165,7 +173,11 @@ describe("/api/stats/anonymous HTTP Uc Noktasi", () => {
     const noDbRes = await postAnonymousStats(
       new Request("https://kendirotan.app/api/stats/anonymous", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-forwarded-for": "10.0.0.3" },
+        headers: {
+          origin: "https://kendirotan.app",
+          "content-type": "application/json",
+          "x-forwarded-for": "10.0.0.3",
+        },
         body: JSON.stringify({ eventType: "notification_opt_in", platform: "android" }),
       }),
     );

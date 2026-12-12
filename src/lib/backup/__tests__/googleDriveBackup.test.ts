@@ -161,59 +161,75 @@ describe("platform tespiti", () => {
   });
 });
 
-describe("redirect akisi ve CSRF state korumasi", () => {
+describe("redirect akisi (OAuth 2.1 Code + PKCE S256) ve CSRF state korumasi", () => {
   beforeEach(() => {
     (window as unknown as { happyDOM: { setURL(u: string): void } }).happyDOM.setURL("https://rotan.test/ayarlar");
   });
 
-  function begin(now = 1_000): { state: string; url: URL } {
+  async function begin(now = 1_000): Promise<{ state: string; url: URL }> {
     const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
-    startRedirectAuth(now);
+    await startRedirectAuth(now);
     const url = new URL(String(assign.mock.calls[0][0]));
     return { state: url.searchParams.get("state") as string, url };
   }
 
-  it("ayni origin /ayarlar donusu, tek scope ve rastgele state ile yonlendirir", () => {
-    const first = begin();
+  it("ayni origin /ayarlar donusu, response_type=code, PKCE S256, tek scope ve rastgele state ile yonlendirir", async () => {
+    const first = await begin();
     expect(first.url.origin + first.url.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
     expect(first.url.searchParams.get("redirect_uri")).toBe("https://rotan.test/ayarlar");
+    expect(first.url.searchParams.get("response_type")).toBe("code");
+    expect(first.url.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(first.url.searchParams.get("code_challenge")).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(first.url.searchParams.get("scope")).toBe(DRIVE_APPDATA_SCOPE);
     expect(first.state).toMatch(/^[0-9a-f]{64}$/);
-    expect(begin().state).not.toBe(first.state);
+    expect((await begin()).state).not.toBe(first.state);
   });
 
-  it("dogru state ile token bellege alinir, state silinir, token depoya yazilmaz", () => {
-    const { state } = begin(1_000);
-    const hash = `#access_token=${TOKEN}&expires_in=3600&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${state}`;
-    expect(handleRedirectAuthCallback(hash, 2_000)).toBe(TOKEN);
+  it("dogru state + code ile /api/auth/drive/exchange PKCE takasi yapar, token bellege alinir, state/verifier silinir", async () => {
+    const { state } = await begin(1_000);
+    mockFetch(({ url }) =>
+      url === "/api/auth/drive/exchange"
+        ? json({ accessToken: TOKEN, expiresIn: 3600, hasRefreshCookie: true })
+        : json({}, 404),
+    );
+    const search = `?code=oauth21-pkce-code&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${state}`;
+    await expect(handleRedirectAuthCallback(search, 2_000)).resolves.toBe(TOKEN);
     expect(sessionStorage.length).toBe(0);
     expect(JSON.stringify({ ...localStorage })).not.toContain(TOKEN);
     expect(getCachedAccessToken(3_000)).toBe(TOKEN);
+    const exchangeBody = JSON.parse(String(calls[0]?.init.body ?? "{}")) as {
+      code?: string;
+      codeVerifier?: string;
+      redirectUri?: string;
+    };
+    expect(exchangeBody.code).toBe("oauth21-pkce-code");
+    expect(exchangeBody.codeVerifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(exchangeBody.redirectUri).toBe("https://rotan.test/ayarlar");
   });
 
-  it("state uyusmazligini reddeder, token saklamaz ve state'i yine de siler", () => {
-    begin(1_000);
-    const hash = `#access_token=${TOKEN}&expires_in=3600&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${"0".repeat(64)}`;
-    expect(() => handleRedirectAuthCallback(hash, 2_000)).toThrow(/Güvenlik doğrulaması başarısız/);
+  it("state uyusmazligini reddeder, token saklamaz ve state'i yine de siler", async () => {
+    await begin(1_000);
+    const search = `?code=oauth21-code&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${"0".repeat(64)}`;
+    await expect(handleRedirectAuthCallback(search, 2_000)).rejects.toThrow(/Güvenlik doğrulaması başarısız/);
     expect(getCachedAccessToken()).toBeNull();
     expect(sessionStorage.length).toBe(0);
   });
 
-  it("kayitli state yokken veya suresi dolmusken gelen donusu reddeder; state tekrar kullanilamaz", () => {
-    const { state } = begin(1_000);
-    const hash = `#access_token=${TOKEN}&expires_in=3600&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${state}`;
-    expect(() => handleRedirectAuthCallback(hash, 1_000 + 10 * 60 * 1000 + 1)).toThrow(/Güvenlik/);
-    expect(() => handleRedirectAuthCallback(hash, 2_000)).toThrow(/Güvenlik/);
+  it("kayitli state yokken veya suresi dolmusken gelen donusu reddeder; state tekrar kullanilamaz", async () => {
+    const { state } = await begin(1_000);
+    const search = `?code=oauth21-code&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${state}`;
+    await expect(handleRedirectAuthCallback(search, 1_000 + 10 * 60 * 1000 + 1)).rejects.toThrow(/Güvenlik/);
+    await expect(handleRedirectAuthCallback(search, 2_000)).rejects.toThrow(/Güvenlik/);
     expect(getCachedAccessToken()).toBeNull();
   });
 
-  it("OAuth donusu olmayan hash'i yok sayar; state'siz #error donusunde fragment'i temizler", () => {
-    expect(handleRedirectAuthCallback("")).toBeNull();
-    expect(handleRedirectAuthCallback("#bolum")).toBeNull();
+  it("OAuth donusu olmayan query'yi yok sayar; state'siz ?error donusunde URL'i temizler", async () => {
+    await expect(handleRedirectAuthCallback("")).resolves.toBeNull();
+    await expect(handleRedirectAuthCallback("?tab=araclar")).resolves.toBeNull();
 
-    window.history.replaceState(null, "", "/ayarlar#error=access_denied");
-    expect(() => handleRedirectAuthCallback(window.location.hash)).toThrow(/reddedildi/);
-    expect(window.location.hash).toBe("");
+    window.history.replaceState(null, "", "/ayarlar?error=access_denied");
+    await expect(handleRedirectAuthCallback(window.location.search)).rejects.toThrow(/reddedildi/);
+    expect(window.location.search).toBe("");
   });
 
   it("authorizeGoogleDrive({ preferRedirect: true }) dogrudan ayni sekmede redirect akisini baslatir", async () => {
@@ -222,6 +238,8 @@ describe("redirect akisi ve CSRF state korumasi", () => {
     expect(assign).toHaveBeenCalledTimes(1);
     const url = new URL(String(assign.mock.calls[0][0]));
     expect(url.searchParams.get("redirect_uri")).toBe("https://rotan.test/ayarlar");
+    expect(url.searchParams.get("response_type")).toBe("code");
+    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
     expect(url.searchParams.get("include_granted_scopes")).toBe("false");
   });
 });

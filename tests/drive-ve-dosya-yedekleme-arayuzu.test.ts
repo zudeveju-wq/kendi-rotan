@@ -248,21 +248,34 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
 
     Object.defineProperty(window.navigator, "userAgent", { value: ORIGINAL_UA, configurable: true });
     const envelopeJson = serializeBackupEnvelope(await createBackupEnvelope(makeUserState({ usdTryRate: "42.00" })));
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
-      String(input).includes("spaces=appDataFolder")
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/api/auth/drive/exchange") {
+        return new Response(JSON.stringify({ accessToken: "redirect-tok-99", expiresIn: 3600, hasRefreshCookie: true }), { status: 200 });
+      }
+      return url.includes("spaces=appDataFolder")
         ? new Response(JSON.stringify({ files: [{ id: "drive_redirect_1", modifiedTime: "2026-12-08T12:00:00.000Z" }] }), { status: 200 })
-        : new Response(envelopeJson, { status: 200 }),
-    );
+        : new Response(envelopeJson, { status: 200 });
+    });
 
     const stateToken = "a".repeat(64);
-    window.sessionStorage.setItem("kendi_rotan_oauth_state", JSON.stringify({ state: stateToken, createdAt: Date.now() }));
+    const codeVerifier = "b".repeat(43);
+    window.sessionStorage.setItem(
+      "kendi_rotan_oauth_state",
+      JSON.stringify({
+        state: stateToken,
+        codeVerifier,
+        redirectUri: `${window.location.origin}/ayarlar`,
+        createdAt: Date.now(),
+      }),
+    );
     savePendingDriveIntent("restore");
-    window.history.replaceState(null, "", `/ayarlar#access_token=redirect-tok-99&expires_in=3600&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${stateToken}`);
+    window.history.replaceState(null, "", `/ayarlar?code=redirect-pkce-code-99&scope=${encodeURIComponent(DRIVE_APPDATA_SCOPE)}&state=${stateToken}`);
 
     const { host: redirectHost, onRestoreState: onRestoreRedirect } = mountBackupCard(makeUserState());
     await waitMs();
 
-    expect(window.location.hash).toBe("");
+    expect(window.location.search).toBe("");
     expect(window.sessionStorage.getItem("kendi_rotan_oauth_state")).toBeNull();
     expect(window.sessionStorage.getItem(DRIVE_PENDING_INTENT_STORAGE_KEY)).toBeNull();
     expect(redirectHost.querySelector('[data-testid="backup-restore-preview"]')).not.toBeNull();

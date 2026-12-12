@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 export const DRIVE_REFRESH_COOKIE_NAME = "kr_drive_rt" as const;
 export const DRIVE_REFRESH_COOKIE_PATH = "/api/auth/drive" as const;
 export const DRIVE_REFRESH_COOKIE_MAX_AGE = 15552000; // 180 gun (saniye)
+export const GOOGLE_OAUTH_TIMEOUT_MS = 10_000;
 const COOKIE_FORMAT_VERSION = "v1";
 const COOKIE_AAD = Buffer.from("kr-drive-rt-v1", "utf8");
 const AES_KEY_BYTES = 32;
@@ -149,6 +150,11 @@ export function clearDriveRefreshCookie(response: NextResponse): void {
     path: DRIVE_REFRESH_COOKIE_PATH,
     maxAge: 0,
   });
+}
+
+export function isGoogleOAuthTimeoutError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return error.name === "TimeoutError" || error.name === "AbortError";
 }
 
 export function driveAuthJsonResponse(body: Record<string, unknown>, status = 200): NextResponse {

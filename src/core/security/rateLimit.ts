@@ -5,6 +5,7 @@
 
 interface RateBucket {
   timestamps: number[];
+  expiresAt: number;
 }
 
 export interface RateLimitResult {
@@ -13,13 +14,26 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
-const DEFAULT_MAX_BUCKETS = 5_000;
+export const DEFAULT_MAX_BUCKETS = 5_000;
+const PRUNE_INTERVAL_CALLS = 256;
 const buckets = new Map<string, RateBucket>();
+let callsSinceLastPrune = 0;
 
-function pruneExpired(bucket: RateBucket, windowStart: number): void {
+function pruneExpiredTimestamps(bucket: RateBucket, windowStart: number): void {
   while (bucket.timestamps.length > 0 && bucket.timestamps[0] <= windowStart) {
     bucket.timestamps.shift();
   }
+}
+
+export function pruneExpiredRateLimitBuckets(now: number): number {
+  let removed = 0;
+  for (const [key, bucket] of buckets) {
+    if (bucket.expiresAt <= now || bucket.timestamps.length === 0) {
+      buckets.delete(key);
+      removed += 1;
+    }
+  }
+  return removed;
 }
 
 export function checkSlidingWindowRateLimit(params: {
@@ -27,26 +41,41 @@ export function checkSlidingWindowRateLimit(params: {
   limit: number;
   windowMs: number;
   nowMs?: number;
+  maxBuckets?: number;
 }): RateLimitResult {
   const now = params.nowMs ?? Date.now();
   const windowStart = now - params.windowMs;
+  const maxBuckets = Math.max(1, Math.floor(params.maxBuckets ?? DEFAULT_MAX_BUCKETS));
+
+  callsSinceLastPrune += 1;
+  if (callsSinceLastPrune >= PRUNE_INTERVAL_CALLS) {
+    callsSinceLastPrune = 0;
+    pruneExpiredRateLimitBuckets(now);
+  }
 
   let bucket = buckets.get(params.key);
   if (!bucket) {
-    if (buckets.size >= DEFAULT_MAX_BUCKETS) {
-      const oldestKey = buckets.keys().next().value;
-      if (oldestKey !== undefined) {
-        buckets.delete(oldestKey);
-      }
+    if (buckets.size >= maxBuckets) {
+      pruneExpiredRateLimitBuckets(now);
     }
-    bucket = { timestamps: [] };
+    while (buckets.size >= maxBuckets) {
+      const oldestKey = buckets.keys().next().value;
+      if (oldestKey === undefined) break;
+      buckets.delete(oldestKey);
+    }
+    bucket = { timestamps: [], expiresAt: now + params.windowMs };
+    buckets.set(params.key, bucket);
+  } else {
+    // Aktif anahtari LRU sonuna tasi
+    buckets.delete(params.key);
     buckets.set(params.key, bucket);
   }
 
-  pruneExpired(bucket, windowStart);
+  pruneExpiredTimestamps(bucket, windowStart);
 
   if (bucket.timestamps.length >= params.limit) {
     const oldest = bucket.timestamps[0] ?? now;
+    bucket.expiresAt = oldest + params.windowMs;
     const retryAfterMs = Math.max(1_000, oldest + params.windowMs - now);
     return {
       allowed: false,
@@ -56,6 +85,7 @@ export function checkSlidingWindowRateLimit(params: {
   }
 
   bucket.timestamps.push(now);
+  bucket.expiresAt = now + params.windowMs;
   return {
     allowed: true,
     remaining: Math.max(0, params.limit - bucket.timestamps.length),
@@ -63,8 +93,13 @@ export function checkSlidingWindowRateLimit(params: {
   };
 }
 
+export function getRateLimitBucketCountForTests(): number {
+  return buckets.size;
+}
+
 export function resetRateLimitBucketsForTests(): void {
   buckets.clear();
+  callsSinceLastPrune = 0;
 }
 
 const IPV4_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH } from "@/lib/backup/encryptedDriveBackup";
 import {
   buildSystemBrowserSettingsUrl,
   formatBackupDateTimeTr,
@@ -29,6 +30,9 @@ export function DriveAndFileBackupCard({
   const restorePreviewRef = useRef<HTMLDivElement | null>(null);
   const backup = useDriveAndFileBackup(state, onRestoreState, driveAutoSync);
   const { autoSync } = backup;
+  const trimmedPassphraseLen = backup.drivePassphrase.trim().length;
+  const isPassphraseTooShort =
+    trimmedPassphraseLen > 0 && trimmedPassphraseLen < MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH;
 
   useEffect(() => {
     if (backup.pendingRestore && restorePreviewRef.current?.scrollIntoView) {
@@ -129,6 +133,16 @@ export function DriveAndFileBackupCard({
                 </span>
               ) : null}
 
+              {autoSync.syncMeta.e2eeSyncPaused ? (
+                <span
+                  role="status"
+                  data-testid="drive-e2ee-sync-paused-badge"
+                  className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-900"
+                >
+                  E2EE yedek koruması aktif: parolanızı girmeden otomatik senkron duraklatıldı.
+                </span>
+              ) : null}
+
               {autoSync.autoSyncEnabled && autoSync.syncMeta.sessionNeedsRefresh ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <span
@@ -209,15 +223,26 @@ export function DriveAndFileBackupCard({
               <input
                 type="password"
                 autoComplete="new-password"
+                minLength={MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH}
                 value={backup.drivePassphrase}
                 onChange={(e) => backup.setDrivePassphrase(e.target.value)}
-                placeholder="Boş bırakırsanız tek tıkla şifresiz Drive yedeği alınır (en az 6 karakter)"
+                placeholder={`Boş bırakırsanız tek tıkla şifresiz Drive yedeği alınır (en az ${MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakter)`}
                 data-testid="drive-e2ee-passphrase-input"
                 className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
               />
+              {isPassphraseTooShort ? (
+                <p
+                  role="status"
+                  data-testid="drive-e2ee-passphrase-validation"
+                  className="text-[11px] font-medium text-amber-800"
+                >
+                  Yedek parolası en az {MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakter olmalıdır.
+                </p>
+              ) : null}
               <p className="text-[11px] text-slate-600">
-                Parola girerseniz yedeğiniz cihazınızdan çıkmadan AES-256-GCM + Argon2id ile
-                şifrelenir. Parola sunucuya gönderilmez; geri yüklerken aynı parolayı girmeniz gerekir.
+                En az {MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakterlik parola girerseniz yedeğiniz
+                cihazınızdan çıkmadan AES-256-GCM + Argon2id ile şifrelenir. Parola sunucuya
+                gönderilmez; geri yüklerken aynı parolayı girmeniz gerekir.
               </p>
             </div>
           ) : null}
@@ -226,7 +251,7 @@ export function DriveAndFileBackupCard({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={backup.driveDisabled}
+            disabled={backup.driveDisabled || isPassphraseTooShort}
             onClick={backup.handleDriveBackup}
             data-testid="drive-backup-btn"
             className="kr-btn-primary kr-touch-btn min-h-[48px] px-4 py-2 text-sm font-semibold"

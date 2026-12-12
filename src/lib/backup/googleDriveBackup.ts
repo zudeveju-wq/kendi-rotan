@@ -8,6 +8,7 @@ import {
 import {
   decryptEncryptedDriveBackup,
   isEncryptedDriveBackup,
+  validateEncryptedDriveBackupPackage,
   type EncryptedDriveBackupPackage,
 } from "./encryptedDriveBackup";
 import {
@@ -107,8 +108,10 @@ export async function uploadBackupToDrive(
 ): Promise<DriveBackupMetadata> {
   const isEncrypted = isEncryptedDriveBackup(envelope);
   const json = isEncrypted ? JSON.stringify(envelope) : serializeBackupEnvelope(envelope as BackupEnvelope);
-  // Yuklemeden once yerelde dogrula: bozuk zarf Drive'daki saglam yedegin ustune yazilmasin.
-  if (!isEncrypted) {
+  // Yuklemeden once yerelde dogrula: bozuk/eksik zarf (duz veya E2EE) Drive'a gonderilmesin.
+  if (isEncrypted) {
+    await validateEncryptedDriveBackupPackage(json);
+  } else {
     await parseAndValidateBackupEnvelope(json);
   }
 
@@ -137,6 +140,19 @@ export async function uploadBackupToDrive(
     });
   }
   return toMetadata(await response.json().catch(() => null));
+}
+
+/** Uzaktaki Drive yedeginin E2EE ile sifreli olup olmadigini kontrol eder; dosya yoksa false doner. */
+export async function isRemoteDriveBackupEncrypted(accessToken: string): Promise<boolean> {
+  const meta = await getDriveBackupMetadata(accessToken);
+  if (!meta) return false;
+  const response = await driveFetch(`${DRIVE_FILES_URL}/${encodeURIComponent(meta.id)}?alt=media`, accessToken);
+  const declared = Number(response.headers?.get?.("content-length") ?? 0);
+  if (declared > MAX_BACKUP_BYTES) {
+    throw new GoogleDriveError("TOO_LARGE", "Drive yedeği 10 MB sınırını aşıyor.");
+  }
+  const text = await response.text();
+  return isEncryptedDriveBackup(text);
 }
 
 /** Drive yedegini indirir ve SHA-256 butunlugu ile (varsa E2EE) dogrular; hata durumunda yerel veriye dokunulmaz. */

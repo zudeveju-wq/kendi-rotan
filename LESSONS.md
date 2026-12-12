@@ -46,3 +46,8 @@ Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve 
 - **Bağlam:** `tests/faz16a-otomatik-e2ee-senkron.test.ts` açılış pull iddiası (`serverVersion > localVersion`).
 - **Kök Neden:** `act` yalnızca mikro görevleri boşaltır. `decryptWithKey` tamamlanması Linux runner'da makrotask olduğu için tek `Promise.resolve()` fetch'ten sonra, `onPulled` öncesinde biter. `vi.waitFor` aynı `act` callback'inin içindeyse efekt henüz flush olmadığı için sayaç 0 kalır.
 - **Kalıcı Önlem:** Render `act`'i bittikten sonra ayrı `act` içinde `vi.waitFor` ile fetch sayısı ve `onPulled` beklenir.
+
+### [2026-12-12] `happy-dom` ortamında `Origin` ve `Sec-Fetch-Site` başlıkları düşüyor
+- **Bağlam:** Fail-closed `originGuard` sonrası `happy-dom` ortamındaki `NextRequest` / `Request` tabanlı sunucu API testleri.
+- **Kök Neden:** `happy-dom` tarayıcı Fetch Spec'indeki forbidden request headers kuralını uygulayarak `Origin`, `Referer` ve `Sec-Fetch-*` başlıklarını `Request` yapıcısında sessizce düşürür.
+- **Kalıcı Önlem:** `happy-dom` içinden sunucu rota handler'ı çağrılırken gelen HTTP başlıklarını `req.headers.get` üzerinde koruyan `makeSameOriginNextRequest` / `makeIncomingNextRequest` yardımcısı kullanılır veya saf Node test ortamı seçilir.

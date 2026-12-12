@@ -31,9 +31,9 @@
 - `scripts/kod_haritasi_uret.py` (97 satir): `harita_uret`, `main`
 - `src/app/.well-known/assetlinks.json/assetLinksService.ts` (46 satir): `DigitalAssetLinkStatement`, `buildAssetLinksPayload`
 - `src/app/.well-known/assetlinks.json/route.ts` (19 satir): `dynamic`, `GET`
-- `src/app/api/auth/drive/disconnect/route.ts` (61 satir): `runtime`, `dynamic`, `POST`
-- `src/app/api/auth/drive/exchange/route.ts` (162 satir): `runtime`, `dynamic`, `POST`
-- `src/app/api/auth/drive/refresh/route.ts` (149 satir): `runtime`, `dynamic`, `POST`
+- `src/app/api/auth/drive/disconnect/route.ts` (63 satir): `runtime`, `dynamic`, `POST`
+- `src/app/api/auth/drive/exchange/route.ts` (219 satir): `runtime`, `dynamic`, `POST`
+- `src/app/api/auth/drive/refresh/route.ts` (172 satir): `runtime`, `dynamic`, `POST`
 - `src/app/api/health/healthService.ts` (121 satir): `HealthStatus`, `DatabaseHealthState`, `MarketCacheSummary`, `HealthPayload`, `buildHealthPayload`
 - `src/app/api/health/route.ts` (17 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/cpi/route.ts` (34 satir): `dynamic`, `GET`
@@ -51,14 +51,14 @@
 - `src/app/manifest.ts` (68 satir): _sembol yok_
 - `src/app/page.tsx` (10 satir): _sembol yok_
 - `src/app/veri-silme/page.tsx` (104 satir): `metadata`
-- `src/components/backup/DriveAndFileBackupCard.tsx` (353 satir): `DriveAndFileBackupCardProps`, `DriveAndFileBackupCard`
+- `src/components/backup/DriveAndFileBackupCard.tsx` (378 satir): `DriveAndFileBackupCardProps`, `DriveAndFileBackupCard`
 - `src/components/backup/DriveNewerBackupBanner.tsx` (108 satir): `DriveNewerBackupBannerProps`, `DriveNewerBackupBanner`
 - `src/components/backup/RestorePreviewConfirmCard.tsx` (126 satir): `RestorePreviewConfirmCardProps`, `RestorePreviewConfirmCard`
 - `src/components/backup/backupUiHelpers.ts` (150 satir): `DRIVE_LAST_BACKUP_STORAGE_KEY`, `DRIVE_PENDING_INTENT_STORAGE_KEY`, `DrivePendingIntent`, `PendingRestorePreview`, `readLastDriveBackupAt`, `writeLastDriveBackupAt`, `savePendingDriveIntent`, `clearPendingDriveIntent`, `consumePendingDriveIntent`, `formatBackupDateTimeTr`, `formatBackupErrorMessage`, `buildSystemBrowserSettingsUrl`
-- `src/components/backup/driveAutoSyncEngine.ts` (197 satir): `isBrowserOnline`, `canAutoPushState`, `buildStateChangeSignature`, `runDriveAutoPush`, `DriveSmartPullOutcome`, `runDriveSmartPullCheck`
-- `src/components/backup/driveAutoSyncState.ts` (364 satir): `DRIVE_AUTO_SYNC_ENABLED_KEY`, `DRIVE_DISCONNECTED_FLAG_KEY`, `DRIVE_SYNC_META_STORAGE_KEY`, `DRIVE_WRITE_BRAKE_UNTIL_KEY`, `DRIVE_SYNC_META_EVENT`, `DRIVE_AUTO_PUSH_DEBOUNCE_MS`, `DRIVE_PULL_THROTTLE_MS`, `PORTFOLIO_DELETE_UNDO_WINDOW_MS`, `DriveSyncMeta`, `DriveFreshnessStatus`, `DEFAULT_DRIVE_SYNC_META`, `parseValidIsoMs`, `dispatchDriveSyncMetaEvent`, `readDriveAutoSyncEnabled`, `hasDriveAutoSyncPreference`, `clearDriveDisconnectedFlag`, `markDriveDisconnected`, `writeDriveAutoSyncEnabled`, `enableDriveAutoSyncOnFirstConnect`, `readDriveSyncMeta`, `updateDriveSyncMeta`, `markLocalDataUpdatedAt`, `resetDriveAccountSessionMeta`, `clearDriveSyncTracking`, `readDriveWriteBrakeUntil`, `getDriveWriteBrakeRemainingMs`, `isDriveWriteBrakeActive`, `engageDriveWriteBrake`, `clearDriveWriteBrake`, `findLatestStateRecordTimestamp`, `evaluateDriveSyncFreshness`, `isLocalDataNewerThanBackup`
-- `src/components/backup/driveBackupFlowHelpers.ts` (136 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `buildDriveBackupPayload`, `resolveDriveRestoreOutcome`
-- `src/components/backup/useDriveAndFileBackup.ts` (391 satir): `BackupBusyAction`, `useDriveAndFileBackup`
+- `src/components/backup/driveAutoSyncEngine.ts` (241 satir): `isBrowserOnline`, `canAutoPushState`, `buildStateChangeSignature`, `DriveAutoPushResult`, `runDriveAutoPush`, `DriveSmartPullOutcome`, `runDriveSmartPullCheck`
+- `src/components/backup/driveAutoSyncState.ts` (378 satir): `DRIVE_AUTO_SYNC_ENABLED_KEY`, `DRIVE_DISCONNECTED_FLAG_KEY`, `DRIVE_SYNC_META_STORAGE_KEY`, `DRIVE_WRITE_BRAKE_UNTIL_KEY`, `DRIVE_SYNC_META_EVENT`, `DRIVE_AUTO_PUSH_DEBOUNCE_MS`, `DRIVE_PULL_THROTTLE_MS`, `PORTFOLIO_DELETE_UNDO_WINDOW_MS`, `DriveSyncMeta`, `DriveFreshnessStatus`, `DEFAULT_DRIVE_SYNC_META`, `parseValidIsoMs`, `dispatchDriveSyncMetaEvent`, `readDriveAutoSyncEnabled`, `hasDriveAutoSyncPreference`, `clearDriveDisconnectedFlag`, `markDriveDisconnected`, `writeDriveAutoSyncEnabled`, `enableDriveAutoSyncOnFirstConnect`, `readDriveSyncMeta`, `updateDriveSyncMeta`, `markLocalDataUpdatedAt`, `resetDriveAccountSessionMeta`, `clearDriveSyncTracking`, `readDriveWriteBrakeUntil`, `getDriveWriteBrakeRemainingMs`, `isDriveWriteBrakeActive`, `engageDriveWriteBrake`, `clearDriveWriteBrake`, `findLatestStateRecordTimestamp`, `evaluateDriveSyncFreshness`, `isLocalDataNewerThanBackup`
+- `src/components/backup/driveBackupFlowHelpers.ts` (156 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `buildDriveBackupPayload`, `syncDriveE2eeMetaAfterUpload`, `resolveDriveRestoreOutcome`
+- `src/components/backup/useDriveAndFileBackup.ts` (395 satir): `BackupBusyAction`, `useDriveAndFileBackup`
 - `src/components/backup/useDriveAutoSync.ts` (398 satir): `NewerRemoteDriveBackup`, `UseDriveAutoSyncOptions`, `DriveAutoSyncController`, `useDriveAutoSync`
 - `src/components/charts/BenchmarkCompareChartSvg.tsx` (332 satir): `BENCHMARK_PORTFOLIO_COLOR`, `BENCHMARK_TARGET_COLOR`, `BENCHMARK_ZERO_COLOR`, `BenchmarkHoverReadout`, `formatBenchmarkQuoteTr`, `formatSignedPctTr`, `formatAxisPctTr`, `BenchmarkCompareChartSvgProps`, `BenchmarkCompareChartSvg`
 - `src/components/charts/BenchmarkSummaryReadout.tsx` (77 satir): `BenchmarkSummaryReadout`
@@ -293,22 +293,23 @@
 - `src/core/market/worldSymbols.ts` (97 satir): `WorldListing`, `resolveWorldListing`
 - `src/core/market/yahooRequestDiscipline.ts` (222 satir): `LookupMarketLike`, `defaultCurrencyForMarket`, `normalizeYahooMoney`, `parseYahooChartPayload`, `YahooQuoteResult`, `YahooDisciplineOptions`, `YAHOO_MAX_CONCURRENCY`, `YAHOO_MAX_RETRIES`, `YAHOO_BASE_DELAY_MS`, `YAHOO_MEMORY_TTL_MS`, `YAHOO_429_COOLDOWN_MS`, `clearYahooRequestCacheForTests`, `executeYahooWithDiscipline`
 - `src/core/security/csp.ts` (153 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `computeCspSha256Hash`, `THEME_BOOT_SCRIPT_CSP_HASH`, `isHttpsOrigin`, `buildContentSecurityPolicy`
-- `src/core/security/originGuard.ts` (121 satir): `OriginCheckResult`, `isAllowedOrigin`, `checkSameOriginMutation`, `assertSameOriginRequest`
-- `src/core/security/rateLimit.ts` (164 satir): `RateLimitResult`, `checkSlidingWindowRateLimit`, `resetRateLimitBucketsForTests`, `extractClientIp`, `buildRateLimitResponse`
+- `src/core/security/originGuard.ts` (122 satir): `OriginCheckResult`, `isAllowedOrigin`, `checkSameOriginMutation`, `assertSameOriginRequest`
+- `src/core/security/rateLimit.ts` (199 satir): `RateLimitResult`, `DEFAULT_MAX_BUCKETS`, `pruneExpiredRateLimitBuckets`, `checkSlidingWindowRateLimit`, `getRateLimitBucketCountForTests`, `resetRateLimitBucketsForTests`, `extractClientIp`, `buildRateLimitResponse`
 - `src/lib/backup/__tests__/backupEnvelope.test.ts` (111 satir): _sembol yok_
 - `src/lib/backup/__tests__/backupFixtures.ts` (48 satir): `makePayload`
 - `src/lib/backup/__tests__/fileBackup.test.ts` (75 satir): _sembol yok_
 - `src/lib/backup/__tests__/googleDriveAndroidShell.test.ts` (22 satir): _sembol yok_
-- `src/lib/backup/__tests__/googleDriveBackup.test.ts` (335 satir): _sembol yok_
+- `src/lib/backup/__tests__/googleDriveBackup.test.ts` (353 satir): _sembol yok_
 - `src/lib/backup/backupEnvelope.ts` (349 satir): `BACKUP_FORMAT`, `BACKUP_SCHEMA_VERSION`, `MAX_BACKUP_BYTES`, `BackupPayload`, `BackupEnvelope`, `BackupSummary`, `BackupErrorCode`, `BackupError`, `CreateBackupOptions`, `validateBackupPayload`, `canonicalStringify`, `computePayloadChecksum`, `createBackupEnvelope`, `serializeBackupEnvelope`, `parseAndValidateBackupEnvelope`, `summarizeBackupEnvelope`
-- `src/lib/backup/driveOAuthCookie.ts` (162 satir): `DRIVE_REFRESH_COOKIE_NAME`, `DRIVE_REFRESH_COOKIE_PATH`, `DRIVE_REFRESH_COOKIE_MAX_AGE`, `DriveOAuthServerConfig`, `DriveOAuthServerConfigMissing`, `DriveOAuthServerConfigResult`, `parseDriveCookieSecretKey`, `getDriveOAuthServerConfig`, `encryptDriveRefreshToken`, `decryptDriveRefreshToken`, `setDriveRefreshCookie`, `clearDriveRefreshCookie`, `driveAuthJsonResponse`
-- `src/lib/backup/encryptedDriveBackup.ts` (147 satir): `ENCRYPTED_DRIVE_BACKUP_FORMAT`, `ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION`, `MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH`, `EncryptedDriveBackupPackage`, `isEncryptedDriveBackup`, `createEncryptedDriveBackup`, `decryptEncryptedDriveBackup`
+- `src/lib/backup/driveOAuthCookie.ts` (168 satir): `DRIVE_REFRESH_COOKIE_NAME`, `DRIVE_REFRESH_COOKIE_PATH`, `DRIVE_REFRESH_COOKIE_MAX_AGE`, `GOOGLE_OAUTH_TIMEOUT_MS`, `DriveOAuthServerConfig`, `DriveOAuthServerConfigMissing`, `DriveOAuthServerConfigResult`, `parseDriveCookieSecretKey`, `getDriveOAuthServerConfig`, `encryptDriveRefreshToken`, `decryptDriveRefreshToken`, `setDriveRefreshCookie`, `clearDriveRefreshCookie`, `isGoogleOAuthTimeoutError`, `driveAuthJsonResponse`
+- `src/lib/backup/encryptedDriveBackup.ts` (172 satir): `ENCRYPTED_DRIVE_BACKUP_FORMAT`, `ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION`, `MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH`, `EncryptedDriveBackupPackage`, `isEncryptedDriveBackup`, `createEncryptedDriveBackup`, `validateEncryptedDriveBackupPackage`, `decryptEncryptedDriveBackup`
 - `src/lib/backup/fileBackup.ts` (74 satir): `BACKUP_FILE_PREFIX`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
-- `src/lib/backup/googleDriveAuth.ts` (395 satir): `DRIVE_APPDATA_SCOPE`, `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`, `disconnectGoogleDrive`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `authorizeGoogleDrive`
-- `src/lib/backup/googleDriveBackup.ts` (177 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `downloadBackupFromDrive`
+- `src/lib/backup/googleDriveAuth.ts` (397 satir): `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`, `exchangeAuthorizationCode`, `disconnectGoogleDrive`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `authorizeGoogleDrive`
+- `src/lib/backup/googleDriveBackup.ts` (193 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `isRemoteDriveBackupEncrypted`, `downloadBackupFromDrive`
 - `src/lib/backup/googleDriveNativeBridge.ts` (131 satir): `AndroidDriveTokenPayload`, `AndroidDriveTokenRaw`, `KendiRotanAndroidBridge`, `AndroidDriveTokenResult`, `hasAndroidDriveBridge`, `requestAndroidDriveAccessToken`
 - `src/lib/backup/googleDrivePlatform.ts` (62 satir): `PlatformEnv`, `readPlatformEnv`, `isEmbeddedWebView`, `shouldUseRedirectAuth`
-- `src/lib/backup/googleDriveRedirect.ts` (132 satir): `generateOAuthState`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`
+- `src/lib/backup/googleDriveRedirect.ts` (206 satir): `OAUTH_STATE_STORAGE_KEY`, `generateOAuthState`, `generatePkceCodeVerifier`, `derivePkceCodeChallenge`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`
+- `src/lib/backup/googleDriveScope.ts` (27 satir): `DRIVE_APPDATA_SCOPE`, `isStrictDriveAppDataScope`
 - `src/middleware.ts` (63 satir): `middleware`, `config`
 - `tests/action-feedback-toast.test.ts` (243 satir): _sembol yok_
 - `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_
@@ -318,12 +319,12 @@
 - `tests/bes-devlet-katkisi-ve-anapara.test.ts` (361 satir): _sembol yok_
 - `tests/bes-v2-arayuz.test.ts` (387 satir): _sembol yok_
 - `tests/bes-v2-sozlesme-motoru.test.ts` (299 satir): _sembol yok_
-- `tests/bildirim-ve-anonim-istatistik.test.ts` (326 satir): _sembol yok_
+- `tests/bildirim-ve-anonim-istatistik.test.ts` (338 satir): _sembol yok_
 - `tests/birim-fiyat-hassasiyeti.test.ts` (361 satir): _sembol yok_
 - `tests/bulk-asset-entry.test.ts` (365 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cevrimdisi-sw-guvencesi.test.ts` (244 satir): _sembol yok_
-- `tests/ci-ve-guvenlik-kapisi.test.ts` (121 satir): _sembol yok_
+- `tests/ci-ve-guvenlik-kapisi.test.ts` (125 satir): _sembol yok_
 - `tests/cift-bulut-korumasi-ve-pwa-url.test.ts` (155 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
 - `tests/csp-google-drive-izinleri.test.ts` (92 satir): _sembol yok_
@@ -331,9 +332,9 @@
 - `tests/custom-portfolios.test.ts` (367 satir): _sembol yok_
 - `tests/demo-real-data-separation.test.ts` (234 satir): _sembol yok_
 - `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (297 satir): _sembol yok_
-- `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (377 satir): _sembol yok_
-- `tests/drive-oauth-code-flow-ve-cerez.test.ts` (353 satir): _sembol yok_
-- `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (376 satir): _sembol yok_
+- `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (385 satir): _sembol yok_
+- `tests/drive-oauth-code-flow-ve-cerez.test.ts` (378 satir): _sembol yok_
+- `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (389 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
 - `tests/faz11a-ui-ux-cilasi.test.ts` (260 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
@@ -385,6 +386,7 @@
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_
 - `tests/main-bug-taramasi-regresyon.test.ts` (338 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (196 satir): _sembol yok_
+- `tests/oauth21-pkce-e2ee-guvenlik.test.ts` (383 satir): _sembol yok_
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
 - `tests/otomatik-drive-senkron-ve-koruma.test.ts` (387 satir): _sembol yok_
 - `tests/overview-and-transparency.test.ts` (277 satir): _sembol yok_

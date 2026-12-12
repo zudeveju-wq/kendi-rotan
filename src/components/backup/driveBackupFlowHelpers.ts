@@ -2,12 +2,14 @@ import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { hasPersonalVaultData } from "@/components/dashboard/vaultConflictMerge";
 import {
+  BackupError,
   createBackupEnvelope,
   summarizeBackupEnvelope,
   type BackupEnvelope,
 } from "@/lib/backup/backupEnvelope";
 import {
   createEncryptedDriveBackup,
+  isEncryptedDriveBackup,
   type EncryptedDriveBackupPackage,
 } from "@/lib/backup/encryptedDriveBackup";
 import {
@@ -103,16 +105,34 @@ export async function buildDriveBackupPayload(
   return createBackupEnvelope(state);
 }
 
+/** Manuel yedekleme sonrasinda E2EE meta bayragini gunceller. */
+export function syncDriveE2eeMetaAfterUpload(pkg: BackupEnvelope | EncryptedDriveBackupPackage): void {
+  if (isEncryptedDriveBackup(pkg)) {
+    updateDriveSyncMeta({ e2eeEnabled: true, e2eeSyncPaused: false });
+  }
+}
+
 /** Drive yedegini indirir; cihaz bos/demo ise dogrudan, dolu ise onay onizlemesi dondurur. */
 export async function resolveDriveRestoreOutcome(
   accessToken: string,
   currentState: StoredAppState,
   passphrase?: string,
 ): Promise<DriveRestoreOutcome> {
-  const envelope = await downloadBackupFromDrive(accessToken, { passphrase });
+  let envelope: BackupEnvelope;
+  try {
+    envelope = await downloadBackupFromDrive(accessToken, { passphrase });
+  } catch (error) {
+    if (error instanceof BackupError && (error.code === "PASSPHRASE_REQUIRED" || error.code === "DECRYPTION_FAILED")) {
+      updateDriveSyncMeta({ e2eeEnabled: true, e2eeSyncPaused: true });
+    }
+    throw error;
+  }
   const summary = summarizeBackupEnvelope(envelope);
   enableDriveAutoSyncOnFirstConnect();
-  updateDriveSyncMeta({ sessionNeedsRefresh: false });
+  updateDriveSyncMeta({
+    sessionNeedsRefresh: false,
+    ...(passphrase?.trim() ? { e2eeEnabled: true, e2eeSyncPaused: false } : {}),
+  });
 
   if (isDemoDataActive(currentState) || !hasPersonalVaultData(currentState)) {
     return { kind: "immediate", envelope };
