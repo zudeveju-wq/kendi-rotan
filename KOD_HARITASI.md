@@ -323,7 +323,7 @@
 - `src/lib/backup/encryptedDriveBackup.ts` (172 satir): `ENCRYPTED_DRIVE_BACKUP_FORMAT`, `ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION`, `MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH`, `EncryptedDriveBackupPackage`, `isEncryptedDriveBackup`, `createEncryptedDriveBackup`, `validateEncryptedDriveBackupPackage`, `decryptEncryptedDriveBackup`
 - `src/lib/backup/fileBackup.ts` (173 satir): `BACKUP_FILE_PREFIX`, `REVOKE_DELAY_MS`, `FileBackupExportStatus`, `FileBackupExportResult`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
 - `src/lib/backup/googleDriveAuth.ts` (397 satir): `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`, `exchangeAuthorizationCode`, `disconnectGoogleDrive`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `authorizeGoogleDrive`
-- `src/lib/backup/googleDriveBackup.ts` (194 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `isRemoteDriveBackupEncrypted`, `downloadBackupFromDrive`
+- `src/lib/backup/googleDriveBackup.ts` (200 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `isRemoteDriveBackupEncrypted`, `downloadBackupFromDrive`
 - `src/lib/backup/googleDriveNativeBridge.ts` (131 satir): `AndroidDriveTokenPayload`, `AndroidDriveTokenRaw`, `KendiRotanAndroidBridge`, `AndroidDriveTokenResult`, `hasAndroidDriveBridge`, `requestAndroidDriveAccessToken`
 - `src/lib/backup/googleDrivePlatform.ts` (62 satir): `PlatformEnv`, `readPlatformEnv`, `isEmbeddedWebView`, `shouldUseRedirectAuth`
 - `src/lib/backup/googleDriveRedirect.ts` (206 satir): `OAUTH_STATE_STORAGE_KEY`, `generateOAuthState`, `generatePkceCodeVerifier`, `derivePkceCodeChallenge`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`
@@ -447,5 +447,6 @@
 - `tests/veri-tutarliligi-nakit-ve-bes-hakedis.test.ts` (205 satir): _sembol yok_
 - `tests/wac-birim-usd-maliyet.test.ts` (92 satir): _sembol yok_
 - `tests/yahoo-istek-disiplini.test.ts` (118 satir): _sembol yok_
+- `tests/yayin-oncesi-guvenlik-regresyon.test.ts` (367 satir): _sembol yok_
 - `tests/yayin-oncesi-pwa-ui-cilasi.test.ts` (320 satir): _sembol yok_
 - `tests/zk-e2ee-cekirdek.test.ts` (357 satir): _sembol yok_
