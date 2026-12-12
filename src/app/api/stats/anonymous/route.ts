@@ -5,6 +5,7 @@ import {
   createNeonHttpExecutor,
   getDatabaseStatus,
   listAnonymousDailyStats,
+  recordAnonymousErrorEvent,
   recordAnonymousStatEvent,
   validateAnonymousStatPayload,
 } from "@/core/db";
@@ -218,7 +219,10 @@ export async function POST(request: Request) {
 
   try {
     const executor = createNeonHttpExecutor();
-    const result = await recordAnonymousStatEvent(executor, validated);
+    const result =
+      "errorCode" in validated
+        ? await recordAnonymousErrorEvent(executor, validated)
+        : await recordAnonymousStatEvent(executor, validated);
     return NextResponse.json(result, { status: 201, headers: NO_STORE_HEADERS });
   } catch (error) {
     logStatsServerFault("STATS_WRITE_FAILED", error);

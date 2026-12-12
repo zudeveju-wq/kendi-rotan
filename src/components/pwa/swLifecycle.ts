@@ -1,3 +1,5 @@
+import { recordBlackBoxEvent } from "@/core/observability/blackBox";
+
 export const CHUNK_RELOAD_FLAG_KEY = "kr_chunk_reload_once";
 
 export function resolvePwaBuildId(raw?: string): string {
@@ -76,11 +78,13 @@ export function installChunkLoadRecovery(): () => void {
   const onError = (event: Event) => {
     const errEvent = event as ErrorEvent;
     if (isChunkLoadFailure(errEvent.error ?? errEvent.message)) {
+      recordBlackBoxEvent({ code: "KR-PWA-01", module: "pwa", severity: "warn" });
       attemptOneTimeChunkReload();
     }
   };
   const onRejection = (event: PromiseRejectionEvent) => {
     if (isChunkLoadFailure(event.reason)) {
+      recordBlackBoxEvent({ code: "KR-PWA-01", module: "pwa", severity: "warn" });
       attemptOneTimeChunkReload();
     }
   };
@@ -107,6 +111,7 @@ export function registerAndMonitorServiceWorker(buildId?: string): () => void {
       registration.update().catch(() => undefined);
     })
     .catch(() => {
+      recordBlackBoxEvent({ code: "KR-PWA-01", module: "pwa", severity: "warn" });
       // Offline / kisitli webview ortamlarda sessizce devam et
     });
 

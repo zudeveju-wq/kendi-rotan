@@ -9,6 +9,7 @@ import {
   type LookupMarketName,
   type MarketPriceQuote,
 } from "@/core/finance";
+import { recordBlackBoxEvent } from "@/core/observability/blackBox";
 import { isBistSessionOpen, isListedSessionOpen } from "@/core/market/sessionCalendar";
 import { isHoldingSessionOpen, resolvePortfolioBadge } from "@/core/market/marketStatusBadge";
 import { overlayLiveCryptoPrices } from "./clientLiveMarketSync";
@@ -281,9 +282,16 @@ export async function syncMarketPricesFromApi(
     nextUsdTry = internal.usdTryRate;
     working = targetHoldings.map((holding) => internal.updatedHoldingsById.get(holding.id) ?? holding);
     apiOk = true;
-  } catch {
+  } catch (err) {
     apiOk = false;
     networkError = true;
+    const isTimeout =
+      err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError");
+    recordBlackBoxEvent({
+      code: isTimeout ? "KR-NET-01" : "KR-MKT-01",
+      module: "market",
+      severity: "warn",
+    });
   }
 
   const live = await overlayLiveCryptoPrices(

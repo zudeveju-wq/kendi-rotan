@@ -1,3 +1,4 @@
+import { recordBlackBoxEvent } from "@/core/observability/blackBox";
 import {
   MAX_BACKUP_BYTES,
   BackupError,
@@ -111,6 +112,7 @@ export async function exportBackupToFile(
         if (isAbortError(error)) {
           return { status: "cancelled", fileName };
         }
+        recordBlackBoxEvent({ code: "KR-BCK-01", module: "backup", severity: "warn" });
         // Paylasim API beklenmeyen bir sekilde basarisiz olursa klasik indirmeye dus.
       }
     }
@@ -137,6 +139,7 @@ export async function exportBackupToFile(
     anchor.remove();
     return { status: "downloaded", fileName };
   } catch {
+    recordBlackBoxEvent({ code: "KR-BCK-01", module: "backup", severity: "error" });
     return {
       status: "failed",
       fileName,

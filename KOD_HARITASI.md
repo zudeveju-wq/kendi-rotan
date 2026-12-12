@@ -25,7 +25,7 @@
 ## Moduller ve Semboller
 
 - `scripts/gizli_anahtar_tara.py` (289 satir): `main`
-- `scripts/istatistik_sorgula.ps1` (89 satir): _sembol yok_
+- `scripts/istatistik_sorgula.ps1` (128 satir): _sembol yok_
 - `scripts/kalite_kapisi.ps1` (43 satir): _sembol yok_
 - `scripts/kanca_koruma.py` (153 satir): `main`
 - `scripts/kod_haritasi_uret.py` (97 satir): `harita_uret`, `main`
@@ -34,7 +34,7 @@
 - `src/app/api/auth/drive/disconnect/route.ts` (63 satir): `runtime`, `dynamic`, `POST`
 - `src/app/api/auth/drive/exchange/route.ts` (219 satir): `runtime`, `dynamic`, `POST`
 - `src/app/api/auth/drive/refresh/route.ts` (172 satir): `runtime`, `dynamic`, `POST`
-- `src/app/api/health/healthService.ts` (121 satir): `HealthStatus`, `DatabaseHealthState`, `MarketCacheSummary`, `HealthPayload`, `buildHealthPayload`
+- `src/app/api/health/healthService.ts` (125 satir): `HealthStatus`, `DatabaseHealthState`, `MarketCacheSummary`, `HealthPayload`, `buildHealthPayload`
 - `src/app/api/health/route.ts` (17 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/cpi/route.ts` (34 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/daily-changes/route.ts` (54 satir): `dynamic`, `GET`
@@ -43,19 +43,20 @@
 - `src/app/api/market-prices/lookup/route.ts` (65 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/route.ts` (68 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/search/route.ts` (47 satir): `dynamic`, `GET`
-- `src/app/api/stats/anonymous/route.ts` (233 satir): `dynamic`, `GET`, `POST`
+- `src/app/api/stats/anonymous/route.ts` (237 satir): `dynamic`, `GET`, `POST`
 - `src/app/ayarlar/page.tsx` (10 satir): _sembol yok_
+- `src/app/error.tsx` (72 satir): `AppRouteErrorProps`
 - `src/app/gizlilik/page.tsx` (135 satir): `metadata`
 - `src/app/kullanim-kosullari/page.tsx` (81 satir): `metadata`
-- `src/app/layout.tsx` (60 satir): `metadata`, `viewport`
+- `src/app/layout.tsx` (63 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (68 satir): _sembol yok_
 - `src/app/page.tsx` (10 satir): _sembol yok_
 - `src/app/veri-silme/page.tsx` (104 satir): `metadata`
 - `src/components/backup/DriveAndFileBackupCard.tsx` (378 satir): `DriveAndFileBackupCardProps`, `DriveAndFileBackupCard`
 - `src/components/backup/DriveNewerBackupBanner.tsx` (108 satir): `DriveNewerBackupBannerProps`, `DriveNewerBackupBanner`
 - `src/components/backup/RestorePreviewConfirmCard.tsx` (126 satir): `RestorePreviewConfirmCardProps`, `RestorePreviewConfirmCard`
-- `src/components/backup/backupUiHelpers.ts` (175 satir): `DRIVE_LAST_BACKUP_STORAGE_KEY`, `DRIVE_PENDING_INTENT_STORAGE_KEY`, `DrivePendingIntent`, `PendingRestorePreview`, `readLastDriveBackupAt`, `writeLastDriveBackupAt`, `savePendingDriveIntent`, `clearPendingDriveIntent`, `consumePendingDriveIntent`, `formatBackupDateTimeTr`, `formatBackupErrorMessage`, `resolveFileExportFeedback`, `buildSystemBrowserSettingsUrl`
-- `src/components/backup/driveAutoSyncEngine.ts` (241 satir): `isBrowserOnline`, `canAutoPushState`, `buildStateChangeSignature`, `DriveAutoPushResult`, `runDriveAutoPush`, `DriveSmartPullOutcome`, `runDriveSmartPullCheck`
+- `src/components/backup/backupUiHelpers.ts` (182 satir): `DRIVE_LAST_BACKUP_STORAGE_KEY`, `DRIVE_PENDING_INTENT_STORAGE_KEY`, `DrivePendingIntent`, `PendingRestorePreview`, `readLastDriveBackupAt`, `writeLastDriveBackupAt`, `savePendingDriveIntent`, `clearPendingDriveIntent`, `consumePendingDriveIntent`, `formatBackupDateTimeTr`, `formatBackupErrorMessage`, `resolveFileExportFeedback`, `buildSystemBrowserSettingsUrl`
+- `src/components/backup/driveAutoSyncEngine.ts` (249 satir): `isBrowserOnline`, `canAutoPushState`, `buildStateChangeSignature`, `DriveAutoPushResult`, `runDriveAutoPush`, `DriveSmartPullOutcome`, `runDriveSmartPullCheck`
 - `src/components/backup/driveAutoSyncState.ts` (378 satir): `DRIVE_AUTO_SYNC_ENABLED_KEY`, `DRIVE_DISCONNECTED_FLAG_KEY`, `DRIVE_SYNC_META_STORAGE_KEY`, `DRIVE_WRITE_BRAKE_UNTIL_KEY`, `DRIVE_SYNC_META_EVENT`, `DRIVE_AUTO_PUSH_DEBOUNCE_MS`, `DRIVE_PULL_THROTTLE_MS`, `PORTFOLIO_DELETE_UNDO_WINDOW_MS`, `DriveSyncMeta`, `DriveFreshnessStatus`, `DEFAULT_DRIVE_SYNC_META`, `parseValidIsoMs`, `dispatchDriveSyncMetaEvent`, `readDriveAutoSyncEnabled`, `hasDriveAutoSyncPreference`, `clearDriveDisconnectedFlag`, `markDriveDisconnected`, `writeDriveAutoSyncEnabled`, `enableDriveAutoSyncOnFirstConnect`, `readDriveSyncMeta`, `updateDriveSyncMeta`, `markLocalDataUpdatedAt`, `resetDriveAccountSessionMeta`, `clearDriveSyncTracking`, `readDriveWriteBrakeUntil`, `getDriveWriteBrakeRemainingMs`, `isDriveWriteBrakeActive`, `engageDriveWriteBrake`, `clearDriveWriteBrake`, `findLatestStateRecordTimestamp`, `evaluateDriveSyncFreshness`, `isLocalDataNewerThanBackup`
 - `src/components/backup/driveBackupFlowHelpers.ts` (156 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `buildDriveBackupPayload`, `syncDriveE2eeMetaAfterUpload`, `resolveDriveRestoreOutcome`
 - `src/components/backup/useDriveAndFileBackup.ts` (397 satir): `BackupBusyAction`, `useDriveAndFileBackup`
@@ -84,7 +85,7 @@
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (318 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/SupportFooter.tsx` (137 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/ToolsTab.tsx` (98 satir): `ToolsTabProps`, `ToolsTab`
-- `src/components/dashboard/ToolsTabSections.tsx` (173 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsDataImportGroup`, `ToolsAppSupportGroup`
+- `src/components/dashboard/ToolsTabSections.tsx` (188 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsDataImportGroup`, `ToolsAppSupportGroup`
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
 - `src/components/dashboard/androidCashflowBridge.ts` (106 satir): `AndroidCashflowSummaryPayload`, `buildAndroidCashflowSummaryPayload`, `publishAndroidCashflowSummary`, `useAndroidCashflowWidgetBridge`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
@@ -94,7 +95,7 @@
 - `src/components/dashboard/besStateContributionWrites.ts` (335 satir): `resolveBesContractPortfolioId`, `repairBesStateContributionPortfolios`, `applyParticipantPrincipalCostToHoldings`, `patchContractMetadata`, `BesStateContributionUpdateInput`, `applyBesContractStateContributionUpdateToState`
 - `src/components/dashboard/bulkAssetCommit.ts` (281 satir): `BulkHoldingCommitInput`, `BulkCommitResult`, `bulkDraftToCommitInput`, `importedTxToCommitInput`, `commitBulkAssetsToState`
 - `src/components/dashboard/bulkAssetCommitHelpers.ts` (297 satir): `GroupedCommitBucket`, `resolvePositiveFx`, `estimateUpdatedMarketValueTry`, `mergeFingerprints`, `parsePositiveUnitPrice`, `applyUnpricedBucket`, `applyPricedBucket`
-- `src/components/dashboard/clientLiveMarketSync.ts` (266 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `MARKET_RESUME_COOLDOWN_MS`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `beginRefreshClick`, `endRefreshClick`, `VisibleMarketRefreshOptions`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
+- `src/components/dashboard/clientLiveMarketSync.ts` (282 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `MARKET_RESUME_COOLDOWN_MS`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `beginRefreshClick`, `endRefreshClick`, `VisibleMarketRefreshOptions`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
 - `src/components/dashboard/dashboardInsights.ts` (395 satir): `ActiveMonthCashflowSummary`, `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `summarizeActiveMonthCashflow`, `buildDashboardInsights`, `buildLiveDashboardInsights`, `HumanOverviewSummaryInput`, `buildHumanOverviewSummary`
 - `src/components/dashboard/dashboardTab.ts` (214 satir): `AppTab`, `QuickActionKind`, `WidgetOverlayTarget`, `WidgetNavigationIntent`, `TAB_STORAGE_KEY`, `normalizeAppTab`, `readSavedTab`, `writeSavedTab`, `parseWidgetNavigationIntent`, `parseInitialQuickAction`, `parseInitialTab`, `clearNavigationUrlParams`, `cleanSettingsUrlForTab`, `scrollWindowToTop`
@@ -102,7 +103,7 @@
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/historicalFxClient.ts` (202 satir): `MAX_HISTORICAL_FX_CONCURRENCY`, `HistoricalFxFetchOptions`, `HistoricalFxBatchResult`, `parsePositiveFxRate`, `extractHistoricalFxFromPayload`, `clearHistoricalFxCache`, `fetchHistoricalUsdTryRate`, `fetchHistoricalUsdTryRates`
 - `src/components/dashboard/historicalFxReprice.ts` (221 satir): `HistoricalFxRefreshSummary`, `collectUniqueTradeDates`, `applyHistoricalFxRatesToHolding`, `applyHistoricalFxRatesToState`, `formatHistoricalFxRefreshToast`
-- `src/components/dashboard/marketPriceSync.ts` (356 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`, `mergePricedHolding`
+- `src/components/dashboard/marketPriceSync.ts` (364 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`, `mergePricedHolding`
 - `src/components/dashboard/portfolioStoreDefaults.ts` (276 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `BesBasketFundTemplate`, `BesBasketTemplate`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`, `derivePortfolioMetrics`
 - `src/components/dashboard/portfolioStoreStorage.ts` (348 satir): `PRE_RESTORE_BACKUP_STORAGE_KEY`, `CORRUPT_STATE_QUARANTINE_KEY`, `PreRestoreEmergencySnapshot`, `PersistStateResult`, `generateDeviceId`, `parseStoredAppState`, `hasRealPersistedState`, `writeStoredAppState`, `savePreRestoreEmergencySnapshot`, `readPreRestoreEmergencySnapshot`, `quarantineCorruptStoredRaw`, `hydrateStoredAppState`, `buildDurableRestoredState`, `installStorageForegroundGuard`
 - `src/components/dashboard/recordCost.ts` (140 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
@@ -144,8 +145,10 @@
 - `src/components/fire/RecurringTemplateSheet.tsx` (307 satir): `RecurringTemplateSheetProps`, `RecurringTemplateSheet`
 - `src/components/fire/RecurringTemplatesSection.tsx` (206 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
 - `src/components/fire/cashflowLabels.ts` (208 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `QuickCashflowTag`, `QUICK_EXPENSE_TAGS`, `QUICK_INCOME_TAGS`, `getQuickCashflowTags`, `resolveCategoryAutoFixedType`, `resolveQuickCashflowNote`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
+- `src/components/help/FeedbackDrawer.tsx` (285 satir): `FeedbackDrawerProps`, `FeedbackDrawer`
 - `src/components/help/HowToUseModal.tsx` (201 satir): `HowToUseModal`, `HowToUseLauncher`
 - `src/components/help/OnboardingGuideCard.tsx` (195 satir): `OnboardingGuideCardProps`, `OnboardingGuideCard`
+- `src/components/help/feedbackHelpers.ts` (112 satir): `FEEDBACK_TOPICS`, `FeedbackTopicId`, `DEFAULT_SUPPORT_EMAIL`, `MAX_MAILTO_LENGTH`, `MAX_FEEDBACK_NOTE_LENGTH`, `resolveSupportEmail`, `sanitizeUserNote`, `FeedbackBodyOptions`, `getFeedbackTopicLabel`, `buildFeedbackSubject`, `buildFeedbackText`, `buildSafeMailtoUrl`
 - `src/components/notifications/NotificationPreferencesCard.tsx` (335 satir): `NotificationPreferencesCardProps`, `NotificationPreferencesCard`
 - `src/components/notifications/androidNotificationBridge.ts` (163 satir): `ANDROID_NOTIFICATION_PERMISSION_EVENT`, `NotificationPermissionState`, `AndroidNotificationPreferencesPayload`, `hasAndroidNotificationBridge`, `buildAndroidNotificationPayload`, `publishAndroidNotificationPreferences`, `normalizePermissionState`, `readPlatformNotificationPermissionStatus`, `requestPlatformNotificationPermission`, `detectAnonymousPlatform`, `reportAnonymousStat`
 - `src/components/notifications/notificationPreferences.ts` (113 satir): `NOTIFICATION_PREFS_STORAGE_KEY`, `NotificationPreferences`, `DEFAULT_NOTIFICATION_PREFERENCES`, `isValidClockTime`, `sanitizeNotificationPreferences`, `loadNotificationPreferences`, `saveNotificationPreferences`
@@ -203,7 +206,7 @@
 - `src/components/privacy/PrivacyProvider.tsx` (140 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
 - `src/components/pwa/OfflineStatusBanner.tsx` (42 satir): `OfflineStatusBanner`
 - `src/components/pwa/PwaInstallBar.tsx` (80 satir): `PwaInstallBar`
-- `src/components/pwa/swLifecycle.ts` (128 satir): `CHUNK_RELOAD_FLAG_KEY`, `resolvePwaBuildId`, `buildServiceWorkerUrl`, `isChunkLoadFailure`, `attemptOneTimeChunkReload`, `clearChunkReloadFlag`, `installChunkLoadRecovery`, `registerAndMonitorServiceWorker`
+- `src/components/pwa/swLifecycle.ts` (133 satir): `CHUNK_RELOAD_FLAG_KEY`, `resolvePwaBuildId`, `buildServiceWorkerUrl`, `isChunkLoadFailure`, `attemptOneTimeChunkReload`, `clearChunkReloadFlag`, `installChunkLoadRecovery`, `registerAndMonitorServiceWorker`
 - `src/components/records/CashflowEditSheet.tsx` (112 satir): `CashflowEditSheet`
 - `src/components/records/HoldingEditSheet.tsx` (320 satir): `HoldingEditSheet`
 - `src/components/records/holdingEditFx.ts` (90 satir): `FX_LOADING_LABEL`, `FX_KEEP_NOTE`, `UNIT_COST_GAP_NOTE`, `TradeDateFxResult`, `fetchTradeDateFx`, `liveUnitPrice`, `isUnitCostFarFromMarket`
@@ -211,6 +214,7 @@
 - `src/components/theme/ThemeProvider.tsx` (173 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
 - `src/components/theme/themeTokens.ts` (188 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
 - `src/components/ui/ActionToastProvider.tsx` (144 satir): `ActionToastTone`, `ActionToastItem`, `ActionToastContextValue`, `ActionToastBannerProps`, `ActionToastBanner`, `ActionToastProviderProps`, `ActionToastProvider`, `useActionToast`
+- `src/components/ui/AppErrorBoundary.tsx` (98 satir): `AppErrorBoundaryProps`, `AppErrorBoundary`
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
 - `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
@@ -231,8 +235,8 @@
 - `src/core/crypto/index.ts` (69 satir): _sembol yok_
 - `src/core/crypto/recoveryBackup.ts` (182 satir): `RECOVERY_SCHEMA_V1`, `EncryptedRecoveryBackup`, `ExportEncryptedBackupInput`, `ImportEncryptedBackupResult`, `ImportEncryptedBackupOptions`, `exportEncryptedVaultBackup`, `importEncryptedVaultBackup`
 - `src/core/crypto/zeroKnowledgeGuard.ts` (272 satir): `ZeroKnowledgeVaultRequest`, `assertZeroKnowledgeVaultPayload`, `inspectPlaintextLeakage`
-- `src/core/db/anonymousStatsRepository.ts` (182 satir): `ANONYMOUS_STAT_EVENTS`, `AnonymousStatEventType`, `ANONYMOUS_STAT_PLATFORMS`, `AnonymousStatPlatform`, `AnonymousStatPayload`, `AnonymousDailyStatRow`, `RecordAnonymousStatResult`, `AnonymousStatsSummary`, `AnonymousStatValidationError`, `validateAnonymousStatPayload`, `recordAnonymousStatEvent`, `listAnonymousDailyStats`
-- `src/core/db/index.ts` (340 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
+- `src/core/db/anonymousStatsRepository.ts` (302 satir): `ANONYMOUS_STAT_EVENTS`, `AnonymousStatEventType`, `ANONYMOUS_STAT_PLATFORMS`, `AnonymousStatPlatform`, `AnonymousStatPayload`, `AnonymousErrorStatPayload`, `ValidatedAnonymousPayload`, `AnonymousDailyStatRow`, `AnonymousDailyErrorRow`, `RecordAnonymousStatResult`, `RecordAnonymousErrorResult`, `AnonymousStatsSummary`, `AnonymousStatValidationError`, `validateAnonymousStatPayload`, `recordAnonymousStatEvent`, `recordAnonymousErrorEvent`, `listAnonymousDailyStats`
+- `src/core/db/index.ts` (345 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
 - `src/core/finance/anonymousSession.ts` (243 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `deriveVaultDeviceId`, `verifyRecoveryCode`, `deriveVaultAuthProof`, `isValidVaultAuthProof`, `hashVaultAuthProof`, `verifyVaultAuthProof`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (390 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
 - `src/core/finance/benchmarkComparisonEngine.ts` (338 satir): `BenchmarkId`, `BenchmarkDefinition`, `BENCHMARK_DEFINITIONS`, `getBenchmarkDefinition`, `BenchmarkNormalizedPoint`, `BenchmarkComparisonInput`, `BenchmarkComparisonResult`, `deriveGramGoldTrySeries`, `computeBenchmarkComparison`, `BenchmarkSvgGeometry`, `BenchmarkSvgPadding`, `computeBenchmarkSvgGeometry`
@@ -293,6 +297,9 @@
 - `src/core/market/tefasDailyChange.ts` (375 satir): `TefasDailyChangeQuote`, `parseValidTradingDateIso`, `parseHistoryCsvDailyChange`, `fetchTefasDailyBatch`
 - `src/core/market/worldSymbols.ts` (97 satir): `WorldListing`, `resolveWorldListing`
 - `src/core/market/yahooRequestDiscipline.ts` (222 satir): `LookupMarketLike`, `defaultCurrencyForMarket`, `normalizeYahooMoney`, `parseYahooChartPayload`, `YahooQuoteResult`, `YahooDisciplineOptions`, `YAHOO_MAX_CONCURRENCY`, `YAHOO_MAX_RETRIES`, `YAHOO_BASE_DELAY_MS`, `YAHOO_MEMORY_TTL_MS`, `YAHOO_429_COOLDOWN_MS`, `clearYahooRequestCacheForTests`, `executeYahooWithDiscipline`
+- `src/core/observability/anonymousErrorReporter.ts` (75 satir): `resetReportedErrorsForTests`, `reportAnonymousErrorCode`
+- `src/core/observability/blackBox.ts` (272 satir): `BLACK_BOX_STORAGE_KEY`, `BLACK_BOX_MAX_EVENTS`, `BLACK_BOX_PLATFORMS`, `BlackBoxPlatform`, `BlackBoxEvent`, `RecordBlackBoxInput`, `stripControlCharacters`, `detectBlackBoxPlatform`, `readBlackBoxEvents`, `recordBlackBoxEvent`, `clearBlackBoxEvents`, `buildMaskedDiagnosticSummary`
+- `src/core/observability/errorCatalog.ts` (208 satir): `KR_MODULES`, `KrModule`, `KR_SEVERITIES`, `KrSeverity`, `KR_ERROR_CODES`, `KrErrorCode`, `KrErrorCatalogEntry`, `KR_ERROR_CATALOG`, `isKrModule`, `isKrSeverity`, `isKrErrorCode`, `getKrErrorEntry`, `resolveSafeError`, `formatSafeErrorSummary`
 - `src/core/security/csp.ts` (153 satir): `ContentSecurityPolicyOptions`, `API_CONTENT_SECURITY_POLICY`, `computeCspSha256Hash`, `THEME_BOOT_SCRIPT_CSP_HASH`, `isHttpsOrigin`, `buildContentSecurityPolicy`
 - `src/core/security/originGuard.ts` (122 satir): `OriginCheckResult`, `isAllowedOrigin`, `checkSameOriginMutation`, `assertSameOriginRequest`
 - `src/core/security/rateLimit.ts` (199 satir): `RateLimitResult`, `DEFAULT_MAX_BUCKETS`, `pruneExpiredRateLimitBuckets`, `checkSlidingWindowRateLimit`, `getRateLimitBucketCountForTests`, `resetRateLimitBucketsForTests`, `extractClientIp`, `buildRateLimitResponse`
@@ -304,7 +311,7 @@
 - `src/lib/backup/backupEnvelope.ts` (367 satir): `BACKUP_FORMAT`, `BACKUP_SCHEMA_VERSION`, `MAX_BACKUP_BYTES`, `BackupPayload`, `BackupEnvelope`, `BackupSummary`, `BackupErrorCode`, `BackupError`, `CreateBackupOptions`, `validateBackupPayload`, `canonicalStringify`, `computePayloadChecksum`, `LEGACY_VAULT_FIELDS`, `stripLegacyVaultFields`, `createBackupEnvelope`, `serializeBackupEnvelope`, `parseAndValidateBackupEnvelope`, `summarizeBackupEnvelope`
 - `src/lib/backup/driveOAuthCookie.ts` (168 satir): `DRIVE_REFRESH_COOKIE_NAME`, `DRIVE_REFRESH_COOKIE_PATH`, `DRIVE_REFRESH_COOKIE_MAX_AGE`, `GOOGLE_OAUTH_TIMEOUT_MS`, `DriveOAuthServerConfig`, `DriveOAuthServerConfigMissing`, `DriveOAuthServerConfigResult`, `parseDriveCookieSecretKey`, `getDriveOAuthServerConfig`, `encryptDriveRefreshToken`, `decryptDriveRefreshToken`, `setDriveRefreshCookie`, `clearDriveRefreshCookie`, `isGoogleOAuthTimeoutError`, `driveAuthJsonResponse`
 - `src/lib/backup/encryptedDriveBackup.ts` (172 satir): `ENCRYPTED_DRIVE_BACKUP_FORMAT`, `ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION`, `MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH`, `EncryptedDriveBackupPackage`, `isEncryptedDriveBackup`, `createEncryptedDriveBackup`, `validateEncryptedDriveBackupPackage`, `decryptEncryptedDriveBackup`
-- `src/lib/backup/fileBackup.ts` (170 satir): `BACKUP_FILE_PREFIX`, `REVOKE_DELAY_MS`, `FileBackupExportStatus`, `FileBackupExportResult`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
+- `src/lib/backup/fileBackup.ts` (173 satir): `BACKUP_FILE_PREFIX`, `REVOKE_DELAY_MS`, `FileBackupExportStatus`, `FileBackupExportResult`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
 - `src/lib/backup/googleDriveAuth.ts` (397 satir): `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`, `exchangeAuthorizationCode`, `disconnectGoogleDrive`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `authorizeGoogleDrive`
 - `src/lib/backup/googleDriveBackup.ts` (193 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `isRemoteDriveBackupEncrypted`, `downloadBackupFromDrive`
 - `src/lib/backup/googleDriveNativeBridge.ts` (131 satir): `AndroidDriveTokenPayload`, `AndroidDriveTokenRaw`, `KendiRotanAndroidBridge`, `AndroidDriveTokenResult`, `hasAndroidDriveBridge`, `requestAndroidDriveAccessToken`
@@ -380,6 +387,7 @@
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
 - `tests/islem-ve-duzenleme-para-birimi-secici.test.ts` (139 satir): _sembol yok_
 - `tests/kalici-islem-ekle.test.ts` (187 satir): _sembol yok_
+- `tests/kara-kutu-ve-geri-bildirim.test.ts` (383 satir): _sembol yok_
 - `tests/karisik-para-birimi-islem-ve-duzenleme.test.ts` (385 satir): _sembol yok_
 - `tests/kasa-silme-kaydi-tombstone.test.ts` (158 satir): _sembol yok_
 - `tests/kategori-ici-portfoy-kz-ve-buton-kontrast.test.ts` (344 satir): _sembol yok_
