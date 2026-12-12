@@ -26,10 +26,10 @@ export interface RealPerformanceInflationCardProps {
 }
 
 const modeTabClass = (active: boolean) =>
-  `kr-touch-target flex-1 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+  `kr-touch-target flex-1 rounded px-2.5 text-xs font-semibold transition-colors ${
     active
-      ? "bg-slate-900 text-white shadow-sm"
-      : "bg-transparent text-slate-600 hover:bg-slate-200/70"
+      ? "border text-slate-900"
+      : "border border-transparent bg-transparent text-slate-500 hover:text-slate-800"
   }`;
 
 /**
@@ -117,6 +117,12 @@ export function RealPerformanceInflationCard({
     usdTryRate,
   );
   const hasNetWorth = toDecimal(xray.netWorthTry).gt(0);
+  const marketGrowthDec = toDecimal(displayMarketGrowth);
+  const marketGrowthColor = marketGrowthDec.gt(0)
+    ? "var(--positive-text)"
+    : marketGrowthDec.lt(0)
+      ? "var(--negative-text)"
+      : "var(--text-primary)";
   const ownShareNum = Math.max(0, Math.min(100, Number(ownSharePctText) || 0));
 
   return (
@@ -126,14 +132,14 @@ export function RealPerformanceInflationCard({
       data-overview-card="true"
       className="kr-card p-4 space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+      <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-slate-900">
             Gerçek Performans &amp; Enflasyon
           </h2>
           <p className="text-xs text-slate-600">{xray.calmStatusMessage}</p>
         </div>
-        <span className={beatInflation ? "kr-badge-emerald" : "kr-badge-neutral"}>
+        <span className={`${beatInflation ? "kr-badge-emerald" : "kr-badge-neutral"} shrink-0`}>
           {beatInflation ? tr.overview.xrayBadgeBeatInflation : tr.overview.xrayBadgeBalanced}
         </span>
       </div>
@@ -141,7 +147,8 @@ export function RealPerformanceInflationCard({
       <div className="grid gap-3 sm:grid-cols-2">
         <div
           data-testid="xray-inflation-card"
-          className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2.5"
+          className="rounded-md p-3 space-y-2.5"
+          style={{ backgroundColor: "var(--bg-elevated)" }}
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium uppercase text-slate-600">
@@ -157,7 +164,8 @@ export function RealPerformanceInflationCard({
           <div
             role="tablist"
             aria-label={trMacro.inflation.modeSwitchAria}
-            className="flex gap-1 rounded-lg bg-slate-200/70 p-1"
+            className="flex gap-1 rounded-md border p-0.5"
+            style={{ backgroundColor: "var(--bg-surface-1)", borderColor: "var(--border-subtle)" }}
           >
             <button
               type="button"
@@ -166,6 +174,7 @@ export function RealPerformanceInflationCard({
               data-testid="inflation-mode-TRY"
               onClick={() => setInflationMode("TRY")}
               className={modeTabClass(inflationMode === "TRY")}
+              style={inflationMode === "TRY" ? { backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-strong)" } : undefined}
             >
               {trMacro.inflation.tabTry}
             </button>
@@ -176,6 +185,7 @@ export function RealPerformanceInflationCard({
               data-testid="inflation-mode-USD"
               onClick={() => setInflationMode("USD")}
               className={modeTabClass(inflationMode === "USD")}
+              style={inflationMode === "USD" ? { backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-strong)" } : undefined}
             >
               {trMacro.inflation.tabUsd}
             </button>
@@ -196,7 +206,10 @@ export function RealPerformanceInflationCard({
               data-testid="inflation-current-value"
               className="flex items-center justify-between gap-2"
             >
-              <span className="text-slate-600">{trMacro.inflation.currentPortfolioValueLabel}</span>
+              <span className="text-slate-600">
+                {trMacro.inflation.currentPortfolioValueLabel}
+                {useTimeWeighted ? " (Brüt)" : ""}
+              </span>
               <strong className="font-semibold text-slate-900 whitespace-nowrap">
                 <MaskedAmount amount={currentPortfolioAmount} currency={activeCurrency} />
               </strong>
@@ -261,7 +274,8 @@ export function RealPerformanceInflationCard({
 
         <div
           data-testid="xray-contribution-card"
-          className="rounded-lg border border-slate-200 bg-slate-50 p-3 flex flex-col justify-between"
+          className="rounded-md p-3 flex flex-col justify-between"
+          style={{ backgroundColor: "var(--bg-elevated)" }}
         >
           <div>
             <p className="text-xs font-medium uppercase text-slate-600">
@@ -281,7 +295,8 @@ export function RealPerformanceInflationCard({
                 <span className="text-slate-600">{tr.overview.growthLabel}</span>
                 <span
                   data-testid="xray-growth-amount"
-                  className="kr-tabular font-semibold text-slate-800"
+                  className="kr-tabular font-semibold"
+                  style={{ color: marketGrowthColor }}
                 >
                   <MaskedAmount amount={displayMarketGrowth} currency={contribCurrency} />
                 </span>
@@ -307,8 +322,9 @@ export function RealPerformanceInflationCard({
               />
             </div>
             <p data-testid="xray-contribution-share" className="kr-tabular mt-1.5 text-xs text-slate-600">
-              %{ownSharePctText.replace(".", ",")} {tr.overview.contributionLabel} · %
-              {marketSharePctText.replace(".", ",")} Piyasa
+              {marketGrowthDec.lt(0)
+                ? `Piyasa etkisi negatif · Katkı payı %${ownSharePctText.replace(".", ",")}`
+                : `%${ownSharePctText.replace(".", ",")} ${tr.overview.contributionLabel} · %${marketSharePctText.replace(".", ",")} Piyasa`}
             </p>
           </div>
         </div>
