@@ -199,7 +199,7 @@ describe("Paket B1 — 4. Net vs Brut (BES) Seffaf Etiketleri", () => {
     const { host: xrayHost } = mount(createElement(FinancialXRayCard, {
       xray, besBreakdown: breakdown, displayCurrency: "TRY", usdTryRate: "36.00",
     }));
-    expect(xrayHost.textContent).toContain("Net Varlık (hak edilmemiş BES katkısı hariç)");
+    expect(xrayHost.textContent).toContain("Hak edilmemiş BES katkısı hariç");
     expect(xrayHost.textContent).toContain("20.000,00");
 
     const { host: pfHost } = mount(createElement(PortfolioBesGrossBanner, { besBreakdown: breakdown }));
