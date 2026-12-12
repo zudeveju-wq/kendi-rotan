@@ -5,15 +5,16 @@ import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import type { BesSettings, DisplayCurrency, StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import { DriveAndFileBackupCard } from "@/components/backup/DriveAndFileBackupCard";
 import type { DriveAutoSyncController } from "@/components/backup/useDriveAutoSync";
-import { TrCalculatorsPanel } from "@/components/portfolio/TrCalculatorsPanel";
 import { tr } from "@/content/tr";
-import { trLegal } from "@/content/trLegal";
 import type { buildLiveDashboardInsights } from "./dashboardInsights";
+import { VoluntarySupportCard } from "./VoluntarySupportCard";
 import {
   ToolsAppSupportGroup,
   ToolsAppearanceGroup,
   ToolsDataImportGroup,
   ToolsGroupHeader,
+  ToolsGuideGroup,
+  ToolsLegalGroup,
 } from "./ToolsTabSections";
 
 export interface ToolsTabProps {
@@ -44,13 +45,14 @@ export function ToolsTab({
 }: ToolsTabProps) {
   return (
     <div className="space-y-4" data-testid="tools-tab-root">
+      <VoluntarySupportCard isAndroidApp={isAndroidApp} />
+
       <section
         aria-label={tr.tools.groups.backupTitle}
         data-testid="tools-group-backup"
         className="kr-card space-y-4 p-4"
       >
         <ToolsGroupHeader title={tr.tools.groups.backupTitle} desc={tr.tools.groups.backupDesc} />
-
         <DriveAndFileBackupCard
           state={state}
           onRestoreState={onRestoreState}
@@ -63,36 +65,15 @@ export function ToolsTab({
         onToggleCurrency={onToggleCurrency}
         isAndroidApp={isAndroidApp}
       />
-
-      <section
-        aria-label={tr.tools.groups.calculatorsTitle}
-        data-testid="tools-group-calculators"
-        className="kr-card space-y-4 p-4"
-      >
-        <ToolsGroupHeader
-          title={tr.tools.groups.calculatorsTitle}
-          desc={tr.tools.groups.calculatorsDesc}
-        />
-        <TrCalculatorsPanel
-          deviceId={state.deviceId}
-          portfolios={state.portfolios}
-          holdings={state.holdings}
-          usdTryRate={state.usdTryRate}
-          onCommitBulkAssets={onCommitBulkAssets}
-        />
-        <p data-testid="calculators-legal-disclaimer" className="text-[11px] text-slate-500">
-          {trLegal.shortDisclaimer}
-        </p>
-      </section>
-
+      <ToolsGuideGroup />
+      <ToolsAppSupportGroup isAndroidApp={isAndroidApp} />
+      <ToolsLegalGroup />
       <ToolsDataImportGroup
         state={state}
         onCommitBulkAssets={onCommitBulkAssets}
         onResetToDemo={onResetToDemo}
         onClearAll={onClearAll}
       />
-
-      <ToolsAppSupportGroup isAndroidApp={isAndroidApp} />
     </div>
   );
 }

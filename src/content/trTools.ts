@@ -1,18 +1,20 @@
 /**
- * Ayarlar (5 grup), birlesik ekleme sekmeleri ve portfoy turleri sozlugu.
+ * Ayarlar (6 satir), birlesik ekleme sekmeleri ve portfoy turleri sozlugu.
  */
 export const trTools = {
   groups: {
-    backupTitle: "1. Yedekleme & Güvenlik",
-    backupDesc: "Google Drive E2EE otomatik yedekleme ve yerel .json dosya yedekleme/geri yükleme.",
-    appearanceTitle: "2. Görünüm & Gizlilik",
-    appearanceDesc: "Tema, gizlilik modu (****), para birimi, bildirimler ve veri şeffaflığı.",
-    calculatorsTitle: "3. Hesaplayıcılar & Araçlar",
-    calculatorsDesc: "Halka Arz tavan, BES %20 ve TÜFE reel getiri hesaplayıcıları.",
-    dataTitle: "4. Veri & İçe Aktarım",
-    dataDesc: "CSV/Excel içe aktarma, örnek veri ve sıfırlama kontrolleri.",
-    appTitle: "5. Uygulama & Destek",
-    appDesc: "Nasıl kullanılır rehberi, sürüm bilgisi ve gönüllü destek.",
+    backupTitle: "1. Yedekleme ve Google Drive",
+    backupDesc: "İsteğe bağlı Google Drive (drive.appdata) ve yerel JSON yedekleme.",
+    appearanceTitle: "2. Görünüm ve Gizlilik",
+    appearanceDesc: "Tema, Gizlilik Modu (****), bildirimler ve isteğe bağlı anonim istatistikler.",
+    guideTitle: "3. Nasıl Kullanılır ve Veri Rehberi",
+    guideDesc: "Kısa kullanım adımları ve verinizin nereye gittiği.",
+    feedbackTitle: "4. Geri Bildirim ve Tanılama",
+    feedbackDesc: "E-posta ile geri bildirim ve cihaz içi Kara Kutu özeti.",
+    legalTitle: "5. Yasal ve Uyumluluk",
+    legalDesc: "Gizlilik, kullanım koşulları, veri silme ve bilgilendirme notu.",
+    dataTitle: "6. Veri Yönetimi",
+    dataDesc: "Demo modu, güvenli yerel sıfırlama, içe aktarma ve BES %20 hesap aracı.",
   },
   appearance: {
     themeLabel: "Tema",

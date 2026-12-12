@@ -15,7 +15,7 @@ export default function KullanimKosullariPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+          className="kr-touch-target rounded-md border border-slate-300 kr-surface px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
         >
           {tr.legal.backToAppLabel}
         </Link>
@@ -33,6 +33,7 @@ export default function KullanimKosullariPage() {
         </h2>
         <p className="text-sm text-slate-700">{trLegal.terms.spkBody1}</p>
         <p className="text-sm text-slate-700">{trLegal.terms.spkBody2}</p>
+        <p className="text-sm text-slate-700">{trLegal.shortDisclaimer}</p>
       </section>
 
       <section className="kr-card p-6 space-y-3" aria-labelledby="calc-and-market-data">
@@ -58,19 +59,19 @@ export default function KullanimKosullariPage() {
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <Link
             href="/gizlilik"
-            className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
+            className="kr-touch-target rounded-md border border-slate-300 kr-surface px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
           >
             {tr.legal.privacyLinkLabel}
           </Link>
           <Link
             href="/veri-silme"
-            className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
+            className="kr-touch-target rounded-md border border-slate-300 kr-surface px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
           >
             {tr.legal.dataDeletionLinkLabel}
           </Link>
           <Link
             href="/"
-            className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+            className="kr-touch-target rounded-md border border-slate-300 kr-surface px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
           >
             {tr.legal.backToAppLabel}
           </Link>

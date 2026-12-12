@@ -6,7 +6,8 @@ export const trLegal = {
   versionDate: "Aralık 2026",
   versionLabel: "Son güncelleme: Aralık 2026",
   termsLinkLabel: "Kullanım Koşulları",
-  shortDisclaimer: "Yatırım tavsiyesi değildir · Bilgilendirme amaçlıdır",
+  shortDisclaimer:
+    "Kendi Rotan yalnızca kişisel finansal takip ve bilgilendirme amaçlıdır; yatırım danışmanlığı, tavsiye veya getiri garantisi sunmaz.",
   voluntaryDonationDisclosure:
     "Tamamen gönüllüdür; hiçbir ek özellik, rozet veya ayrıcalık açmaz.",
   terms: {
@@ -31,38 +32,15 @@ export const trLegal = {
       "Uygulama üzerinden yapılan her türlü veri girişi, yedekleme tercihi ve bu bilgilere dayanılarak alınan tüm finansal kararların hukuki ve mali sorumluluğu tamamen kullanıcıya aittir. Kendi Rotan, dolaylı veya doğrudan oluşabilecek finansal kayıplardan sorumlu tutulamaz.",
     serviceHeading: "4. Ücretsiz Kullanım ve Gönüllü Destek",
     serviceBody:
-      "Kendi Rotan tamamen ücretsiz ve reklamsızdır; hiçbir özellik ücret duvarı veya abonelik arkasında değildir. Web sürümünde yer alabilecek gönüllü destek bağlantıları tamamen isteğe bağlıdır ve hiçbir ek özellik, rozet veya ayrıcalık açmaz.",
+      "Kendi Rotan tamamen ücretsiz, reklamsız ve takipçisizdir; hiçbir özellik kilitli veya abonelik arkasında değildir. Web sürümünde yer alabilecek gönüllü destek tamamen isteğe bağlıdır ve rozet, özel tema veya kilitli özellik açmaz.",
   },
   kvkk: {
     heading: "5. 6698 Sayılı KVKK Kapsamında Veri Sınıflandırması ve Şeffaflık",
     noIdentityData:
       "Kendi Rotan, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında ad, soyad, T.C. kimlik numarası (TCKN), telefon numarası, e-posta adresi, ikametgah veya banka/aracı kurum şifresi gibi hiçbir kişisel kimlik veya finansal erişim verisi toplamaz.",
-    storageBreakdown: [
-      {
-        id: "local-device",
-        lead: "Yerel Cihaz Depolaması:",
-        body: "Portföy, işlem, gelir-gider, BES ve FIRE kayıtlarınız varsayılan olarak yalnızca kendi cihazınızın tarayıcı/uygulama deposunda tutulur.",
-      },
-      {
-        id: "google-drive",
-        lead: "Kullanıcının Kendi Google Drive Alanı (drive.appdata):",
-        body: "Google Drive yedeklemeyi tercih etmeniz halinde yedek dosyası yalnızca kendi Google hesabınızdaki gizli uygulama klasörüne (drive.appdata) yazılır; diğer Drive dosyalarınıza asla erişilmez. İsteğe bağlı parola ile cihaz içinde AES-256-GCM + Argon2id şifreleme uygulanabilir.",
-      },
-      {
-        id: "local-json-backup",
-        lead: "Yerel JSON Dosya Yedeği:",
-        body: "İsterseniz tüm verilerinizi tek tıkla yerel .json dosyası olarak cihazınıza indirebilir ve başka bir cihazda geri yükleyebilirsiniz; dosya sunucuya gönderilmez.",
-      },
-      {
-        id: "hosting-logs",
-        lead: "Barındırma Altyapısı (Vercel) Teknik Kayıtları:",
-        body: "Uygulamanın sunulduğu barındırma altyapısında (Vercel) hizmet güvenliği, hız sınırlama ve hata giderme amacıyla kısa süreli geçici teknik erişim kayıtları (HTTP durum kodu, zaman damgası) oluşabilir; bu kayıtlar finansal verilerle eşleştirilmez.",
-      },
-      {
-        id: "anonymous-counters",
-        lead: "İsteğe Bağlı Kimliksiz Sayaçlar:",
-        body: "Varsayılan olarak kapalıdır. Yalnızca açık onayınızla platform türü ve genel özellik kullanımına dair tamamen kimliksiz günlük toplam sayaçlar kaydedilir.",
-      },
-    ],
+    hostingNote:
+      "Uygulamanın sunulduğu barındırma altyapısında (Vercel) hizmet güvenliği için kısa süreli teknik erişim kayıtları oluşabilir; bu kayıtlar finansal verilerle eşleştirilmez.",
+    feedbackNote:
+      "Geri bildirim, Ayarlar içindeki çekmeceden mailto: ile e-posta uygulamanızda hazırlanır. Not ve tanı özeti sunucuya yazılmaz; portföy tutarı, sembol veya kişisel not eklenmez.",
   },
 } as const;

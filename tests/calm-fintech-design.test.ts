@@ -129,7 +129,7 @@ describe("Bilesen SSR, a11y ve Gizlilik Modu (****) Korumasi", () => {
     expect(html).not.toContain("8.765.432");
     expect(html).not.toContain("6543210");
     expect(html).not.toContain("6.543.210");
-    expect(html).toContain("Projeyi Yaşat / Destekle");
+    expect(html).toContain("Gizlilik Politikası");
     expect(html).toContain("kr-tabular");
     expect(html).toContain("kr-touch-target");
 

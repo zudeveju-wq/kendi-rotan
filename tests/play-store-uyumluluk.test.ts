@@ -6,6 +6,7 @@ import manifest from "@/app/manifest";
 import VeriSilmePolitikasiPage, { metadata as veriSilmeMetadata } from "@/app/veri-silme/page";
 import { isKendiRotanAndroidUserAgent } from "@/components/dashboard/androidAppUa";
 import { SupportFooter } from "@/components/dashboard/SupportFooter";
+import { VoluntarySupportCard } from "@/components/dashboard/VoluntarySupportCard";
 
 describe("Google Play Store TWA & Yasal Sayfa Uyumlulugu", () => {
   it("gizlilik politikasi sayfasi Zero-Knowledge ve veri guvenligi bilgilerini render eder", () => {
@@ -94,9 +95,22 @@ describe("Google Play Store TWA & Yasal Sayfa Uyumlulugu", () => {
     expect(isKendiRotanAndroidUserAgent("FakeKendiRotanAndroid/1.0")).toBe(false);
 
     const webHtml = renderToStaticMarkup(
-      createElement(SupportFooter, { donationUrl: "https://buymeacoffee.com/kendirotan" }),
+      createElement(VoluntarySupportCard, {
+        isAndroidApp: false,
+        donationUrl: "https://buymeacoffee.com/kendirotan",
+      }),
     );
     expect(webHtml).toContain('data-testid="support-project-button"');
+
+    const androidCard = renderToStaticMarkup(
+      createElement(VoluntarySupportCard, {
+        isAndroidApp: true,
+        donationUrl: "https://buymeacoffee.com/kendirotan",
+      }),
+    );
+    expect(androidCard).not.toContain("buymeacoffee");
+    expect(androidCard).not.toContain('data-testid="support-donation-link"');
+    expect(androidCard.replaceAll("&amp;", "&")).toContain("Ücretsiz & Reklamsız Bağımsız Proje");
 
     const androidHtml = renderToStaticMarkup(
       createElement(SupportFooter, {

@@ -33,21 +33,38 @@ export const trOverviewPolish = {
 export const trTransparency = {
   ariaLabel: "Verin nereye gidiyor şeffaflık bilgisi",
   title: "Verin nereye gidiyor?",
+  dataColumn: "Veri",
+  destinationColumn: "Nereye gider",
   items: [
     {
-      id: "stays-on-device",
-      lead: "Cihazında kalır:",
-      body: "Varlıkların ve bütçen cihazında saklanır; istersen tek tıkla dosya (.json) olarak cihazına veya iCloud'a yedekleyebilirsin. Banka şifresi istenmez.",
+      id: "device-records",
+      lead: "Portföy, işlemler, bütçe, BES ve özel kategoriler",
+      body: "Yalnızca cihazınız (localStorage / tarayıcı deposu); sunucuya gönderilmez.",
     },
     {
-      id: "encrypted-cloud",
-      lead: "Sunucuya açık gitmez:",
-      body: "Google Drive yedeği yalnızca kendi Google hesabındaki gizli uygulama klasörüne kaydedilir ve Kendi Rotan sunucularından geçmez; yerel .json yedeği ise cihazında kalır.",
+      id: "google-drive",
+      lead: "İsteğe bağlı Google Drive yedeği",
+      body: "Yalnızca kendi Google Drive gizli uygulama klasörünüz (drive.appdata, OAuth 2.1 PKCE, isteğe bağlı istemci tarafı AES-256-GCM + Argon2id E2EE).",
     },
     {
-      id: "no-ads-no-tracking",
-      lead: "Reklam ve takip yok:",
-      body: "Uygulama %100 ücretsizdir; verilerin satılmaz, diğer Drive dosyalarına erişilmez ve üçüncü taraflarla paylaşılmaz.",
+      id: "local-json",
+      lead: "Yerel dosya yedeği",
+      body: "Doğrudan cihazınıza indirilen veya paylaşılan JSON dosyası.",
+    },
+    {
+      id: "black-box",
+      lead: "Hata kayıtları (Kara Kutu)",
+      body: "Yalnızca cihaz içi kr_blackbox_v1 (en fazla 200 olay, kişisel veri/tutar/sembol/not içermez, yalnızca opak KR-* kodları).",
+    },
+    {
+      id: "anonymous-counts",
+      lead: "Anonim hata/olay sayaçları (varsayılan kapalı, yalnızca kullanıcı açarsa)",
+      body: "Neon Postgres anonymous_daily_error_counts (yalnızca günlük sabit enum sayaç; IP, cihaz kimliği, serbest metin ve finansal veri yok).",
+    },
+    {
+      id: "market-cache",
+      lead: "Piyasa fiyatları ve makro veriler",
+      body: "Genel piyasa önbelleği (Neon/CDN); kişisel portföyünüz sunucuya iletilmez.",
     },
   ],
 } as const;

@@ -7,11 +7,9 @@ import { HowToUseLauncher } from "@/components/help/HowToUseModal";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const STEP_TITLES = [
-  "Banka Şifresi Yok, Tam Kontrol",
-  "Sıfır Bilgi (Zero-Knowledge) Güvenlik & Kurtarma Anahtarı",
-  "Canlı Akış, Piyasa Durumları ve Gizlilik Modu",
-  "Gerçek Maliyet Mührü ve FIRE Yolculuğu",
-  "Telefona Uygulama Gibi Kurun (PWA)",
+  "Varlık ve Bütçe Ekle",
+  "Canlı ve Tarihsel Takip",
+  "Google Drive veya Yerel JSON Yedeği",
 ];
 
 async function render(node: ReactNode): Promise<{ root: Root }> {
@@ -39,7 +37,7 @@ describe("Faz 16J — Nasıl Kullanılır rehberi", () => {
     document.documentElement.style.overflow = "";
   });
 
-  it("açılır, beş adımı gösterir, Escape ve Kapat ile kapanır", async () => {
+  it("açılır, üç adımı gösterir, Escape ve Kapat ile kapanır", async () => {
     const { root } = await render(createElement(HowToUseLauncher));
     const trigger = document.querySelector<HTMLButtonElement>('[data-testid="how-to-use-trigger"]');
     expect(trigger?.getAttribute("aria-label")).toBe("Nasıl Kullanılır?");
@@ -57,6 +55,9 @@ describe("Faz 16J — Nasıl Kullanılır rehberi", () => {
       expect(step?.textContent).toContain(title);
     }
     expect(document.body.textContent).toContain("****");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(document.activeElement).toBe(document.querySelector('[data-testid="how-to-use-close"]'));
 
     await act(async () => {

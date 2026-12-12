@@ -69,14 +69,18 @@ describe("Paket B2-B — 1. Ayarlar (ToolsTab) 5 Gruplu Menü ve Halka Arz", () 
     expect(html).not.toContain("tr-market-summary-card");
     expect(html).toContain('data-testid="tools-group-backup"');
     expect(html).toContain('data-testid="tools-group-appearance"');
-    expect(html).toContain('data-testid="tools-group-calculators"');
+    expect(html).toContain('data-testid="tools-group-guide"');
+    expect(html).toContain('data-testid="tools-group-feedback"');
+    expect(html).toContain('data-testid="tools-group-legal"');
     expect(html).toContain('data-testid="tools-group-data"');
-    expect(html).toContain('data-testid="tools-group-app"');
-    expect(html).toContain("1. Yedekleme &amp; Güvenlik");
-    expect(html).toContain("2. Görünüm &amp; Gizlilik");
-    expect(html).toContain("3. Hesaplayıcılar &amp; Araçlar");
-    expect(html).toContain("4. Veri &amp; İçe Aktarım");
-    expect(html).toContain("5. Uygulama &amp; Destek");
+    expect(html).not.toContain('data-testid="tools-group-calculators"');
+    expect(html).toContain("1. Yedekleme ve Google Drive");
+    expect(html).toContain("2. Görünüm ve Gizlilik");
+    expect(html).toContain("3. Nasıl Kullanılır ve Veri Rehberi");
+    expect(html).toContain("4. Geri Bildirim ve Tanılama");
+    expect(html).toContain("5. Yasal ve Uyumluluk");
+    expect(html).toContain("6. Veri Yönetimi");
+    expect(html).toContain("Etkileşimli Piyasa Hesaplayıcıları");
   });
 
   it("TrCalculatorsPanel Halka Arz tablo başlık ve satır hücrelerinde whitespace-nowrap bulunur", () => {

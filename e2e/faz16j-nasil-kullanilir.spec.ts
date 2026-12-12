@@ -15,11 +15,9 @@ const THEMES = [
 ] as const;
 
 const STEP_TITLES = [
-  "Banka Şifresi Yok, Tam Kontrol",
-  "Sıfır Bilgi (Zero-Knowledge) Güvenlik & Kurtarma Anahtarı",
-  "Canlı Akış, Piyasa Durumları ve Gizlilik Modu",
-  "Gerçek Maliyet Mührü ve FIRE Yolculuğu",
-  "Telefona Uygulama Gibi Kurun (PWA)",
+  "Varlık ve Bütçe Ekle",
+  "Canlı ve Tarihsel Takip",
+  "Google Drive veya Yerel JSON Yedeği",
 ];
 
 async function expectHelpTarget(page: Page) {
