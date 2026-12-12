@@ -23,6 +23,7 @@ export * from "./googleDriveAuth";
 const DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files";
 const DRIVE_UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files";
 const FILE_ID_PATTERN = /^[A-Za-z0-9_-]{5,200}$/;
+const DRIVE_API_TIMEOUT_MS = 15_000;
 
 /* ---------------------------------------------------------- Drive API v3 islemleri */
 
@@ -34,10 +35,15 @@ function requireToken(accessToken: string): void {
 
 async function driveFetch(url: string, accessToken: string, init: RequestInit = {}): Promise<Response> {
   requireToken(accessToken);
+  const timeoutSignal =
+    !init.signal && typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(DRIVE_API_TIMEOUT_MS)
+      : undefined;
   let response: Response;
   try {
     response = await fetch(url, {
       ...init,
+      ...(timeoutSignal ? { signal: timeoutSignal } : {}),
       headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${accessToken}` },
     });
   } catch {
