@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { DashboardChrome } from "@/components/dashboard/DashboardChrome";
+import { ToolsAppearanceGroup } from "@/components/dashboard/ToolsTabSections";
 import { HoldingDetailSheet } from "@/components/portfolio/HoldingDetailSheet";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import {
@@ -196,7 +197,7 @@ describe("Paket B — Mobil ferahlık, kompakt dağılım ve ürün bazlı portf
     expect(detailHtml).toContain("Portföy Payı %41,40");
   });
 
-  it("Üst başlıkta tek tema geçiş düğmesi dark -> light -> system -> dark döngüsü yapar", async () => {
+  it("Üst barda tema düğmesi yoktur; Ayarlar seçicisi dark light system geçişini yapar", async () => {
     window.matchMedia = (() => ({
       matches: true,
       media: "(prefers-color-scheme: dark)",
@@ -228,29 +229,35 @@ describe("Paket B — Mobil ferahlık, kompakt dağılım ve ürün bazlı portf
       ),
     );
 
-    // Eski 3'lü tema seçici artık yok
+    expect(host.querySelector('[data-testid="theme-cycle-button"]')).toBeNull();
     expect(host.querySelector('[data-testid="theme-switcher"]')).toBeNull();
-    expect(host.querySelector('[data-testid="theme-option-dark"]')).toBeNull();
-
-    const btn = () => host.querySelector('[data-testid="theme-cycle-button"]');
-    expect(btn()?.getAttribute("data-theme-preference")).toBe("dark");
-    expect(btn()?.textContent).toContain("Koyu");
-    expect(btn()?.className).toContain("kr-touch-btn");
-
-    await click(host, "theme-cycle-button");
-    expect(btn()?.getAttribute("data-theme-preference")).toBe("light");
-    expect(btn()?.textContent).toContain("Açık");
-
-    await click(host, "theme-cycle-button");
-    expect(btn()?.getAttribute("data-theme-preference")).toBe("system");
-    expect(btn()?.textContent).toContain("Sistem");
-
-    await click(host, "theme-cycle-button");
-    expect(btn()?.getAttribute("data-theme-preference")).toBe("dark");
-    expect(btn()?.textContent).toContain("Koyu");
-
     await act(async () => {
       root.unmount();
+    });
+
+    const settings = await render(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(ToolsAppearanceGroup, {
+          displayCurrency: "TRY",
+          onToggleCurrency: () => {},
+          isAndroidApp: false,
+        }),
+      ),
+    );
+    expect(settings.host.querySelector('[data-testid="settings-theme-row"]')).toBeTruthy();
+    expect(settings.host.querySelector('[data-testid="theme-option-dark"]')?.getAttribute("aria-checked")).toBe("true");
+    await click(settings.host, "theme-option-light");
+    expect(settings.host.querySelector('[data-testid="theme-option-light"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    await click(settings.host, "theme-option-system");
+    expect(settings.host.querySelector('[data-testid="theme-option-system"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(document.documentElement.getAttribute("data-theme-preference")).toBe("system");
+    await click(settings.host, "theme-option-dark");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    await act(async () => {
+      settings.root.unmount();
     });
   });
 });

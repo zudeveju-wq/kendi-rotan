@@ -7,10 +7,8 @@ import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveF
 import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
 import { buildHumanOverviewSummary } from "@/components/dashboard/dashboardInsights";
 import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
-import { MarketRefreshBadge } from "@/components/dashboard/MarketRefreshBadge";
 import { RealPerformanceInflationCard } from "@/components/dashboard/RealPerformanceInflationCard";
 import { OnboardingGuideCard } from "@/components/help/OnboardingGuideCard";
-import type { MarketSyncInfo } from "@/components/dashboard/marketPriceSync";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { tr } from "@/content/tr";
@@ -62,8 +60,6 @@ export interface OverviewTabProps {
   onOpenFireTab: () => void;
   onOpenTradeSheet?: () => void;
   onOpenCashflowSheet?: () => void;
-  marketSyncInfo?: MarketSyncInfo;
-  onRefreshMarketPrices?: () => void | Promise<void>;
   hasCashflows?: boolean;
   dailySummary?: PortfolioDailyPerformanceSummary | null;
   portfolios?: ReadonlyArray<CustomPortfolio>;
@@ -71,9 +67,7 @@ export interface OverviewTabProps {
 }
 
 const curveChipClass = (active: boolean) =>
-  `kr-touch-target shrink-0 whitespace-nowrap rounded-md border px-3 text-xs font-semibold ${
-    active ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-  }`;
+  `kr-filter-chip kr-touch-target shrink-0 whitespace-nowrap ${active ? "is-selected" : ""}`;
 
 export function CategoryValuationSummaryStrip({
   valueTry,
@@ -131,8 +125,6 @@ export function OverviewTab({
   onOpenFireTab,
   onOpenTradeSheet,
   onOpenCashflowSheet,
-  marketSyncInfo,
-  onRefreshMarketPrices,
   hasCashflows = false,
   dailySummary = null,
   portfolios = [],
@@ -178,26 +170,7 @@ export function OverviewTab({
   );
 
   return (
-    <div className="min-w-0 space-y-4" data-testid="overview-tab-root">
-      {onRefreshMarketPrices ? (
-        <div className="flex min-w-0 max-w-full justify-end">
-          <MarketRefreshBadge
-            statusMessage={marketSyncInfo?.statusMessage ?? null}
-            loading={Boolean(marketSyncInfo?.loading)}
-            onRefresh={onRefreshMarketPrices}
-          />
-        </div>
-      ) : null}
-
-      <OnboardingGuideCard
-        hasHoldings={holdings.length > 0}
-        hasCashflows={hasCashflows}
-        onOpenTradeSheet={onOpenTradeSheet}
-        onOpenCashflowSheet={onOpenCashflowSheet}
-        onOpenPortfolioTab={onOpenPortfolioTab}
-        onOpenFireTab={onOpenFireTab}
-      />
-
+    <div className="min-w-0 space-y-3" data-testid="overview-tab-root">
       {/* 1. Net Varlık */}
       <FinancialXRayCard
         xray={financialXRay}
@@ -227,6 +200,7 @@ export function OverviewTab({
           points={curvePoints}
           loading={curveLoading}
           currency={displayCurrency}
+          height={168}
           timeframe={portfolioTimeframe}
           onTimeframeChange={onPortfolioTimeframeChange}
           defaultViewMode="area"
@@ -305,6 +279,14 @@ export function OverviewTab({
             ) : undefined
           }
         />
+        <OnboardingGuideCard
+          hasHoldings={holdings.length > 0}
+          hasCashflows={hasCashflows}
+          onOpenTradeSheet={onOpenTradeSheet}
+          onOpenCashflowSheet={onOpenCashflowSheet}
+          onOpenPortfolioTab={onOpenPortfolioTab}
+          onOpenFireTab={onOpenFireTab}
+        />
         <PortfolioBenchmarkCompareCard
           portfolioPoints={curvePoints}
           timeframe={portfolioTimeframe}
@@ -331,6 +313,8 @@ export function OverviewTab({
       <div data-overview-card="true" className="min-w-0">
         <AssetAllocationCard
           summary={allocation}
+          netBasisTry={financialXRay.netWorthTry}
+          unvestedBesTry={besBreakdown?.unvestedStateContributionTry}
           onAddAsset={onOpenTradeSheet ?? onOpenPortfolioTab}
         />
       </div>

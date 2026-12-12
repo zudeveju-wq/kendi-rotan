@@ -235,7 +235,7 @@ export function HoldingEditSheet({
           <p
             role="status"
             data-testid="holding-edit-multi-trade-note"
-            className="sm:col-span-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600"
+            className="sm:col-span-2 rounded-md border border-slate-200 kr-surface-subtle px-3 py-2 text-xs text-slate-600"
           >
             Bu varlıkta birden fazla işlem bulunuyor. Tekil işlem tarih, fiyat ve para birimi
             değişikliklerini varlık detayındaki İşlem Geçmişi satırından düzenleyebilirsiniz.

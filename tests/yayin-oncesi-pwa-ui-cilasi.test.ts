@@ -304,10 +304,11 @@ describe("Yayın öncesi — işlem sekmeleri, benchmark teyit ve PWA ilk boya",
     const trade = fs.readFileSync(path.join(ROOT, "src/components/portfolio/TradeEntrySingleForm.tsx"), "utf8");
     const chrome = fs.readFileSync(path.join(ROOT, "src/components/dashboard/DashboardChrome.tsx"), "utf8");
     const globalsCss = fs.readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8");
-    expect(trade).toContain("pb-28");
+    expect(trade).not.toContain("pb-28");
+    expect(trade).not.toContain("bg-white");
+    expect(trade).not.toContain("sticky bottom-0");
     expect(trade).toContain("border-t");
-    expect(trade).toContain("bg-white");
-    expect(trade).toContain("sticky bottom-0");
+    expect(trade).toContain("trade-entry-single-form");
     expect(chrome).toContain("text-[10.5px]");
     expect(chrome).toContain("px-0.5");
     expect(chrome).toContain("leading-tight");

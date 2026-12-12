@@ -21,7 +21,7 @@ export interface ThemeTokenSet {
   onPositive: string;
 }
 
-/** Koyu (OLED) ve Açık Calm Fintech paleti. Değerler globals.css ile kilitlidir. */
+/** Grafik tuvali hex/rgb kilitleri. CSS yüzeyleri aynı paletin OKLCH karşılığıdır. */
 export const THEME_TOKENS: Record<ResolvedTheme, ThemeTokenSet> = {
   dark: {
     bgCanvas: "#000000",

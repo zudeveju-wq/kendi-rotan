@@ -23,7 +23,7 @@ Tüm yüzey, metin ve vurgu renkleri semantik CSS değişkenleridir. Bileşenler
 | `--negative` | `#F43F5E` | `#E11D48` | Negatif getiri, düşen seri |
 | `--on-accent` / `--on-positive` | `#000000` | `#FFFFFF` | Vurgu zemini üstündeki metin |
 
-Varsayılan tercih **Koyu (OLED) Tema**dır. Üst çubuktaki `Koyu` / `Açık` / `Sistem` kontrolü en az `48x48px` dokunma hedefi, `aria-label` ve `focus-visible` halkası taşır. Seçim `localStorage` anahtarı `kendi_rotan_theme` ile kalır. İlk boyamadan önce çalışan engelleyici betik `data-theme` ve `<meta name="theme-color">` değerini (`#000000` veya `#F3F6FA`) yazar; koyu tercihte beyaz flaş oluşmaz.
+CSS yüzey token'ları OKLCH (`oklch(L C H)`) ile boyanır; tablodaki hex değerler `lightweight-charts` tuvali ve ilk boyama betiği için kilitli eşlemedir. Varsayılan tercih **Koyu (OLED) Tema**dır. `Koyu` / `Açık` / `Sistem` seçici Ayarlar görünümündedir (üst çubukta tema düğmesi yoktur), en az `48x48px` dokunma hedefi, `aria-label` ve `focus-visible` halkası taşır. Seçim `localStorage` anahtarı `kendi_rotan_theme` ile kalır. İlk boyamadan önce çalışan engelleyici betik `data-theme` ve `<meta name="theme-color">` değerini (`#000000` veya `#F3F6FA`) yazar; koyu tercihte beyaz flaş oluşmaz.
 
 ---
 
@@ -82,10 +82,11 @@ Tema değişince grafik yok edilmez. Arka plan, ızgara, eksen yazısı, crossha
 - Tüm sekme düğmeleri en az `48x48px` dokunma hedefine ve `aria-current="page"` / `data-active` durumuna sahiptir.
 
 ### 6.2 Drawer & Bottom Sheet Kuralı
-- **Portal Render:** Tüm `RecordEditSheet` katmanları istemcide `createPortal(..., document.body)` ile render edilir (SSR için güvenli fallback korunur).
-- **Masaüstü (`>= 640px`):** Sağ kenardan açılan, tam yükseklikli (`height: 100dvh`), maksimum `max-w-lg` (`32rem`) genişlikte **Drawer (Slide-over)** olarak sunulur.
-- **Mobil (`< 640px`):** Alt kenara sıfır oturan, üstte sade sürükleme tutamaç çizgisi (`aria-hidden="true"`) ve altta `calc(1rem + env(safe-area-inset-bottom, 0px))` dolgusu bulunan **Bottom Sheet** olarak sunulur.
-- **Erişilebilirlik & Kapatma:** Açıldığında `document.body.style.overflow = "hidden"` ile arka plan kaydırması kilitlenir; başlık/kapat düğmesine başlangıç odağı verilir; `Escape` tuşu veya backdrop tıklamasıyla kapanır ve tetikleyici öğeye odak döndürülür (focus return).
+- **Portal Render:** Çekmeceler `BottomSheetShell` üzerinden istemcide `createPortal(..., document.body)` ile render edilir (SSR için güvenli fallback korunur).
+- **Mobil (`< 640px`):** Alt kenara oturan bottom sheet (`max-h-[88dvh]`, üstte sade tutamaç).
+- **Masaüstü (`>= 640px`):** Ekranda ortalanmış diyalog (`sm:items-center`, `sm:max-w-lg`).
+- **Yapı:** Sabit başlıkta tek `×` kapatma (`aria-label="Kapat"`), kaydırılabilir gövde (`overflow-y-auto`), verilen footer sabit flex (`shrink-0`) alt bölümüdür. Alt boşluk `env(safe-area-inset-bottom)` ile korunur. `pb-28` ve `sticky bottom-0` kullanılmaz. Yüzey rengi `var(--bg-surface)` token'ıdır.
+- **Erişilebilirlik & Kapatma:** Açıldığında `document.body.style.overflow = "hidden"` ile arka plan kaydırması kilitlenir; kapat düğmesine başlangıç odağı verilir; `Escape` tuşu veya backdrop tıklamasıyla kapanır ve tetikleyici öğeye odak döndürülür (focus return).
 - **Hareket Hassasiyeti:** Geçiş animasyonu sakin ve kısadır (`160ms`); `prefers-reduced-motion: reduce` ortamında animasyon devre dışı bırakılır.
 
 ### 6.3 Z-Index Katman Skalası ve Semantik Ton Sınıfları

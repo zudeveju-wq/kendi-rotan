@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { findDuplicateManualTrade, type DuplicateTradeMatch } from "@/components/dashboard/recordTrade";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "@/components/dashboard/recordTypes";
 import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
@@ -25,6 +26,7 @@ export interface TradeEntrySingleFormProps {
   defaultPortfolioId?: string;
   onClose: () => void;
   onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
+  actionHost?: HTMLElement | null;
 }
 
 export function TradeEntrySingleForm({
@@ -36,6 +38,7 @@ export function TradeEntrySingleForm({
   defaultPortfolioId,
   onClose,
   onSubmitTrade,
+  actionHost = null,
 }: TradeEntrySingleFormProps) {
   const safePortfolios = useMemo(
     () => (portfolios && portfolios.length > 0 ? sanitizeCustomPortfolios(portfolios) : []),
@@ -194,8 +197,18 @@ export function TradeEntrySingleForm({
 
   const isLockedAsset = Boolean(presetHolding);
 
+  const submitBar = (
+    <div className="flex items-center justify-between gap-2 border-t">
+      <span className="text-xs text-slate-500">Güncel değer canlı fiyattan otomatik hesaplanır.</span>
+      <button type="submit" form="trade-entry-single-form" disabled={isSubmitting} data-testid="trade-entry-submit" className="kr-btn-primary">
+        {side === "buy" ? "Alımı Kaydet" : "Satımı Kaydet"}
+      </button>
+    </div>
+  );
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 pb-28">
+    <>
+    <form id="trade-entry-single-form" onSubmit={handleSubmit} className="space-y-3">
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="İşlem yönü">
         {(["buy", "sell"] as const).map((option) => {
           const active = side === option;
@@ -372,13 +385,9 @@ export function TradeEntrySingleForm({
         <DuplicateTradeWarningBanner match={duplicateMatch} onCancel={() => setDuplicateMatch(null)} onConfirm={commitTrade} />
       ) : null}
       {error ? <p className="kr-alert-error">{error}</p> : null}
-
-      <div className="kr-sheet-sticky-action sticky bottom-0 z-10 flex items-center justify-between gap-2 border-t bg-white">
-        <span className="text-[11px] text-slate-500">Güncel değer canlı fiyattan otomatik hesaplanır.</span>
-        <button type="submit" disabled={isSubmitting} data-testid="trade-entry-submit" className="kr-btn-primary">
-          {side === "buy" ? "Alımı Kaydet" : "Satımı Kaydet"}
-        </button>
-      </div>
+      {actionHost ? null : submitBar}
     </form>
+    {actionHost ? createPortal(submitBar, actionHost) : null}
+    </>
   );
 }

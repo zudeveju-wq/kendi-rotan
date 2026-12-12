@@ -114,19 +114,19 @@ export function BesContractDetailSheet({
     >
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5">
+          <div className="rounded-md border border-slate-200 kr-surface-subtle p-2.5">
             <p className="text-[11px] text-slate-500">{tr.bes.participantBalanceLabel}</p>
             <p className="kr-tabular text-sm font-semibold text-slate-900">
               <MaskedAmount amount={balances.participantTry} currency="TRY" />
             </p>
           </div>
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5">
+          <div className="rounded-md border border-slate-200 kr-surface-subtle p-2.5">
             <p className="text-[11px] text-slate-500">{tr.bes.stateBalanceLabel}</p>
             <p className="kr-tabular text-sm font-semibold text-slate-900">
               <MaskedAmount amount={balances.stateTry} currency="TRY" />
             </p>
           </div>
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5">
+          <div className="rounded-md border border-slate-200 kr-surface-subtle p-2.5">
             <p className="text-[11px] text-slate-500">{tr.bes.totalBalanceLabel}</p>
             <p className="kr-tabular text-sm font-bold text-slate-900">
               <MaskedAmount amount={balances.totalTry} currency="TRY" />
@@ -137,7 +137,7 @@ export function BesContractDetailSheet({
         {(participantReturn || stateReturn) ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs" data-testid="bes-detail-returns">
             {participantReturn ? (
-              <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5 space-y-0.5">
+              <div className="rounded-md border border-slate-200 kr-surface-subtle p-2.5 space-y-0.5">
                 <p className="text-[11px] text-slate-500">
                   {tr.besExtra.participantPrincipalLabel}:{" "}
                   <MaskedAmount amount={participantReturn.principalTry} currency="TRY" className="font-semibold text-slate-700" />
@@ -159,7 +159,7 @@ export function BesContractDetailSheet({
               </div>
             ) : null}
             {stateReturn ? (
-              <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5 space-y-0.5">
+              <div className="rounded-md border border-slate-200 kr-surface-subtle p-2.5 space-y-0.5">
                 <p className="text-[11px] text-slate-500">
                   {tr.besExtra.statePrincipalLabel}:{" "}
                   <MaskedAmount amount={stateReturn.principalTry} currency="TRY" className="font-semibold text-slate-700" />
@@ -197,7 +197,7 @@ export function BesContractDetailSheet({
         <section
           aria-label="Blokaj ve hak ediş bilgisi"
           data-testid="bes-vesting-block-box"
-          className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2.5"
+          className="rounded-lg border border-slate-200 kr-surface-subtle p-3 space-y-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-slate-800">
@@ -220,13 +220,13 @@ export function BesContractDetailSheet({
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
-            <div className="min-w-0 rounded-md border border-slate-200 bg-white px-2.5 py-2">
+            <div className="min-w-0 rounded-md border border-slate-200 kr-surface px-2.5 py-2">
               <p className="text-[11px] text-slate-500">Hak Edilen Devlet Katkısı</p>
               <p className="kr-tabular font-semibold text-slate-900" data-testid="bes-detail-vested-state">
                 <MaskedAmount amount={vestedStateTry} currency="TRY" />
               </p>
             </div>
-            <div className="min-w-0 rounded-md border border-slate-200 bg-white px-2.5 py-2">
+            <div className="min-w-0 rounded-md border border-slate-200 kr-surface px-2.5 py-2">
               <p className="text-[11px] text-slate-500">Blokajda (Hak Edilmemiş)</p>
               <p className="kr-tabular font-semibold text-slate-900" data-testid="bes-detail-unvested-state">
                 <MaskedAmount amount={unvestedStateTry} currency="TRY" />
@@ -252,7 +252,7 @@ export function BesContractDetailSheet({
         </div>
 
         {/* Düzenli Ödeme Planı */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 kr-surface-subtle p-3 text-xs">
           <div className="min-w-0 space-y-0.5">
             <p className="font-semibold text-slate-800">
               {tr.bes.recurringLabel}{" "}
@@ -300,7 +300,7 @@ export function BesContractDetailSheet({
                   <li
                     key={item.id}
                     data-testid={`bes-pending-item-${item.id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-800"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 kr-surface p-2 text-xs text-slate-800"
                   >
                     <span className="min-w-0 break-words">
                       <MaskedAmount amount={item.amountTry} currency="TRY" className="font-semibold" />{" "}

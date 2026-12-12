@@ -21,7 +21,7 @@ export function PortfolioBesGrossBanner({ besBreakdown }: PortfolioBesGrossBanne
   return (
     <div
       data-testid="portfolio-gross-bes-note"
-      className="kr-tabular flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700"
+      className="kr-surface-subtle kr-tabular flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-700"
     >
       <span>
         <strong className="font-semibold text-slate-900">

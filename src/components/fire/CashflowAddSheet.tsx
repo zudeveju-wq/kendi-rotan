@@ -187,9 +187,7 @@ export function CashflowAddSheet({
             data-testid="cashflow-quick-expense-btn"
             aria-pressed={!isIncome}
             onClick={() => handleFlowTypeChange(isFixedType ? "FIXED_EXPENSE" : "VARIABLE_EXPENSE")}
-            className={`kr-touch-target rounded-md border px-3 text-sm font-semibold ${
-              !isIncome ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-            }`}
+            className={`kr-filter-chip w-full ${!isIncome ? "is-selected" : ""}`}
           >
             Gider
           </button>
@@ -198,9 +196,7 @@ export function CashflowAddSheet({
             data-testid="cashflow-quick-income-btn"
             aria-pressed={isIncome}
             onClick={() => handleFlowTypeChange(isFixedType ? "FIXED_INCOME" : "INCOME")}
-            className={`kr-touch-target rounded-md border px-3 text-sm font-semibold ${
-              isIncome ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-            }`}
+            className={`kr-filter-chip w-full ${isIncome ? "is-selected" : ""}`}
           >
             Gelir
           </button>
@@ -236,11 +232,7 @@ export function CashflowAddSheet({
                   data-testid={`cashflow-tag-${tag.id}`}
                   aria-pressed={active}
                   onClick={() => handleSelectTag(tag)}
-                  className={`kr-touch-target rounded-full border px-3 text-xs font-semibold ${
-                    active
-                      ? "kr-chip-active"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                  }`}
+                  className={`kr-filter-chip ${active ? "is-selected" : ""}`}
                 >
                   {tag.label}
                 </button>

@@ -117,12 +117,14 @@ describe("Faz 13A — RecordEditSheet Portal, A11y ve Kapatma Kontratı", () => 
     expect(html).toContain('data-testid="test-edit-sheet-close"');
   });
 
-  it("RecordEditSheet istemci kodunda createPortal, Escape, scroll lock ve focus return uygular", () => {
-    const src = fs.readFileSync(path.join(ROOT, "src/components/records/recordUi.tsx"), "utf8");
-    expect(src).toContain("createPortal(sheetContent, document.body)");
-    expect(src).toContain('event.key === "Escape"');
-    expect(src).toContain('document.body.style.overflow = "hidden"');
-    expect(src).toContain("previousFocus.focus(");
+  it("BottomSheetShell createPortal, Escape, scroll lock ve focus return uygular", () => {
+    const shell = fs.readFileSync(path.join(ROOT, "src/components/ui/BottomSheetShell.tsx"), "utf8");
+    const recordUi = fs.readFileSync(path.join(ROOT, "src/components/records/recordUi.tsx"), "utf8");
+    expect(recordUi).toContain("BottomSheetShell");
+    expect(shell).toContain("createPortal(sheetContent, document.body)");
+    expect(shell).toContain('event.key === "Escape"');
+    expect(shell).toContain('document.body.style.overflow = "hidden"');
+    expect(shell).toContain("previousFocus.focus(");
   });
 });
 

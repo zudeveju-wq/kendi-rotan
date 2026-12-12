@@ -24,6 +24,7 @@ import {
   type ChartTimeframe, type PortfolioFilterId,
 } from "@/core/finance";
 import { DashboardChrome } from "./DashboardChrome";
+import { MarketRefreshBadge } from "./MarketRefreshBadge";
 import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays";
 import { DemoDataBanner } from "./DemoDataBanner";
 import type { QuickAddOptionKind } from "./QuickAddDrawer";
@@ -195,6 +196,13 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
           tradeEntryBlocked={false}
           displayCurrency={displayCurrency}
           onToggleCurrency={store.toggleCurrency}
+          marketBadge={
+            <MarketRefreshBadge
+              statusMessage={marketSyncInfo?.statusMessage ?? null}
+              loading={Boolean(marketSyncInfo?.loading)}
+              onRefresh={() => store.refreshMarketPrices()}
+            />
+          }
           syncBadge={
             <button
               type="button"
@@ -241,8 +249,6 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 onOpenFireTab={() => selectTab("fire")}
                 onOpenTradeSheet={openTradeSheet}
                 onOpenCashflowSheet={() => setOverviewSheet("cashflow")}
-                marketSyncInfo={marketSyncInfo}
-                onRefreshMarketPrices={() => store.refreshMarketPrices()}
                 hasCashflows={cashflowModels.length > 0 || recurringTemplates.length > 0}
                 dailySummary={dailyPerformance.summary}
                 portfolios={portfolios}
