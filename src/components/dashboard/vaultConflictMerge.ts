@@ -22,6 +22,7 @@ import type { StoredAppState } from "./portfolioStoreDefaults";
 import { restoreStoredRecords, sanitizeQuickEntries, sanitizeSnapshots } from "./recordLifecycle";
 import { isDeletedRecord, mergeDeletedRecords } from "./recordTombstones";
 import { sanitizeBesContracts, sanitizeBesPendingContributions } from "./besContractSanitizers";
+import { mergeTermDepositsDeterministically } from "./termDepositWrites";
 import type { HoldingRecord, QuickEntryRecord } from "./recordTypes";
 
 export type VaultMergeStrategy = "remote_adopted" | "merged";
@@ -94,6 +95,7 @@ export function hasPersonalVaultData(state: StoredAppState): boolean {
   if ((state.customCashflowCategories?.length ?? 0) > 0) return true;
   if ((state.besContracts?.length ?? 0) > 0) return true;
   if ((state.besPendingContributions?.length ?? 0) > 0) return true;
+  if ((state.termDeposits?.length ?? 0) > 0) return true;
   if (state.besBasketTemplate) return true;
   if (Array.isArray(state.portfolios) && state.portfolios.length > 0) {
     const isOnlyDefault =
@@ -379,6 +381,7 @@ export function mergeVaultStatesDeterministically(
     besBasketTemplate: localState.besBasketTemplate ?? remoteState.besBasketTemplate ?? null,
     besContracts: mergedBesContracts,
     besPendingContributions: mergedBesPending,
+    termDeposits: mergeTermDepositsDeterministically(localState.termDeposits, remoteState.termDeposits, mergedDeleted),
     netWorthSnapshots: mergedSnapshots,
     quickEntries: mergedQuickEntries,
     deletedRecords: mergedDeleted,

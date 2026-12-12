@@ -389,3 +389,5 @@ export * from "./cpiFallbackSeries";
 export * from "./cpiPurchasingPower";
 export * from "./benchmarkComparisonEngine";
 export * from "./benchmarkRanges";
+export * from "./termDepositTypes";
+export * from "./termDepositEngine";

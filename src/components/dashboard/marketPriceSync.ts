@@ -20,6 +20,7 @@ export interface MarketSyncInfo {
   updatedCount: number;
   loading: boolean;
   statusMessage: string | null;
+  eurTryRate?: string | null;
 }
 
 interface MarketPricesApiResponse {
@@ -145,6 +146,7 @@ async function loadInternalMarketSnapshot(
 ): Promise<{
   updatedHoldingsById: Map<string, HoldingRecord>;
   usdTryRate: string | null;
+  eurTryRate: string | null;
 }> {
   const cacheRes = await fetchImpl("/api/market-prices", { cache: "no-store" });
   if (!cacheRes.ok) {
@@ -221,6 +223,7 @@ async function loadInternalMarketSnapshot(
   return {
     updatedHoldingsById,
     usdTryRate: nextUsdTry,
+    eurTryRate: effectiveEurTry ?? null,
   };
 }
 
@@ -249,6 +252,7 @@ export async function syncMarketPricesFromApi(
 ): Promise<{
   updatedHoldingsById: Map<string, HoldingRecord>;
   usdTryRate: string | null;
+  eurTryRate: string | null;
   updatedCount: number;
   statusMessage: string;
   updatedAt: string;
@@ -262,6 +266,7 @@ export async function syncMarketPricesFromApi(
     return {
       updatedHoldingsById: preserved,
       usdTryRate: null,
+      eurTryRate: null,
       updatedCount: 0,
       statusMessage: resolvePortfolioBadge(targetHoldings, sessionNow, {
         online: false,
@@ -275,11 +280,13 @@ export async function syncMarketPricesFromApi(
   const apiTargets = targetHoldings.filter((holding) => includeInPriceFetch(holding, sessionNow));
   let working: ReadonlyArray<HoldingRecord> = targetHoldings;
   let nextUsdTry: string | null = null;
+  let nextEurTry: string | null = null;
   let apiOk = false;
   let networkError = false;
   try {
     const internal = await loadInternalMarketSnapshot(apiTargets, fallbackUsdTryRate, fetchImpl, sessionNow);
     nextUsdTry = internal.usdTryRate;
+    nextEurTry = internal.eurTryRate;
     working = targetHoldings.map((holding) => internal.updatedHoldingsById.get(holding.id) ?? holding);
     apiOk = true;
   } catch (err) {
@@ -318,6 +325,7 @@ export async function syncMarketPricesFromApi(
   return {
     updatedHoldingsById,
     usdTryRate: nextUsdTry,
+    eurTryRate: nextEurTry,
     updatedCount,
     statusMessage: resolvePortfolioBadge(targetHoldings, sessionNow, {
       online: true,

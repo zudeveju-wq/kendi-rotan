@@ -6,6 +6,7 @@ import {
   mergeNetWorthSnapshot,
   migrateHoldingsToCustomPortfolios,
   replayHoldingTrades,
+  sanitizeTermDeposits,
   toDecimal,
   type NetWorthSnapshot,
 } from "@/core/finance";
@@ -379,6 +380,7 @@ export function restoreStoredRecords(
       : null,
     besContracts,
     besPendingContributions: sanitizeBesPendingContributions(incoming.besPendingContributions),
+    termDeposits: sanitizeTermDeposits(incoming.termDeposits),
     netWorthSnapshots: sanitizeSnapshots(incoming.netWorthSnapshots),
     quickEntries: sanitizeQuickEntries(incoming.quickEntries),
     deletedRecords: sanitizeDeletedRecords(incomingDeleted),

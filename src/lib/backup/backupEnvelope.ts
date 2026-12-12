@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { validateTermDepositsInBackup } from "./termDepositBackupValidator";
 
 /**
  * Tasinabilir yedek zarfi (kendi-rotan/backup/v2).
@@ -85,6 +86,7 @@ const OPTIONAL_ARRAY_FIELDS = [
   "dividends",
   "besContracts",
   "besPendingContributions",
+  "termDeposits",
   "quickEntries",
 ] as const;
 
@@ -190,6 +192,7 @@ export function validateBackupPayload(payload: unknown): asserts payload is Back
   if (payload.besSettings !== undefined && !isRecord(payload.besSettings)) {
     throw new BackupError("INVALID_STRUCTURE", "Yedek bozuk: BES ayarları okunamadı.");
   }
+  validateTermDepositsInBackup(payload.termDeposits);
 }
 
 /** Anahtarlari siralayan kanonik JSON; checksum her ortamda ayni sonucu verir. */
