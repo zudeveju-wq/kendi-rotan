@@ -359,9 +359,9 @@ export function LightweightMarketChart({
             </button>
           ))}
         </div>
-        <div role="group" aria-label="Grafik görünüm modu" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Grafik görünüm modu" className="inline-flex gap-1 rounded-md border p-0.5" style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}>
           {visibleViewModes.map((mode) => (
-            <button key={mode.id} type="button" onClick={() => setViewMode(mode.id)} aria-pressed={viewMode === mode.id} data-testid={`view-mode-${mode.id}`} className={`kr-touch-target rounded-md border px-3 text-xs font-semibold ${viewMode === mode.id ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"}`}>
+            <button key={mode.id} type="button" onClick={() => setViewMode(mode.id)} aria-pressed={viewMode === mode.id} data-testid={`view-mode-${mode.id}`} className={`kr-touch-target rounded px-3 text-xs font-semibold ${viewMode === mode.id ? "border text-slate-900" : "border border-transparent text-slate-500 hover:text-slate-800"}`} style={viewMode === mode.id ? { backgroundColor: "var(--bg-surface-1)", borderColor: "var(--border-strong)" } : undefined}>
               {mode.label}
             </button>
           ))}

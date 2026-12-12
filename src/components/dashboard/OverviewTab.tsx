@@ -266,14 +266,18 @@ export function OverviewTab({
                     />
                   </strong>{" "}
                   {categoryHistory.metrics.valueChangePct !== null ? (
-                    <span>
-                      (
-                      <MaskedMetric
-                        value={categoryHistory.metrics.valueChangePct}
-                        isPercentage
-                      />
-                      )
-                    </span>
+                    Math.abs(Number(categoryHistory.metrics.valueChangePct)) >= 500 ? (
+                      <span className="text-slate-500">(nakit girişi dahil)</span>
+                    ) : (
+                      <span>
+                        (
+                        <MaskedMetric
+                          value={categoryHistory.metrics.valueChangePct}
+                          isPercentage
+                        />
+                        )
+                      </span>
+                    )
                   ) : null}
                 </span>
                 <span>

@@ -107,7 +107,7 @@ export const tr = {
     savingsRateLabel: "Tasarruf Oranı:",
     portfolioCurveAria: "Portföy değer eğrisi",
     portfolioCurveTitle: "Portföy Değer Eğrisi",
-    portfolioCurveDefaultSubtitle: "Portföy toplam değerinin zamana göre değişimi",
+    portfolioCurveDefaultSubtitle: "Net varlık zaman serisi",
     portfolioCurveCategorySuffix: "değer eğrisi",
     curveCategoryFilterAria: "Değer eğrisi kategori filtresi",
     quickActionsAria: "Hızlı işlemler",
