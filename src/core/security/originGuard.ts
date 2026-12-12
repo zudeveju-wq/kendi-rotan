@@ -92,7 +92,8 @@ export function checkSameOriginMutation(request: Request): OriginCheckResult {
     return { allowed: true };
   }
 
-  return { allowed: true };
+  // Fail-closed: Durum degistiren isteklerde hem Origin hem Referer eksikse reddet.
+  return { allowed: false, reason: "MISSING_ORIGIN_AND_REFERER" };
 }
 
 /**

@@ -7,13 +7,16 @@ import {
 } from "@/core/security/rateLimit";
 import {
   DRIVE_REFRESH_COOKIE_NAME,
+  GOOGLE_OAUTH_TIMEOUT_MS,
   clearDriveRefreshCookie,
   decryptDriveRefreshToken,
   driveAuthJsonResponse,
   encryptDriveRefreshToken,
   getDriveOAuthServerConfig,
+  isGoogleOAuthTimeoutError,
   setDriveRefreshCookie,
 } from "@/lib/backup/driveOAuthCookie";
+import { isStrictDriveAppDataScope } from "@/lib/backup/googleDriveScope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,6 +29,7 @@ interface GoogleRefreshResponse {
   access_token?: string;
   expires_in?: number | string;
   refresh_token?: string;
+  scope?: string;
   error?: string;
 }
 
@@ -93,8 +97,18 @@ export async function POST(request: NextRequest) {
         grant_type: "refresh_token",
       }).toString(),
       cache: "no-store",
+      signal: AbortSignal.timeout(GOOGLE_OAUTH_TIMEOUT_MS),
     });
-  } catch {
+  } catch (error) {
+    if (isGoogleOAuthTimeoutError(error)) {
+      return driveAuthJsonResponse(
+        {
+          code: "UPSTREAM_TIMEOUT",
+          message: "Google oturum yenileme sunucusu zaman aşımına uğradı.",
+        },
+        504,
+      );
+    }
     return driveAuthJsonResponse(
       {
         code: "UPSTREAM_NETWORK_ERROR",
@@ -127,6 +141,15 @@ export async function POST(request: NextRequest) {
       },
       502,
     );
+  }
+
+  if (data.scope && !isStrictDriveAppDataScope(data.scope)) {
+    const res = driveAuthJsonResponse(
+      { code: "INSUFFICIENT_SCOPE", message: "Yalnızca drive.appdata yedek izni kabul edilir." },
+      403,
+    );
+    clearDriveRefreshCookie(res);
+    return res;
   }
 
   const expiresInRaw = Number(data.expires_in);

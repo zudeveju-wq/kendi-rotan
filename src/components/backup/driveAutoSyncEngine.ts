@@ -3,10 +3,15 @@ import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaul
 import { hasPersonalVaultData } from "@/components/dashboard/vaultConflictMerge";
 import { createBackupEnvelope } from "@/lib/backup/backupEnvelope";
 import {
+  MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH,
+  createEncryptedDriveBackup,
+} from "@/lib/backup/encryptedDriveBackup";
+import {
   getDriveBackupMetadata,
   GoogleDriveError,
   isEmbeddedWebView,
   isGoogleDriveConfigured,
+  isRemoteDriveBackupEncrypted,
   trySilentAccessToken,
   uploadBackupToDrive,
 } from "@/lib/backup/googleDriveBackup";
@@ -61,10 +66,27 @@ export function buildStateChangeSignature(state: StoredAppState): string {
   });
 }
 
+export interface DriveAutoPushResult {
+  pushed: boolean;
+  savedAt: string | null;
+  pausedReason?: "e2ee_passphrase_required";
+}
+
+function pauseForMissingE2eePassphrase(): DriveAutoPushResult {
+  const current = readDriveSyncMeta();
+  updateDriveSyncMeta({
+    dirtyAt: current.dirtyAt ?? new Date().toISOString(),
+    e2eeEnabled: true,
+    e2eeSyncPaused: true,
+  });
+  return { pushed: false, savedAt: null, pausedReason: "e2ee_passphrase_required" };
+}
+
 export async function runDriveAutoPush(
   state: StoredAppState,
   accessTokenOverride?: string,
-): Promise<{ pushed: boolean; savedAt: string | null }> {
+  options: { passphrase?: string } = {},
+): Promise<DriveAutoPushResult> {
   if (!readDriveAutoSyncEnabled() || !isGoogleDriveConfigured() || isEmbeddedWebView()) {
     return { pushed: false, savedAt: null };
   }
@@ -73,6 +95,12 @@ export async function runDriveAutoPush(
   }
   if (!canAutoPushState(state)) {
     return { pushed: false, savedAt: null };
+  }
+  const trimmedPassphrase = options.passphrase?.trim() ?? "";
+  const hasValidPassphrase = trimmedPassphrase.length >= MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH;
+  const metaBeforePush = readDriveSyncMeta();
+  if (metaBeforePush.e2eeEnabled && !hasValidPassphrase) {
+    return pauseForMissingE2eePassphrase();
   }
   if (!isBrowserOnline()) {
     const current = readDriveSyncMeta();
@@ -92,21 +120,37 @@ export async function runDriveAutoPush(
       });
       return { pushed: false, savedAt: null };
     }
-    const envelope = await createBackupEnvelope(state);
+
+    const remoteIsEncrypted = metaBeforePush.e2eeEnabled
+      ? true
+      : await isRemoteDriveBackupEncrypted(token);
     if (!readDriveAutoSyncEnabled() || isDriveWriteBrakeActive()) {
       return { pushed: false, savedAt: null };
     }
-    const meta = await uploadBackupToDrive(token, envelope);
+    const mustEncrypt = metaBeforePush.e2eeEnabled === true || remoteIsEncrypted || trimmedPassphrase.length > 0;
+    if (mustEncrypt && !hasValidPassphrase) {
+      return pauseForMissingE2eePassphrase();
+    }
+
+    const pkg = mustEncrypt
+      ? await createEncryptedDriveBackup(state, trimmedPassphrase)
+      : await createBackupEnvelope(state);
+    if (!readDriveAutoSyncEnabled() || isDriveWriteBrakeActive()) {
+      return { pushed: false, savedAt: null };
+    }
+    const meta = await uploadBackupToDrive(token, pkg);
     if (!readDriveAutoSyncEnabled()) {
       return { pushed: false, savedAt: null };
     }
-    const savedAt = meta.modifiedTime || envelope.exportedAt;
+    const savedAt = meta.modifiedTime || pkg.exportedAt;
     writeLastDriveBackupAt(savedAt);
     updateDriveSyncMeta({
       dirtyAt: null,
       lastAutoSyncAt: savedAt,
       lastKnownRemoteModifiedAt: savedAt,
       sessionNeedsRefresh: false,
+      ...(mustEncrypt ? { e2eeEnabled: true } : {}),
+      e2eeSyncPaused: false,
     });
     return { pushed: true, savedAt };
   } catch (error) {

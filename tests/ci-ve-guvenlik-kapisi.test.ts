@@ -26,17 +26,21 @@ describe("CI ve Guvenlik Kapisi Kilidi", () => {
     expect(ciContent).not.toMatch(/:\s*write\b/i);
   });
 
-  it("ci.yml icindeki her uses: satiri 40 haneli tam hex commit SHA ile sabitlidir", () => {
-    const ciContent = fs.readFileSync(CI_PATH, "utf-8");
-    const usesLines = ciContent
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => /^(?:-\s*)?uses:\s*/.test(line));
+  it("tum workflow dosyalari (ci, market-prices-cron, macro-cpi-cron) contents: read ve 40 haneli SHA ile sabitlidir", () => {
+    const workflowFiles = ["ci.yml", "market-prices-cron.yml", "macro-cpi-cron.yml"];
+    for (const fileName of workflowFiles) {
+      const content = fs.readFileSync(path.join(ROOT, ".github", "workflows", fileName), "utf-8");
+      expect(content).toMatch(/permissions:\s*\r?\n\s+contents:\s*read\b/);
+      expect(content).not.toMatch(/:\s*write\b/i);
 
-    expect(usesLines.length).toBeGreaterThanOrEqual(3);
-
-    for (const line of usesLines) {
-      expect(line).toMatch(/uses:\s*[\w.-]+\/[\w.-]+@[0-9a-f]{40}(?:\s+#.*)?$/);
+      const usesLines = content
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => /^(?:-\s*)?uses:\s*/.test(line));
+      expect(usesLines.length).toBeGreaterThanOrEqual(2);
+      for (const line of usesLines) {
+        expect(line).toMatch(/uses:\s*[\w.-]+\/[\w.-]+@[0-9a-f]{40}(?:\s+#.*)?$/);
+      }
     }
   });
 

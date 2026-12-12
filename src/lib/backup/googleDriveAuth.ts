@@ -1,26 +1,18 @@
-import {
-  hasAndroidDriveBridge,
-  requestAndroidDriveAccessToken,
-} from "./googleDriveNativeBridge";
+import { hasAndroidDriveBridge, requestAndroidDriveAccessToken } from "./googleDriveNativeBridge";
 import { isEmbeddedWebView, shouldUseRedirectAuth } from "./googleDrivePlatform";
-import {
-  buildRedirectAuthUrl,
-  generateOAuthState,
-  handleRedirectAuthCallback,
-  startRedirectAuth,
-} from "./googleDriveRedirect";
+import { startRedirectAuth } from "./googleDriveRedirect";
+import { DRIVE_APPDATA_SCOPE, isStrictDriveAppDataScope } from "./googleDriveScope";
 
 export {
   buildRedirectAuthUrl,
+  derivePkceCodeChallenge,
   generateOAuthState,
+  generatePkceCodeVerifier,
   handleRedirectAuthCallback,
-  hasAndroidDriveBridge,
-  isEmbeddedWebView,
-  shouldUseRedirectAuth,
   startRedirectAuth,
-};
-/** Tek ve sabit scope: yalnizca uygulamanin gizli appDataFolder alani. Baska scope ISTENMEZ. */
-export const DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata" as const;
+} from "./googleDriveRedirect";
+export { DRIVE_APPDATA_SCOPE, isStrictDriveAppDataScope } from "./googleDriveScope";
+export { hasAndroidDriveBridge, isEmbeddedWebView, shouldUseRedirectAuth };
 export const DRIVE_BACKUP_FILE_NAME = "kendi-rotan-yedek.json" as const;
 const GIS_SCRIPT_URL = "https://accounts.google.com/gsi/client";
 const TOKEN_SAFETY_MARGIN_MS = 60 * 1000;
@@ -112,7 +104,11 @@ interface ServerDriveTokenResponse {
   message?: string;
 }
 
-async function exchangeAuthorizationCode(code: string, now: number): Promise<string> {
+export async function exchangeAuthorizationCode(
+  code: string,
+  now: number,
+  pkce?: { codeVerifier?: string; redirectUri?: string },
+): Promise<string> {
   let response: Response;
   try {
     response = await fetch("/api/auth/drive/exchange", {
@@ -120,7 +116,11 @@ async function exchangeAuthorizationCode(code: string, now: number): Promise<str
       credentials: "same-origin",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code }),
+      body: JSON.stringify({
+        code,
+        ...(pkce?.codeVerifier ? { codeVerifier: pkce.codeVerifier } : {}),
+        ...(pkce?.redirectUri ? { redirectUri: pkce.redirectUri } : {}),
+      }),
     });
   } catch {
     throw new GoogleDriveError("NETWORK", "Google Drive oturum sunucusuna ulaşılamadı.");
@@ -134,6 +134,7 @@ async function exchangeAuthorizationCode(code: string, now: number): Promise<str
     );
   }
   if (!response.ok || !data?.accessToken) {
+    clearGoogleDriveToken();
     throw new GoogleDriveError(
       "AUTH_FAILED",
       data?.message || "Google yetkilendirmesi tamamlanamadı. Lütfen yeniden deneyin.",
@@ -287,8 +288,9 @@ export async function requestAccessTokenWithPopup(
           );
           return;
         }
-        if (response.scope && !response.scope.split(/\s+/).includes(DRIVE_APPDATA_SCOPE)) {
-          finish(() => reject(new GoogleDriveError("AUTH_FAILED", "Gerekli Drive yedek izni verilmedi.")));
+        if (response.scope && !isStrictDriveAppDataScope(response.scope, { requirePresent: true })) {
+          clearGoogleDriveToken();
+          finish(() => reject(new GoogleDriveError("AUTH_FAILED", "Yalnızca drive.appdata yedek izni kabul edilir.")));
           return;
         }
         finish(() => resolve(response.code!));
@@ -373,7 +375,7 @@ export async function authorizeGoogleDrive(
     );
   }
   if (options.preferRedirect || shouldUseRedirectAuth()) {
-    startRedirectAuth(Date.now(), options.prompt);
+    await startRedirectAuth(Date.now(), options.prompt);
     return { status: "redirecting" };
   }
   try {
@@ -387,7 +389,7 @@ export async function authorizeGoogleDrive(
     };
   } catch (error) {
     if (error instanceof GoogleDriveError && /engelledi/.test(error.message)) {
-      startRedirectAuth(Date.now(), options.prompt);
+      await startRedirectAuth(Date.now(), options.prompt);
       return { status: "redirecting" };
     }
     throw error;

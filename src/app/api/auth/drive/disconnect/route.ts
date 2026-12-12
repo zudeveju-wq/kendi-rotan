@@ -7,6 +7,7 @@ import {
 } from "@/core/security/rateLimit";
 import {
   DRIVE_REFRESH_COOKIE_NAME,
+  GOOGLE_OAUTH_TIMEOUT_MS,
   clearDriveRefreshCookie,
   decryptDriveRefreshToken,
   driveAuthJsonResponse,
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({ token: refreshToken }).toString(),
           cache: "no-store",
+          signal: AbortSignal.timeout(GOOGLE_OAUTH_TIMEOUT_MS),
         });
       } catch {
         // Best-effort iptal: ag hatasinda dahi yerel cerez temizlenir.
