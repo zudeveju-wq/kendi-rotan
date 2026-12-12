@@ -24,6 +24,7 @@ import {
 import { buildFundFilterBuckets, FundContractFilterBar, type FundFilterKey } from "./FundContractFilterBar";
 import { HoldingListRow } from "./HoldingListRow";
 import {
+  formatSharePctLabel,
   metricTone,
   signedPctLabel,
   type MetricTone,
@@ -230,7 +231,7 @@ export function PortfolioCategoryGroup({
               data-testid={`category-group-pnl-${group.assetClass}`}
               className="kr-tabular flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-medium text-slate-600"
             >
-              <span>Pay %{group.allocationPct}</span>
+              <span>Pay {formatSharePctLabel(group.allocationPct)}</span>
               <span
                 data-testid={`category-group-daily-${group.assetClass}`}
                 className="font-semibold"

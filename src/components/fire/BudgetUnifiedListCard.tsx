@@ -8,6 +8,7 @@ import type {
   RecurringCashflowTemplate,
   RecurringCashflowTemplateInput,
 } from "@/core/finance";
+import type { CustomCashflowCategory, CustomCategoryFlow } from "./customCashflowCategories";
 import { ManualCashflowSection } from "./ManualCashflowSection";
 import { RecurringTemplatesSection } from "./RecurringTemplatesSection";
 import { RecurringTemplateSheet } from "./RecurringTemplateSheet";
@@ -17,6 +18,8 @@ export interface BudgetUnifiedListCardProps {
   allManualCashflows: CashflowEntry[];
   selectedMonthEntries: CashflowEntry[];
   recurringTemplates: RecurringCashflowTemplate[];
+  customCategories?: ReadonlyArray<CustomCashflowCategory>;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onRemoveCashflow: (id: string) => void;
   onUpdateCashflow: (id: string, patch: CashflowEditPatch) => void;
   onOpenAddCashflowSheet: () => void;
@@ -38,6 +41,8 @@ export function BudgetUnifiedListCard({
   allManualCashflows,
   selectedMonthEntries,
   recurringTemplates,
+  customCategories = [],
+  onAddCustomCategory,
   onRemoveCashflow,
   onUpdateCashflow,
   onOpenAddCashflowSheet,
@@ -129,6 +134,8 @@ export function BudgetUnifiedListCard({
           selectedMonth={selectedMonth}
           allManualCashflows={allManualCashflows}
           selectedMonthEntries={selectedMonthEntries}
+          customCategories={customCategories}
+          onAddCustomCategory={onAddCustomCategory}
           onRemoveCashflow={onRemoveCashflow}
           onUpdateCashflow={onUpdateCashflow}
           onOpenAddSheet={onOpenAddCashflowSheet}
@@ -138,6 +145,8 @@ export function BudgetUnifiedListCard({
           embedded
           templates={recurringTemplates}
           selectedMonth={selectedMonth}
+          customCategories={customCategories}
+          onAddCustomCategory={onAddCustomCategory}
           onAddTemplate={onAddRecurringTemplate}
           onReviseTemplate={onReviseRecurringTemplate}
           onToggleTemplate={onToggleRecurringTemplate}
@@ -152,6 +161,8 @@ export function BudgetUnifiedListCard({
         <RecurringTemplateSheet
           mode="create"
           selectedMonth={selectedMonth}
+          customCategories={customCategories}
+          onAddCustomCategory={onAddCustomCategory}
           onClose={() => setIsCreateTemplateOpen(false)}
           onAddTemplate={onAddRecurringTemplate}
         />

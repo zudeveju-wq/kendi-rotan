@@ -24,13 +24,13 @@ const APP_SHELL = [
 const OFFLINE_FALLBACK_HTML =
   "<!doctype html><html lang='tr'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Kendi Rotan — Çevrimdışı</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:2rem;margin:0;background:#0b0f14;color:#e6edf3}@media (prefers-color-scheme: light){body{background:#f6f5f0;color:#111827}}</style><body><h1>Çevrimdışı Mod</h1><p>İnternet bağlantısı sağlandığında Kendi Rotan otomatik olarak güncellenecektir.</p></body></html>";
 
-function fetchWithTimeout(request, timeoutMs) {
+function fetchWithTimeout(request, timeoutMs, initOptions) {
   if (typeof AbortController === "undefined") {
-    return fetch(request);
+    return initOptions ? fetch(request, initOptions) : fetch(request);
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  return fetch(request, { signal: controller.signal }).finally(() => {
+  return fetch(request, { ...(initOptions || {}), signal: controller.signal }).finally(() => {
     clearTimeout(timer);
   });
 }
@@ -125,7 +125,7 @@ async function handleMarketPricesRequest(request) {
 
 async function handleNavigateRequest(request) {
   try {
-    const response = await fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS);
+    const response = await fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS, { cache: "no-store" });
     if (isCacheableResponse(request, response)) {
       const copy = response.clone();
       caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
@@ -144,6 +144,12 @@ async function handleNavigateRequest(request) {
     );
   }
 }
+
+self.addEventListener("message", (event) => {
+  if (event && event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -4,6 +4,10 @@ import {
   type CashflowCategory,
   type CashflowType,
 } from "@/core/finance";
+import {
+  findCustomCashflowCategory,
+  type CustomCashflowCategory,
+} from "./customCashflowCategories";
 
 export const CATEGORY_LABELS: Record<CashflowCategory, string> = {
   SALARY: "Maaş",
@@ -75,13 +79,14 @@ export function resolveCategoryAutoFixedType(
 export function resolveQuickCashflowNote(
   rawNote: string,
   selectedTag: QuickCashflowTag | null,
-  category: CashflowCategory,
+  category: string,
+  customCategories?: ReadonlyArray<CustomCashflowCategory>,
 ): string {
   const trimmed = rawNote.trim();
   if (trimmed.length > 0) {
     return trimmed;
   }
-  return selectedTag?.label ?? cashflowCategoryLabel(category);
+  return selectedTag?.label ?? cashflowCategoryLabel(category, customCategories);
 }
 
 const EXPENSE_CATEGORY_COLORS: Partial<Record<CashflowCategory, string>> = {
@@ -89,15 +94,33 @@ const EXPENSE_CATEGORY_COLORS: Partial<Record<CashflowCategory, string>> = {
   CREDIT_CARD: "var(--accent-primary)",
 };
 
-export function cashflowCategoryLabel(category: string): string {
+export function cashflowCategoryLabel(
+  category: string,
+  customCategories?: ReadonlyArray<CustomCashflowCategory>,
+): string {
   if (Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, category)) {
     return CATEGORY_LABELS[category as CashflowCategory];
   }
-  return category;
+  const custom = findCustomCashflowCategory(category, customCategories);
+  return custom ? custom.name : category;
 }
 
-export function expenseCategoryColor(category: string): string {
+export function expenseCategoryColor(
+  category: string,
+  customCategories?: ReadonlyArray<CustomCashflowCategory>,
+): string {
+  const custom = findCustomCashflowCategory(category, customCategories);
+  if (custom) return custom.color;
   return EXPENSE_CATEGORY_COLORS[category as CashflowCategory] ?? "var(--negative)";
+}
+
+export function incomeCategoryColor(
+  category: string,
+  customCategories?: ReadonlyArray<CustomCashflowCategory>,
+): string {
+  const custom = findCustomCashflowCategory(category, customCategories);
+  if (custom) return custom.color;
+  return "var(--positive-text)";
 }
 
 const TR_MONTHS = [

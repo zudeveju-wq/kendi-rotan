@@ -3,6 +3,7 @@
 import React from "react";
 import { QuickAssetAddSheet } from "@/components/entry/QuickAssetAddSheet";
 import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
+import type { CustomCashflowCategory, CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
 import type { BesContractsActions } from "@/components/portfolio/besUiHelpers";
 import { CreatePortfolioSheet } from "@/components/portfolio/CreatePortfolioSheet";
 import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
@@ -58,6 +59,8 @@ export interface DashboardOverlaysProps {
   onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
   onAddRecurringTemplate: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
+  customCategories?: ReadonlyArray<CustomCashflowCategory>;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onAddSnapshot: (snapshot: NetWorthSnapshot) => { skipped: boolean };
   onUpdateSnapshot: (fingerprint: string, patch: SnapshotEditPatch) => void;
   onDeleteSnapshot: (fingerprint: string) => void;
@@ -93,6 +96,8 @@ export function DashboardOverlays({
   onSubmitTrade,
   onAddCashflow,
   onAddRecurringTemplate,
+  customCategories = [],
+  onAddCustomCategory,
   onAddSnapshot,
   onUpdateSnapshot,
   onDeleteSnapshot,
@@ -161,6 +166,8 @@ export function DashboardOverlays({
         <CashflowAddSheet
           defaultDate={getTodayIsoDate()}
           initialFlowType={activeSheet === "cashflow_income" ? "INCOME" : "VARIABLE_EXPENSE"}
+          customCategories={customCategories}
+          onAddCustomCategory={onAddCustomCategory}
           onClose={onCloseSheet}
           onAddCashflow={onAddCashflow}
           onAddRecurringTemplate={onAddRecurringTemplate}

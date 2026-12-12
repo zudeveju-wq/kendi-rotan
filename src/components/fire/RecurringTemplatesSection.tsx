@@ -11,11 +11,18 @@ import {
   type RecurringCashflowTemplateInput,
 } from "@/core/finance";
 import { cashflowCategoryLabel, formatYearMonthTr } from "./cashflowLabels";
+import {
+  findCustomCashflowCategory,
+  type CustomCashflowCategory,
+  type CustomCategoryFlow,
+} from "./customCashflowCategories";
 import { RecurringTemplateSheet } from "./RecurringTemplateSheet";
 
 export interface RecurringTemplatesSectionProps {
   templates: RecurringCashflowTemplate[];
   selectedMonth: string;
+  customCategories?: ReadonlyArray<CustomCashflowCategory>;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onAddTemplate?: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
   onReviseTemplate?: (templateId: string, effectiveFromMonth: string, newAmount: DecimalInput) => void;
   onToggleTemplate?: (templateId: string) => void;
@@ -31,6 +38,8 @@ export interface RecurringTemplatesSectionProps {
 export function RecurringTemplatesSection({
   templates,
   selectedMonth,
+  customCategories = [],
+  onAddCustomCategory,
   onAddTemplate,
   onReviseTemplate,
   onToggleTemplate,
@@ -83,18 +92,26 @@ export function RecurringTemplatesSection({
         <ul className="space-y-2">
           {templates.map((tpl) => {
             const activeAmount = resolveTemplateAmountForMonth(tpl, selectedMonth);
+            const customCat = findCustomCashflowCategory(tpl.category, customCategories);
             return (
               <li
                 key={tpl.id}
                 data-testid={`recurring-item-${tpl.id}`}
                 className="rounded-md border border-slate-200 bg-slate-50 p-3"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-slate-900">{tpl.title}</span>
-                      <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
-                        {cashflowCategoryLabel(tpl.category)}
+                      <span className="inline-flex items-center gap-1 rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                        {customCat ? (
+                          <span
+                            className="inline-block h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: customCat.color }}
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        {cashflowCategoryLabel(tpl.category, customCategories)}
                       </span>
                       <span className="text-[11px] text-slate-500">
                         Her ayın {tpl.dayOfMonth}. günü · Başlangıç: {formatYearMonthTr(tpl.startMonth)}
@@ -165,6 +182,8 @@ export function RecurringTemplatesSection({
         <RecurringTemplateSheet
           mode="create"
           selectedMonth={selectedMonth}
+          customCategories={customCategories}
+          onAddCustomCategory={onAddCustomCategory}
           onClose={() => setIsCreateOpen(false)}
           onAddTemplate={onAddTemplate}
         />

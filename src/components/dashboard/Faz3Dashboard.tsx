@@ -307,6 +307,8 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                   withdrawalRate={fireInput.withdrawalRate !== undefined ? String(fireInput.withdrawalRate) : "0.04"}
                   cashflows={cashflowModels}
                   recurringTemplates={recurringTemplates}
+                  customCategories={state.customCashflowCategories ?? []}
+                  onAddCustomCategory={store.addCustomCashflowCategory}
                   onUpdateFireSettings={store.updateFireSettings}
                   onAddCashflow={feedback.addCashflow}
                   onRemoveCashflow={feedback.removeCashflow}
@@ -342,7 +344,10 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
         snapshots={state.netWorthSnapshots} quickEntries={state.quickEntries}
         lastUndo={store.lastUndo} onUndoDelete={store.undoLastDelete} onDismissUndo={store.dismissUndo}
         onSubmitTrade={feedback.recordTrade} onAddCashflow={feedback.addCashflow}
-        onAddRecurringTemplate={feedback.addRecurringTemplate} onAddSnapshot={feedback.addNetWorthSnapshot}
+        onAddRecurringTemplate={feedback.addRecurringTemplate}
+        customCategories={state.customCashflowCategories ?? []}
+        onAddCustomCategory={store.addCustomCashflowCategory}
+        onAddSnapshot={feedback.addNetWorthSnapshot}
         onUpdateSnapshot={feedback.updateNetWorthSnapshot} onDeleteSnapshot={feedback.deleteNetWorthSnapshot}
         onAddQuickEntry={feedback.addQuickEntry} onUpdateQuickEntry={feedback.updateQuickEntry}
         onDeleteQuickEntry={feedback.deleteQuickEntry} onCommitBulkAssets={feedback.addBulkAssets}

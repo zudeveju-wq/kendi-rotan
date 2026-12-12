@@ -15,6 +15,9 @@ import {
   type PortfolioTradeRecord,
   type RecurringCashflowTemplate,
 } from "@/core/finance";
+import {
+  mergeCustomCashflowCategories,
+} from "@/components/fire/customCashflowCategories";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import { restoreStoredRecords, sanitizeQuickEntries, sanitizeSnapshots } from "./recordLifecycle";
 import { isDeletedRecord, mergeDeletedRecords } from "./recordTombstones";
@@ -88,6 +91,7 @@ export function hasPersonalVaultData(state: StoredAppState): boolean {
   if (state.netWorthSnapshots.length > 0) return true;
   if ((state.dividends?.length ?? 0) > 0) return true;
   if ((state.recurringTemplates?.length ?? 0) > 0) return true;
+  if ((state.customCashflowCategories?.length ?? 0) > 0) return true;
   if ((state.besContracts?.length ?? 0) > 0) return true;
   if ((state.besPendingContributions?.length ?? 0) > 0) return true;
   if (state.besBasketTemplate) return true;
@@ -317,6 +321,10 @@ export function mergeVaultStatesDeterministically(
     remoteState.cashflows,
     (localItem, remoteItem) => pickFresherByUpdatedAt(localItem, remoteItem, (item) => item.flowDate),
   ).filter((c) => !isDeletedRecord(mergedDeleted, "cashflow", c.id));
+  const mergedCustomCategories = mergeCustomCashflowCategories(
+    localState.customCashflowCategories ?? [],
+    remoteState.customCashflowCategories ?? [],
+  );
   const mergedTemplates = mergeById<RecurringCashflowTemplate>(
     localState.recurringTemplates ?? [],
     remoteState.recurringTemplates ?? [],
@@ -364,6 +372,7 @@ export function mergeVaultStatesDeterministically(
     portfolios: mergedPortfolios,
     holdings: mergedHoldings,
     cashflows: mergedCashflows,
+    customCashflowCategories: mergedCustomCategories,
     recurringTemplates: mergedTemplates,
     dividends: mergedDividends,
     besSettings: localState.besSettings ?? remoteState.besSettings,

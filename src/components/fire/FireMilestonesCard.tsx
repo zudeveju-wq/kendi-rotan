@@ -39,8 +39,8 @@ function MilestoneRow({ milestone }: { milestone: FireMilestone }) {
           </span>
         ) : null}
       </div>
-      <p className="kr-tabular mt-1 break-words text-sm font-semibold text-slate-900">
-        <MaskedAmount amount={milestone.targetAmount} currency="TRY" className="kr-tabular" />
+      <p className="kr-tabular mt-1 whitespace-nowrap text-sm font-semibold text-slate-900">
+        <MaskedAmount amount={milestone.targetAmount} currency="TRY" className="kr-tabular whitespace-nowrap" />
       </p>
       <p className="kr-tabular mt-1 break-words text-xs text-slate-600">
         <MaskedMetric

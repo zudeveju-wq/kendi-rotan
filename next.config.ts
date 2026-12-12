@@ -55,6 +55,14 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
+        source: "/",
+        headers: NO_CACHE_SW_HEADERS,
+      },
+      {
+        source: "/ayarlar",
+        headers: NO_CACHE_SW_HEADERS,
+      },
+      {
         source: "/sw.js",
         headers: NO_CACHE_SW_HEADERS,
       },

@@ -15,15 +15,20 @@ import {
 import {
   CASHFLOW_TYPE_OPTIONS,
   CATEGORY_LABELS,
+  cashflowCategoryLabel,
   getQuickCashflowTags,
   resolveCategoryAutoFixedType,
   resolveQuickCashflowNote,
   type QuickCashflowTag,
 } from "./cashflowLabels";
+import type { CustomCashflowCategory, CustomCategoryFlow } from "./customCashflowCategories";
+import { QuickCategoryTagRow } from "./QuickCategoryTagRow";
 
 export interface CashflowAddSheetProps {
   defaultDate: string;
   initialFlowType?: CashflowType;
+  customCategories?: ReadonlyArray<CustomCashflowCategory>;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onClose: () => void;
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
   onAddRecurringTemplate?: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
@@ -44,6 +49,8 @@ function resolveDefaultDayOfMonth(isoDate: string): string {
 export function CashflowAddSheet({
   defaultDate,
   initialFlowType = "VARIABLE_EXPENSE",
+  customCategories = [],
+  onAddCustomCategory,
   onClose,
   onAddCashflow,
   onAddRecurringTemplate,
@@ -51,15 +58,15 @@ export function CashflowAddSheet({
 }: CashflowAddSheetProps) {
   const initialIsIncome = isIncomeFlowType(initialFlowType);
   const initialTags = getQuickCashflowTags(initialIsIncome);
-  const initialCategory: CashflowCategory =
+  const initialCategory: string =
     initialTags[0]?.category ?? (initialIsIncome ? "SALARY" : "FOOD");
-  const initialAutoPreset = resolveCategoryAutoFixedType(initialCategory);
+  const initialAutoPreset = resolveCategoryAutoFixedType(initialCategory as CashflowCategory);
   const [flowType, setFlowType] = useState<CashflowType>(
     initialAutoPreset ? initialAutoPreset.flowType : initialFlowType,
   );
   const [autoFixedActive, setAutoFixedActive] = useState<boolean>(Boolean(initialAutoPreset));
   const [selectedTagId, setSelectedTagId] = useState<string | null>(initialTags[0]?.id ?? null);
-  const [category, setCategory] = useState<CashflowCategory>(initialCategory);
+  const [category, setCategory] = useState<string>(initialCategory);
   const [amount, setAmount] = useState("");
   const [flowDate, setFlowDate] = useState<string>(defaultDate);
   const [note, setNote] = useState("");
@@ -73,6 +80,8 @@ export function CashflowAddSheet({
   const showRepeat = Boolean(onAddRecurringTemplate);
 
   const availableCategories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const activeFlow: CustomCategoryFlow = isIncome ? "INCOME" : "EXPENSE";
+  const flowCustomCategories = customCategories.filter((item) => item.flow === activeFlow);
   const quickTags = getQuickCashflowTags(isIncome);
   const selectedTag = quickTags.find((tag) => tag.id === selectedTagId) ?? null;
 
@@ -93,8 +102,8 @@ export function CashflowAddSheet({
     setAutoFixedActive(false);
   };
 
-  const applyCategoryFlowType = (nextCategory: CashflowCategory) => {
-    const preset = resolveCategoryAutoFixedType(nextCategory);
+  const applyCategoryFlowType = (nextCategory: string) => {
+    const preset = resolveCategoryAutoFixedType(nextCategory as CashflowCategory);
     if (preset) {
       setFlowType(preset.flowType);
       setAutoFixedActive(true);
@@ -110,7 +119,16 @@ export function CashflowAddSheet({
     applyCategoryFlowType(tag.category);
   };
 
-  const handleCategoryChange = (nextCategory: CashflowCategory) => {
+  const handleSelectCustomCategory = (custom: CustomCashflowCategory) => {
+    setSelectedTagId(null);
+    setCategory(custom.id);
+    if (autoFixedActive) {
+      setFlowType(isIncome ? "INCOME" : "VARIABLE_EXPENSE");
+      setAutoFixedActive(false);
+    }
+  };
+
+  const handleCategoryChange = (nextCategory: string) => {
     setCategory(nextCategory);
     const matched = quickTags.find((tag) => tag.category === nextCategory) ?? null;
     setSelectedTagId(matched?.id ?? null);
@@ -121,10 +139,10 @@ export function CashflowAddSheet({
     e.preventDefault();
     setError(null);
     const effectiveDate = flowDate.trim() || defaultDate;
-    const resolvedNote = resolveQuickCashflowNote(note, selectedTag, category);
+    const resolvedNote = resolveQuickCashflowNote(note, selectedTag, category, customCategories);
     try {
       runGuarded(() => {
-        const autoPreset = resolveCategoryAutoFixedType(category);
+        const autoPreset = resolveCategoryAutoFixedType(category as CashflowCategory);
         const recurring = (showRepeat && repeatMonthly) || isFixedType || Boolean(autoPreset?.isRecurring);
         onAddCashflow({
           flowType,
@@ -215,31 +233,16 @@ export function CashflowAddSheet({
           />
         </label>
 
-        <div className="space-y-1.5 sm:col-span-2">
-          <span className="block text-xs text-slate-600">Hızlı Kategori Etiketleri</span>
-          <div
-            role="group"
-            aria-label="Hızlı kategori etiketleri"
-            data-testid="cashflow-quick-tags"
-            className="flex flex-wrap gap-1.5"
-          >
-            {quickTags.map((tag) => {
-              const active = selectedTagId === tag.id;
-              return (
-                <button
-                  key={tag.id}
-                  type="button"
-                  data-testid={`cashflow-tag-${tag.id}`}
-                  aria-pressed={active}
-                  onClick={() => handleSelectTag(tag)}
-                  className={`kr-filter-chip ${active ? "is-selected" : ""}`}
-                >
-                  {tag.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <QuickCategoryTagRow
+          flow={activeFlow}
+          builtInTags={quickTags}
+          customCategories={customCategories}
+          selectedTagId={selectedTagId}
+          selectedCategory={category}
+          onSelectBuiltInTag={handleSelectTag}
+          onSelectCustomCategory={handleSelectCustomCategory}
+          onAddCustomCategory={onAddCustomCategory}
+        />
 
         <label className="block text-xs text-slate-600">
           Tür
@@ -261,13 +264,18 @@ export function CashflowAddSheet({
           Kategori
           <select
             value={category}
-            onChange={(e) => handleCategoryChange(e.target.value as CashflowCategory)}
+            onChange={(e) => handleCategoryChange(e.target.value)}
             data-testid="cashflow-category-select"
             className="input-field mt-1"
           >
             {availableCategories.map((cat) => (
               <option key={cat} value={cat}>
                 {CATEGORY_LABELS[cat]}
+              </option>
+            ))}
+            {flowCustomCategories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
               </option>
             ))}
           </select>
@@ -296,7 +304,11 @@ export function CashflowAddSheet({
             type="text"
             maxLength={120}
             data-testid="cashflow-note-input"
-            placeholder={selectedTag ? `Boş bırakılırsa "${selectedTag.label}" yazılır` : "örn. Market alışverişi"}
+            placeholder={
+              selectedTag
+                ? `Boş bırakılırsa "${selectedTag.label}" yazılır`
+                : `Boş bırakılırsa "${cashflowCategoryLabel(category, customCategories)}" yazılır`
+            }
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="input-field mt-1"

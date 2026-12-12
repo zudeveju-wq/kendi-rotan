@@ -20,6 +20,7 @@ import {
   type NetWorthSnapshot,
   type RecurringCashflowTemplate,
 } from "@/core/finance";
+import type { CustomCashflowCategory } from "@/components/fire/customCashflowCategories";
 import type { HoldingRecord, QuickEntryRecord } from "./recordTypes";
 
 export type DisplayCurrency = "TRY" | "USD";
@@ -60,6 +61,7 @@ export interface StoredAppState {
   portfolios?: CustomPortfolio[];
   holdings: HoldingRecord[];
   cashflows: CashflowEntryInput[];
+  customCashflowCategories?: CustomCashflowCategory[];
   recurringTemplates?: RecurringCashflowTemplate[];
   dividends?: DividendRecordInput[];
   besSettings?: BesSettings;
@@ -194,6 +196,7 @@ export function createDefaultState(): StoredAppState {
       },
     ],
     recurringTemplates: [],
+    customCashflowCategories: [],
     dividends: [],
     besSettings: { ...DEFAULT_BES_SETTINGS },
     besBasketTemplate: null,
