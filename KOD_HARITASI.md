@@ -121,7 +121,7 @@
 - `src/components/dashboard/useCustomPortfolioActions.ts` (289 satir): `useCustomPortfolioActions`
 - `src/components/dashboard/useDashboardFeedbackActions.ts` (276 satir): `useDashboardFeedbackActions`
 - `src/components/dashboard/useMacroCpiData.ts` (74 satir): `buildDefaultMacroCpiPayload`, `clearMacroCpiClientCache`, `useMacroCpiData`
-- `src/components/dashboard/useMobileBackGuard.ts` (206 satir): `DOUBLE_BACK_EXIT_WINDOW_MS`, `MOBILE_BACK_EXIT_PROMPT`, `MobileBackDecisionInput`, `MobileBackDecision`, `resolveMobileBackAction`, `isStandaloneAppMode`, `UseMobileBackGuardOptions`, `useMobileBackGuard`
+- `src/components/dashboard/useMobileBackGuard.ts` (263 satir): `DOUBLE_BACK_EXIT_WINDOW_MS`, `MOBILE_BACK_EXIT_PROMPT`, `MobileBackDecisionInput`, `MobileBackDecision`, `resolveMobileBackAction`, `isStandaloneAppMode`, `MobileBackGuardRuntimeOptions`, `attachMobileBackGuard`, `UseMobileBackGuardOptions`, `useMobileBackGuard`
 - `src/components/dashboard/usePortfolioStore.ts` (390 satir): `usePortfolioStore`
 - `src/components/dashboard/useRecordActions.ts` (188 satir): `useRecordActions`
 - `src/components/dashboard/useTradeActions.ts` (127 satir): `useTradeActions`
@@ -331,7 +331,7 @@
 - `src/middleware.ts` (63 satir): `middleware`, `config`
 - `tests/action-feedback-toast.test.ts` (243 satir): _sembol yok_
 - `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_
-- `tests/android-pwa-uyumluluk.test.ts` (123 satir): _sembol yok_
+- `tests/android-pwa-uyumluluk.test.ts` (145 satir): _sembol yok_
 - `tests/aralik-2026-guvenlik-ve-uyumluluk.test.ts` (279 satir): _sembol yok_
 - `tests/ayarlar-destek-ve-uyumluluk.test.ts` (200 satir): _sembol yok_
 - `tests/benchmark-ve-varlik-detay-cilasi.test.ts` (329 satir): _sembol yok_
@@ -405,7 +405,7 @@
 - `tests/kasa-silme-kaydi-tombstone.test.ts` (158 satir): _sembol yok_
 - `tests/kategori-ici-portfoy-kz-ve-buton-kontrast.test.ts` (344 satir): _sembol yok_
 - `tests/kategori-ici-urun-agirlik-bari.test.ts` (228 satir): _sembol yok_
-- `tests/konsol-temizligi-ve-mobil-geri-tusu.test.ts` (210 satir): _sembol yok_
+- `tests/konsol-temizligi-ve-mobil-geri-tusu.test.ts` (309 satir): _sembol yok_
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_
 - `tests/main-bug-taramasi-regresyon.test.ts` (338 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (196 satir): _sembol yok_

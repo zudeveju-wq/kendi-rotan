@@ -2,9 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildAssetLinksPayload } from "@/app/.well-known/assetlinks.json/assetLinksService";
+import { GET as getAssetLinks } from "@/app/.well-known/assetlinks.json/route";
 import manifest from "@/app/manifest";
 import { buildAndroidCashflowSummaryPayload } from "@/components/dashboard/androidCashflowBridge";
 import { convertTryToDisplay } from "@/components/dashboard/usePortfolioStore";
+import { THEME_TOKENS } from "@/components/theme/themeTokens";
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -16,6 +18,8 @@ describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
     expect(data.display).toBe("standalone");
     expect(data.orientation).toBe("portrait");
     expect(data.lang).toBe("tr");
+    expect(data.theme_color).toBe(THEME_TOKENS.dark.bgCanvas);
+    expect(data.background_color).toBe(THEME_TOKENS.dark.bgCanvas);
     expect(data.prefer_related_applications).toBe(false);
     expect(data.icons?.some((i) => i.sizes === "192x192" && i.purpose === "any")).toBe(true);
     expect(data.icons?.some((i) => i.sizes === "512x512" && i.purpose === "any")).toBe(true);
@@ -23,7 +27,7 @@ describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
     expect((data.shortcuts ?? []).length).toBeGreaterThanOrEqual(2);
   });
 
-  it("zorunlu PWA ikonlari, service worker ve dinamik assetlinks route mevcuttur", () => {
+  it("zorunlu PWA ikonlari, service worker ve dinamik assetlinks route mevcuttur", async () => {
     const requiredFiles = [
       "public/favicon.ico",
       "public/icons/favicon-32.png",
@@ -44,11 +48,29 @@ describe("Android & Play Store (PWA/TWA) Uyumlulugu", () => {
     expect(buildAssetLinksPayload(undefined, undefined)).toEqual([]);
     const sampleFp =
       "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99";
-    const assetLinks = buildAssetLinksPayload("com.kendirotan.app", sampleFp);
+    const assetLinks = buildAssetLinksPayload("app.kendirotan.twa", sampleFp);
     expect(assetLinks[0]?.relation).toContain("delegate_permission/common.handle_all_urls");
     expect(assetLinks[0]?.target?.namespace).toBe("android_app");
-    expect(assetLinks[0]?.target?.package_name).toBe("com.kendirotan.app");
+    expect(assetLinks[0]?.target?.package_name).toBe("app.kendirotan.twa");
     expect(assetLinks[0]?.target?.sha256_cert_fingerprints).toEqual([sampleFp]);
+
+    const prevPkg = process.env.TWA_PACKAGE_NAME;
+    const prevFp = process.env.TWA_SHA256_FINGERPRINTS;
+    try {
+      process.env.TWA_PACKAGE_NAME = "app.kendirotan.twa";
+      process.env.TWA_SHA256_FINGERPRINTS = sampleFp;
+      const res = await getAssetLinks();
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Type")).toContain("application/json");
+      expect(res.headers.get("Cache-Control")).toContain("max-age=300");
+      const body = (await res.json()) as typeof assetLinks;
+      expect(body[0]?.target?.package_name).toBe("app.kendirotan.twa");
+    } finally {
+      if (prevPkg === undefined) delete process.env.TWA_PACKAGE_NAME;
+      else process.env.TWA_PACKAGE_NAME = prevPkg;
+      if (prevFp === undefined) delete process.env.TWA_SHA256_FINGERPRINTS;
+      else process.env.TWA_SHA256_FINGERPRINTS = prevFp;
+    }
 
     const swSource = fs.readFileSync(path.join(ROOT, "public/sw.js"), "utf8");
     expect(swSource).toContain("resolveCacheVersion");

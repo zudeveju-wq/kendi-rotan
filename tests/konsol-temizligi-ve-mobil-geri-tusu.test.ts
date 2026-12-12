@@ -13,6 +13,7 @@ import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import {
   DOUBLE_BACK_EXIT_WINDOW_MS,
   MOBILE_BACK_EXIT_PROMPT,
+  attachMobileBackGuard,
   resolveMobileBackAction,
 } from "@/components/dashboard/useMobileBackGuard";
 import { buildDailyChangeQueryItems } from "@/components/portfolio/useDailyMarketChanges";
@@ -206,5 +207,103 @@ describe("Konsol Temizligi (BES-DK, Hydration #418), Yasal Sekme Adi ve Mobil Ge
 
     const firstClientHtml = renderToStaticMarkup(React.createElement(Faz3Dashboard));
     expect(firstClientHtml).toBe(serverHtml);
+  });
+
+  it("ilk yuklemede pushState yapmaz; ilk etkilesimde (pointerdown/keydown) passive+once tek sentinel kurar ve cift sentinel uretmez", () => {
+    let historyState: Record<string, unknown> | null = { page: "home" };
+    const pushStateCalls: Array<Record<string, unknown>> = [];
+    const backSpy = vi.fn();
+    const listeners = new Map<string, { fn: EventListener; options?: AddEventListenerOptions | boolean }[]>();
+
+    const fakeWindow = {
+      history: {
+        get state() {
+          return historyState;
+        },
+        pushState(state: Record<string, unknown>) {
+          historyState = state;
+          pushStateCalls.push(state);
+        },
+        back: backSpy,
+      },
+      addEventListener(type: string, fn: EventListener, options?: AddEventListenerOptions | boolean) {
+        const list = listeners.get(type) ?? [];
+        list.push({ fn, options });
+        listeners.set(type, list);
+      },
+      removeEventListener(type: string, fn: EventListener) {
+        const list = listeners.get(type) ?? [];
+        listeners.set(
+          type,
+          list.filter((entry) => entry.fn !== fn),
+        );
+      },
+    } as unknown as Window;
+
+    const emit = (type: string) => {
+      const list = [...(listeners.get(type) ?? [])];
+      for (const entry of list) {
+        if (typeof entry.options === "object" && entry.options?.once) {
+          fakeWindow.removeEventListener(type, entry.fn);
+        }
+        entry.fn(new Event(type));
+      }
+    };
+
+    const onCloseTopOverlay = vi.fn();
+    const onGoOverview = vi.fn();
+    const showToast = vi.fn();
+    let activeTab: "ozet" | "portfoy" = "portfoy";
+    let hasOpenOverlay = true;
+    let clockMs = 50_000;
+
+    const detach = attachMobileBackGuard({
+      targetWindow: fakeWindow,
+      isStandaloneOrApp: true,
+      getState: () => ({ hasOpenOverlay, activeTab, onCloseTopOverlay, onGoOverview, showToast }),
+      now: () => clockMs,
+    });
+
+    // Chrome History Manipulation Intervention uyumu: ilk yuklemede pushState yok
+    expect(pushStateCalls).toHaveLength(0);
+    expect(listeners.get("pointerdown")?.[0]?.options).toEqual({ once: true, passive: true });
+    expect(listeners.get("keydown")?.[0]?.options).toEqual({ once: true, passive: true });
+
+    // Ilk kullanici etkilesimi sentinel kurar, ikinci etkilesim cift sentinel uretmez
+    emit("pointerdown");
+    expect(pushStateCalls).toHaveLength(1);
+    expect(pushStateCalls[0]).toEqual({ page: "home", __krBackGuard: true });
+    expect(listeners.get("pointerdown") ?? []).toHaveLength(0);
+    expect(listeners.get("keydown") ?? []).toHaveLength(0);
+
+    emit("keydown");
+    expect(pushStateCalls).toHaveLength(1);
+
+    // 1. Cekmece acikken geri tusu once cekmeceyi kapatir
+    historyState = { page: "home" };
+    emit("popstate");
+    expect(onCloseTopOverlay).toHaveBeenCalledTimes(1);
+    expect(pushStateCalls).toHaveLength(2);
+
+    // 2. Aktif sekme ozet disindayken geri tusu ozet'e doner
+    hasOpenOverlay = false;
+    historyState = { page: "home" };
+    emit("popstate");
+    expect(onGoOverview).toHaveBeenCalledTimes(1);
+    expect(pushStateCalls).toHaveLength(3);
+
+    // 3. Sentinel zaten varken ek popstate cift sentinel push etmez
+    activeTab = "ozet";
+    emit("popstate");
+    expect(showToast).toHaveBeenCalledWith(MOBILE_BACK_EXIT_PROMPT, "info", DOUBLE_BACK_EXIT_WINDOW_MS);
+    expect(pushStateCalls).toHaveLength(3);
+
+    // 4. 2000ms icinde ikinci geri tusu cikisa izin verir
+    clockMs = 51_000;
+    emit("popstate");
+    expect(backSpy).toHaveBeenCalledTimes(1);
+
+    detach();
+    expect(listeners.get("popstate") ?? []).toHaveLength(0);
   });
 });
