@@ -7,11 +7,13 @@ import {
   type CashflowEntryInput,
   type NetWorthSnapshot,
   type RecurringCashflowTemplateInput,
+  type TermDepositInput,
 } from "@/core/finance";
 import type { ActionToastTone } from "@/components/ui/ActionToastProvider";
 import { tr } from "@/content/tr";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import { formatHistoricalFxRefreshToast } from "./historicalFxReprice";
+import type { RenewTermDepositPayload } from "./termDepositWrites";
 import type { StoredAppState, usePortfolioStore } from "./usePortfolioStore";
 import type {
   CashflowEditPatch,
@@ -256,6 +258,26 @@ export function useDashboardFeedbackActions(
       deleteNetWorthSnapshot: (fingerprint: string) => {
         store.deleteNetWorthSnapshot(fingerprint);
         showToast("Aylık özet silindi.", "info");
+      },
+      addTermDeposit: (input: Omit<TermDepositInput, "id">) => {
+        store.addTermDeposit(input);
+        showToast("Vadeli mevduat eklendi.", "success");
+      },
+      updateTermDeposit: (id: string, patch: Partial<Omit<TermDepositInput, "id">>) => {
+        store.updateTermDeposit(id, patch);
+        showToast("Vadeli mevduat güncellendi.", "success");
+      },
+      closeTermDeposit: (id: string) => {
+        store.closeTermDeposit(id);
+        showToast("Vadeli mevduat kapatıldı.", "info");
+      },
+      deleteTermDeposit: (id: string) => {
+        store.deleteTermDeposit(id);
+        showToast("Vadeli mevduat silindi.", "info");
+      },
+      renewTermDeposit: (id: string, payload: RenewTermDepositPayload) => {
+        store.renewTermDeposit(id, payload);
+        showToast("Vadeli mevduat yenilendi.", "success");
       },
       restoreState: (nextState: Partial<StoredAppState>): boolean => {
         setPendingDemoCommit(null);

@@ -74,17 +74,17 @@
 - `src/components/charts/useRealPortfolioHistory.ts` (244 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
 - `src/components/dashboard/DashboardChrome.tsx` (181 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (60 satir): `DashboardHydratingSkeleton`
-- `src/components/dashboard/DashboardOverlays.tsx` (193 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
+- `src/components/dashboard/DashboardOverlays.tsx` (207 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
 - `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
-- `src/components/dashboard/Faz3Dashboard.tsx` (387 satir): `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (392 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (216 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (56 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewTab.tsx` (342 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
-- `src/components/dashboard/QuickAddDrawer.tsx` (132 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
+- `src/components/dashboard/QuickAddDrawer.tsx` (146 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (334 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/SupportFooter.tsx` (62 satir): `SupportFooterProps`, `SupportFooter`
-- `src/components/dashboard/ToolsTab.tsx` (144 satir): `ToolsTabProps`, `ToolsTab`
+- `src/components/dashboard/ToolsTab.tsx` (94 satir): `ToolsTabProps`, `ToolsTab`
 - `src/components/dashboard/ToolsTabSections.tsx` (259 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsGuideGroup`, `ToolsAppSupportGroup`, `ToolsLegalGroup`, `ToolsDataImportGroup`
 - `src/components/dashboard/VoluntarySupportCard.tsx` (96 satir): `VoluntarySupportCardProps`, `VoluntarySupportCard`
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
@@ -120,7 +120,7 @@
 - `src/components/dashboard/useBesContractActions.ts` (289 satir): `useBesContractActions`
 - `src/components/dashboard/useBudgetAndTrActions.ts` (199 satir): `useBudgetAndTrActions`
 - `src/components/dashboard/useCustomPortfolioActions.ts` (289 satir): `useCustomPortfolioActions`
-- `src/components/dashboard/useDashboardFeedbackActions.ts` (284 satir): `useDashboardFeedbackActions`
+- `src/components/dashboard/useDashboardFeedbackActions.ts` (306 satir): `useDashboardFeedbackActions`
 - `src/components/dashboard/useMacroCpiData.ts` (74 satir): `buildDefaultMacroCpiPayload`, `clearMacroCpiClientCache`, `useMacroCpiData`
 - `src/components/dashboard/useMobileBackGuard.ts` (294 satir): `DOUBLE_BACK_EXIT_WINDOW_MS`, `MOBILE_BACK_EXIT_PROMPT`, `MobileBackDecisionInput`, `MobileBackDecision`, `resolveMobileBackAction`, `isStandaloneAppMode`, `MobileBackGuardRuntimeOptions`, `attachMobileBackGuard`, `UseMobileBackGuardOptions`, `useMobileBackGuard`
 - `src/components/dashboard/usePortfolioStore.ts` (395 satir): `usePortfolioStore`
@@ -190,11 +190,12 @@
 - `src/components/portfolio/PortfolioAllocationStrip.tsx` (133 satir): `PortfolioAllocationStripProps`, `PortfolioAllocationStrip`
 - `src/components/portfolio/PortfolioBesGrossBanner.tsx` (41 satir): `PortfolioBesGrossBannerProps`, `PortfolioBesGrossBanner`
 - `src/components/portfolio/PortfolioCategoryGroup.tsx` (373 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
+- `src/components/portfolio/PortfolioCategoryTabs.tsx` (70 satir): `PortfolioSectionTab`, `PortfolioCategoryTabsProps`, `PortfolioCategoryTabs`
 - `src/components/portfolio/PortfolioHeaderMenu.tsx` (135 satir): `PortfolioHeaderMenuProps`, `PortfolioHeaderMenu`
-- `src/components/portfolio/PortfolioManagerCard.tsx` (388 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
+- `src/components/portfolio/PortfolioManagerCard.tsx` (399 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/PortfolioManagerOverlays.tsx` (103 satir): `PortfolioManagerOverlaysProps`, `PortfolioManagerOverlays`
 - `src/components/portfolio/PortfolioSelectorSheet.tsx` (327 satir): `PortfolioGroupingMode`, `PORTFOLIO_GROUPING_OPTIONS`, `PortfolioSelectorSheetProps`, `PortfolioSelectorSheet`
-- `src/components/portfolio/PortfolioViewSwitch.tsx` (66 satir): `PortfolioViewSwitch`
+- `src/components/portfolio/PortfolioViewSwitch.tsx` (96 satir): `PortfolioViewSwitch`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (248 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
 - `src/components/portfolio/TrCalculatorsPanel.tsx` (321 satir): `TrCalculatorsPanel`
@@ -209,6 +210,7 @@
 - `src/components/portfolio/besUiHelpers.ts` (249 satir): `BesContractsActions`, `pickBesActions`, `formatBesFundLabel`, `getTodayIso`, `formatIsoToTrDate`, `startDateFromTenureMonths`, `parsePositiveAmount`, `parseNonNegativeAmount`, `summarizePendingContributionTry`, `summarizeContractBalances`, `collectAnnualBesContributions`, `collectUnitPricesForSymbols`
 - `src/components/portfolio/portfolioDetailOwners.ts` (24 satir): `buildConsolidatedTradeIndex`
 - `src/components/portfolio/portfolioPresentation.ts` (361 satir): `PortfolioViewMode`, `DONUT_VISIBLE_LIMIT`, `DONUT_OTHER_KEY`, `DONUT_OTHER_LABEL`, `DonutSliceSource`, `DonutSlice`, `portfolioHoldingTitle`, `HoldingDetailHeading`, `holdingDetailHeading`, `dailyChangeLabel`, `formatTrDecimal`, `formatTrQuantity`, `formatTrRate`, `unitPriceTry`, `unrealizedPnl`, `buildDonutSlices`, `holdingDisplaySymbol`, `holdingQuoteSuffix`, `tryToUsd`, `MetricTone`, `metricTone`, `signedPctLabel`, `holdingPortfolioSharePct`, `holdingCategorySharePct`, `formatSharePctLabel`, `formatCompactPct`, `STALE_PRICE_THRESHOLD_MS`, `STALE_FUND_THRESHOLD_MS`, `STALE_PRICE_LABEL`, `isHoldingPriceStale24h`
+- `src/components/portfolio/termDepositAllocation.ts` (81 satir): `TERM_DEPOSIT_ALLOCATION_KEY`, `TERM_DEPOSIT_ALLOCATION_LABEL`, `TermDepositActions`, `appendTermDepositToAllocation`
 - `src/components/portfolio/tradeFormHelpers.ts` (30 satir): `getTodayIso`, `defaultCurrencyForClass`, `resolveTradeQuantity`
 - `src/components/portfolio/useBesFormGate.ts` (14 satir): `useBesFormGate`
 - `src/components/portfolio/useDailyMarketChanges.ts` (239 satir): `DailyMarketQuote`, `DailyChangeIndex`, `HoldingDailyChange`, `GroupDailySummary`, `DailyHoldingLike`, `EMPTY_DAILY_CHANGE_INDEX`, `extractQuoteChangePct`, `indexDailyChangeQuotes`, `resolveHoldingDailyChange`, `summarizeGroupDailyChange`, `buildDailyChangeQueryItems`, `useDailyMarketChanges`
@@ -223,7 +225,7 @@
 - `src/components/records/recordUi.tsx` (142 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
 - `src/components/term-deposit/TermDepositFormSheet.tsx` (356 satir): `TermDepositFormSheetProps`, `TermDepositFormSheet`
 - `src/components/term-deposit/TermDepositRenewSheet.tsx` (218 satir): `TermDepositRenewSheetProps`, `TermDepositRenewSheet`
-- `src/components/term-deposit/TermDepositSection.tsx` (256 satir): `TermDepositSectionProps`, `TermDepositSection`
+- `src/components/term-deposit/TermDepositSection.tsx` (276 satir): `TermDepositSectionProps`, `TermDepositSection`
 - `src/components/term-deposit/termDepositFormat.ts` (41 satir): `formatTrPercent`, `normalizeDecimalInput`, `formatTrDate`, `isPositiveDecimalText`, `isNonNegativeDecimalText`
 - `src/components/theme/ThemeProvider.tsx` (171 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
 - `src/components/theme/themeTokens.ts` (199 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
@@ -238,7 +240,7 @@
 - `src/content/trLegal.ts` (46 satir): `trLegal`
 - `src/content/trMacro.ts` (47 satir): `trMacro`
 - `src/content/trOverviewAndPrivacy.ts` (70 satir): `trDemoMode`, `trOverviewPolish`, `trTransparency`
-- `src/content/trPortfolios.ts` (91 satir): `trCustomPortfolios`, `trQuickAdd`, `trBulkAsset`, `trSimpleCsv`
+- `src/content/trPortfolios.ts` (93 satir): `trCustomPortfolios`, `trQuickAdd`, `trBulkAsset`, `trSimpleCsv`
 - `src/content/trTools.ts` (50 satir): `trTools`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
 - `src/core/crypto/argon2id.ts` (285 satir): `Argon2idParams`, `MIN_ARGON2ID_MEMORY_KIB`, `MAX_ARGON2ID_MEMORY_KIB`, `MIN_ARGON2ID_ITERATIONS`, `MAX_ARGON2ID_ITERATIONS`, `MIN_ARGON2ID_PARALLELISM`, `MAX_ARGON2ID_PARALLELISM`, `MIN_ARGON2ID_SALT_BYTES`, `DEFAULT_ARGON2ID_PARAMS`, `validateArgon2idParams`, `argon2idRaw`, `deriveKeyArgon2id`
@@ -443,13 +445,14 @@
 - `tests/portfoy-gunluk-degisim-canli-veri.test.ts` (219 satir): _sembol yok_
 - `tests/portfoy-kalicilik-ve-widget-yonlendirme.test.ts` (341 satir): _sembol yok_
 - `tests/pwa-cache-ve-cdn-kota.test.ts` (105 satir): _sembol yok_
-- `tests/quick-add-drawer.test.ts` (177 satir): _sembol yok_
+- `tests/quick-add-drawer.test.ts` (178 satir): _sembol yok_
 - `tests/quick-cashflow-tags.test.ts` (151 satir): _sembol yok_
 - `tests/simple-csv-import.test.ts` (280 satir): _sembol yok_
 - `tests/tarihsel-kur-otomatik-ve-toplu-guncelleme.test.ts` (364 satir): _sembol yok_
 - `tests/tasarim-ux-cilasi.test.ts` (239 satir): _sembol yok_
 - `tests/term-deposit-backup-and-xray.test.ts` (229 satir): _sembol yok_
 - `tests/term-deposit-engine.test.ts` (246 satir): _sembol yok_
+- `tests/term-deposit-portfolio-placement.test.ts` (169 satir): _sembol yok_
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_
 - `tests/turkish-navigation-and-jargon.test.ts` (139 satir): _sembol yok_
 - `tests/uygulama-ikonu-ve-ilk-acilis.test.ts` (158 satir): _sembol yok_

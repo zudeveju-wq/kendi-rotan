@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import type { RenewTermDepositPayload } from "@/components/dashboard/termDepositWrites";
@@ -24,6 +25,7 @@ export interface TermDepositSectionProps {
   onClose: (id: string) => void;
   onDelete: (id: string) => void;
   onRenew: (id: string, payload: RenewTermDepositPayload) => void;
+  asCard?: boolean;
 }
 
 export function TermDepositSection({
@@ -35,6 +37,7 @@ export function TermDepositSection({
   onClose,
   onDelete,
   onRenew,
+  asCard = false,
 }: TermDepositSectionProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<TermDepositRecord | null>(null);
@@ -66,7 +69,15 @@ export function TermDepositSection({
   };
 
   return (
-    <div className="min-w-0 space-y-3" data-testid="term-deposit-section">
+    <section
+      aria-label="Vadeli Mevduat"
+      data-testid="term-deposit-section"
+      className={
+        asCard
+          ? "min-w-0 space-y-4 rounded-lg border border-slate-200 bg-white p-4"
+          : "min-w-0 space-y-3"
+      }
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-0.5">
           <p className="text-xs text-slate-600">Toplam Aktif Vadeli Mevduat</p>
@@ -102,9 +113,18 @@ export function TermDepositSection({
       ) : null}
 
       {summary.items.length === 0 ? (
-        <p className="rounded-md border border-dashed border-slate-200 p-3 text-center text-xs text-slate-500">
-          Henüz aktif vadeli mevduat kaydı yok. Kayıtlarınız yalnızca bu cihazda ve şifreli yedeklerinizde tutulur.
-        </p>
+        <EmptyStateCard
+          testId="term-deposit-empty-state"
+          title="Henüz aktif vadeli mevduat kaydı yok."
+          description="TL, USD veya EUR vadeli hesabınızı ekleyip faiz, stopaj ve vade yenileme takibini tek yerden yapın."
+          actionLabel="+ Mevduat Ekle"
+          onAction={() => {
+            setEditing(null);
+            setFormOpen(true);
+          }}
+          actionTestId="term-deposit-empty-add-btn"
+          compact
+        />
       ) : (
         <ul className="space-y-2.5">
           {summary.items.map(({ record, calculation }) => (
@@ -251,6 +271,6 @@ export function TermDepositSection({
         onClose={() => setRenewTarget(null)}
         onConfirm={onRenew}
       />
-    </div>
+    </section>
   );
 }

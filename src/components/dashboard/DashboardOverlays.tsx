@@ -8,6 +8,7 @@ import type { BesContractsActions } from "@/components/portfolio/besUiHelpers";
 import { CreatePortfolioSheet } from "@/components/portfolio/CreatePortfolioSheet";
 import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
+import { TermDepositFormSheet } from "@/components/term-deposit/TermDepositFormSheet";
 import type {
   BesContract,
   CashflowEntryInput,
@@ -15,6 +16,7 @@ import type {
   NetWorthSnapshot,
   PortfolioType,
   RecurringCashflowTemplateInput,
+  TermDepositInput,
 } from "@/core/finance";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import { DemoStartConfirmDialog } from "./DemoStartConfirmDialog";
@@ -36,6 +38,7 @@ export type ActiveOverlaySheet =
   | "trade_bes"
   | "cashflow"
   | "cashflow_income"
+  | "termDeposit"
   | "new_portfolio"
   | null;
 
@@ -58,6 +61,7 @@ export interface DashboardOverlaysProps {
   onDismissUndo: () => void;
   onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
+  onAddTermDeposit?: (input: Omit<TermDepositInput, "id">) => void;
   onAddRecurringTemplate: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
   onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
@@ -95,6 +99,7 @@ export function DashboardOverlays({
   onDismissUndo,
   onSubmitTrade,
   onAddCashflow,
+  onAddTermDeposit,
   onAddRecurringTemplate,
   customCategories = [],
   onAddCustomCategory,
@@ -171,6 +176,15 @@ export function DashboardOverlays({
           onClose={onCloseSheet}
           onAddCashflow={onAddCashflow}
           onAddRecurringTemplate={onAddRecurringTemplate}
+        />
+      ) : null}
+
+      {activeSheet === "termDeposit" && onAddTermDeposit ? (
+        <TermDepositFormSheet
+          open
+          editing={null}
+          onClose={onCloseSheet}
+          onSave={(input) => onAddTermDeposit(input)}
         />
       ) : null}
 

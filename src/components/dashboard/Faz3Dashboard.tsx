@@ -11,6 +11,7 @@ import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { useDailyMarketChanges } from "@/components/portfolio/useDailyMarketChanges";
 import { pickBesActions } from "@/components/portfolio/besUiHelpers";
+import { appendTermDepositToAllocation, type TermDepositActions } from "@/components/portfolio/termDepositAllocation";
 import { DriveNewerBackupBanner } from "@/components/backup/DriveNewerBackupBanner";
 import { useDriveAutoSync } from "@/components/backup/useDriveAutoSync";
 import { ToolsTab } from "@/components/dashboard/ToolsTab";
@@ -20,7 +21,7 @@ import { ActionToastProvider, useActionToast } from "@/components/ui/ActionToast
 import {
   buildFireProgressSeries, calculateFinancialXRay, calculateFireProjection,
   calculatePortfolioDailyPerformance, PORTFOLIO_FILTER_ALL, resolveFallbackPortfolioId,
-  sanitizeSeriesPoints, summarizeAssetAllocation, toDecimal,
+  sanitizeSeriesPoints, summarizeActiveTermDeposits, summarizeAssetAllocation, toDecimal,
   type ChartTimeframe, type PortfolioFilterId,
 } from "@/core/finance";
 import { DashboardChrome } from "./DashboardChrome";
@@ -104,6 +105,10 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
   }, [hydrated, store]);
 
   const besActions = useMemo(() => pickBesActions(store), [store]);
+  const tdActions: TermDepositActions = useMemo(() => ({
+    add: feedback.addTermDeposit, update: feedback.updateTermDeposit,
+    close: feedback.closeTermDeposit, remove: feedback.deleteTermDeposit, renew: feedback.renewTermDeposit,
+  }), [feedback]);
 
   const displayCurrency = state.displayCurrency;
 
@@ -144,7 +149,9 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
     }
   }, [fireInputForMonth, vestedPortfolioTry]);
 
-  const allocation = useMemo(() => summarizeAssetAllocation(holdingModels), [holdingModels]);
+  const baseAllocation = useMemo(() => summarizeAssetAllocation(holdingModels), [holdingModels]);
+  const tdSummary = useMemo(() => summarizeActiveTermDeposits(state.termDeposits ?? [], getTodayIsoDate(), { TRY: "1", USD: state.usdTryRate, ...(marketSyncInfo?.eurTryRate ? { EUR: marketSyncInfo.eurTryRate } : {}) }, state.usdTryRate), [state.termDeposits, state.usdTryRate, marketSyncInfo?.eurTryRate]);
+  const allocation = useMemo(() => appendTermDepositToAllocation(baseAllocation, tdSummary), [baseAllocation, tdSummary]);
   const fireSeries = useMemo(() => {
     try { return buildFireProgressSeries(fireInputForMonth); } catch { return sanitizeSeriesPoints([]); }
   }, [fireInputForMonth]);
@@ -291,6 +298,9 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                   besPendingContributions={state.besPendingContributions ?? []}
                   besSettings={besSettings}
                   besActions={besActions}
+                  termDeposits={state.termDeposits ?? []}
+                  eurTryRate={marketSyncInfo?.eurTryRate}
+                  termDepositActions={tdActions}
                   portfolios={portfolios}
                   activePortfolioId={activePortfolioId}
                   onSelectPortfolio={setActivePortfolioId}
@@ -335,12 +345,6 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 onResetToDemo={store.resetToDemo} onClearAll={store.clearAllData}
                 onRestoreState={feedback.restoreState}
                 onCommitBulkAssets={feedback.addBulkAssets} driveAutoSync={driveAutoSync}
-                eurTryRate={marketSyncInfo?.eurTryRate}
-                onAddTermDeposit={store.addTermDeposit}
-                onUpdateTermDeposit={store.updateTermDeposit}
-                onCloseTermDeposit={store.closeTermDeposit}
-                onDeleteTermDeposit={store.deleteTermDeposit}
-                onRenewTermDeposit={store.renewTermDeposit}
               />
             ) : null}
           </>
@@ -356,6 +360,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
         snapshots={state.netWorthSnapshots} quickEntries={state.quickEntries}
         lastUndo={store.lastUndo} onUndoDelete={store.undoLastDelete} onDismissUndo={store.dismissUndo}
         onSubmitTrade={feedback.recordTrade} onAddCashflow={feedback.addCashflow}
+        onAddTermDeposit={feedback.addTermDeposit}
         onAddRecurringTemplate={feedback.addRecurringTemplate}
         customCategories={state.customCashflowCategories ?? []}
         onAddCustomCategory={store.addCustomCashflowCategory}

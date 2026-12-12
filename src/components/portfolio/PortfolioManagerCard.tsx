@@ -18,7 +18,11 @@ import {
 } from "@/core/finance";
 import type { BesSettings } from "@/components/dashboard/portfolioStoreDefaults";
 import { BesContractsSection } from "./BesContractsSection";
+import { PortfolioCategoryTabs, type PortfolioSectionTab } from "./PortfolioCategoryTabs";
 import { PortfolioManagerOverlays } from "./PortfolioManagerOverlays";
+import { TermDepositSection } from "@/components/term-deposit/TermDepositSection";
+import type { TermDepositActions } from "./termDepositAllocation";
+import type { TermDepositRecord } from "@/core/finance";
 import { buildConsolidatedTradeIndex } from "./portfolioDetailOwners";
 import { ClosedHoldingsList } from "./ClosedHoldingsList";
 import { CustomPortfolioBar, type PortfolioBarActionMode } from "./CustomPortfolioBar";
@@ -50,6 +54,9 @@ export interface PortfolioManagerCardProps {
   besPendingContributions?: readonly BesPendingContribution[];
   besSettings?: BesSettings;
   besActions?: BesContractsActions;
+  termDeposits?: readonly TermDepositRecord[];
+  eurTryRate?: string | null;
+  termDepositActions?: TermDepositActions;
   displayCurrency?: DailyDisplayCurrency;
   dailyChanges?: DailyChangeIndex;
   dailyPerformance?: PortfolioDailyPerformanceReport;
@@ -67,6 +74,7 @@ export function PortfolioManagerCard({
   holdings, usdTryRate, marketSyncInfo, onRefreshHistoricalFx,
   onAddHolding, onRecordTrade, onUpdateTrade, onDeleteTrade, onRemoveHolding, onUpdateHolding,
   onOpenChart, allocation, besContracts = [], besPendingContributions = [], besSettings, besActions,
+  termDeposits = [], eurTryRate, termDepositActions,
   displayCurrency = "TRY", dailyChanges: externalDailyChanges, dailyPerformance: externalDailyPerformance,
   portfolios: rawPortfolios, activePortfolioId: controlledPortfolioId, onSelectPortfolio,
   onCreatePortfolio, onRenamePortfolio, onDeletePortfolio, onClearPortfolio, onMoveHoldingPortfolio,
@@ -102,8 +110,11 @@ export function PortfolioManagerCard({
   const [groupingMode, setGroupingMode] = useState<PortfolioGroupingMode>("category");
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
   const [viewMode, setViewMode] = useState<PortfolioViewMode>("value");
+  const [sectionTab, setSectionTab] = useState<PortfolioSectionTab>("all");
   const [refreshingHistoricalFx, setRefreshingHistoricalFx] = useState(false);
   const [barAction, setBarAction] = useState<{ mode: Exclude<PortfolioBarActionMode, "idle">; nonce: number } | null>(null);
+  const activeTdCount = useMemo(() => termDeposits.filter((d) => d.status === "active" && !d.deletedAt).length, [termDeposits]);
+  const hasAnyTd = useMemo(() => termDeposits.some((d) => !d.deletedAt), [termDeposits]);
 
   const triggerBarAction = (mode: Exclude<PortfolioBarActionMode, "idle">) => {
     setBarAction((prev) => ({ mode, nonce: (prev?.nonce ?? 0) + 1 }));
@@ -308,7 +319,7 @@ export function PortfolioManagerCard({
         ) : null}
 
         {groupingMode === "category" && stripModel ? <PortfolioAllocationStrip model={stripModel} /> : null}
-
+        {termDepositActions ? <PortfolioCategoryTabs activeTab={sectionTab} activeTermDepositCount={activeTdCount} onChange={setSectionTab} /> : null}
         {actionError ? <p className="kr-alert-error">{actionError}</p> : null}
 
         <PortfolioManagerOverlays
@@ -350,7 +361,9 @@ export function PortfolioManagerCard({
           onSaveEdit={(patch) => { if (editingHolding) onUpdateHolding(editingHolding.id, patch); }}
         />
 
-        {openCount === 0 ? (
+        {sectionTab === "termDeposit" && termDepositActions ? (
+          <TermDepositSection deposits={termDeposits} usdTryRate={usdTryRate} eurTryRate={eurTryRate} onAdd={termDepositActions.add} onUpdate={termDepositActions.update} onClose={termDepositActions.close} onDelete={termDepositActions.remove} onRenew={termDepositActions.renew} />
+        ) : openCount === 0 ? (
           <EmptyStateCard
             testId="portfolio-empty-state"
             title={activePortfolioId === PORTFOLIO_FILTER_ALL ? tr.emptyStates.portfolioTitle : tr.customPortfolios.emptyPortfolioTitle}
@@ -373,15 +386,13 @@ export function PortfolioManagerCard({
             suppressHeaderValue={visibleGroups.length <= 1}
           />
         )}
-
-        <ClosedHoldingsList holdings={closedHoldings} onSelectDetail={openDetail} onRemove={onRemoveHolding} />
+        {sectionTab === "all" ? <ClosedHoldingsList holdings={closedHoldings} onSelectDetail={openDetail} onRemove={onRemoveHolding} /> : null}
       </section>
-
-      {besActions ? (
-        <BesContractsSection
-          contracts={besContracts} pendingContributions={besPendingContributions}
-          holdings={holdings} besSettings={besSettings} actions={besActions}
-        />
+      {sectionTab === "all" && hasAnyTd && termDepositActions ? (
+        <TermDepositSection asCard deposits={termDeposits} usdTryRate={usdTryRate} eurTryRate={eurTryRate} onAdd={termDepositActions.add} onUpdate={termDepositActions.update} onClose={termDepositActions.close} onDelete={termDepositActions.remove} onRenew={termDepositActions.renew} />
+      ) : null}
+      {sectionTab === "all" && besActions ? (
+        <BesContractsSection contracts={besContracts} pendingContributions={besPendingContributions} holdings={holdings} besSettings={besSettings} actions={besActions} />
       ) : null}
     </>
   );

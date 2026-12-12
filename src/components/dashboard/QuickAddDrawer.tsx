@@ -4,7 +4,7 @@ import React from "react";
 import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
 import { tr } from "@/content/tr";
 
-export type QuickAddOptionKind = "trade" | "cashflow" | "new_portfolio";
+export type QuickAddOptionKind = "trade" | "cashflow" | "termDeposit" | "new_portfolio";
 
 export interface QuickAddDrawerProps {
   open: boolean;
@@ -30,6 +30,14 @@ function OptionIcon({ kind }: { kind: QuickAddOptionKind }) {
       <svg {...common}>
         <path d="M3 17l6-6 4 4 8-8" />
         <path d="M17 7h4v4" />
+      </svg>
+    );
+  }
+  if (kind === "termDeposit") {
+    return (
+      <svg {...common}>
+        <path d="M3 10l9-6 9 6" />
+        <path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 18h18" />
       </svg>
     );
   }
@@ -85,6 +93,12 @@ const OPTIONS: ReadonlyArray<{
     testId: "quick-add-option-cashflow",
     title: tr.quickAdd.optionCashflowTitle,
     desc: tr.quickAdd.optionCashflowDesc,
+  },
+  {
+    kind: "termDeposit",
+    testId: "quick-add-option-term-deposit",
+    title: tr.quickAdd.optionTermDepositTitle,
+    desc: tr.quickAdd.optionTermDepositDesc,
   },
   {
     kind: "new_portfolio",
