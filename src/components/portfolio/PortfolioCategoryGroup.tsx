@@ -278,7 +278,9 @@ export function PortfolioCategoryGroup({
                   backgroundColor: isGroupPositive ? "var(--positive-soft)" : "var(--negative-soft)",
                 }}
               >
-                Net K/Z <MaskedAmount amount={group.pnlTry} currency="TRY" /> (
+                Net K/Z {!isPrivacyMode && groupPnlDec.gt(0) ? "+" : ""}
+                <MaskedAmount amount={group.pnlTry} currency="TRY" /> (
+                {!isPrivacyMode && toDecimal(group.pnlPct).gt(0) ? "+" : ""}
                 <MaskedMetric value={group.pnlPct} isPercentage maskWhenPrivate={false} />)
               </span>
               {groupDaily ? (

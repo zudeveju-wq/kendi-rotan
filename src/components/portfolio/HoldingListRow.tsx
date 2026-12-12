@@ -189,7 +189,8 @@ export function HoldingListRow({
               {isBefasStateContributionFund(holding) ? (
                 <span
                   data-testid={`holding-bes-state-badge-${holding.id}`}
-                  className="kr-badge-amber text-[11px]"
+                  className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium"
+                  style={{ backgroundColor: "var(--gold-soft)", color: "var(--warning-text)" }}
                 >
                   Devlet Katkısı (BEFAS)
                 </span>
@@ -276,6 +277,7 @@ export function HoldingListRow({
                 className="kr-tabular kr-holding-pnl-amt"
                 style={{ color: toneTextColor(pnlTone) }}
               >
+                {!isPrivacyMode && toDecimal(pnl.pnlTry).gt(0) ? "+" : ""}
                 <MaskedAmount amount={pnl.pnlTry} currency="TRY" className="kr-tabular" />
               </span>
               {holdingDaily ? (
@@ -315,7 +317,7 @@ export function HoldingListRow({
         ) : null}
       </button>
       {onMoveHoldingPortfolio && safePortfolios.length > 1 && constituentCount <= 1 ? (
-        <div className="flex min-w-0 items-center justify-end gap-1.5 border-t border-slate-100 px-3 py-1.5 text-[11px] text-slate-600">
+        <div className="flex min-w-0 items-center justify-end gap-1.5 border-t border-slate-100 px-3 py-1 text-[11px] text-slate-500">
           <span className="shrink-0">{tr.customPortfolios.moveLabel}:</span>
           <select
             aria-label={`${holding.symbol} ${tr.customPortfolios.moveAria}`}
@@ -326,7 +328,7 @@ export function HoldingListRow({
                 : fallbackPortfolioId
             }
             onChange={(e) => onMoveHoldingPortfolio(holding.id, e.target.value)}
-            className="input-field max-w-[180px] min-w-0 truncate py-1 text-xs"
+            className="input-field max-w-[155px] min-w-0 truncate py-0.5 text-[11px]"
           >
             {safePortfolios.map((pf) => (
               <option key={pf.id} value={pf.id}>
