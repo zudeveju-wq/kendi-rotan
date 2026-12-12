@@ -49,9 +49,9 @@ export const trLegal = {
         body: "Google Drive yedeklemeyi tercih etmeniz halinde yedek dosyası yalnızca kendi Google hesabınızdaki gizli uygulama klasörüne (drive.appdata) yazılır; diğer Drive dosyalarınıza asla erişilmez. İsteğe bağlı parola ile cihaz içinde AES-256-GCM + Argon2id şifreleme uygulanabilir.",
       },
       {
-        id: "e2ee-vault",
-        lead: "Şifreli E2EE Bulut Kasası (Ciphertext):",
-        body: "İsteğe bağlı bulut kasası kullanıldığında veritabanında yalnızca cihazınızda şifrelenmiş veri (ciphertext) ve şifresiz zarf üst verisi saklanır; geliştirici dahi içeriği okuyamaz.",
+        id: "local-json-backup",
+        lead: "Yerel JSON Dosya Yedeği:",
+        body: "İsterseniz tüm verilerinizi tek tıkla yerel .json dosyası olarak cihazınıza indirebilir ve başka bir cihazda geri yükleyebilirsiniz; dosya sunucuya gönderilmez.",
       },
       {
         id: "hosting-logs",

@@ -2,41 +2,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { act, createElement, type ReactElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { act } from "react";
+import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import manifest from "@/app/manifest";
-import { writeDriveAutoSyncEnabled } from "@/components/backup/driveAutoSyncState";
-import { ToolsTab } from "@/components/dashboard/ToolsTab";
-import { buildDashboardInsights } from "@/components/dashboard/dashboardInsights";
 import {
   cleanSettingsUrlForTab,
   clearNavigationUrlParams,
 } from "@/components/dashboard/dashboardTab";
-import { createDefaultState, type StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
-import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
-import {
-  VaultSyncStatusBadge,
-  resolveVaultSyncBadgeState,
-} from "@/components/privacy/VaultSyncStatusBadge";
-import { useVaultAutoSync, type UseVaultAutoSyncResult } from "@/components/privacy/useVaultAutoSync";
-import { ActionToastProvider } from "@/components/ui/ActionToastProvider";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const ROOT = path.resolve(__dirname, "..");
 const mounted: Array<{ host: HTMLDivElement; root: Root }> = [];
-
-function mountEl(element: ReactElement) {
-  const host = document.createElement("div");
-  document.body.appendChild(host);
-  const root = createRoot(host);
-  mounted.push({ host, root });
-  act(() => {
-    root.render(element);
-  });
-  return { host, root };
-}
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -55,149 +33,6 @@ afterEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   vi.restoreAllMocks();
-});
-
-describe("Çift Bulut Koruması — Drive aktifken eski kasa freni ve tek kaynak rozet", () => {
-  it("Google Drive oto-senkron aktifken useVaultAutoSync otomatik push/pull yapmaz ve veriyi silmez", async () => {
-    writeDriveAutoSyncEnabled(true);
-    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ vaultVersion: 2 }), { status: 200 }));
-
-    let hookResult!: UseVaultAutoSyncResult;
-    function Probe({ seq }: { seq: number }) {
-      hookResult = useVaultAutoSync({
-        state: { ...createDefaultState(), isDemoData: false, vaultVersion: 558 },
-        hydrated: true,
-        userMutationSeq: seq,
-        isLocked: false,
-        pausedByDriveSync: true,
-        debounceMs: 10,
-        fetchImpl: fetchSpy as unknown as typeof fetch,
-        onSyncedVersion: vi.fn(),
-        onRemotePulled: vi.fn(),
-      });
-      return null;
-    }
-
-    const { root } = mountEl(createElement(Probe, { seq: 0 }));
-    act(() => {
-      root.render(createElement(Probe, { seq: 1 }));
-    });
-    await act(async () => {
-      await hookResult.triggerPullCheck(true);
-      await new Promise((r) => setTimeout(r, 40));
-    });
-
-    expect(hookResult.pausedByDriveSync).toBe(true);
-    expect(fetchSpy).not.toHaveBeenCalled();
-
-    // ToolsTab icindeki eski kasa bolumu sakin Turkce duraklatma notu gosterir
-    const state: StoredAppState = {
-      ...createDefaultState(),
-      isDemoData: false,
-      vaultVersion: 558,
-      syncedVaultDeviceId: "11111111-1111-4111-8111-111111111111",
-    };
-    const { host } = mountEl(
-      createElement(
-        PrivacyProvider,
-        { defaultPrivate: false },
-        createElement(
-          ActionToastProvider,
-          null,
-          createElement(ToolsTab, {
-            state,
-            insights: buildDashboardInsights("420000"),
-            besSettings: state.besSettings!,
-            isAndroidApp: false,
-            onUpdateBesSettings: vi.fn(),
-            onResetToDemo: vi.fn(),
-            onClearAll: vi.fn(),
-            onRestoreState: vi.fn(),
-            onVaultVersionChange: vi.fn(),
-            driveAutoSync: {
-              autoSyncEnabled: true,
-              syncMeta: {
-                dirtyAt: null,
-                localUpdatedAt: null,
-                lastAutoSyncAt: null,
-                lastKnownRemoteModifiedAt: null,
-                sessionNeedsRefresh: false,
-              },
-              isAutoSyncing: false,
-              newerRemoteBackup: null,
-              pendingRemotePreview: null,
-              remoteActionBusy: false,
-              remoteActionError: null,
-              toggleAutoSync: vi.fn(),
-              refreshDriveSession: vi.fn(async () => {}),
-              dismissNewerRemoteBackup: vi.fn(),
-              loadNewerRemoteBackup: vi.fn(async () => {}),
-              confirmRemotePreview: vi.fn(),
-              cancelRemotePreview: vi.fn(),
-              notifyManualSyncComplete: vi.fn(),
-              triggerSmartPullCheck: vi.fn(async () => {}),
-              flushPendingPushNow: vi.fn(async () => false),
-            },
-          }),
-        ),
-      ),
-    );
-    const notice = host.querySelector('[data-testid="legacy-vault-paused-by-drive-notice"]');
-    expect(notice?.textContent).toContain("Google Drive otomatik yedekleme aktif");
-    expect(notice?.textContent).toContain("duraklatıldı");
-    expect(notice?.textContent).toContain("silinmedi");
-  });
-
-  it("üst rozet Google Drive aktifken v558 yerine tek kaynak olarak Google Drive durumlarını gösterir", () => {
-    const baseInput = {
-      vaultVersion: 558,
-      isDirty: true,
-      queuedCount: 2,
-      hasConflict: false,
-      isSyncing: false,
-      isOnline: true,
-    };
-
-    expect(
-      resolveVaultSyncBadgeState({
-        ...baseInput,
-        driveSync: { active: true, isSyncing: false, hasDirtyChanges: false, sessionNeedsRefresh: false },
-      }),
-    ).toMatchObject({ status: "drive_synced", label: "Drive · Güncel" });
-
-    expect(
-      resolveVaultSyncBadgeState({
-        ...baseInput,
-        driveSync: { active: true, isSyncing: true, hasDirtyChanges: true, sessionNeedsRefresh: false },
-      }),
-    ).toMatchObject({ status: "drive_syncing", label: "Drive · Kaydediliyor" });
-
-    expect(
-      resolveVaultSyncBadgeState({
-        ...baseInput,
-        driveSync: { active: true, isSyncing: false, hasDirtyChanges: true, sessionNeedsRefresh: false },
-      }),
-    ).toMatchObject({ status: "drive_pending", label: "Drive · Bekliyor" });
-
-    expect(
-      resolveVaultSyncBadgeState({
-        ...baseInput,
-        driveSync: { active: true, isSyncing: false, hasDirtyChanges: false, sessionNeedsRefresh: true },
-      }),
-    ).toMatchObject({ status: "drive_reauth", label: "Drive · Yeniden Bağlan" });
-
-    const { host } = mountEl(
-      createElement(VaultSyncStatusBadge, {
-        ...baseInput,
-        driveSync: { active: true, isSyncing: false, hasDirtyChanges: false, sessionNeedsRefresh: false },
-        onClick: vi.fn(),
-      }),
-    );
-    const badges = host.querySelectorAll('[data-testid="header-vault-sync-badge"]');
-    expect(badges).toHaveLength(1);
-    expect(badges[0]?.textContent).toBe("Drive · Güncel");
-    expect(badges[0]?.textContent).not.toContain("v558");
-  });
 });
 
 describe("/ayarlar URL temizliği, PWA Manifest ve Service Worker NetworkOnly kuralları", () => {

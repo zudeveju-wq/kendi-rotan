@@ -7,7 +7,6 @@ import { POST as driveDisconnectPost } from "@/app/api/auth/drive/disconnect/rou
 import { POST as driveExchangePost } from "@/app/api/auth/drive/exchange/route";
 import { POST as driveRefreshPost } from "@/app/api/auth/drive/refresh/route";
 import { POST as statsPost } from "@/app/api/stats/anonymous/route";
-import { DELETE as deleteVault, POST as postVault, PUT as putVault } from "@/app/api/vault/route";
 import GizlilikPolitikasiPage from "@/app/gizlilik/page";
 import KullanimKosullariPage, { metadata as kullanimMetadata } from "@/app/kullanim-kosullari/page";
 import VeriSilmePolitikasiPage from "@/app/veri-silme/page";
@@ -15,7 +14,6 @@ import { SupportFooter } from "@/components/dashboard/SupportFooter";
 import { buildHumanOverviewSummary } from "@/components/dashboard/dashboardInsights";
 import { THEME_BOOT_SCRIPT } from "@/components/theme/themeTokens";
 import type { Argon2idParams } from "@/core/crypto";
-import { createAnonymousSession, deriveVaultAuthProof } from "@/core/finance/anonymousSession";
 import {
   THEME_BOOT_SCRIPT_CSP_HASH,
   buildContentSecurityPolicy,
@@ -55,27 +53,12 @@ afterEach(() => {
 
 describe("1) CSRF / Origin Korumasi (originGuard) ve API Uclari", () => {
   it("capraz kaynakli POST/PUT/DELETE isteklerini HTTP 403 ile reddeder; ayni origin'e izin verir", async () => {
-    const crossPost = new Request("https://kendirotan.app/api/vault", {
+    const crossPost = new Request("https://kendirotan.app/api/stats/anonymous", {
       method: "POST",
       headers: { Origin: "https://evil-phishing.example" },
     });
     expect(checkSameOriginMutation(crossPost).allowed).toBe(false);
     expect(assertSameOriginRequest(crossPost)?.status).toBe(403);
-
-    const crossPut = new Request("https://kendirotan.app/api/vault", {
-      method: "PUT",
-      headers: { Origin: "https://attacker.tld" },
-    });
-    expect((await putVault(crossPut)).status).toBe(403);
-
-    const crossDelete = new Request(
-      "https://kendirotan.app/api/vault?deviceId=11111111-1111-4111-8111-111111111111",
-      {
-        method: "DELETE",
-        headers: { "Sec-Fetch-Site": "cross-site" },
-      },
-    );
-    expect((await deleteVault(crossDelete)).status).toBe(403);
 
     const crossStats = new Request("https://kendirotan.app/api/stats/anonymous", {
       method: "POST",
@@ -95,13 +78,13 @@ describe("1) CSRF / Origin Korumasi (originGuard) ve API Uclari", () => {
     });
     expect((await driveDisconnectPost(crossDisconnect)).status).toBe(403);
 
-    const allowedProd = new Request("https://kendirotan.app/api/vault", {
+    const allowedProd = new Request("https://kendirotan.app/api/stats/anonymous", {
       method: "POST",
       headers: { Origin: "https://kendirotan.app", "Sec-Fetch-Site": "same-origin" },
     });
     expect(checkSameOriginMutation(allowedProd).allowed).toBe(true);
 
-    const allowedLocal = new Request("http://localhost:3000/api/vault", {
+    const allowedLocal = new Request("http://localhost:3000/api/stats/anonymous", {
       method: "PUT",
       headers: { Origin: "http://localhost:3000" },
     });
@@ -109,41 +92,9 @@ describe("1) CSRF / Origin Korumasi (originGuard) ve API Uclari", () => {
   });
 });
 
-describe("2) /api/vault 413 DoS, 401 Erisim Kaniti ve IP Spoofing Korumasi", () => {
-  it("asiri buyuk govdeyi (Content-Length veya body > 512 KB) 413, hatali kaniti 401 ile reddeder", async () => {
-    const owner = createAnonymousSession({ nextBytes: (n) => new Uint8Array(n).fill(71) });
-    const proof = deriveVaultAuthProof(owner.recoveryCode);
-
-    const hugeHeaderRes = await putVault(
-      new Request("https://kendirotan.app/api/vault", {
-        method: "PUT",
-        headers: {
-          Origin: "https://kendirotan.app",
-          "Content-Type": "application/json",
-          "Content-Length": String(2 * 1024 * 1024),
-          "X-Vault-Proof": proof,
-        },
-        body: "{}",
-      }),
-    );
-    expect(hugeHeaderRes.status).toBe(413);
-
-    const badProofRes = await postVault(
-      new Request("https://kendirotan.app/api/vault", {
-        method: "POST",
-        headers: {
-          Origin: "https://kendirotan.app",
-          "Content-Type": "application/json",
-          "X-Vault-Proof": "not-a-valid-hex-proof",
-        },
-        body: "{}",
-      }),
-    );
-    expect(badProofRes.status).toBe(401);
-  });
-
+describe("2) IP Spoofing Korumasi", () => {
   it("extractClientIp X-Forwarded-For basina eklenen sahte IP yerine son guvenilir hop IP'sini secer", () => {
-    const req = new Request("https://kendirotan.app/api/vault", {
+    const req = new Request("https://kendirotan.app/api/stats/anonymous", {
       headers: { "x-forwarded-for": "1.2.3.4, 203.0.113.55" },
     });
     expect(extractClientIp(req)).toBe("203.0.113.55");

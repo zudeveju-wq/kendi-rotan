@@ -5,7 +5,6 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Faz3Dashboard } from "@/components/dashboard/Faz3Dashboard";
-import { VAULT_LOCKED_EVENT } from "@/components/privacy/vaultAutoLock";
 import { tr } from "@/content/tr";
 
 vi.mock("lightweight-charts", () => ({
@@ -166,14 +165,6 @@ describe("Sabit alt bar (+) hızlı ekle çekmecesi ve masaüstü + Ekle", () =>
 
     await click(desktopBtn);
     expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeTruthy();
-
-    await act(async () => {
-      window.dispatchEvent(new CustomEvent(VAULT_LOCKED_EVENT));
-    });
-    expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();
-    expect(desktopBtn.getAttribute("aria-disabled")).toBe("true");
-    await click(desktopBtn);
-    expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();
 
     const css = fs.readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8");
     expect(css).toContain(".kr-mobile-quick-add");

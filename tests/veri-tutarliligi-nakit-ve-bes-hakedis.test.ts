@@ -197,7 +197,6 @@ describe("ToolsTab sadeleştirme", () => {
           onResetToDemo: () => {},
           onClearAll: () => {},
           onRestoreState: () => {},
-          onVaultVersionChange: () => {},
         }),
       ),
     );

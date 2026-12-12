@@ -20,8 +20,6 @@ import { LightweightMarketChart } from "@/components/charts/LightweightMarketCha
 import { createDefaultState, getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { resolveOpeningBudgetMonth } from "@/components/fire/cashflowLabels";
-import { VaultCredentialsForm } from "@/components/privacy/VaultCredentialsForm";
-import { VaultRestoreSection } from "@/components/privacy/VaultRestoreSection";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { createCashflowEntry } from "@/core/finance";
 import {
@@ -126,51 +124,6 @@ describe("Faz 14B — iskelet, grafik maskesi, kasa ve bütçe", () => {
     expect(html).toContain('data-chart-state="loading"');
     expect(html).toContain("—");
     expect(html).not.toContain("****");
-  });
-
-  it("geçersiz kurtarma anahtarı uyarısını formun hemen altında gösterir", () => {
-    const message = "Kurtarma anahtarı XXXX-XXXX-XXXX-XXXX biçiminde olmalıdır.";
-    const restoreHtml = renderToStaticMarkup(
-      createElement(VaultRestoreSection, {
-        deviceId: "00000000-0000-4000-8000-000000000001",
-        restoreDeviceId: "",
-        onRestoreDeviceIdChange: () => {},
-        busy: false,
-        restoringVault: false,
-        restoringFile: false,
-        fileInputRef: { current: null },
-        onRestoreFromVault: () => {},
-        onRestoreFileChange: () => {},
-        errorMessage: message,
-      }),
-    );
-    expect(restoreHtml.indexOf('role="alert"')).toBeGreaterThan(restoreHtml.indexOf("vault-restore-btn"));
-    expect(restoreHtml.indexOf('role="alert"')).toBeLessThan(restoreHtml.indexOf("vault-advanced-details"));
-    expect(restoreHtml).toContain("Örn: 550e8400-e29b-... (opsiyonel)");
-    expect(restoreHtml).toContain("Şifreli Dosyadan Geri Yükle (.json)");
-    expect(restoreHtml).toContain("Eski Cihaz Kimliği ile Kurtar");
-    expect(restoreHtml).toContain("kr-btn-primary");
-    expect(restoreHtml).not.toContain("`");
-
-    const formHtml = renderToStaticMarkup(
-      createElement(VaultCredentialsForm, {
-        recoveryCode: "",
-        passphrase: "",
-        showPassphrase: false,
-        copied: false,
-        busyAction: null,
-        onRecoveryCodeChange: () => {},
-        onPassphraseChange: () => {},
-        onToggleShowPassphrase: () => {},
-        onGenerateCode: () => {},
-        onCopyCode: () => {},
-        onSubmitSync: (event) => event.preventDefault(),
-        onDownloadEncryptedBackup: () => {},
-        onOpenRecoveryCard: () => {},
-        errorMessage: message,
-      }),
-    );
-    expect(formHtml.indexOf('role="alert"')).toBeGreaterThan(formHtml.indexOf("vault-sync-btn"));
   });
 
   it("demo nakit akışını güncel aya hizalar, eski kayıtta son dolu ayı açar", () => {

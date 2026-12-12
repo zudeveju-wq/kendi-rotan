@@ -303,6 +303,7 @@ describe("Yayın öncesi — işlem sekmeleri, benchmark teyit ve PWA ilk boya",
   it("alım formu alt boşluk bırakır ve mobil alt menü etiketini kesmez", () => {
     const trade = fs.readFileSync(path.join(ROOT, "src/components/portfolio/TradeEntrySingleForm.tsx"), "utf8");
     const chrome = fs.readFileSync(path.join(ROOT, "src/components/dashboard/DashboardChrome.tsx"), "utf8");
+    const globalsCss = fs.readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8");
     expect(trade).toContain("pb-28");
     expect(trade).toContain("border-t");
     expect(trade).toContain("bg-white");
@@ -312,7 +313,7 @@ describe("Yayın öncesi — işlem sekmeleri, benchmark teyit ve PWA ilk boya",
     expect(chrome).toContain("leading-tight");
     expect(chrome).toContain("sm:text-xs");
     expect(chrome).not.toContain("truncate");
-    expect(chrome).toContain("minmax(0, 1.55fr)");
-    expect(chrome).toContain("48px");
+    expect(globalsCss).toContain("minmax(0, 1.55fr)");
+    expect(globalsCss).toContain("48px");
   });
 });

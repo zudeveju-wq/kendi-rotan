@@ -7,7 +7,7 @@ import { trLegal } from "@/content/trLegal";
 export const metadata: Metadata = {
   title: "Veri Silme Politikası — Kendi Rotan",
   description:
-    "Kendi Rotan uygulamasında yerel cihaz verilerinin ve şifreli bulut kasası kaydının kalıcı olarak nasıl silineceğine dair adım adım rehber.",
+    "Kendi Rotan uygulamasında yerel cihaz verilerinin ve Google Drive (drive.appdata) yedeklerinin kalıcı olarak nasıl silineceğine dair adım adım rehber.",
 };
 
 export default function VeriSilmePolitikasiPage() {
@@ -36,28 +36,26 @@ export default function VeriSilmePolitikasiPage() {
         <div className="space-y-3 text-sm text-slate-700">
           <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-1">
             <h3 className="font-semibold text-slate-900">
-              1. Uygulama İçinden Anında Silme (Yerel + Bulut Kasası)
+              1. Uygulama İçinden Anında Silme (Yerel Cihaz Verisi)
             </h3>
             <p>
-              Uygulama içinde <strong>Ayarlar → Tüm Veriyi Sil</strong> (veya{" "}
-              <strong>Bulut Kasasını Sil</strong>) seçeneğini kullandığınızda hem yerel
-              cihazınızdaki tüm portföy, nakit akışı ve BES verileri hem de sunucudaki
-              şifreli kasa kaydınız geri döndürülemez biçimde anında silinir. Cihazda aktif
-              bir kasa anahtarı kayıtlı değilse yerel veriler anında temizlenir; varsa bulut
-              kasanızı kasa anahtarınızla <strong>Bulut Kasasını Sil</strong> düğmesinden
-              ayrıca silebilirsiniz.
+              Uygulama içinde <strong>Ayarlar → Tüm Verileri Temizle</strong> seçeneğini
+              kullandığınızda cihazınızdaki tüm portföy, nakit akışı ve BES verileri geri
+              döndürülemez biçimde anında silinir. Öncesinde isterseniz verilerinizi{" "}
+              <code className="font-mono text-xs">.json</code> dosyası olarak cihazınıza
+              indirebilirsiniz.
             </p>
           </div>
 
           <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-1">
             <h3 className="font-semibold text-slate-900">
-              2. Kasa Şifresinin Unutulması veya Cihaz Verisinin Temizlenmesi
+              2. Yedek Parolasının Unutulması veya Tarayıcı Verisinin Temizlenmesi
             </h3>
             <p>
-              Zero-Knowledge (Sıfır Bilgi) mimarisi gereği kasa şifreniz ve kurtarma
-              anahtarınız sunucuda tutulmaz. Kasa şifresi unutulduğunda veriler geliştirici
+              Zero-Knowledge (Sıfır Bilgi) mimarisi gereği isteğe bağlı Google Drive yedek
+              parolanız sunucuda tutulmaz. Parola unutulduğunda şifreli yedek geliştirici
               tarafından dahi kurtarılamaz. Tarayıcı veya uygulama verisini cihazınızdan
-              temizlediğinizde yerel cihaz anahtarı kalıcı olarak yok olur.
+              temizlediğinizde yerel kayıtlarınız kalıcı olarak silinir.
             </p>
           </div>
           <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-1">

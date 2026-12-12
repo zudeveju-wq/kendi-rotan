@@ -260,7 +260,6 @@ describe("Özet Ana Kart Cilası, Grafik En Düşük/En Yüksek ve Ayarlar Şeff
           onResetToDemo: vi.fn(),
           onClearAll: vi.fn(),
           onRestoreState: vi.fn(),
-          onVaultVersionChange: vi.fn(),
         }),
       ),
     );

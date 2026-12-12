@@ -99,7 +99,7 @@ describe("Konsol Temizligi (BES-DK, Hydration #418), Yasal Sekme Adi ve Mobil Ge
 
     expect(veriSilmeHtml).not.toContain("TR &amp; Gizlilik");
     expect(veriSilmeHtml).not.toContain("TR & Gizlilik");
-    expect(veriSilmeHtml).toContain("Ayarlar → Tüm Veriyi Sil");
+    expect(veriSilmeHtml).toContain("Ayarlar → Tüm Verileri Temizle");
   });
 
   it("mobil geri tusu karar motoru normal tarayicida tuzak kurmaz, standalone modda 3 kademeyi dogru yurutur", () => {

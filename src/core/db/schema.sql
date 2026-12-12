@@ -122,7 +122,7 @@ CREATE TABLE IF NOT EXISTS fire_settings (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 8. Zero-Knowledge E2EE Sifreli Kasa Kayitlari (sunucu yalnizca ciphertext gorur; duz metin tutar/sembol/adet yoktur)
+-- 8. [LEGACY / KULLANIM DISI] Eski Neon Bulut Kasasi tablosu (API/UI kaldirildi; mevcut DB kurulumlari icin DDL korunuyor).
 CREATE TABLE IF NOT EXISTS encrypted_vault_records (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     device_id UUID NOT NULL REFERENCES devices(id) ON DELETE CASCADE,

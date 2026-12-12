@@ -2,16 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  DEFAULT_VAULT_AUTOLOCK_MINUTES,
-  VAULT_AUTOLOCK_STORAGE_KEY,
-  getRemainingAutoLockMs,
-  getVaultAutoLockDurationMs,
-  isAutoLockExpired,
-  readVaultAutoLockMinutes,
-  shouldLockOnVisibilityReturn,
-  writeVaultAutoLockMinutes,
-} from "@/components/privacy/vaultAutoLock";
-import {
   API_CONTENT_SECURITY_POLICY,
   buildContentSecurityPolicy,
   isHttpsOrigin,
@@ -90,55 +80,5 @@ describe("Faz 13B — CSP, Güvenlik Başlıkları ve Otomatik Kasa Kilidi", () 
     expect(nextConfig).toContain("DENY");
     expect(nextConfig).toContain("Cross-Origin-Opener-Policy");
     expect(nextConfig).toContain("same-origin");
-  });
-
-  it("otomatik kasa kilidi tercihi okuma/yazma ve geçersiz değer güvenliği doğru çalışır", () => {
-    const mem = new Map<string, string>();
-    const getItem = (k: string) => mem.get(k) ?? null;
-    const setItem = (k: string, v: string) => {
-      mem.set(k, v);
-    };
-
-    expect(readVaultAutoLockMinutes(getItem)).toBe(DEFAULT_VAULT_AUTOLOCK_MINUTES);
-
-    writeVaultAutoLockMinutes(5, setItem);
-    expect(mem.get(VAULT_AUTOLOCK_STORAGE_KEY)).toBe("5");
-    expect(readVaultAutoLockMinutes(getItem)).toBe(5);
-
-    writeVaultAutoLockMinutes(0, setItem);
-    expect(readVaultAutoLockMinutes(getItem)).toBe(0);
-    expect(getVaultAutoLockDurationMs(0)).toBeNull();
-
-    mem.set(VAULT_AUTOLOCK_STORAGE_KEY, "999");
-    expect(readVaultAutoLockMinutes(getItem)).toBe(15);
-
-    mem.set(VAULT_AUTOLOCK_STORAGE_KEY, "gecersiz");
-    expect(readVaultAutoLockMinutes(getItem)).toBe(15);
-  });
-
-  it("hareketsizlik süresi aşımı ve arka plan (hidden -> visible) geçişi fake timers ile doğru hesaplanır", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-05T10:00:00.000Z"));
-
-    const startMs = Date.now();
-    expect(isAutoLockExpired(startMs, Date.now(), 5)).toBe(false);
-
-    vi.advanceTimersByTime(4 * 60 * 1000 + 59 * 1000);
-    expect(isAutoLockExpired(startMs, Date.now(), 5)).toBe(false);
-    expect(getRemainingAutoLockMs(startMs, Date.now(), 5)).toBe(1000);
-
-    vi.advanceTimersByTime(1000);
-    expect(isAutoLockExpired(startMs, Date.now(), 5)).toBe(true);
-    expect(isAutoLockExpired(startMs, Date.now(), 0)).toBe(false);
-
-    // Arka plan (hidden -> visible) tolerans penceresi testi
-    const hiddenAt = Date.now();
-    const recentActivity = hiddenAt;
-    vi.advanceTimersByTime(14 * 60 * 1000);
-    expect(shouldLockOnVisibilityReturn(hiddenAt, recentActivity, Date.now(), 15)).toBe(false);
-
-    vi.advanceTimersByTime(60 * 1000);
-    expect(shouldLockOnVisibilityReturn(hiddenAt, recentActivity, Date.now(), 15)).toBe(true);
-    expect(shouldLockOnVisibilityReturn(hiddenAt, recentActivity, Date.now(), 0)).toBe(false);
   });
 });

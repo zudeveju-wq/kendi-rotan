@@ -4,7 +4,7 @@
 export const trTools = {
   groups: {
     backupTitle: "1. Yedekleme & Güvenlik",
-    backupDesc: "Google Drive E2EE otomatik yedekleme, dosya yedek/geri yükleme ve kasa kilidi.",
+    backupDesc: "Google Drive E2EE otomatik yedekleme ve yerel .json dosya yedekleme/geri yükleme.",
     appearanceTitle: "2. Görünüm & Gizlilik",
     appearanceDesc: "Tema, gizlilik modu (****), para birimi, bildirimler ve veri şeffaflığı.",
     calculatorsTitle: "3. Hesaplayıcılar & Araçlar",
@@ -28,7 +28,7 @@ export const trTools = {
   },
   appInfo: {
     versionLabel: "Sürüm",
-    versionValue: "v2.0 (Sıfır Bilgi Şifreli Kasa · $0/ay)",
+    versionValue: "v2.0 (Yerel Depolama + Google Drive E2EE · $0/ay)",
     howToUseLabel: "Uygulama Rehberi",
   },
   tradeTabs: {

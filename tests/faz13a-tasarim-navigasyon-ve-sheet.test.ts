@@ -71,7 +71,6 @@ describe("Faz 13A — DESIGN.md V2.1 Sözleşmesi ve Semantik CSS", () => {
       "src/components/portfolio/TradeEntrySheet.tsx",
       "src/components/fire/ManualCashflowSection.tsx",
       "src/components/fire/RecurringTemplatesSection.tsx",
-      "src/components/privacy/VaultRecoveryCardPreview.tsx",
     ];
     const forbidden = [
       "bg-emerald-50",

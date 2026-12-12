@@ -5,7 +5,6 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Faz3Dashboard } from "@/components/dashboard/Faz3Dashboard";
-import { VAULT_LOCKED_EVENT } from "@/components/privacy/vaultAutoLock";
 import { tr } from "@/content/tr";
 
 vi.mock("lightweight-charts", () => ({
@@ -174,28 +173,6 @@ describe("Kalıcı hızlı ekle ve işlem akışı — sözlük, yerleşim ve te
       await click(bistToggle);
     }
     expect(document.body.textContent).toContain("KALICI1");
-  });
-
-  it("kasa kilitliyken çekmece/form açılmaz ve açık sheet kapanır", async () => {
-    await renderDashboard();
-    await openTradeViaQuickAdd("desktop-quick-add-button");
-    expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeTruthy();
-
-    await act(async () => {
-      window.dispatchEvent(new CustomEvent(VAULT_LOCKED_EVENT));
-    });
-
-    expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeNull();
-    for (const testId of ["desktop-quick-add-button", "mobile-quick-add-button"] as const) {
-      const button = addButton(testId);
-      expect(button.getAttribute("aria-disabled")).toBe("true");
-      expect(button.getAttribute("aria-label")).toBe(tr.quickAdd.lockedAria);
-      expect(button.getAttribute("type")).toBe("button");
-      await click(button);
-    }
-    expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();
-    expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeNull();
-    expect(activeTabLabel()).toBe(tr.nav.tabs.ozet.label);
   });
 
   it("alt çubuk mobilde 5 sütun (+ ortada), masaüstünde 4 sütun ve safe-area boşluğunu korur", () => {

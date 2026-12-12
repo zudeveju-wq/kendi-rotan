@@ -691,6 +691,31 @@ a.focus-visible\:ring-inset:focus-visible {
   background-color: color-mix(in srgb, var(--accent-primary) 12%, var(--bg-surface-1));
 }
 
+/* Mobil alt menü: (+) sütunu 48px; dört etiket kalan genişliği paylaşır. */
+@media (max-width: 767px) {
+  .kr-bottom-nav {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.12fr) 48px minmax(0, 1.55fr) minmax(0, 0.9fr);
+    gap: 0.125rem;
+    padding-left: max(0.2rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.2rem, env(safe-area-inset-right, 0px));
+  }
+  .kr-bottom-nav .kr-nav-item {
+    font-size: 10.5px;
+    line-height: 1.15;
+    padding-left: 0.125rem;
+    padding-right: 0.125rem;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 767px) {
+  .kr-bottom-nav .kr-nav-item {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}
+
 .kr-badge-emerald {
   display: inline-block;
   border-radius: 9999px;

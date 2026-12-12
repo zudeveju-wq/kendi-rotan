@@ -1,30 +1,14 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { createDefaultState } from "@/components/dashboard/portfolioStoreDefaults";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
-import { PrivacyAndBackupSheet } from "@/components/privacy/PrivacyAndBackupSheet";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
-import { VaultEmptySyncWarning } from "@/components/privacy/VaultSheetPanels";
-import {
-  VAULT_RESTORE_LEAD,
-  deviceLacksPersonalData,
-  reduceVaultSheetUi,
-  shouldWarnBeforeVaultSync,
-} from "@/components/privacy/vaultSheetUi";
 import {
   buildPortfolioValueHistory,
   calculateFinancialXRay,
   sanitizeSeriesPoints,
   summarizeAssetAllocation,
 } from "@/core/finance";
-
-const sheetProps = {
-  state: createDefaultState(),
-  onResetToDemo: () => {},
-  onClearAll: () => {},
-  onRestoreState: () => {},
-};
 
 describe("Faz 15B — Özet hiyerarşisi", () => {
   it("röntgen, dağılım, değer eğrisi, kapalı hızlı giriş ve alt blok sırasını korur", () => {
@@ -79,102 +63,5 @@ describe("Faz 15B — Özet hiyerarşisi", () => {
     expect(html).not.toContain('data-testid="holdings-market-list"');
     expect(html).not.toContain('data-testid="overview-holdings"');
     expect(html.match(/asset-allocation-card/g)).toHaveLength(1);
-  });
-});
-
-describe("Faz 15B — Kasa sekmeleri ve poka-yoke", () => {
-  it("boş veya örnek veride yapıştırılan anahtarı senkron yerine uyarıya alır ve sekmeyi geri yüklemeye geçirir", () => {
-    const demo = createDefaultState();
-    expect(deviceLacksPersonalData(demo)).toBe(true);
-    expect(deviceLacksPersonalData({ ...demo, holdings: [] })).toBe(true);
-    expect(
-      deviceLacksPersonalData({
-        ...demo,
-        holdings: [...demo.holdings, { ...demo.holdings[0]!, id: "user-holding" }],
-      }),
-    ).toBe(false);
-    expect(
-      deviceLacksPersonalData({
-        holdings: [{ id: "h-1" }],
-        cashflows: [],
-        netWorthSnapshots: [{}],
-      }),
-    ).toBe(false);
-
-    expect(
-      shouldWarnBeforeVaultSync({
-        lacksPersonalData: true,
-        isFreshGeneratedKey: false,
-        recoveryCode: "ABCD-EFGH-JKLM-NPQR",
-      }),
-    ).toBe(true);
-    expect(
-      shouldWarnBeforeVaultSync({
-        lacksPersonalData: true,
-        isFreshGeneratedKey: true,
-        recoveryCode: "ABCD-EFGH-JKLM-NPQR",
-      }),
-    ).toBe(false);
-    expect(
-      shouldWarnBeforeVaultSync({
-        lacksPersonalData: true,
-        isFreshGeneratedKey: false,
-        recoveryCode: "   ",
-      }),
-    ).toBe(false);
-
-    const warned = reduceVaultSheetUi(
-      { tab: "sync", emptySyncWarning: false },
-      { type: "sync-attempt", warn: true },
-    );
-    expect(warned).toEqual({ tab: "sync", emptySyncWarning: true });
-    expect(reduceVaultSheetUi(warned, { type: "go-restore" })).toEqual({
-      tab: "restore",
-      emptySyncWarning: false,
-    });
-    expect(reduceVaultSheetUi(warned, { type: "select-tab", tab: "restore" }).tab).toBe("restore");
-
-    const warningHtml = renderToStaticMarkup(
-      createElement(VaultEmptySyncWarning, {
-        busy: false,
-        onGoRestore: () => {},
-        onConfirmSync: () => {},
-      }),
-    );
-    expect(warningHtml).toContain("Bu cihazda henüz kişisel veri yok.");
-    expect(warningHtml).toContain("Kasayı Aç &amp; Geri Yükle");
-    expect(warningHtml).toContain('data-testid="vault-empty-sync-go-restore"');
-    expect(warningHtml).toContain("min-h-[48px]");
-  });
-
-  it("varsayılan sekme yedeklemedir; geri yükleme sekmesi anahtar üretmez", () => {
-    const syncHtml = renderToStaticMarkup(createElement(PrivacyAndBackupSheet, sheetProps));
-    expect(syncHtml).toContain('role="tablist"');
-    expect(syncHtml).toContain("Yedekle &amp; Senkronize Et");
-    expect(syncHtml).toContain("Kasayı Aç &amp; Geri Yükle");
-    expect(syncHtml.indexOf('data-testid="vault-version-badge"')).toBeLessThan(
-      syncHtml.indexOf('data-testid="vault-mode-tabs"'),
-    );
-    expect(syncHtml.indexOf('data-testid="vault-mode-tabs"')).toBeLessThan(
-      syncHtml.indexOf('data-testid="vault-autolock-section"'),
-    );
-    expect(syncHtml).toContain('data-testid="vault-sync-btn"');
-    expect(syncHtml).toContain('data-testid="vault-generate-code-btn"');
-    expect(syncHtml).not.toContain('data-testid="vault-restore-btn"');
-    expect(syncHtml).not.toContain('data-testid="vault-empty-sync-warning"');
-
-    const restoreHtml = renderToStaticMarkup(
-      createElement(PrivacyAndBackupSheet, { ...sheetProps, initialTab: "restore" }),
-    );
-    expect(restoreHtml).toContain(VAULT_RESTORE_LEAD);
-    expect(restoreHtml).toContain('data-testid="vault-restore-btn"');
-    expect(restoreHtml).toContain("Şifreli Dosyadan Geri Yükle (.json)");
-    expect(restoreHtml).toContain("Eski Cihaz Kimliği ile Kurtar");
-    expect(restoreHtml).not.toContain('data-testid="vault-generate-code-btn"');
-    expect(restoreHtml).not.toContain('data-testid="vault-sync-btn"');
-    expect(restoreHtml).toContain('data-testid="vault-autolock-section"');
-    expect(restoreHtml.indexOf('data-testid="vault-recovery-code-input"')).toBeLessThan(
-      restoreHtml.indexOf('data-testid="vault-restore-btn"'),
-    );
   });
 });
