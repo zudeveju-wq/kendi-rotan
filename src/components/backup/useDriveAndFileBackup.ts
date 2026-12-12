@@ -131,13 +131,11 @@ export function useDriveAndFileBackup(
       try {
         const outcome = await resolveDriveRestoreOutcome(accessToken, stateRef.current, passphraseRef.current);
         if (outcome.kind === "immediate") {
+          const syncedAt = outcome.remoteModifiedTime ?? outcome.envelope.exportedAt;
           onRestoreRef.current(outcome.envelope.payload);
-          writeLastDriveBackupAt(outcome.envelope.exportedAt);
-          setLastDriveBackupAt(outcome.envelope.exportedAt);
-          autoSyncRef.current.notifyManualSyncComplete(outcome.envelope.exportedAt, {
-            clearDirty: true,
-            isRestore: true,
-          });
+          writeLastDriveBackupAt(syncedAt);
+          setLastDriveBackupAt(syncedAt);
+          autoSyncRef.current.notifyManualSyncComplete(outcome.envelope.exportedAt, { clearDirty: true, isRestore: true, remoteModifiedTime: outcome.remoteModifiedTime, checksumSha256: outcome.envelope.checksumSha256 });
           showToast("Google Drive yedeği başarıyla geri yüklendi.", "success");
           return;
         }
@@ -348,12 +346,10 @@ export function useDriveAndFileBackup(
     setErrorMsg(null);
     onRestoreState(payload);
     if (restoredSource === "drive") {
-      writeLastDriveBackupAt(restoredExportedAt);
-      setLastDriveBackupAt(restoredExportedAt);
-      autoSyncRef.current.notifyManualSyncComplete(restoredExportedAt, {
-        clearDirty: true,
-        isRestore: true,
-      });
+      const syncedAt = pendingRestore.remoteModifiedTime ?? restoredExportedAt;
+      writeLastDriveBackupAt(syncedAt);
+      setLastDriveBackupAt(syncedAt);
+      autoSyncRef.current.notifyManualSyncComplete(restoredExportedAt, { clearDirty: true, isRestore: true, remoteModifiedTime: pendingRestore.remoteModifiedTime, checksumSha256: pendingRestore.envelope.checksumSha256 });
     } else {
       updateDriveSyncMeta({ dirtyAt: null, localUpdatedAt: restoredExportedAt });
     }

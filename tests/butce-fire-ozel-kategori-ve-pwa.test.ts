@@ -111,8 +111,8 @@ describe("Paket 8 — Özel Kategori, Hedef Pill, PWA Otomatik Güncelleme ve 3 
     expect(expenseCategoryColor("cat_pet", [first, second])).toBe(first.color);
     expect(incomeCategoryColor("cat_bonus", [sameNameIncome])).toBe(sameNameIncome.color);
 
-    // Kategori silindiğinde geçmiş kayıt etiketi güvenli biçimde okunur kalır
-    expect(cashflowCategoryLabel("cat_pet", [])).toBe("cat_pet");
+    // Kategori silindiğinde geçmiş kayıt etiketi ham ID sızdırmadan okunabilir ada düşer
+    expect(cashflowCategoryLabel("cat_pet", [])).toBe("Pet");
 
     const sanitized = sanitizeCustomCashflowCategories([
       first,

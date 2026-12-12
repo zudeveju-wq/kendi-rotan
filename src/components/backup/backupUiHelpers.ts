@@ -20,6 +20,7 @@ export interface PendingRestorePreview {
   envelope: BackupEnvelope;
   summary: BackupSummary;
   fileName?: string;
+  remoteModifiedTime?: string | null;
   localNewerWarning?: boolean;
   localUpdatedAt?: string | null;
 }

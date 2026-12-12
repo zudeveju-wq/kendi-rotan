@@ -55,12 +55,12 @@
 - `src/components/backup/DriveAndFileBackupCard.tsx` (378 satir): `DriveAndFileBackupCardProps`, `DriveAndFileBackupCard`
 - `src/components/backup/DriveNewerBackupBanner.tsx` (108 satir): `DriveNewerBackupBannerProps`, `DriveNewerBackupBanner`
 - `src/components/backup/RestorePreviewConfirmCard.tsx` (126 satir): `RestorePreviewConfirmCardProps`, `RestorePreviewConfirmCard`
-- `src/components/backup/backupUiHelpers.ts` (182 satir): `DRIVE_LAST_BACKUP_STORAGE_KEY`, `DRIVE_PENDING_INTENT_STORAGE_KEY`, `DrivePendingIntent`, `PendingRestorePreview`, `readLastDriveBackupAt`, `writeLastDriveBackupAt`, `savePendingDriveIntent`, `clearPendingDriveIntent`, `consumePendingDriveIntent`, `formatBackupDateTimeTr`, `formatBackupErrorMessage`, `resolveFileExportFeedback`, `buildSystemBrowserSettingsUrl`
-- `src/components/backup/driveAutoSyncEngine.ts` (249 satir): `isBrowserOnline`, `canAutoPushState`, `buildStateChangeSignature`, `DriveAutoPushResult`, `runDriveAutoPush`, `DriveSmartPullOutcome`, `runDriveSmartPullCheck`
-- `src/components/backup/driveAutoSyncState.ts` (378 satir): `DRIVE_AUTO_SYNC_ENABLED_KEY`, `DRIVE_DISCONNECTED_FLAG_KEY`, `DRIVE_SYNC_META_STORAGE_KEY`, `DRIVE_WRITE_BRAKE_UNTIL_KEY`, `DRIVE_SYNC_META_EVENT`, `DRIVE_AUTO_PUSH_DEBOUNCE_MS`, `DRIVE_PULL_THROTTLE_MS`, `PORTFOLIO_DELETE_UNDO_WINDOW_MS`, `DriveSyncMeta`, `DriveFreshnessStatus`, `DEFAULT_DRIVE_SYNC_META`, `parseValidIsoMs`, `dispatchDriveSyncMetaEvent`, `readDriveAutoSyncEnabled`, `hasDriveAutoSyncPreference`, `clearDriveDisconnectedFlag`, `markDriveDisconnected`, `writeDriveAutoSyncEnabled`, `enableDriveAutoSyncOnFirstConnect`, `readDriveSyncMeta`, `updateDriveSyncMeta`, `markLocalDataUpdatedAt`, `resetDriveAccountSessionMeta`, `clearDriveSyncTracking`, `readDriveWriteBrakeUntil`, `getDriveWriteBrakeRemainingMs`, `isDriveWriteBrakeActive`, `engageDriveWriteBrake`, `clearDriveWriteBrake`, `findLatestStateRecordTimestamp`, `evaluateDriveSyncFreshness`, `isLocalDataNewerThanBackup`
-- `src/components/backup/driveBackupFlowHelpers.ts` (156 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `buildDriveBackupPayload`, `syncDriveE2eeMetaAfterUpload`, `resolveDriveRestoreOutcome`
-- `src/components/backup/useDriveAndFileBackup.ts` (397 satir): `BackupBusyAction`, `useDriveAndFileBackup`
-- `src/components/backup/useDriveAutoSync.ts` (398 satir): `NewerRemoteDriveBackup`, `UseDriveAutoSyncOptions`, `DriveAutoSyncController`, `useDriveAutoSync`
+- `src/components/backup/backupUiHelpers.ts` (183 satir): `DRIVE_LAST_BACKUP_STORAGE_KEY`, `DRIVE_PENDING_INTENT_STORAGE_KEY`, `DrivePendingIntent`, `PendingRestorePreview`, `readLastDriveBackupAt`, `writeLastDriveBackupAt`, `savePendingDriveIntent`, `clearPendingDriveIntent`, `consumePendingDriveIntent`, `formatBackupDateTimeTr`, `formatBackupErrorMessage`, `resolveFileExportFeedback`, `buildSystemBrowserSettingsUrl`
+- `src/components/backup/driveAutoSyncEngine.ts` (288 satir): `isBrowserOnline`, `canAutoPushState`, `buildStateChangeSignature`, `DriveAutoPushResult`, `runDriveAutoPush`, `recordDriveRestoreSynced`, `DriveSmartPullOutcome`, `runDriveSmartPullCheck`
+- `src/components/backup/driveAutoSyncState.ts` (387 satir): `DRIVE_AUTO_SYNC_ENABLED_KEY`, `DRIVE_DISCONNECTED_FLAG_KEY`, `DRIVE_SYNC_META_STORAGE_KEY`, `DRIVE_WRITE_BRAKE_UNTIL_KEY`, `DRIVE_SYNC_META_EVENT`, `DRIVE_AUTO_PUSH_DEBOUNCE_MS`, `DRIVE_PULL_THROTTLE_MS`, `PORTFOLIO_DELETE_UNDO_WINDOW_MS`, `DriveSyncMeta`, `DriveFreshnessStatus`, `DEFAULT_DRIVE_SYNC_META`, `parseValidIsoMs`, `dispatchDriveSyncMetaEvent`, `readDriveAutoSyncEnabled`, `hasDriveAutoSyncPreference`, `clearDriveDisconnectedFlag`, `markDriveDisconnected`, `writeDriveAutoSyncEnabled`, `enableDriveAutoSyncOnFirstConnect`, `readDriveSyncMeta`, `updateDriveSyncMeta`, `markLocalDataUpdatedAt`, `resetDriveAccountSessionMeta`, `clearDriveSyncTracking`, `readDriveWriteBrakeUntil`, `getDriveWriteBrakeRemainingMs`, `isDriveWriteBrakeActive`, `engageDriveWriteBrake`, `clearDriveWriteBrake`, `findLatestStateRecordTimestamp`, `evaluateDriveSyncFreshness`, `isLocalDataNewerThanBackup`
+- `src/components/backup/driveBackupFlowHelpers.ts` (164 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `buildDriveBackupPayload`, `syncDriveE2eeMetaAfterUpload`, `resolveDriveRestoreOutcome`
+- `src/components/backup/useDriveAndFileBackup.ts` (393 satir): `BackupBusyAction`, `useDriveAndFileBackup`
+- `src/components/backup/useDriveAutoSync.ts` (384 satir): `NewerRemoteDriveBackup`, `UseDriveAutoSyncOptions`, `DriveAutoSyncController`, `useDriveAutoSync`
 - `src/components/charts/BenchmarkCompareChartSvg.tsx` (267 satir): `BENCHMARK_PORTFOLIO_COLOR`, `BENCHMARK_TARGET_COLOR`, `BENCHMARK_ZERO_COLOR`, `BENCHMARK_SVG_FRAME`, `BenchmarkHoverReadout`, `formatBenchmarkQuoteTr`, `formatSignedPctTr`, `formatAxisPctTr`, `BenchmarkCompareChartSvgProps`, `BenchmarkCompareChartSvg`
 - `src/components/charts/BenchmarkSummaryReadout.tsx` (123 satir): `BenchmarkSummaryReadout`
 - `src/components/charts/ChartRangeMinMaxBar.tsx` (79 satir): `ChartPeriodRange`, `computeChartPeriodRange`, `ChartRangeMinMaxBarProps`, `ChartRangeMinMaxBar`
@@ -77,7 +77,7 @@
 - `src/components/dashboard/DashboardOverlays.tsx` (193 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
 - `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
-- `src/components/dashboard/Faz3Dashboard.tsx` (375 satir): `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (378 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (173 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (56 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewTab.tsx` (327 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
@@ -145,8 +145,8 @@
 - `src/components/fire/QuickCategoryTagRow.tsx` (179 satir): `QuickCategoryTagRowProps`, `QuickCategoryTagRow`
 - `src/components/fire/RecurringTemplateSheet.tsx` (341 satir): `RecurringTemplateSheetProps`, `RecurringTemplateSheet`
 - `src/components/fire/RecurringTemplatesSection.tsx` (225 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
-- `src/components/fire/cashflowLabels.ts` (231 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `QuickCashflowTag`, `QUICK_EXPENSE_TAGS`, `QUICK_INCOME_TAGS`, `getQuickCashflowTags`, `resolveCategoryAutoFixedType`, `resolveQuickCashflowNote`, `cashflowCategoryLabel`, `expenseCategoryColor`, `incomeCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
-- `src/components/fire/customCashflowCategories.ts` (179 satir): `CustomCategoryFlow`, `CustomCashflowCategory`, `MAX_CUSTOM_CASHFLOW_CATEGORIES`, `MAX_CUSTOM_CATEGORY_NAME_LEN`, `CUSTOM_CATEGORY_OKLCH_PALETTE`, `normalizeCategoryName`, `pickNextCustomCategoryColor`, `createCustomCashflowCategory`, `sanitizeCustomCashflowCategories`, `mergeCustomCashflowCategories`, `findCustomCashflowCategory`
+- `src/components/fire/cashflowLabels.ts` (236 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `QuickCashflowTag`, `QUICK_EXPENSE_TAGS`, `QUICK_INCOME_TAGS`, `getQuickCashflowTags`, `resolveCategoryAutoFixedType`, `resolveQuickCashflowNote`, `cashflowCategoryLabel`, `expenseCategoryColor`, `incomeCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
+- `src/components/fire/customCashflowCategories.ts` (213 satir): `CustomCategoryFlow`, `CustomCashflowCategory`, `MAX_CUSTOM_CASHFLOW_CATEGORIES`, `MAX_CUSTOM_CATEGORY_NAME_LEN`, `CUSTOM_CATEGORY_OKLCH_PALETTE`, `normalizeCategoryName`, `pickNextCustomCategoryColor`, `createCustomCashflowCategory`, `sanitizeCustomCashflowCategories`, `mergeCustomCashflowCategories`, `findCustomCashflowCategory`, `formatFallbackCustomCategoryId`, `pickFallbackCustomCategoryColor`
 - `src/components/help/FeedbackDrawer.tsx` (244 satir): `FeedbackDrawerProps`, `FeedbackDrawer`
 - `src/components/help/HowToUseModal.tsx` (201 satir): `HowToUseModal`, `HowToUseLauncher`
 - `src/components/help/OnboardingGuideCard.tsx` (195 satir): `OnboardingGuideCardProps`, `OnboardingGuideCard`
@@ -321,7 +321,7 @@
 - `src/lib/backup/encryptedDriveBackup.ts` (172 satir): `ENCRYPTED_DRIVE_BACKUP_FORMAT`, `ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION`, `MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH`, `EncryptedDriveBackupPackage`, `isEncryptedDriveBackup`, `createEncryptedDriveBackup`, `validateEncryptedDriveBackupPackage`, `decryptEncryptedDriveBackup`
 - `src/lib/backup/fileBackup.ts` (173 satir): `BACKUP_FILE_PREFIX`, `REVOKE_DELAY_MS`, `FileBackupExportStatus`, `FileBackupExportResult`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
 - `src/lib/backup/googleDriveAuth.ts` (397 satir): `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`, `exchangeAuthorizationCode`, `disconnectGoogleDrive`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `authorizeGoogleDrive`
-- `src/lib/backup/googleDriveBackup.ts` (193 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `isRemoteDriveBackupEncrypted`, `downloadBackupFromDrive`
+- `src/lib/backup/googleDriveBackup.ts` (194 satir): `getDriveBackupMetadata`, `uploadBackupToDrive`, `isRemoteDriveBackupEncrypted`, `downloadBackupFromDrive`
 - `src/lib/backup/googleDriveNativeBridge.ts` (131 satir): `AndroidDriveTokenPayload`, `AndroidDriveTokenRaw`, `KendiRotanAndroidBridge`, `AndroidDriveTokenResult`, `hasAndroidDriveBridge`, `requestAndroidDriveAccessToken`
 - `src/lib/backup/googleDrivePlatform.ts` (62 satir): `PlatformEnv`, `readPlatformEnv`, `isEmbeddedWebView`, `shouldUseRedirectAuth`
 - `src/lib/backup/googleDriveRedirect.ts` (206 satir): `OAUTH_STATE_STORAGE_KEY`, `generateOAuthState`, `generatePkceCodeVerifier`, `derivePkceCodeChallenge`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`
@@ -406,6 +406,7 @@
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_
 - `tests/main-bug-taramasi-regresyon.test.ts` (338 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (196 satir): _sembol yok_
+- `tests/mobil-header-ve-drive-senkron-cila.test.ts` (227 satir): _sembol yok_
 - `tests/oauth21-pkce-e2ee-guvenlik.test.ts` (383 satir): _sembol yok_
 - `tests/oklch-cekmeceler-ve-ozet.test.ts` (224 satir): _sembol yok_
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_

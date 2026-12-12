@@ -15,6 +15,7 @@ export interface DriveSyncMeta {
   localUpdatedAt: string | null;
   lastAutoSyncAt: string | null;
   lastKnownRemoteModifiedAt: string | null;
+  lastSyncedRemoteChecksum?: string | null;
   sessionNeedsRefresh: boolean;
   e2eeEnabled?: boolean;
   e2eeSyncPaused?: boolean;
@@ -27,6 +28,7 @@ export const DEFAULT_DRIVE_SYNC_META: DriveSyncMeta = {
   localUpdatedAt: null,
   lastAutoSyncAt: null,
   lastKnownRemoteModifiedAt: null,
+  lastSyncedRemoteChecksum: null,
   sessionNeedsRefresh: false,
   e2eeEnabled: false,
   e2eeSyncPaused: false,
@@ -133,6 +135,7 @@ export function readDriveSyncMeta(): DriveSyncMeta {
       localUpdatedAt: normalizeIso(parsed.localUpdatedAt),
       lastAutoSyncAt: normalizeIso(parsed.lastAutoSyncAt),
       lastKnownRemoteModifiedAt: normalizeIso(parsed.lastKnownRemoteModifiedAt),
+      lastSyncedRemoteChecksum: typeof parsed.lastSyncedRemoteChecksum === "string" && parsed.lastSyncedRemoteChecksum.trim() ? parsed.lastSyncedRemoteChecksum.trim() : null,
       sessionNeedsRefresh: parsed.sessionNeedsRefresh === true,
       e2eeEnabled: parsed.e2eeEnabled === true,
       e2eeSyncPaused: parsed.e2eeSyncPaused === true,
@@ -154,14 +157,9 @@ export function updateDriveSyncMeta(patch: Partial<DriveSyncMeta>): DriveSyncMet
       patch.lastAutoSyncAt !== undefined
         ? normalizeIso(patch.lastAutoSyncAt)
         : current.lastAutoSyncAt,
-    lastKnownRemoteModifiedAt:
-      patch.lastKnownRemoteModifiedAt !== undefined
-        ? normalizeIso(patch.lastKnownRemoteModifiedAt)
-        : current.lastKnownRemoteModifiedAt,
-    sessionNeedsRefresh:
-      patch.sessionNeedsRefresh !== undefined
-        ? Boolean(patch.sessionNeedsRefresh)
-        : current.sessionNeedsRefresh,
+    lastKnownRemoteModifiedAt: patch.lastKnownRemoteModifiedAt !== undefined ? normalizeIso(patch.lastKnownRemoteModifiedAt) : current.lastKnownRemoteModifiedAt,
+    lastSyncedRemoteChecksum: patch.lastSyncedRemoteChecksum !== undefined ? (typeof patch.lastSyncedRemoteChecksum === "string" && patch.lastSyncedRemoteChecksum.trim() ? patch.lastSyncedRemoteChecksum.trim() : null) : (current.lastSyncedRemoteChecksum ?? null),
+    sessionNeedsRefresh: patch.sessionNeedsRefresh !== undefined ? Boolean(patch.sessionNeedsRefresh) : current.sessionNeedsRefresh,
     e2eeEnabled:
       patch.e2eeEnabled !== undefined ? Boolean(patch.e2eeEnabled) : current.e2eeEnabled === true,
     e2eeSyncPaused:
@@ -208,6 +206,7 @@ export function resetDriveAccountSessionMeta(): DriveSyncMeta {
     dirtyAt: null,
     lastKnownRemoteModifiedAt: null,
     lastAutoSyncAt: null,
+    lastSyncedRemoteChecksum: null,
     sessionNeedsRefresh: false,
     e2eeEnabled: false,
     e2eeSyncPaused: false,
@@ -311,6 +310,8 @@ export function evaluateDriveSyncFreshness(input: {
   localUpdatedAt?: string | null;
   lastDriveBackupAt?: string | null;
   lastKnownRemoteModifiedAt?: string | null;
+  lastSyncedRemoteChecksum?: string | null;
+  remoteChecksum?: string | null;
   dirtyAt?: string | null;
   isDemoData: boolean;
   hasPersonalData: boolean;
@@ -333,14 +334,22 @@ export function evaluateDriveSyncFreshness(input: {
     return "local_newer";
   }
 
+  if (
+    input.remoteChecksum &&
+    input.lastSyncedRemoteChecksum &&
+    input.remoteChecksum === input.lastSyncedRemoteChecksum
+  ) {
+    return "in_sync";
+  }
+
   const baselineMs = Math.max(lastBackupMs ?? -1, lastKnownRemoteMs ?? -1, localUpdatedMs ?? -1);
   if (baselineMs < 0) {
     return "remote_newer";
   }
-  if (remoteMs > baselineMs + 1000) {
+  if (remoteMs > baselineMs + 2000) {
     return "remote_newer";
   }
-  if (localUpdatedMs !== null && localUpdatedMs > remoteMs + 1000) {
+  if (localUpdatedMs !== null && localUpdatedMs > remoteMs + 2000) {
     return "local_newer";
   }
   return "in_sync";

@@ -177,3 +177,37 @@ export function findCustomCashflowCategory(
     null
   );
 }
+
+/**
+ * Tanımı henüz eşleşmeyen `cat_<slug>_<ts>_<rand>` ham kimliğini okunabilir Türkçe ada çevirir.
+ * Ör: `cat_aidat_mxkkbhab_p3` -> `"Aidat"`, `cat_evcil-hayvan_abc12_x9` -> `"Evcil Hayvan"`.
+ */
+export function formatFallbackCustomCategoryId(rawId: string): string | null {
+  const trimmed = rawId.trim();
+  if (!trimmed.startsWith("cat_")) return null;
+  const body = trimmed.slice(4);
+  if (!body) return null;
+  const parts = body.split("_").filter(Boolean);
+  if (parts.length === 0) return null;
+  const slug = parts[0]!;
+  const words = slug
+    .split("-")
+    .map((w) => w.trim())
+    .filter(Boolean);
+  if (words.length === 0) return null;
+  return words
+    .map((word) => word.charAt(0).toLocaleUpperCase("tr-TR") + word.slice(1).toLocaleLowerCase("tr-TR"))
+    .join(" ");
+}
+
+/**
+ * Tanımı eksik olan `cat_*` özel kategorileri için deterministik bir OKLCH rengi döndürür.
+ */
+export function pickFallbackCustomCategoryColor(rawId: string): string {
+  const text = rawId.trim();
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+  }
+  return CUSTOM_CATEGORY_OKLCH_PALETTE[hash % CUSTOM_CATEGORY_OKLCH_PALETTE.length]!;
+}

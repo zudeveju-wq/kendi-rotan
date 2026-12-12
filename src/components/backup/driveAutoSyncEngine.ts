@@ -20,6 +20,7 @@ import { readLastDriveBackupAt, writeLastDriveBackupAt } from "./backupUiHelpers
 import {
   evaluateDriveSyncFreshness,
   isDriveWriteBrakeActive,
+  parseValidIsoMs,
   readDriveAutoSyncEnabled,
   readDriveSyncMeta,
   updateDriveSyncMeta,
@@ -56,6 +57,12 @@ export function buildStateChangeSignature(state: StoredAppState): string {
       trades: h.trades?.length ?? 0,
     })),
     cashflows: state.cashflows,
+    customCashflowCategories: (state.customCashflowCategories ?? []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      flow: c.flow,
+      color: c.color,
+    })),
     recurringTemplates: state.recurringTemplates ?? [],
     dividends: state.dividends ?? [],
     besContracts: state.besContracts ?? [],
@@ -144,11 +151,15 @@ export async function runDriveAutoPush(
       return { pushed: false, savedAt: null };
     }
     const savedAt = meta.modifiedTime || pkg.exportedAt;
+    const syncedChecksum = "checksumSha256" in pkg && typeof pkg.checksumSha256 === "string"
+      ? pkg.checksumSha256
+      : null;
     writeLastDriveBackupAt(savedAt);
     updateDriveSyncMeta({
       dirtyAt: null,
       lastAutoSyncAt: savedAt,
       lastKnownRemoteModifiedAt: savedAt,
+      lastSyncedRemoteChecksum: syncedChecksum,
       sessionNeedsRefresh: false,
       ...(mustEncrypt ? { e2eeEnabled: true } : {}),
       e2eeSyncPaused: false,
@@ -173,6 +184,33 @@ export async function runDriveAutoPush(
     });
     return { pushed: false, savedAt: null };
   }
+}
+
+/**
+ * Drive'dan geri yükleme başarıyla tamamlandığında uzak sürüm takip alanlarını
+ * indirilen dosyanın modifiedTime (ve varsa checksum) değeriyle senkronize eder.
+ */
+export function recordDriveRestoreSynced(input: {
+  exportedAt: string;
+  remoteModifiedTime?: string | null;
+  checksumSha256?: string | null;
+}): string {
+  const remoteMs = parseValidIsoMs(input.remoteModifiedTime);
+  const exportedMs = parseValidIsoMs(input.exportedAt);
+  const syncedAt =
+    remoteMs !== null && (exportedMs === null || remoteMs >= exportedMs)
+      ? input.remoteModifiedTime!.trim()
+      : input.exportedAt;
+  writeLastDriveBackupAt(syncedAt);
+  updateDriveSyncMeta({
+    dirtyAt: null,
+    localUpdatedAt: syncedAt,
+    lastAutoSyncAt: syncedAt,
+    lastKnownRemoteModifiedAt: syncedAt,
+    ...(input.checksumSha256 ? { lastSyncedRemoteChecksum: input.checksumSha256 } : {}),
+    sessionNeedsRefresh: false,
+  });
+  return syncedAt;
 }
 
 export type DriveSmartPullOutcome =
@@ -214,6 +252,7 @@ export async function runDriveSmartPullCheck(
       localUpdatedAt: currentMeta.localUpdatedAt,
       lastDriveBackupAt: readLastDriveBackupAt(),
       lastKnownRemoteModifiedAt: currentMeta.lastKnownRemoteModifiedAt,
+      lastSyncedRemoteChecksum: currentMeta.lastSyncedRemoteChecksum,
       dirtyAt: currentMeta.dirtyAt,
       isDemoData: isDemoDataActive(currentState),
       hasPersonalData: hasPersonalVaultData(currentState),

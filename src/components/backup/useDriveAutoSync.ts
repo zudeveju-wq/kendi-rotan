@@ -14,12 +14,12 @@ import {
 import {
   formatBackupErrorMessage,
   savePendingDriveIntent,
-  writeLastDriveBackupAt,
   type PendingRestorePreview,
 } from "./backupUiHelpers";
 import {
   buildStateChangeSignature,
   canAutoPushState,
+  recordDriveRestoreSynced,
   runDriveAutoPush,
   runDriveSmartPullCheck,
 } from "./driveAutoSyncEngine";
@@ -72,7 +72,7 @@ export interface DriveAutoSyncController {
   cancelRemotePreview: () => void;
   notifyManualSyncComplete: (
     savedAt: string,
-    options?: { clearDirty?: boolean; isRestore?: boolean },
+    options?: { clearDirty?: boolean; isRestore?: boolean; remoteModifiedTime?: string | null; checksumSha256?: string | null },
   ) => void;
   triggerSmartPullCheck: (force?: boolean) => Promise<void>;
   flushPendingPushNow: (accessTokenOverride?: string) => Promise<boolean>;
@@ -312,15 +312,9 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
       const currentState = stateRef.current;
       const isDemoOrEmpty = isDemoDataActive(currentState) || !hasPersonalVaultData(currentState);
       if (isDemoOrEmpty) {
+        lastSignatureRef.current = buildStateChangeSignature({ ...currentState, ...envelope.payload });
         onRestoreRef.current(envelope.payload);
-        writeLastDriveBackupAt(envelope.exportedAt);
-        updateDriveSyncMeta({
-          dirtyAt: null,
-          localUpdatedAt: envelope.exportedAt,
-          lastAutoSyncAt: envelope.exportedAt,
-          lastKnownRemoteModifiedAt: newerRemoteBackup?.modifiedTime ?? envelope.exportedAt,
-          sessionNeedsRefresh: false,
-        });
+        recordDriveRestoreSynced({ exportedAt: envelope.exportedAt, remoteModifiedTime: newerRemoteBackup?.modifiedTime ?? envelope.exportedAt, checksumSha256: envelope.checksumSha256 });
         setNewerRemoteBackup(null);
         showToast("Google Drive'daki güncel yedek tek tıkla geri yüklendi.", "success");
         return;
@@ -348,19 +342,13 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
 
   const confirmRemotePreview = useCallback(() => {
     if (!pendingRemotePreview) return;
-    const { envelope } = pendingRemotePreview;
+    const { envelope, remoteModifiedTime } = pendingRemotePreview;
     setPendingRemotePreview(null);
     setNewerRemoteBackup(null);
     setRemoteActionError(null);
+    lastSignatureRef.current = buildStateChangeSignature({ ...stateRef.current, ...envelope.payload });
     onRestoreRef.current(envelope.payload);
-    writeLastDriveBackupAt(envelope.exportedAt);
-    updateDriveSyncMeta({
-      dirtyAt: null,
-      localUpdatedAt: envelope.exportedAt,
-      lastAutoSyncAt: envelope.exportedAt,
-      lastKnownRemoteModifiedAt: newerRemoteBackup?.modifiedTime ?? envelope.exportedAt,
-      sessionNeedsRefresh: false,
-    });
+    recordDriveRestoreSynced({ exportedAt: envelope.exportedAt, remoteModifiedTime: remoteModifiedTime ?? newerRemoteBackup?.modifiedTime ?? envelope.exportedAt, checksumSha256: envelope.checksumSha256 });
     showToast("Google Drive yedeği başarıyla geri yüklendi.", "success");
   }, [newerRemoteBackup, pendingRemotePreview, showToast]);
 
@@ -374,16 +362,14 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
   }, [newerRemoteBackup]);
 
   const notifyManualSyncComplete = useCallback(
-    (savedAt: string, opts?: { clearDirty?: boolean; isRestore?: boolean }) => {
+    (savedAt: string, opts?: { clearDirty?: boolean; isRestore?: boolean; remoteModifiedTime?: string | null; checksumSha256?: string | null }) => {
       cancelPendingPush();
       enableDriveAutoSyncOnFirstConnect();
-      updateDriveSyncMeta({
-        ...(opts?.clearDirty !== false ? { dirtyAt: null } : {}),
-        ...(opts?.isRestore ? { localUpdatedAt: savedAt } : {}),
-        lastAutoSyncAt: savedAt,
-        lastKnownRemoteModifiedAt: savedAt,
-        sessionNeedsRefresh: false,
-      });
+      if (opts?.isRestore) {
+        recordDriveRestoreSynced({ exportedAt: savedAt, remoteModifiedTime: opts.remoteModifiedTime ?? savedAt, checksumSha256: opts.checksumSha256 });
+      } else {
+        updateDriveSyncMeta({ ...(opts?.clearDirty !== false ? { dirtyAt: null } : {}), lastAutoSyncAt: savedAt, lastKnownRemoteModifiedAt: savedAt, ...(opts?.checksumSha256 ? { lastSyncedRemoteChecksum: opts.checksumSha256 } : {}), sessionNeedsRefresh: false });
+      }
       setNewerRemoteBackup(null);
     },
     [cancelPendingPush],

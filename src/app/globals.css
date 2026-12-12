@@ -143,6 +143,8 @@ button {
 .w-auto { width: auto; }
 .w-full { width: 100%; }
 .min-w-0 { min-width: 0; }
+.min-w-\[44px\] { min-width: 44px; }
+.min-h-\[44px\] { min-height: 44px; }
 .min-w-\[48px\] { min-width: 48px; }
 .min-h-\[48px\] { min-height: 48px; }
 .max-h-\[92dvh\] { max-height: 92dvh; }
@@ -192,6 +194,7 @@ button {
 .space-y-6 > * + * { margin-top: 1.5rem; }
 
 /* Flex & Grid */
+.hidden { display: none; }
 .block { display: block; }
 .flex { display: flex; }
 .inline-flex { display: inline-flex; }
@@ -249,6 +252,9 @@ button {
 }
 
 @media (min-width: 640px) {
+  .sm\:inline { display: inline; }
+  .sm\:inline-flex { display: inline-flex; }
+  .sm\:px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
   .sm\:pb-32 { padding-bottom: 8rem; }
   .sm\:items-center { align-items: center; }
   .sm\:max-w-lg { max-width: 32rem; }
@@ -280,6 +286,7 @@ button {
 .rounded-full { border-radius: 9999px; }
 .overflow-hidden { overflow: hidden; }
 .h-2 { height: 0.5rem; }
+.w-2 { width: 0.5rem; }
 .h-2\.5 { height: 0.625rem; }
 .w-2\.5 { width: 0.625rem; }
 .h-3 { height: 0.75rem; }
