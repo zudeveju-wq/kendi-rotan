@@ -85,11 +85,12 @@ describe("Sabit alt bar (+) hızlı ekle çekmecesi ve masaüstü + Ekle", () =>
     expect(drawer?.getAttribute("aria-modal")).toBe("true");
 
     const options = document.querySelectorAll('[data-testid="quick-add-options-list"] li button');
-    expect(options).toHaveLength(3);
+    expect(options).toHaveLength(4);
     expect(options[0]?.textContent).toContain(tr.quickAdd.optionTradeTitle);
     expect(options[0]?.textContent).toContain(tr.quickAdd.optionTradeDesc);
     expect(options[1]?.textContent).toContain(tr.quickAdd.optionCashflowTitle);
-    expect(options[2]?.textContent).toContain(tr.quickAdd.optionNewPortfolioTitle);
+    expect(options[2]?.textContent).toContain(tr.quickAdd.optionTermDepositTitle);
+    expect(options[3]?.textContent).toContain(tr.quickAdd.optionNewPortfolioTitle);
     expect(document.querySelector('[data-testid="quick-add-option-asset"]')).toBeNull();
     expect(document.querySelector('[data-testid="quick-add-drawer-close"]')?.textContent).toBe("×");
 

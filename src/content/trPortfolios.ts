@@ -48,6 +48,8 @@ export const trQuickAdd = {
   optionTradeDesc: "Alım/satım, toplu liste yapıştırma veya BES işlemi ekleyin.",
   optionCashflowTitle: "Gelir / Gider Ekle",
   optionCashflowDesc: "Aylık bütçenize tekil veya düzenli nakit akışı girin.",
+  optionTermDepositTitle: "Vadeli Mevduat Ekle",
+  optionTermDepositDesc: "TL, USD veya EUR vadeli hesap, faiz ve stopaj takibi",
   optionNewPortfolioTitle: "Yeni Portföy Oluştur",
   optionNewPortfolioDesc: "Altın, fon, kripto veya hedefleriniz için ayrı bir portföy sepeti açın.",
   quickAssetSheetTitle: "Varlık Ekle (Hızlı)",
