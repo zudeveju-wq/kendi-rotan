@@ -8,6 +8,7 @@ import {
 import type { VaultImportPlan } from "@/core/finance";
 
 const STORAGE_KEY = "kendi_rotan_import_vault_v1";
+export const MAX_LOCAL_IMPORT_VAULT_RECORDS = 50;
 
 /** Yalnızca geçerli satırları AES-256-GCM zarfıyla yerel kasaya yazar. */
 export async function sealVaultImportPlan(
@@ -47,7 +48,8 @@ export async function sealVaultImportPlan(
       previous = [];
     }
     previous.push(envelope);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(previous));
+    const bounded = previous.slice(-MAX_LOCAL_IMPORT_VAULT_RECORDS);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(bounded));
   }
 
   return envelope;

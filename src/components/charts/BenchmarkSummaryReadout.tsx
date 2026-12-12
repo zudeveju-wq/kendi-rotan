@@ -9,6 +9,7 @@ import {
   type BenchmarkHoverReadout,
 } from "@/components/charts/BenchmarkCompareChartSvg";
 import { trMacro } from "@/content/trMacro";
+import { toDecimal } from "@/core/finance";
 import type { BenchmarkComparisonResult } from "@/core/finance/benchmarkComparisonEngine";
 
 function pctColor(raw: string | null): string {
@@ -118,7 +119,7 @@ export function BenchmarkSummaryReadout({
         </span>
       </div>
       {metrics}
-      {!hover && Math.abs(Number(comparison.portfolioReturnPct ?? 0)) >= 500 ? (
+      {!hover && toDecimal(comparison.portfolioReturnPct ?? 0).abs().gte(500) ? (
         <p data-testid="benchmark-cashflow-note" className="text-[11px] text-slate-500">
           Dönem içi nakit girişi içerir; doğrudan piyasa getirisi (TWR) kıyası değildir.
         </p>

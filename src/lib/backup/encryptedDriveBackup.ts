@@ -50,6 +50,9 @@ function parseMaybeJson(raw: string | unknown): unknown {
 /** Ham Drive/dosya yedeğinin isteğe bağlı E2EE parola paketi olup olmadığını tespit eder. */
 export function isEncryptedDriveBackup(raw: string | unknown): boolean {
   try {
+    if (typeof raw === "string" && new TextEncoder().encode(raw).length > MAX_BACKUP_BYTES) {
+      return false;
+    }
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
     return isRecord(parsed) && parsed.format === ENCRYPTED_DRIVE_BACKUP_FORMAT;
   } catch {

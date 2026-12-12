@@ -148,16 +148,24 @@ export async function uploadBackupToDrive(
   return toMetadata(await response.json().catch(() => null));
 }
 
-/** Uzaktaki Drive yedeginin E2EE ile sifreli olup olmadigini kontrol eder; dosya yoksa false doner. */
-export async function isRemoteDriveBackupEncrypted(accessToken: string): Promise<boolean> {
-  const meta = await getDriveBackupMetadata(accessToken);
-  if (!meta) return false;
-  const response = await driveFetch(`${DRIVE_FILES_URL}/${encodeURIComponent(meta.id)}?alt=media`, accessToken);
+async function readBoundedDriveText(response: Response): Promise<string> {
   const declared = Number(response.headers?.get?.("content-length") ?? 0);
   if (declared > MAX_BACKUP_BYTES) {
     throw new GoogleDriveError("TOO_LARGE", "Drive yedeği 10 MB sınırını aşıyor.");
   }
   const text = await response.text();
+  if (new TextEncoder().encode(text).length > MAX_BACKUP_BYTES) {
+    throw new GoogleDriveError("TOO_LARGE", "Drive yedeği 10 MB sınırını aşıyor.");
+  }
+  return text;
+}
+
+/** Uzaktaki Drive yedeginin E2EE ile sifreli olup olmadigini kontrol eder; dosya yoksa false doner. */
+export async function isRemoteDriveBackupEncrypted(accessToken: string): Promise<boolean> {
+  const meta = await getDriveBackupMetadata(accessToken);
+  if (!meta) return false;
+  const response = await driveFetch(`${DRIVE_FILES_URL}/${encodeURIComponent(meta.id)}?alt=media`, accessToken);
+  const text = await readBoundedDriveText(response);
   return isEncryptedDriveBackup(text);
 }
 
@@ -175,11 +183,7 @@ export async function downloadBackupFromDrive(
   }
   options.onMetadata?.(meta);
   const response = await driveFetch(`${DRIVE_FILES_URL}/${encodeURIComponent(meta.id)}?alt=media`, accessToken);
-  const declared = Number(response.headers?.get?.("content-length") ?? 0);
-  if (declared > MAX_BACKUP_BYTES) {
-    throw new GoogleDriveError("TOO_LARGE", "Drive yedeği 10 MB sınırını aşıyor.");
-  }
-  const text = await response.text();
+  const text = await readBoundedDriveText(response);
   try {
     if (isEncryptedDriveBackup(text)) {
       if (!options.passphrase || options.passphrase.trim() === "") {

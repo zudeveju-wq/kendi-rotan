@@ -11,6 +11,8 @@ import { GoogleDriveError } from "@/lib/backup/googleDriveAuth";
 
 export const DRIVE_LAST_BACKUP_STORAGE_KEY = "kendi_rotan_drive_last_backup_at";
 export const DRIVE_PENDING_INTENT_STORAGE_KEY = "kendi_rotan_drive_pending_intent";
+export const STORAGE_QUOTA_RESTORE_WARNING =
+  "Tarayıcı depolama kotası dolu olduğu için yedek cihaza kaydedilemedi. Eski verileri veya tarayıcı depolama alanını boşaltıp tekrar deneyin.";
 const PENDING_INTENT_TTL_MS = 10 * 60 * 1000;
 
 export type DrivePendingIntent = "backup" | "restore" | "refresh" | "switch";

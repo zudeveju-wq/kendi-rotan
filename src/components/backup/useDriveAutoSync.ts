@@ -50,7 +50,7 @@ export interface UseDriveAutoSyncOptions {
   state: StoredAppState;
   hydrated: boolean;
   userMutationSeq?: number;
-  onRestoreState: (nextState: Partial<StoredAppState>) => void;
+  onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void;
   debounceMs?: number;
   pullThrottleMs?: number;
   active?: boolean;

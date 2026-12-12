@@ -266,7 +266,7 @@ export function OverviewTab({
                     />
                   </strong>{" "}
                   {categoryHistory.metrics.valueChangePct !== null ? (
-                    Math.abs(Number(categoryHistory.metrics.valueChangePct)) >= 500 ? (
+                    toDecimal(categoryHistory.metrics.valueChangePct).abs().gte(500) ? (
                       <span className="text-slate-500">(nakit girişi dahil)</span>
                     ) : (
                       <span>

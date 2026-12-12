@@ -1,6 +1,12 @@
 import Decimal from "decimal.js";
 import type { AssetClass, AssetSubType } from "./assetClasses";
-import { normalizeHeaderKey, normalizeImportNumber } from "./csvParser";
+import {
+  MAX_CSV_BYTES,
+  MAX_IMPORT_ROWS,
+  exceedsUtf8ByteLimit,
+  normalizeHeaderKey,
+  normalizeImportNumber,
+} from "./csvParser";
 import type { CustomPortfolio } from "./customPortfolios";
 import { inferImportAssetMeta, resolveImportPortfolio } from "./importAssetMeta";
 import type { ImportMarket } from "./importEngine";
@@ -162,6 +168,22 @@ export function parseBulkAssetPaste(
   rawText: string,
   options: Omit<BulkAssetDraftOptions, "id">,
 ): BulkPasteParseResult {
+  if (exceedsUtf8ByteLimit(rawText, MAX_CSV_BYTES)) {
+    return {
+      items: [],
+      issues: [
+        cellIssue(
+          1,
+          1,
+          "Liste",
+          "",
+          "INVALID_ROW_FORMAT",
+          "Yapıştırılan liste 2 MB üst sınırını aşıyor. Lütfen listeyi bölerek aktarın.",
+        ),
+      ],
+      totalLines: 0,
+    };
+  }
   const cleaned = rawText.replace(/^\uFEFF/, "");
   if (!cleaned.trim()) {
     return { items: [], issues: [], totalLines: 0 };
@@ -191,6 +213,22 @@ export function parseBulkAssetPaste(
     }
 
     totalLines += 1;
+    if (totalLines > MAX_IMPORT_ROWS) {
+      return {
+        items: [],
+        issues: [
+          cellIssue(
+            rowNumber,
+            1,
+            "Liste",
+            "",
+            "INVALID_ROW_FORMAT",
+            `Tek seferde en fazla ${MAX_IMPORT_ROWS} satır yapıştırılabilir. Lütfen listeyi bölerek aktarın.`,
+          ),
+        ],
+        totalLines,
+      };
+    }
     const rowIssues: ProvenanceIssue[] = [];
     const symbolRaw = (cells[0] ?? "").trim();
     const qtyRaw = (cells[1] ?? "").trim();
