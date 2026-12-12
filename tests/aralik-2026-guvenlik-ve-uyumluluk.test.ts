@@ -213,7 +213,7 @@ describe("5) Play Store Ban Korumasi, SPK Notr Dili ve Aralik 2026 Yasal Sayfala
     expect(androidHtml).not.toContain("buymeacoffee");
     expect(androidHtml).not.toContain('data-testid="support-project-button"');
     expect(androidHtml).toContain('href="/kullanim-kosullari"');
-    expect(androidHtml).toContain("Yatırım tavsiyesi değildir · Bilgilendirme amaçlıdır");
+    expect(androidHtml).toContain("kişisel finansal takip ve bilgilendirme amaçlıdır");
 
     const webHtml = renderToStaticMarkup(
       createElement(SupportFooter, {
@@ -222,7 +222,7 @@ describe("5) Play Store Ban Korumasi, SPK Notr Dili ve Aralik 2026 Yasal Sayfala
       }),
     );
     expect(webHtml).toContain('href="/kullanim-kosullari"');
-    expect(webHtml).toContain("Yatırım tavsiyesi değildir · Bilgilendirme amaçlıdır");
+    expect(webHtml).toContain("kişisel finansal takip ve bilgilendirme amaçlıdır");
   });
 
   it("/kullanim-kosullari, /gizlilik ve /veri-silme sayfalari SPK & KVKK Aralik 2026 zorunlu metinlerini icerir", () => {

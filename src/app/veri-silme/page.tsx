@@ -16,7 +16,7 @@ export default function VeriSilmePolitikasiPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+          className="kr-touch-target rounded-md border border-slate-300 kr-surface px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
         >
           {tr.legal.backToAppLabel}
         </Link>
@@ -34,7 +34,7 @@ export default function VeriSilmePolitikasiPage() {
         </h2>
 
         <div className="space-y-3 text-sm text-slate-700">
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-1">
+          <div className="rounded-md border border-slate-200 kr-surface-subtle p-4 space-y-1">
             <h3 className="font-semibold text-slate-900">
               1. Uygulama İçinden Anında Silme (Yerel Cihaz Verisi)
             </h3>
@@ -47,7 +47,7 @@ export default function VeriSilmePolitikasiPage() {
             </p>
           </div>
 
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-1">
+          <div className="rounded-md border border-slate-200 kr-surface-subtle p-4 space-y-1">
             <h3 className="font-semibold text-slate-900">
               2. Yedek Parolasının Unutulması veya Tarayıcı Verisinin Temizlenmesi
             </h3>
@@ -58,17 +58,25 @@ export default function VeriSilmePolitikasiPage() {
               temizlediğinizde yerel kayıtlarınız kalıcı olarak silinir.
             </p>
           </div>
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-1">
+          <div className="rounded-md border border-slate-200 kr-surface-subtle p-4 space-y-1">
             <h3 className="font-semibold text-slate-900">
-              3. Google Drive (drive.appdata) Yedek Bağlantısının Kaldırılması ve 6698 Sayılı KVKK
+              3. Google Drive uygulama verisi (appDataFolder) ve erişim izni
             </h3>
             <p>
               6698 sayılı KVKK uyarınca ad, soyad, TCKN veya banka şifresi toplanmaz. Google Drive
-              yedeklemesini kullandıysanız <strong>Ayarlar → Bağlantıyı Kes</strong> seçeneğiyle
-              oturum çerezini anında iptal edebilir, Google Hesabım → Güvenlik → Üçüncü taraf
-              uygulamaları bölümünden Kendi Rotan erişimini ve gizli{" "}
-              <code className="font-mono text-xs">drive.appdata</code> yedeğini kalıcı olarak
-              silebilirsiniz.
+              yedeklemesini kullandıysanız <strong>Ayarlar → Bağlantıyı Kes</strong> ile oturumu
+              kapatın. Ardından Google Hesabı → Güvenlik → Üçüncü taraf uygulamaları bölümünden
+              Kendi Rotan erişim iznini kaldırın ve gizli{" "}
+              <code className="font-mono text-xs">drive.appdata</code> /{" "}
+              <code className="font-mono text-xs">appDataFolder</code> uygulama verisini silin.
+            </p>
+          </div>
+          <div className="rounded-md border border-slate-200 kr-surface-subtle p-4 space-y-1">
+            <h3 className="font-semibold text-slate-900">4. Cihaz içi Kara Kutu kaydını temizleme</h3>
+            <p>
+              <strong>Ayarlar → Geri Bildirim</strong> içinden Kara Kutu kayıtlarını temizleyin.
+              Bu kayıt yalnızca cihazda <code className="font-mono text-xs">kr_blackbox_v1</code>{" "}
+              anahtarında durur; kişisel veri, tutar, sembol veya not içermez.
             </p>
           </div>
         </div>
@@ -81,19 +89,19 @@ export default function VeriSilmePolitikasiPage() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/gizlilik"
-            className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
+            className="kr-touch-target rounded-md border border-slate-300 kr-surface px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
           >
             {tr.legal.privacyLinkLabel}
           </Link>
           <Link
             href="/kullanim-kosullari"
-            className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
+            className="kr-touch-target rounded-md border border-slate-300 kr-surface px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
           >
             {trLegal.termsLinkLabel}
           </Link>
           <Link
             href="/"
-            className="kr-touch-target rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+            className="kr-touch-target rounded-md border border-slate-300 kr-surface px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
           >
             {tr.legal.backToAppLabel}
           </Link>

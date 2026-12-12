@@ -10,7 +10,7 @@ import { GET as getHealth } from "@/app/api/health/route";
 import type { SqlExecutor, SqlQueryResult } from "@/core/db";
 import { metadata, viewport } from "@/app/layout";
 import { validateDonationUrl } from "@/components/dashboard/donationUrl";
-import { SupportFooter } from "@/components/dashboard/SupportFooter";
+import { VoluntarySupportCard } from "@/components/dashboard/VoluntarySupportCard";
 import { THEME_TOKENS } from "@/components/theme/themeTokens";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -158,7 +158,10 @@ describe("Faz 10A — iOS PWA, TWA AssetLinks, Health, Cron ve Destek Guvenligi"
     }
 
     const validMarkup = renderToStaticMarkup(
-      createElement(SupportFooter, { donationUrl: "https://github.com/sponsors/kendi-rotan" }),
+      createElement(VoluntarySupportCard, {
+        isAndroidApp: false,
+        donationUrl: "https://github.com/sponsors/kendi-rotan",
+      }),
     );
     expect(validMarkup).toContain("Projeyi Yaşat / Destekle");
   });

@@ -45,6 +45,7 @@ test.describe("Faz 10A — Prodüksiyon, iOS PWA, Health, AssetLinks ve Destek G
     page,
   }) => {
     await page.goto("/");
+    await page.getByRole("button", { name: "Ayarlar" }).click();
 
     const supportBtn = page.getByTestId("support-project-button");
     await expect(supportBtn).toBeVisible();

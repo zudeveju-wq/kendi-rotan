@@ -245,7 +245,7 @@ describe("Özet Ana Kart Cilası, Grafik En Düşük/En Yüksek ve Ayarlar Şeff
     expect(negativeLines[1]).toContain("negatif seyir izledi");
   });
 
-  it("ToolsTab üst bölümünde tam 3 satırlık 'Verin nereye gidiyor?' şeffaflık kutusunu gösterir", () => {
+  it("ToolsTab içinde 6 satırlık 'Verin nereye gidiyor?' şeffaflık tablosunu gösterir", () => {
     const state = createDefaultState();
     const { host } = mountElement(
       createElement(
@@ -269,9 +269,12 @@ describe("Özet Ana Kart Cilası, Grafik En Düşük/En Yüksek ve Ayarlar Şeff
     expect(box?.textContent).toContain("Verin nereye gidiyor?");
 
     const items = box?.querySelectorAll('[data-testid="transparency-item"]');
-    expect(items?.length).toBe(3);
-    expect(items?.[0]?.textContent).toContain("Cihazında kalır:");
-    expect(items?.[1]?.textContent).toContain("Sunucuya açık gitmez:");
-    expect(items?.[2]?.textContent).toContain("Reklam ve takip yok:");
+    expect(items?.length).toBe(6);
+    expect(items?.[0]?.textContent).toContain("Portföy, işlemler, bütçe, BES ve özel kategoriler");
+    expect(items?.[0]?.textContent).toContain("localStorage");
+    expect(items?.[1]?.textContent).toContain("drive.appdata");
+    expect(items?.[3]?.textContent).toContain("kr_blackbox_v1");
+    expect(items?.[4]?.textContent).toContain("anonymous_daily_error_counts");
+    expect(items?.[5]?.textContent).toContain("Neon/CDN");
   });
 });

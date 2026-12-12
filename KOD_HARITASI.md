@@ -46,12 +46,12 @@
 - `src/app/api/stats/anonymous/route.ts` (237 satir): `dynamic`, `GET`, `POST`
 - `src/app/ayarlar/page.tsx` (10 satir): _sembol yok_
 - `src/app/error.tsx` (72 satir): `AppRouteErrorProps`
-- `src/app/gizlilik/page.tsx` (135 satir): `metadata`
-- `src/app/kullanim-kosullari/page.tsx` (81 satir): `metadata`
+- `src/app/gizlilik/page.tsx` (132 satir): `metadata`
+- `src/app/kullanim-kosullari/page.tsx` (82 satir): `metadata`
 - `src/app/layout.tsx` (63 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (68 satir): _sembol yok_
 - `src/app/page.tsx` (10 satir): _sembol yok_
-- `src/app/veri-silme/page.tsx` (104 satir): `metadata`
+- `src/app/veri-silme/page.tsx` (112 satir): `metadata`
 - `src/components/backup/DriveAndFileBackupCard.tsx` (378 satir): `DriveAndFileBackupCardProps`, `DriveAndFileBackupCard`
 - `src/components/backup/DriveNewerBackupBanner.tsx` (108 satir): `DriveNewerBackupBannerProps`, `DriveNewerBackupBanner`
 - `src/components/backup/RestorePreviewConfirmCard.tsx` (126 satir): `RestorePreviewConfirmCardProps`, `RestorePreviewConfirmCard`
@@ -83,9 +83,10 @@
 - `src/components/dashboard/OverviewTab.tsx` (327 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (132 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (318 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
-- `src/components/dashboard/SupportFooter.tsx` (137 satir): `SupportFooterProps`, `SupportFooter`
-- `src/components/dashboard/ToolsTab.tsx` (98 satir): `ToolsTabProps`, `ToolsTab`
-- `src/components/dashboard/ToolsTabSections.tsx` (188 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsDataImportGroup`, `ToolsAppSupportGroup`
+- `src/components/dashboard/SupportFooter.tsx` (62 satir): `SupportFooterProps`, `SupportFooter`
+- `src/components/dashboard/ToolsTab.tsx` (79 satir): `ToolsTabProps`, `ToolsTab`
+- `src/components/dashboard/ToolsTabSections.tsx` (220 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsGuideGroup`, `ToolsAppSupportGroup`, `ToolsLegalGroup`, `ToolsDataImportGroup`
+- `src/components/dashboard/VoluntarySupportCard.tsx` (97 satir): `VoluntarySupportCardProps`, `VoluntarySupportCard`
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
 - `src/components/dashboard/androidCashflowBridge.ts` (106 satir): `AndroidCashflowSummaryPayload`, `buildAndroidCashflowSummaryPayload`, `publishAndroidCashflowSummary`, `useAndroidCashflowWidgetBridge`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
@@ -147,8 +148,9 @@
 - `src/components/fire/RecurringTemplatesSection.tsx` (225 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
 - `src/components/fire/cashflowLabels.ts` (236 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `QuickCashflowTag`, `QUICK_EXPENSE_TAGS`, `QUICK_INCOME_TAGS`, `getQuickCashflowTags`, `resolveCategoryAutoFixedType`, `resolveQuickCashflowNote`, `cashflowCategoryLabel`, `expenseCategoryColor`, `incomeCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
 - `src/components/fire/customCashflowCategories.ts` (213 satir): `CustomCategoryFlow`, `CustomCashflowCategory`, `MAX_CUSTOM_CASHFLOW_CATEGORIES`, `MAX_CUSTOM_CATEGORY_NAME_LEN`, `CUSTOM_CATEGORY_OKLCH_PALETTE`, `normalizeCategoryName`, `pickNextCustomCategoryColor`, `createCustomCashflowCategory`, `sanitizeCustomCashflowCategories`, `mergeCustomCashflowCategories`, `findCustomCashflowCategory`, `formatFallbackCustomCategoryId`, `pickFallbackCustomCategoryColor`
+- `src/components/help/DataFlowTransparencyTable.tsx` (44 satir): `DataFlowTransparencyTable`
 - `src/components/help/FeedbackDrawer.tsx` (244 satir): `FeedbackDrawerProps`, `FeedbackDrawer`
-- `src/components/help/HowToUseModal.tsx` (201 satir): `HowToUseModal`, `HowToUseLauncher`
+- `src/components/help/HowToUseModal.tsx` (82 satir): `HowToUseModal`, `HowToUseLauncher`
 - `src/components/help/OnboardingGuideCard.tsx` (195 satir): `OnboardingGuideCardProps`, `OnboardingGuideCard`
 - `src/components/help/feedbackHelpers.ts` (112 satir): `FEEDBACK_TOPICS`, `FeedbackTopicId`, `DEFAULT_SUPPORT_EMAIL`, `MAX_MAILTO_LENGTH`, `MAX_FEEDBACK_NOTE_LENGTH`, `resolveSupportEmail`, `sanitizeUserNote`, `FeedbackBodyOptions`, `getFeedbackTopicLabel`, `buildFeedbackSubject`, `buildFeedbackText`, `buildSafeMailtoUrl`
 - `src/components/notifications/NotificationPreferencesCard.tsx` (335 satir): `NotificationPreferencesCardProps`, `NotificationPreferencesCard`
@@ -221,17 +223,17 @@
 - `src/components/theme/themeTokens.ts` (199 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
 - `src/components/ui/ActionToastProvider.tsx` (144 satir): `ActionToastTone`, `ActionToastItem`, `ActionToastContextValue`, `ActionToastBannerProps`, `ActionToastBanner`, `ActionToastProviderProps`, `ActionToastProvider`, `useActionToast`
 - `src/components/ui/AppErrorBoundary.tsx` (98 satir): `AppErrorBoundaryProps`, `AppErrorBoundary`
-- `src/components/ui/BottomSheetShell.tsx` (165 satir): `BottomSheetShellProps`, `BottomSheetShell`
+- `src/components/ui/BottomSheetShell.tsx` (172 satir): `BottomSheetShellProps`, `BottomSheetShell`
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
 - `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
-- `src/content/tr.ts` (394 satir): `tr`, `TrDictionary`
+- `src/content/tr.ts` (396 satir): `tr`, `TrDictionary`
 - `src/content/trBes.ts` (18 satir): `trBesExtra`
-- `src/content/trLegal.ts` (68 satir): `trLegal`
+- `src/content/trLegal.ts` (46 satir): `trLegal`
 - `src/content/trMacro.ts` (47 satir): `trMacro`
-- `src/content/trOverviewAndPrivacy.ts` (53 satir): `trDemoMode`, `trOverviewPolish`, `trTransparency`
+- `src/content/trOverviewAndPrivacy.ts` (70 satir): `trDemoMode`, `trOverviewPolish`, `trTransparency`
 - `src/content/trPortfolios.ts` (91 satir): `trCustomPortfolios`, `trQuickAdd`, `trBulkAsset`, `trSimpleCsv`
-- `src/content/trTools.ts` (48 satir): `trTools`
+- `src/content/trTools.ts` (50 satir): `trTools`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
 - `src/core/crypto/argon2id.ts` (285 satir): `Argon2idParams`, `MIN_ARGON2ID_MEMORY_KIB`, `MAX_ARGON2ID_MEMORY_KIB`, `MIN_ARGON2ID_ITERATIONS`, `MAX_ARGON2ID_ITERATIONS`, `MIN_ARGON2ID_PARALLELISM`, `MAX_ARGON2ID_PARALLELISM`, `MIN_ARGON2ID_SALT_BYTES`, `DEFAULT_ARGON2ID_PARAMS`, `validateArgon2idParams`, `argon2idRaw`, `deriveKeyArgon2id`
 - `src/core/crypto/blake2b.ts` (215 satir): `blake2b`, `blake2bLong`
@@ -331,6 +333,7 @@
 - `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_
 - `tests/android-pwa-uyumluluk.test.ts` (123 satir): _sembol yok_
 - `tests/aralik-2026-guvenlik-ve-uyumluluk.test.ts` (279 satir): _sembol yok_
+- `tests/ayarlar-destek-ve-uyumluluk.test.ts` (200 satir): _sembol yok_
 - `tests/benchmark-ve-varlik-detay-cilasi.test.ts` (329 satir): _sembol yok_
 - `tests/bes-acilis-bakiye-fiyat.test.ts` (225 satir): _sembol yok_
 - `tests/bes-devlet-katkisi-ve-anapara.test.ts` (361 satir): _sembol yok_
@@ -354,7 +357,7 @@
 - `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (385 satir): _sembol yok_
 - `tests/drive-oauth-code-flow-ve-cerez.test.ts` (378 satir): _sembol yok_
 - `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (389 satir): _sembol yok_
-- `tests/faz10-prod-pwa-cron.test.ts` (190 satir): _sembol yok_
+- `tests/faz10-prod-pwa-cron.test.ts` (193 satir): _sembol yok_
 - `tests/faz11a-ui-ux-cilasi.test.ts` (260 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
 - `tests/faz12a-tefas-altin-arama.test.ts` (240 satir): _sembol yok_
@@ -380,7 +383,7 @@
 - `tests/faz16f-bes-otomatik-fiyat-ve-hafiza.test.ts` (268 satir): _sembol yok_
 - `tests/faz16g-canli-kripto-ve-seans-ici-bist.test.ts` (218 satir): _sembol yok_
 - `tests/faz16h-dunya-piyasasi.test.ts` (248 satir): _sembol yok_
-- `tests/faz16j-nasil-kullanilir.test.ts` (78 satir): _sembol yok_
+- `tests/faz16j-nasil-kullanilir.test.ts` (79 satir): _sembol yok_
 - `tests/faz16k-binance-liste.test.ts` (207 satir): _sembol yok_
 - `tests/faz17a-hizli-ux.test.ts` (144 satir): _sembol yok_
 - `tests/faz2-sozluk-ve-sekme-sinirlari.test.ts` (117 satir): _sembol yok_
@@ -411,18 +414,18 @@
 - `tests/oklch-cekmeceler-ve-ozet.test.ts` (224 satir): _sembol yok_
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
 - `tests/otomatik-drive-senkron-ve-koruma.test.ts` (390 satir): _sembol yok_
-- `tests/overview-and-transparency.test.ts` (277 satir): _sembol yok_
+- `tests/overview-and-transparency.test.ts` (280 satir): _sembol yok_
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (263 satir): _sembol yok_
 - `tests/paket-b1-veri-dogrulugu-ve-koruma.test.ts` (391 satir): _sembol yok_
 - `tests/paket-b2a-ozet-varliklarim-sadelestirme.test.ts` (371 satir): _sembol yok_
-- `tests/paket-b2b-ayarlar-ve-birlesik-ekle.test.ts` (253 satir): _sembol yok_
+- `tests/paket-b2b-ayarlar-ve-birlesik-ekle.test.ts` (257 satir): _sembol yok_
 - `tests/paket-b2b-butce-ve-hedef.test.ts` (332 satir): _sembol yok_
 - `tests/paket-c-benchmark-ux.test.ts` (328 satir): _sembol yok_
 - `tests/paket-c-enflasyon-ve-benchmark.test.ts` (323 satir): _sembol yok_
 - `tests/pil-dostu-canli-piyasa.test.ts` (195 satir): _sembol yok_
 - `tests/piyasa-canli-fiyat-tazelik.test.ts` (231 satir): _sembol yok_
 - `tests/piyasa-gunluk-degisim-dogrulugu.test.ts` (285 satir): _sembol yok_
-- `tests/play-store-uyumluluk.test.ts` (117 satir): _sembol yok_
+- `tests/play-store-uyumluluk.test.ts` (131 satir): _sembol yok_
 - `tests/portfoy-bosalt-ve-varlikla-sil.test.ts` (308 satir): _sembol yok_
 - `tests/portfoy-bugun-ve-buton-hiyerarsisi.test.ts` (336 satir): _sembol yok_
 - `tests/portfoy-egrisi-hesaplama-tutarliligi.test.ts` (399 satir): _sembol yok_

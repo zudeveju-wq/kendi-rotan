@@ -11,6 +11,9 @@ export interface BottomSheetShellProps {
   headerActions?: React.ReactNode;
   footer?: React.ReactNode;
   maxWidthClass?: string;
+  panelClassName?: string;
+  dialogId?: string;
+  closeTestId?: string;
   ariaLabel?: string;
   dataTestId?: string;
   children?: React.ReactNode;
@@ -24,6 +27,9 @@ export function BottomSheetShell({
   headerActions,
   footer,
   maxWidthClass,
+  panelClassName,
+  dialogId,
+  closeTestId,
   ariaLabel,
   dataTestId,
   children,
@@ -117,9 +123,10 @@ export function BottomSheetShell({
       <div
         role="dialog"
         aria-modal="true"
+        id={dialogId}
         aria-label={ariaLabel ?? title}
         data-testid={dataTestId}
-        className={`kr-sheet-panel flex w-full max-h-[88dvh] flex-col overflow-hidden rounded-t-2xl bg-[var(--bg-surface)] sm:max-w-lg sm:rounded-2xl ${maxWidthClass ?? ""}`}
+        className={`kr-sheet-panel flex w-full max-h-[88dvh] flex-col overflow-hidden rounded-t-2xl bg-[var(--bg-surface)] sm:max-w-lg sm:rounded-2xl ${maxWidthClass ?? ""} ${panelClassName ?? ""}`}
       >
         <div className="kr-sheet-handle" aria-hidden="true" />
         <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2">
@@ -139,7 +146,7 @@ export function BottomSheetShell({
             <button
               ref={closeButtonRef}
               type="button"
-              data-testid={dataTestId ? `${dataTestId}-close` : undefined}
+              data-testid={closeTestId ?? (dataTestId ? `${dataTestId}-close` : undefined)}
               aria-label="Kapat"
               className="kr-touch-btn inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md border text-lg font-semibold leading-none"
               onClick={() => onCloseRef.current()}

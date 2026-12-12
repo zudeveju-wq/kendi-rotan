@@ -142,7 +142,7 @@ export function OnboardingGuideCard({
         <ul
           aria-label="Güven vaadi"
           data-testid="onboarding-trust-promises"
-          className="grid gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 sm:grid-cols-3"
+          className="grid gap-1.5 rounded-lg border border-slate-200 kr-surface px-3 py-2.5 sm:grid-cols-3"
         >
           {TRUST_PROMISES.map((promise) => (
             <li key={promise} className="flex items-start gap-2 text-xs text-slate-700">
