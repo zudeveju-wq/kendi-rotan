@@ -247,8 +247,7 @@ export function CustomPortfolioBar({
                   color: isSelectedPnlPositive ? "var(--positive-text)" : "var(--negative-text)",
                 }}
               >
-                Net K/Z <MaskedAmount amount={selectedPnlTry} currency="TRY" /> (
-                <MaskedMetric value={selectedPnlPct} isPercentage />)
+                Net K/Z {toDecimal(selectedPnlTry).gt(0) ? "+" : ""}<MaskedAmount amount={selectedPnlTry} currency="TRY" /> ({toDecimal(selectedPnlPct).gt(0) ? "+" : ""}<MaskedMetric value={selectedPnlPct} isPercentage />)
               </span>
             </span>
           </span>

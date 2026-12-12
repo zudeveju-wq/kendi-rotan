@@ -303,7 +303,9 @@ export function PortfolioManagerCard({
           positionCount={listedCount}
         />
 
-        <PortfolioBesGrossBanner besBreakdown={scopedBesBreakdown} />
+        {categoryFilter === "ALL" || categoryFilter === "FUND" ? (
+          <PortfolioBesGrossBanner besBreakdown={scopedBesBreakdown} />
+        ) : null}
 
         {groupingMode === "category" && stripModel ? <PortfolioAllocationStrip model={stripModel} /> : null}
 

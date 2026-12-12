@@ -21,20 +21,20 @@ export function PortfolioBesGrossBanner({ besBreakdown }: PortfolioBesGrossBanne
   return (
     <div
       data-testid="portfolio-gross-bes-note"
-      className="kr-surface-subtle kr-tabular flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-700"
+      className="kr-surface-subtle kr-tabular flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-600"
     >
       <span>
+        {tr.overview.grossTotalIncludingUnvestedBes}:{" "}
         <strong className="font-semibold text-slate-900">
-          {tr.overview.grossTotalIncludingUnvestedBes}:
-        </strong>{" "}
-        <MaskedAmount amount={besBreakdown.grossPortfolioTry} currency="TRY" />
+          <MaskedAmount amount={besBreakdown.grossPortfolioTry} currency="TRY" />
+        </strong>
       </span>
-      <span className="text-slate-600">
+      <span>
         {tr.overview.besGrossNetDiffLabel}{" "}
+        <MaskedAmount amount={besBreakdown.unvestedStateContributionTry} currency="TRY" /> · Net:{" "}
         <strong className="font-semibold text-slate-900">
-          <MaskedAmount amount={besBreakdown.unvestedStateContributionTry} currency="TRY" />
-        </strong>{" "}
-        · Net: <MaskedAmount amount={besBreakdown.netVestedPortfolioTry} currency="TRY" />
+          <MaskedAmount amount={besBreakdown.netVestedPortfolioTry} currency="TRY" />
+        </strong>
       </span>
     </div>
   );

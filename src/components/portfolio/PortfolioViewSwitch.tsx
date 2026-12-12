@@ -49,8 +49,13 @@ export function PortfolioViewSwitch({
             aria-pressed={active}
             onClick={() => onChange(option.id)}
             className={`kr-touch-target inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md px-3 text-xs font-semibold ${
-              active ? "kr-chip-active" : "border-0 bg-transparent text-slate-800 hover:bg-slate-100"
+              active ? "border text-slate-900" : "border border-transparent bg-transparent text-slate-500 hover:text-slate-800"
             }`}
+            style={
+              active
+                ? { backgroundColor: "var(--bg-surface-1)", borderColor: "var(--border-strong)" }
+                : undefined
+            }
           >
             {option.label}
           </button>
