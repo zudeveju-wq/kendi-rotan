@@ -154,7 +154,7 @@ describe("Portföy: varsayılan kapalı akordeon, Bugün/Toplam K-Z ayrımı ve 
 
     // Kategori akordeon başlıkları
     const bistDailyHeader = host.querySelector('[data-testid="category-group-daily-BIST"]');
-    expect(bistDailyHeader?.textContent).toContain("+1,50%");
+    expect(bistDailyHeader?.textContent).toContain("+%1,50");
     expect(bistDailyHeader?.textContent).toContain(formatMoney("300.00", "TRY", false));
 
     const fundDailyHeader = host.querySelector('[data-testid="category-group-daily-FUND"]');
@@ -164,11 +164,11 @@ describe("Portföy: varsayılan kapalı akordeon, Bugün/Toplam K-Z ayrımı ve 
     await clickTestId(host, "category-group-toggle-BIST");
     await clickTestId(host, "category-group-toggle-FUND");
 
-    expect(host.querySelector('[data-testid="holding-daily-pct-h-thy"]')?.textContent).toBe("+5,00%");
+    expect(host.querySelector('[data-testid="holding-daily-pct-h-thy"]')?.textContent).toBe("+%5,00");
     expect(host.querySelector('[data-testid="holding-daily-amt-h-thy"]')?.textContent).toContain(
       formatMoney("500.00", "TRY", false),
     );
-    expect(host.querySelector('[data-testid="holding-daily-pct-h-garan"]')?.textContent).toBe("-2,00%");
+    expect(host.querySelector('[data-testid="holding-daily-pct-h-garan"]')?.textContent).toBe("-%2,00");
     expect(host.querySelector('[data-testid="holding-daily-amt-h-garan"]')?.textContent).toContain(
       formatMoney("-200.00", "TRY", false),
     );
@@ -177,7 +177,7 @@ describe("Portföy: varsayılan kapalı akordeon, Bugün/Toplam K-Z ayrımı ve 
 
     // Kâr / Zarar sekmesine geç: toplam maliyet bazlı K/Z görünmeli
     await clickTestId(host, "portfolio-view-pnl");
-    expect(host.querySelector('[data-testid="holding-pnl-h-thy"]')?.textContent).toBe("+31,25%");
+    expect(host.querySelector('[data-testid="holding-pnl-h-thy"]')?.textContent).toBe("+%31,25");
     expect(host.querySelector('[data-testid="holding-pnl-amt-h-thy"]')?.textContent).toContain(
       formatMoney("2500.00", "TRY", false),
     );

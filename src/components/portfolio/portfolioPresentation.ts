@@ -268,8 +268,8 @@ export function metricTone(raw: string): MetricTone {
 export function signedPctLabel(raw: string): string {
   const dec = money(raw);
   const body = dec.abs().toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2).replace(".", ",");
-  if (dec.isZero()) return `${body}%`;
-  return `${dec.gt(0) ? "+" : "-"}${body}%`;
+  if (dec.isZero()) return `%${body}`;
+  return `${dec.gt(0) ? "+" : "-"}%${body}`;
 }
 
 function sharePct(partTry: string, totalTry: string): string {

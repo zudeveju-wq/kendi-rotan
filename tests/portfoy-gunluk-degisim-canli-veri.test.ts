@@ -196,11 +196,11 @@ describe("Portföy Günlük Değişim (Canlı API + Değer/Bugün ve K/Z Görün
 
     // Değer / Bugün modu: grup başlığı ve satırda gerçek günlük değişim
     const cryptoHeader = host.querySelector('[data-testid="category-group-daily-CRYPTO"]');
-    expect(cryptoHeader?.textContent).toContain("+10,00%");
+    expect(cryptoHeader?.textContent).toContain("+%10,00");
     expect(cryptoHeader?.textContent).toContain(formatMoney("1000.00", "TRY", false));
 
     await clickTestId(host, "category-group-toggle-CRYPTO");
-    expect(host.querySelector('[data-testid="holding-daily-pct-h-arb"]')?.textContent).toBe("+10,00%");
+    expect(host.querySelector('[data-testid="holding-daily-pct-h-arb"]')?.textContent).toBe("+%10,00");
     expect(host.querySelector('[data-testid="holding-daily-amt-h-arb"]')?.textContent).toContain(
       formatMoney("1000.00", "TRY", false),
     );
@@ -208,9 +208,9 @@ describe("Portföy Günlük Değişim (Canlı API + Değer/Bugün ve K/Z Görün
     // Kâr / Zarar (Genel Portföy) modu: hem toplam K/Z hem günlük değişim birlikte görünür
     await clickTestId(host, "portfolio-view-pnl");
     expect(host.querySelector('[data-testid="category-group-pnl-CRYPTO"]')?.textContent).toContain("Net K/Z");
-    expect(host.querySelector('[data-testid="category-group-daily-CRYPTO"]')?.textContent).toContain("+10,00%");
-    expect(host.querySelector('[data-testid="holding-pnl-h-arb"]')?.textContent).toBe("-45,00%");
-    expect(host.querySelector('[data-testid="holding-pnl-daily-h-arb"]')?.textContent).toContain("+10,00%");
+    expect(host.querySelector('[data-testid="category-group-daily-CRYPTO"]')?.textContent).toContain("+%10,00");
+    expect(host.querySelector('[data-testid="holding-pnl-h-arb"]')?.textContent).toBe("-%45,00");
+    expect(host.querySelector('[data-testid="holding-pnl-daily-h-arb"]')?.textContent).toContain("+%10,00");
 
     await act(async () => {
       root.unmount();

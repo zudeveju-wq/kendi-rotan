@@ -107,7 +107,7 @@ describe("Özet Ana Kart Cilası, Grafik En Düşük/En Yüksek ve Ayarlar Şeff
     );
 
     expect(host.querySelector('[data-testid="xray-approx-usd"]')?.textContent).toBe("≈ $10.000");
-    expect(host.querySelector('[data-testid="xray-daily-pct"]')?.textContent).toBe("+1,18%");
+    expect(host.querySelector('[data-testid="xray-daily-pct"]')?.textContent).toBe("+%1,18");
     expect(host.querySelector('[data-testid="overview-human-summary"]')?.textContent).toContain(
       "Portföyünün %60'ı ABD Borsaları tarafında.",
     );

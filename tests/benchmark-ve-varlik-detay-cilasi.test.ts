@@ -222,7 +222,7 @@ describe("Varlık detay çekmecesi başlık, 24s değişim ve TR sayı", () => {
     expect(openHtml).toContain("0,4521");
     expect(openHtml).toContain("0,00842");
     expect(openHtml).toContain("12,5");
-    expect(openHtml).toContain("+1,25%");
+    expect(openHtml).toContain("+%1,25");
     expect(openHtml).not.toContain("0.4521");
     expect(openHtml).not.toContain("0.00842");
     expect(openHtml).not.toContain("1.25");

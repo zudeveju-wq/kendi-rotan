@@ -248,7 +248,7 @@ describe("Ortak decimal.js Günlük Hesap Motoru (TL/USD Bileşik Kur + Tutarlı
       );
     });
 
-    expect(host.querySelector('[data-testid="xray-daily-pct"]')?.textContent).toBe("+3,02%");
+    expect(host.querySelector('[data-testid="xray-daily-pct"]')?.textContent).toBe("+%3,02");
     expect(host.querySelector('[data-testid="xray-daily-amt"]')?.textContent).toContain("302,00");
 
     await act(async () => {
