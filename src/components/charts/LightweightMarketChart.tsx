@@ -378,6 +378,7 @@ export function LightweightMarketChart({
         <div
           ref={containerRef}
           data-testid="lightweight-chart-canvas"
+          data-right-price-scale="visible"
           className="kr-chart-host mt-3 min-w-0 w-full overflow-hidden rounded-md border border-slate-200 bg-white"
           style={{ minHeight: `${height}px` }}
         />

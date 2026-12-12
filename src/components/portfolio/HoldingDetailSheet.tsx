@@ -14,12 +14,17 @@ import {
   sanitizeCustomPortfolios,
   toDecimal,
   type CustomPortfolio,
+  type HoldingDailyPerformance,
   type TradeSide,
 } from "@/core/finance";
 import {
+  dailyChangeLabel,
   formatSharePctLabel,
+  formatTrQuantity,
+  holdingDetailHeading,
   holdingPortfolioSharePct,
-  portfolioHoldingTitle,
+  signedPctLabel,
+  unitPriceTry,
 } from "./portfolioPresentation";
 import { HoldingDetailBreakdown } from "./HoldingDetailBreakdown";
 import { HoldingDetailMenu } from "./HoldingDetailMenu";
@@ -40,19 +45,13 @@ export interface HoldingDetailSheetProps {
   refreshingHistoricalFx?: boolean;
   onOpenChart?: (symbol: string) => void;
   portfolios?: readonly CustomPortfolio[];
+  holdingDaily?: HoldingDailyPerformance | null;
+  dailyByHoldingId?: ReadonlyMap<string, HoldingDailyPerformance>;
   onMovePortfolio?: (targetPortfolioId: string) => void;
   portfolioBreakdown?: ReadonlyArray<HoldingRecord>;
   onSelectBreakdownHolding?: (holdingId: string) => void;
   isConsolidated?: boolean;
   tradePortfolioNames?: Record<string, string>;
-}
-
-function formatQty(raw: string): string {
-  try {
-    return toDecimal(raw).toDecimalPlaces(4).toString();
-  } catch {
-    return raw;
-  }
 }
 
 function formatDerivedUnit(value: ReturnType<typeof toDecimal>): string {
@@ -74,6 +73,8 @@ export function HoldingDetailSheet({
   refreshingHistoricalFx,
   onOpenChart,
   portfolios,
+  holdingDaily = null,
+  dailyByHoldingId,
   onMovePortfolio,
   portfolioBreakdown,
   onSelectBreakdownHolding,
@@ -83,10 +84,12 @@ export function HoldingDetailSheet({
   const { isPrivacyMode } = usePrivacy();
   const [chartOpen, setChartOpen] = useState(false);
 
-  const titleParts = portfolioHoldingTitle(holding.symbol, holding.name);
-  const sheetTitle = titleParts.secondaryName
-    ? `${titleParts.symbol} — ${titleParts.secondaryName}`
-    : titleParts.symbol;
+  const heading = holdingDetailHeading({
+    symbol: holding.symbol,
+    name: holding.name,
+    assetClass: holding.assetClass,
+    subType: holding.subType,
+  });
 
   const safePortfolios = portfolios ? sanitizeCustomPortfolios(portfolios) : [];
   const currentPortfolioId =
@@ -128,6 +131,10 @@ export function HoldingDetailSheet({
           : null;
   const hasAvgCostUsd = Boolean(avgCostUsdRaw && toDecimal(avgCostUsdRaw).gt(0));
   const canShowChart = holding.assetClass !== "TL_CASH";
+  const lastUnit =
+    holding.unitPrice && toDecimal(holding.unitPrice).gt(0)
+      ? holding.unitPrice
+      : unitPriceTry(holding.marketValueTry, holding.quantity);
   const shareLabel =
     !isClosed && totalPortfolioTry && toDecimal(totalPortfolioTry).gt(0)
       ? formatSharePctLabel(holdingPortfolioSharePct(holding.marketValueTry, totalPortfolioTry))
@@ -135,7 +142,8 @@ export function HoldingDetailSheet({
 
   return (
     <RecordEditSheet
-      title={sheetTitle}
+      title={heading.title}
+      subtitle={heading.subtitle}
       testId="holding-detail-sheet"
       closeButtonVariant="icon"
       headerRightExtra={
@@ -157,7 +165,7 @@ export function HoldingDetailSheet({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-full border border-slate-200 kr-surface-subtle px-2.5 py-0.5 font-medium text-slate-700">
-            {ASSET_CLASS_LABELS[holding.assetClass]}
+            {heading.chip ?? ASSET_CLASS_LABELS[holding.assetClass]}
           </span>
           {isClosed ? (
             <span className="rounded-full border bg-slate-200 px-2.5 py-0.5 font-medium text-slate-700">
@@ -202,7 +210,7 @@ export function HoldingDetailSheet({
           {canShowChart ? (
             <button
               type="button"
-              aria-label={`${holding.symbol} grafiğini aç`}
+              aria-label={`${heading.title} grafiğini aç`}
               aria-pressed={chartOpen}
               data-testid={`holding-chart-${holding.id}`}
               onClick={() => {
@@ -227,7 +235,7 @@ export function HoldingDetailSheet({
           <div className="rounded-md border border-slate-200 kr-surface-subtle p-3">
             <p className="text-[11px] uppercase text-slate-500">Adet</p>
             <p className="kr-tabular text-base font-bold text-slate-900" data-testid="detail-quantity">
-              {isPrivacyMode ? PRIVACY_MASK : formatQty(holding.quantity)}
+              {isPrivacyMode ? PRIVACY_MASK : formatTrQuantity(holding.quantity)}
             </p>
             <p className="kr-tabular text-xs text-slate-500">
               {shareLabel ? `${tr.portfolio.detailSharePrefix} ${shareLabel}` : ASSET_CLASS_LABELS[holding.assetClass]}
@@ -250,6 +258,9 @@ export function HoldingDetailSheet({
             <p className="text-[11px] uppercase text-slate-500">Güncel Değer</p>
             <p className="kr-tabular text-base font-bold text-slate-900">
               <MaskedAmount amount={holding.marketValueTry} currency="TRY" />
+            </p>
+            <p className="kr-tabular text-xs text-slate-500" data-testid="detail-last-price">
+              <MaskedUnitPrice amount={lastUnit} currency={holding.currency} />
             </p>
             <p className="kr-tabular text-xs text-slate-500">
               ≈ <MaskedAmount amount={marketUsd} currency="USD" />
@@ -275,6 +286,25 @@ export function HoldingDetailSheet({
               />
             </p>
           </div>
+        </div>
+
+        <div
+          data-testid="detail-daily-change"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 kr-surface-subtle px-3 py-2 text-xs"
+        >
+          <span data-testid="detail-daily-label" className="font-medium text-slate-600">
+            {dailyChangeLabel(holding.assetClass)}
+          </span>
+          <span className="kr-tabular font-semibold text-slate-900">
+            {holdingDaily ? (
+              <>
+                {signedPctLabel(holdingDaily.dailyChangePct)}{" "}
+                <MaskedAmount amount={holdingDaily.dailyDelta} currency={holdingDaily.currency} />
+              </>
+            ) : (
+              "—"
+            )}
+          </span>
         </div>
 
         {/* Satış işlemi yoksa Gerçekleşen K/Z gizlenir */}
@@ -305,14 +335,15 @@ export function HoldingDetailSheet({
           <HoldingDetailBreakdown
             items={portfolioBreakdown}
             portfolios={safePortfolios}
-            formatQty={formatQty}
+            formatQty={formatTrQuantity}
+            dailyByHoldingId={dailyByHoldingId}
             onSelectHolding={onSelectBreakdownHolding}
           />
         ) : null}
 
         <HoldingTradeHistorySection
           trades={trades}
-          formatQty={formatQty}
+          formatQty={formatTrQuantity}
           tradePortfolioNames={tradePortfolioNames}
           onUpdateTrade={onUpdateTrade}
           onDeleteTrade={onDeleteTrade}

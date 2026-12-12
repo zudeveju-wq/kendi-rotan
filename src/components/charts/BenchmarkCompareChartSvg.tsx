@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { trMacro } from "@/content/trMacro";
 import { PRIVACY_MASK, toDecimal } from "@/core/finance";
 import {
   getBenchmarkDefinition,
@@ -13,7 +12,13 @@ import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 export const BENCHMARK_PORTFOLIO_COLOR = "#3B82F6";
 export const BENCHMARK_TARGET_COLOR = "#F59E0B";
 export const BENCHMARK_ZERO_COLOR = "#94A3B8";
-const VIEWBOX_WIDTH = 640;
+
+/** Y etiketleri solda, tarih etiketleri altta kalacak viewBox ve kenar boşlukları. */
+export const BENCHMARK_SVG_FRAME = {
+  width: 640,
+  height: 228,
+  padding: { left: 78, right: 18, top: 14, bottom: 34 },
+} as const;
 
 export interface BenchmarkHoverReadout {
   isoDate: string;
@@ -31,18 +36,29 @@ export function formatBenchmarkQuoteTr(raw: string): string {
 
 export function formatSignedPctTr(raw: string | null): string {
   if (!raw) return "%0,00";
-  const dec = toDecimal(raw);
-  const absFormatted = dec.abs().toFixed(2).replace(".", ",");
-  if (dec.gt(0)) return `+%${absFormatted}`;
-  if (dec.lt(0)) return `-%${absFormatted}`;
-  return `%${absFormatted}`;
+  try {
+    const dec = toDecimal(raw);
+    if (!dec.isFinite()) return "%0,00";
+    const absFormatted = dec.abs().toFixed(2).replace(".", ",");
+    if (dec.gt(0)) return `+%${absFormatted}`;
+    if (dec.lt(0)) return `-%${absFormatted}`;
+    return `%${absFormatted}`;
+  } catch {
+    return "%0,00";
+  }
 }
 
 export function formatAxisPctTr(raw: string): string {
-  const dec = toDecimal(raw);
-  if (dec.isZero()) return "%0";
-  const absFormatted = dec.abs().toFixed(1).replace(".", ",");
-  return dec.gt(0) ? `+%${absFormatted}` : `-%${absFormatted}`;
+  try {
+    const dec = toDecimal(raw);
+    if (!dec.isFinite() || dec.isZero()) return "%0";
+    const abs = dec.abs();
+    const digits = abs.gte("0.1") ? 1 : 2;
+    const absFormatted = abs.toFixed(digits).replace(".", ",");
+    return dec.gt(0) ? `+%${absFormatted}` : `-%${absFormatted}`;
+  } catch {
+    return "%0";
+  }
 }
 
 export interface BenchmarkCompareChartSvgProps {
@@ -61,7 +77,7 @@ function nearestPointIndex(
   pointCount: number,
 ): number {
   if (pointCount <= 1 || rectWidth <= 0) return 0;
-  const viewX = ((clientX - rectLeft) / rectWidth) * VIEWBOX_WIDTH;
+  const viewX = ((clientX - rectLeft) / rectWidth) * BENCHMARK_SVG_FRAME.width;
   const inner = Math.max(1, plotRight - plotLeft);
   const ratio = (viewX - plotLeft) / inner;
   const idx = Math.round(ratio * Math.max(1, pointCount - 1));
@@ -73,19 +89,40 @@ function polylineX(polyline: string, index: number): number {
   return Number.isFinite(x) ? x : 0;
 }
 
-function LegendCapsule({ color, testId }: { color: string; testId: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width="16"
-      height="3"
-      viewBox="0 0 16 3"
-      data-testid={testId}
-      className="inline-block h-[3px] w-4 shrink-0 rounded-full"
-    >
-      <rect width="16" height="3" rx="1.5" fill={color} />
-    </svg>
-  );
+function finiteCoord(value: number, fallback: number): number {
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function safePolyline(points: string): string {
+  if (!points || points.includes("NaN") || points.includes("Infinity")) return "";
+  return points;
+}
+
+function shortTrDate(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return match ? `${match[3]}.${match[2]}` : iso;
+}
+
+function placeYLabels(geometry: BenchmarkSvgGeometry) {
+  const maxText = formatAxisPctTr(geometry.maxPct);
+  const minText = formatAxisPctTr(geometry.minPct);
+  const labelX = Math.max(36, finiteCoord(geometry.plotLeft, 78) - 8);
+  const maxY = Math.max(12, finiteCoord(geometry.plotTop, 14) + 11);
+  const minY = Math.max(maxY + 16, finiteCoord(geometry.plotBottom, 190) - 4);
+  let zeroY = finiteCoord(geometry.zeroY, (maxY + minY) / 2) + 4;
+  if (Math.abs(zeroY - maxY) < 14) zeroY = maxY + 14;
+  if (Math.abs(zeroY - minY) < 14) zeroY = minY - 14;
+  const low = Math.min(maxY + 12, minY - 12);
+  const high = Math.max(maxY + 12, minY - 12);
+  zeroY = Math.min(high, Math.max(low, zeroY));
+  return {
+    labelX,
+    maxY,
+    minY,
+    zeroY,
+    maxText,
+    minText,
+  };
 }
 
 function confirmLine(comparison: BenchmarkComparisonResult, masked: boolean): string | null {
@@ -149,73 +186,26 @@ export function BenchmarkCompareChartSvg({
   };
 
   const priceText = confirmLine(comparison, isPrivacyMode);
-  const labelX = Math.max(4, geometry.plotLeft - 8);
-  const maxLabelY = geometry.plotTop + 4;
-  const minLabelY = geometry.plotBottom + 3;
-  const rawZeroY = geometry.zeroY + 4;
-  const zeroLabelY =
-    Math.abs(rawZeroY - maxLabelY) < 13
-      ? maxLabelY + 13
-      : Math.abs(rawZeroY - minLabelY) < 13
-        ? minLabelY - 13
-        : rawZeroY;
+  const yLabels = placeYLabels(geometry);
+  const portfolioLine = safePolyline(geometry.portfolioPolyline);
+  const benchmarkLine = safePolyline(geometry.benchmarkPolyline);
+  const firstIso = comparison.points[0]?.isoDate ?? comparison.startIsoDate;
+  const lastIso = comparison.points[comparison.points.length - 1]?.isoDate ?? comparison.endIsoDate;
+  const midIso =
+    comparison.points.length > 2
+      ? comparison.points[Math.floor((comparison.points.length - 1) / 2)]?.isoDate
+      : null;
+  const dateY = BENCHMARK_SVG_FRAME.height - 10;
+  const plotLeft = finiteCoord(geometry.plotLeft, BENCHMARK_SVG_FRAME.padding.left);
+  const plotRight = finiteCoord(geometry.plotRight, BENCHMARK_SVG_FRAME.width - BENCHMARK_SVG_FRAME.padding.right);
+  const plotTop = finiteCoord(geometry.plotTop, BENCHMARK_SVG_FRAME.padding.top);
+  const plotBottom = finiteCoord(geometry.plotBottom, BENCHMARK_SVG_FRAME.height - BENCHMARK_SVG_FRAME.padding.bottom);
+  const zeroY = finiteCoord(geometry.zeroY, (plotTop + plotBottom) / 2);
 
   return (
-    <div className="min-w-0 space-y-2.5">
-      <div
-        data-testid="benchmark-legend"
-        className="kr-tabular flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[11px] text-slate-600"
-      >
-        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-          <span
-            data-testid="benchmark-legend-portfolio"
-            className="inline-flex items-center gap-1.5 font-medium text-slate-800"
-          >
-            <LegendCapsule color={BENCHMARK_PORTFOLIO_COLOR} testId="benchmark-legend-portfolio-swatch" />
-            {trMacro.benchmark.portfolioLegend} ({scopeLabel})
-          </span>
-
-          <span
-            data-testid="benchmark-legend-target"
-            className="inline-flex items-center gap-1.5 font-medium text-slate-800"
-          >
-            <LegendCapsule color={BENCHMARK_TARGET_COLOR} testId="benchmark-legend-target-swatch" />
-            {comparison.benchmarkLabel} ({comparison.benchmarkSymbol})
-          </span>
-
-          <span
-            data-testid="benchmark-legend-baseline"
-            className="inline-flex items-center gap-1.5 text-slate-500"
-          >
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="3"
-              viewBox="0 0 16 3"
-              data-testid="benchmark-legend-zero-swatch"
-              className="inline-block h-[3px] w-4 shrink-0"
-            >
-              <line
-                x1="0"
-                y1="1.5"
-                x2="16"
-                y2="1.5"
-                stroke={BENCHMARK_ZERO_COLOR}
-                strokeWidth="1.5"
-                strokeDasharray="3 2"
-              />
-            </svg>
-            {trMacro.benchmark.baselineLabel}
-          </span>
-        </div>
-
-        <span data-testid="benchmark-date-range" className="text-slate-500">
-          {comparison.startIsoDate} → {comparison.endIsoDate}
-        </span>
-      </div>
-
+    <div className="min-w-0 space-y-2">
       <svg
-        viewBox={`0 0 ${VIEWBOX_WIDTH} 200`}
+        viewBox={`0 0 ${BENCHMARK_SVG_FRAME.width} ${BENCHMARK_SVG_FRAME.height}`}
         role="img"
         aria-label={`${scopeLabel} ve ${comparison.benchmarkLabel} %0 bazlı kıyaslama grafiği`}
         data-testid="benchmark-compare-svg"
@@ -224,101 +214,46 @@ export function BenchmarkCompareChartSvg({
         onPointerLeave={onPointerLeave}
       >
         {/* Yatay yardımcı çizgiler (üst ve alt sınır) */}
+        <line x1={plotLeft} x2={plotRight} y1={plotTop} y2={plotTop} stroke="#e2e8f0" strokeWidth="1" />
+        <line x1={plotLeft} x2={plotRight} y1={plotBottom} y2={plotBottom} stroke="#e2e8f0" strokeWidth="1" />
         <line
-          x1={geometry.plotLeft}
-          x2={geometry.plotRight}
-          y1={geometry.plotTop}
-          y2={geometry.plotTop}
-          stroke="#e2e8f0"
-          strokeWidth="1"
-        />
-        <line
-          x1={geometry.plotLeft}
-          x2={geometry.plotRight}
-          y1={geometry.plotBottom}
-          y2={geometry.plotBottom}
-          stroke="#e2e8f0"
-          strokeWidth="1"
-        />
-
-        {/* %0,00 kesikli referans çizgisi */}
-        <line
-          x1={geometry.plotLeft}
-          x2={geometry.plotRight}
-          y1={geometry.zeroY}
-          y2={geometry.zeroY}
+          x1={plotLeft}
+          x2={plotRight}
+          y1={zeroY}
+          y2={zeroY}
           stroke={BENCHMARK_ZERO_COLOR}
           strokeWidth="1.25"
           strokeDasharray="4 4"
           data-testid="benchmark-zero-baseline"
         />
-
-        {/* Y ekseni yüzde etiketleri (max %, %0, min %) */}
-        <text
-          x={labelX}
-          y={maxLabelY}
-          textAnchor="end"
-          fontSize="11"
-          fill="#475569"
-          data-testid="benchmark-y-max"
-        >
-          {formatAxisPctTr(geometry.maxPct)}
+        <text x={yLabels.labelX} y={yLabels.maxY} textAnchor="end" fontSize="11" fill="#475569" className="kr-tabular" data-testid="benchmark-y-max">
+          {yLabels.maxText}
         </text>
-        <text
-          x={labelX}
-          y={zeroLabelY}
-          textAnchor="end"
-          fontSize="11"
-          fontWeight="600"
-          fill={BENCHMARK_ZERO_COLOR}
-          data-testid="benchmark-y-zero"
-        >
+        <text x={yLabels.labelX} y={yLabels.zeroY} textAnchor="end" fontSize="11" fontWeight="600" fill={BENCHMARK_ZERO_COLOR} className="kr-tabular" data-testid="benchmark-y-zero">
           %0
         </text>
-        <text
-          x={labelX}
-          y={minLabelY}
-          textAnchor="end"
-          fontSize="11"
-          fill="#475569"
-          data-testid="benchmark-y-min"
-        >
-          {formatAxisPctTr(geometry.minPct)}
+        <text x={yLabels.labelX} y={yLabels.minY} textAnchor="end" fontSize="11" fill="#475569" className="kr-tabular" data-testid="benchmark-y-min">
+          {yLabels.minText}
         </text>
-
-        {/* Benchmark eğrisi (sabit amber) */}
-        <polyline
-          fill="none"
-          stroke={BENCHMARK_TARGET_COLOR}
-          strokeWidth="2"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          points={geometry.benchmarkPolyline}
-          data-testid="benchmark-target-line"
-        />
-
-        {/* Portföy eğrisi (sabit mavi) */}
-        <polyline
-          fill="none"
-          stroke={BENCHMARK_PORTFOLIO_COLOR}
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          points={geometry.portfolioPolyline}
-          data-testid="benchmark-portfolio-line"
-        />
-
-        {guideX !== null ? (
-          <line
-            x1={guideX}
-            x2={guideX}
-            y1={geometry.plotTop}
-            y2={geometry.plotBottom}
-            stroke={BENCHMARK_ZERO_COLOR}
-            strokeWidth="1"
-            pointerEvents="none"
-            data-testid="benchmark-hover-guide"
-          />
+        <text x={plotLeft} y={dateY} textAnchor="start" fontSize="11" fill="#64748b" className="kr-tabular" data-testid="benchmark-x-start">
+          {shortTrDate(firstIso)}
+        </text>
+        {midIso ? (
+          <text x={(plotLeft + plotRight) / 2} y={dateY} textAnchor="middle" fontSize="11" fill="#64748b" className="kr-tabular" data-testid="benchmark-x-mid">
+            {shortTrDate(midIso)}
+          </text>
+        ) : null}
+        <text x={plotRight} y={dateY} textAnchor="end" fontSize="11" fill="#64748b" className="kr-tabular" data-testid="benchmark-x-end">
+          {shortTrDate(lastIso)}
+        </text>
+        {benchmarkLine ? (
+          <polyline fill="none" stroke={BENCHMARK_TARGET_COLOR} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" points={benchmarkLine} data-testid="benchmark-target-line" />
+        ) : null}
+        {portfolioLine ? (
+          <polyline fill="none" stroke={BENCHMARK_PORTFOLIO_COLOR} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" points={portfolioLine} data-testid="benchmark-portfolio-line" />
+        ) : null}
+        {guideX !== null && Number.isFinite(guideX) ? (
+          <line x1={guideX} x2={guideX} y1={plotTop} y2={plotBottom} stroke={BENCHMARK_ZERO_COLOR} strokeWidth="1" pointerEvents="none" data-testid="benchmark-hover-guide" />
         ) : null}
       </svg>
 

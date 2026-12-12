@@ -10,12 +10,15 @@ import {
   resolveFallbackPortfolioId,
   toDecimal,
   type CustomPortfolio,
+  type HoldingDailyPerformance,
 } from "@/core/finance";
+import { dailyChangeLabel, signedPctLabel } from "./portfolioPresentation";
 
 export interface HoldingDetailBreakdownProps {
   items: ReadonlyArray<HoldingRecord>;
   portfolios: readonly CustomPortfolio[];
   formatQty: (raw: string) => string;
+  dailyByHoldingId?: ReadonlyMap<string, HoldingDailyPerformance>;
   onSelectHolding?: (holdingId: string) => void;
 }
 
@@ -26,6 +29,7 @@ export function HoldingDetailBreakdown({
   items,
   portfolios,
   formatQty,
+  dailyByHoldingId,
   onSelectHolding,
 }: HoldingDetailBreakdownProps) {
   const { isPrivacyMode } = usePrivacy();
@@ -55,6 +59,7 @@ export function HoldingDetailBreakdown({
           const wacDec = qtyDec.gt(0) ? costDec.div(qtyDec) : toDecimal("0");
           const wacScale = quoteFractionDigits(wacDec);
           const wacStr = item.averageCostTry ?? wacDec.toDecimalPlaces(wacScale).toFixed(wacScale);
+          const daily = dailyByHoldingId?.get(item.id) ?? null;
           return (
             <li
               key={item.id}
@@ -66,6 +71,20 @@ export function HoldingDetailBreakdown({
                 <p className="kr-tabular text-[11px] text-slate-500">
                   {isPrivacyMode ? PRIVACY_MASK : formatQty(item.quantity)} adet · Ort. Maliyet:{" "}
                   <MaskedUnitPrice amount={wacStr} currency="TRY" />
+                </p>
+                <p
+                  data-testid={`detail-breakdown-daily-${item.id}`}
+                  className="kr-tabular text-[11px] text-slate-600"
+                >
+                  {dailyChangeLabel(item.assetClass)}:{" "}
+                  {daily ? (
+                    <>
+                      {signedPctLabel(daily.dailyChangePct)}{" "}
+                      <MaskedAmount amount={daily.dailyDelta} currency={daily.currency} />
+                    </>
+                  ) : (
+                    "—"
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-2">

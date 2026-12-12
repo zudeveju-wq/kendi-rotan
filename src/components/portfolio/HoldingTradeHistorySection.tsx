@@ -5,6 +5,7 @@ import type { PortfolioTradeEditPatch } from "@/components/dashboard/recordTypes
 import { MaskedAmount, MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { PRIVACY_MASK, toDecimal, type PortfolioTradeRecord } from "@/core/finance";
+import { formatTrRate } from "./portfolioPresentation";
 import { TradeRowEditPanel } from "./TradeRowEditPanel";
 
 const DEFAULT_VISIBLE_TRADES = 5;
@@ -148,7 +149,7 @@ export function HoldingTradeHistorySection({
                       className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-2.5 py-2"
                     >
                       <span className="kr-tabular text-[11px] text-slate-500">
-                        Kur: {toDecimal(trade.fxAtTradeDate).toFixed(4)}
+                        Kur: {isPrivacyMode ? PRIVACY_MASK : formatTrRate(trade.fxAtTradeDate)}
                         {isBuy ? (
                           <>
                             {" "}

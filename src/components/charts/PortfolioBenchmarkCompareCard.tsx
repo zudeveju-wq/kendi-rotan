@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  BENCHMARK_SVG_FRAME,
   BenchmarkCompareChartSvg,
   type BenchmarkHoverReadout,
 } from "@/components/charts/BenchmarkCompareChartSvg";
@@ -62,15 +63,8 @@ const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400/70";
 
 const chipClass = (active: boolean) =>
-  `kr-touch-target shrink-0 whitespace-nowrap rounded-md border px-2.5 text-xs font-semibold transition-colors ${FOCUS_RING} ${
-    active ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-  }`;
-
-const rangeBtnClass = (active: boolean) =>
-  `kr-touch-target shrink-0 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors ${FOCUS_RING} ${
-    active
-      ? "bg-slate-900 text-white shadow-sm"
-      : "bg-transparent text-slate-600 hover:bg-slate-200/70"
+  `kr-filter-chip kr-touch-target shrink-0 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold ${FOCUS_RING} ${
+    active ? "is-selected" : ""
   }`;
 
 /**
@@ -236,38 +230,39 @@ export function PortfolioBenchmarkCompareCard({
 
   const geometry = useMemo(
     () =>
-      computeBenchmarkSvgGeometry(comparison.points, 640, 200, {
-        left: 58,
-        right: 16,
-        top: 18,
-        bottom: 18,
-      }),
+      computeBenchmarkSvgGeometry(
+        comparison.points,
+        BENCHMARK_SVG_FRAME.width,
+        BENCHMARK_SVG_FRAME.height,
+        BENCHMARK_SVG_FRAME.padding,
+      ),
     [comparison.points],
   );
 
   return (
     <div
       data-testid="portfolio-benchmark-compare-card"
-      className="kr-card mt-3 min-w-0 space-y-3 p-4"
+      className="kr-card mt-3 min-w-0 space-y-2 p-3 sm:p-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-slate-900">{trMacro.benchmark.title}</h3>
-          <p data-testid="benchmark-active-meta" className="text-xs text-slate-600">
-            {resolvedScopeLabel} · {selectedRange}
-          </p>
-        </div>
-
-        <BenchmarkSummaryReadout comparison={comparison} hover={hoverReadout} />
+      <div className="flex min-w-0 items-baseline justify-between gap-2">
+        <h3 className="min-w-0 truncate text-sm font-semibold leading-5 text-slate-900">{trMacro.benchmark.title}</h3>
+        <p data-testid="benchmark-active-meta" className="shrink-0 text-xs text-slate-600">
+          {resolvedScopeLabel} · {selectedRange}
+        </p>
       </div>
 
-      {/* Kapsam Seçici (Tümü + aktif varlık sınıfları + özel portföyler) */}
+      <BenchmarkSummaryReadout
+        comparison={comparison}
+        hover={hoverReadout}
+        scopeLabel={resolvedScopeLabel}
+      />
+
       {scopeOptions.length > 1 ? (
         <div
           role="group"
           aria-label={trMacro.benchmark.scopeSelectorAria}
           data-testid="benchmark-scope-group"
-          className="flex gap-1.5 overflow-x-auto pb-0.5"
+          className="flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-0.5"
         >
           {scopeOptions.map((opt) => (
             <button
@@ -284,47 +279,44 @@ export function PortfolioBenchmarkCompareCard({
         </div>
       ) : null}
 
-      {/* Zaman Aralığı (1A · 3A · 6A · YBB · 1Y · TÜMÜ) + Benchmark Çipleri */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="group"
-          aria-label={trMacro.benchmark.rangeSelectorAria}
-          data-testid="benchmark-range-group"
-          className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1"
-        >
-          {BENCHMARK_RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              data-testid={`benchmark-range-${r}`}
-              aria-pressed={selectedRange === r}
-              onClick={() => setSelectedRange(r)}
-              className={rangeBtnClass(selectedRange === r)}
-            >
-              {trMacro.benchmark.ranges[r]}
-            </button>
-          ))}
-        </div>
+      <div
+        role="group"
+        aria-label={trMacro.benchmark.rangeSelectorAria}
+        data-testid="benchmark-range-group"
+        className="flex max-w-full flex-nowrap gap-1 overflow-x-auto"
+      >
+        {BENCHMARK_RANGES.map((r) => (
+          <button
+            key={r}
+            type="button"
+            data-testid={`benchmark-range-${r}`}
+            aria-pressed={selectedRange === r}
+            onClick={() => setSelectedRange(r)}
+            className={chipClass(selectedRange === r)}
+          >
+            {trMacro.benchmark.ranges[r]}
+          </button>
+        ))}
+      </div>
 
-        <div
-          role="group"
-          aria-label={trMacro.benchmark.selectorAria}
-          data-testid="benchmark-chip-group"
-          className="flex max-w-full gap-1.5 overflow-x-auto pb-0.5"
-        >
-          {BENCHMARK_DEFINITIONS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={`benchmark-chip-${item.id}`}
-              aria-pressed={selectedId === item.id}
-              onClick={() => setSelectedId(item.id)}
-              className={chipClass(selectedId === item.id)}
-            >
-              {trMacro.benchmark.chips[item.id]}
-            </button>
-          ))}
-        </div>
+      <div
+        role="group"
+        aria-label={trMacro.benchmark.selectorAria}
+        data-testid="benchmark-chip-group"
+        className="flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-0.5"
+      >
+        {BENCHMARK_DEFINITIONS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-testid={`benchmark-chip-${item.id}`}
+            aria-pressed={selectedId === item.id}
+            onClick={() => setSelectedId(item.id)}
+            className={chipClass(selectedId === item.id)}
+          >
+            {trMacro.benchmark.chips[item.id]}
+          </button>
+        ))}
       </div>
 
       {loading && !comparison.hasEnoughData ? (

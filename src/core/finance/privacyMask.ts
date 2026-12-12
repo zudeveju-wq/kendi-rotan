@@ -164,7 +164,25 @@ const AXIS_SUFFIX: Record<CurrencyCode, string> = {
   EUR: "€",
 };
 
-/** Lightweight Charts eksen/crosshair etiketi. */
+/** Eksen etiketi: < 10 en az 4 hane, < 0,01 en az 6, >= 10 tam 2 hane. */
+function axisFractionBounds(abs: Decimal): { max: number; min: number } {
+  if (!abs.isFinite() || abs.isZero() || abs.gte(10)) return { max: 2, min: 2 };
+  if (abs.lt("0.0001")) return { max: 8, min: 6 };
+  if (abs.lt("0.01")) return { max: 6, min: 4 };
+  return { max: 4, min: 4 };
+}
+
+function formatAxisGrouped(parsed: Decimal): string {
+  const { max, min } = axisFractionBounds(parsed.abs());
+  const fixed = parsed.abs().toDecimalPlaces(max, Decimal.ROUND_HALF_UP).toFixed(max);
+  const [intPart, decRaw] = fixed.split(".");
+  let decPart = decRaw ?? "";
+  while (decPart.length > min && decPart.endsWith("0")) decPart = decPart.slice(0, -1);
+  const sign = parsed.isNegative() ? "-" : "";
+  return `${sign}${groupThousandsTr(intPart ?? "0")},${decPart}`;
+}
+
+/** Lightweight Charts eksen/crosshair etiketi. tr-TR, fiyat büyüklüğüne göre basamak. */
 export function formatAxisQuote(amount: DecimalInput, currency: CurrencyCode): string {
   let parsed: Decimal;
   try {
@@ -175,7 +193,7 @@ export function formatAxisQuote(amount: DecimalInput, currency: CurrencyCode): s
   if (!parsed.isFinite()) {
     return "";
   }
-  return `${formatGroupedAmount(parsed, quoteFractionDigits(parsed))} ${AXIS_SUFFIX[currency]}`;
+  return `${formatAxisGrouped(parsed)} ${AXIS_SUFFIX[currency]}`;
 }
 
 /**

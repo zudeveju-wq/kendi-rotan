@@ -137,7 +137,18 @@ export function chartChromeOptions(palette: ChartPalette) {
       vertLine: { color: palette.crosshair, width: 1 as const, style: 2 as const },
       horzLine: { color: palette.crosshair, width: 1 as const, style: 2 as const },
     },
-    rightPriceScale: { borderColor: palette.border },
+    rightPriceScale: {
+      visible: true,
+      autoScale: true,
+      alignLabels: true,
+      borderVisible: true,
+      borderColor: palette.border,
+      minimumWidth: 84,
+      entireTextOnly: false,
+      ticksVisible: true,
+      scaleMargins: { top: 0.12, bottom: 0.14 },
+    },
+    leftPriceScale: { visible: false },
     timeScale: { borderColor: palette.border, timeVisible: true },
   };
 }
