@@ -2,7 +2,9 @@ import Decimal from "decimal.js";
 import { calculateRealReturnRate } from "./cpiRealReturnEngine";
 import type { PortfolioDailyPerformanceSummary } from "./dailyPerformanceEngine";
 import type { DecimalInput } from "./index";
-import type { NumericString } from "./types";
+import { summarizeActiveTermDeposits } from "./termDepositEngine";
+import type { TermDepositFxRates, TermDepositRecord } from "./termDepositTypes";
+import type { CurrencyCode, NumericString } from "./types";
 
 const ZERO = new Decimal(0);
 const ONE = new Decimal(1);
@@ -19,6 +21,9 @@ export interface FinancialXRayInput {
   fireYearsPart: number | null;
   fireMonthsPart: number | null;
   dailyPerformance?: PortfolioDailyPerformanceSummary | null;
+  termDeposits?: ReadonlyArray<TermDepositRecord>;
+  asOfDate?: string;
+  fxRates?: TermDepositFxRates;
 }
 
 export interface FinancialXRayResult {
@@ -41,6 +46,10 @@ export interface FinancialXRayResult {
   fireProgressPct: NumericString;
   calmStatusMessage: string;
   dailyPerformance: PortfolioDailyPerformanceSummary | null;
+  termDepositTotalTry: NumericString;
+  termDepositActiveCount: number;
+  termDepositMaturityNetInterestTry: NumericString;
+  termDepositMissingFxCurrencies: CurrencyCode[];
 }
 
 /**
@@ -48,9 +57,20 @@ export interface FinancialXRayResult {
  * Net Varlik, TUFE & USD Reel Getiri, Kendi Katkin vs. Piyasa Buyumesi ve FIRE Pisti.
  */
 export function calculateFinancialXRay(input: FinancialXRayInput): FinancialXRayResult {
-  const netWorthDec = Decimal.max(ZERO, new Decimal(input.totalPortfolioTry));
-  const costDec = Decimal.max(ZERO, new Decimal(input.totalCostTry));
   const usdRateDec = new Decimal(input.usdTryRate);
+  const tdSummary =
+    input.termDeposits && input.termDeposits.length > 0 && input.asOfDate
+      ? summarizeActiveTermDeposits(
+          input.termDeposits,
+          input.asOfDate,
+          input.fxRates,
+          input.usdTryRate,
+        )
+      : null;
+  const tdValueDec = tdSummary ? new Decimal(tdSummary.totalValueTry) : ZERO;
+  const tdPrincipalDec = tdSummary ? new Decimal(tdSummary.totalPrincipalTry) : ZERO;
+  const netWorthDec = Decimal.max(ZERO, new Decimal(input.totalPortfolioTry)).plus(tdValueDec);
+  const costDec = Decimal.max(ZERO, new Decimal(input.totalCostTry)).plus(tdPrincipalDec);
   const netWorthUsdDec = usdRateDec.gt(0) ? netWorthDec.div(usdRateDec) : ZERO;
 
   const marketGrowthDec = netWorthDec.minus(costDec);
@@ -137,5 +157,9 @@ export function calculateFinancialXRay(input: FinancialXRayInput): FinancialXRay
     fireProgressPct: input.fireProgressPct,
     calmStatusMessage,
     dailyPerformance: input.dailyPerformance ?? null,
+    termDepositTotalTry: tdSummary ? tdSummary.totalValueTry : "0.00",
+    termDepositActiveCount: tdSummary ? tdSummary.activeCount : 0,
+    termDepositMaturityNetInterestTry: tdSummary ? tdSummary.totalMaturityNetInterestTry : "0.00",
+    termDepositMissingFxCurrencies: tdSummary ? tdSummary.missingFxCurrencies : [],
   };
 }

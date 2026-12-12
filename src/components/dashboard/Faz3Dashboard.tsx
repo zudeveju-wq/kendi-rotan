@@ -180,8 +180,11 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
         fireYearsPart: fire.yearsPart,
         fireMonthsPart: fire.monthsPart,
         dailyPerformance: dailyPerformance.summary,
+        termDeposits: state.termDeposits,
+        asOfDate: getTodayIsoDate(),
+        fxRates: { TRY: "1", USD: state.usdTryRate, ...(marketSyncInfo?.eurTryRate ? { EUR: marketSyncInfo.eurTryRate } : {}) },
       }),
-    [vestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, fire, dailyPerformance.summary],
+    [vestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, state.termDeposits, marketSyncInfo?.eurTryRate, fire, dailyPerformance.summary],
   );
 
   const displayNetCashflow = convertTryToDisplay(monthFlow.netCashflow, displayCurrency, state.usdTryRate);
@@ -332,6 +335,12 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 onResetToDemo={store.resetToDemo} onClearAll={store.clearAllData}
                 onRestoreState={feedback.restoreState}
                 onCommitBulkAssets={feedback.addBulkAssets} driveAutoSync={driveAutoSync}
+                eurTryRate={marketSyncInfo?.eurTryRate}
+                onAddTermDeposit={store.addTermDeposit}
+                onUpdateTermDeposit={store.updateTermDeposit}
+                onCloseTermDeposit={store.closeTermDeposit}
+                onDeleteTermDeposit={store.deleteTermDeposit}
+                onRenewTermDeposit={store.renewTermDeposit}
               />
             ) : null}
           </>

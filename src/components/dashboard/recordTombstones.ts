@@ -1,4 +1,4 @@
-export type TombstoneKind = "holding" | "trade" | "cashflow" | "quickEntry" | "snapshot";
+export type TombstoneKind = "holding" | "trade" | "cashflow" | "quickEntry" | "snapshot" | "termDeposit";
 
 export interface TombstoneEntry {
   kind: TombstoneKind;
@@ -11,6 +11,7 @@ const VALID_PREFIXES = new Set<TombstoneKind>([
   "cashflow",
   "quickEntry",
   "snapshot",
+  "termDeposit",
 ]);
 
 export const MAX_TOMBSTONES = 200;

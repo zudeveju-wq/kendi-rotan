@@ -19,6 +19,7 @@ import {
   type FireProjectionInput,
   type NetWorthSnapshot,
   type RecurringCashflowTemplate,
+  type TermDepositRecord,
 } from "@/core/finance";
 import type { CustomCashflowCategory } from "@/components/fire/customCashflowCategories";
 import type { HoldingRecord, QuickEntryRecord } from "./recordTypes";
@@ -69,6 +70,7 @@ export interface StoredAppState {
   besBasketTemplate?: BesBasketTemplate | null;
   besContracts?: BesContract[];
   besPendingContributions?: BesPendingContribution[];
+  termDeposits?: TermDepositRecord[];
   netWorthSnapshots: NetWorthSnapshot[];
   quickEntries?: QuickEntryRecord[];
   /** Cihazlar arasi senkronizasyonda silinen kayitlarin geri gelmesini onleyen silme kayitlari. */
@@ -202,6 +204,7 @@ export function createDefaultState(): StoredAppState {
     besBasketTemplate: null,
     besContracts: [],
     besPendingContributions: [],
+    termDeposits: [],
     netWorthSnapshots: [],
     quickEntries: [],
     fireSettings: {

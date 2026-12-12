@@ -33,6 +33,7 @@ import { useBesContractActions } from "./useBesContractActions";
 import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
 import { useCustomPortfolioActions } from "./useCustomPortfolioActions";
 import { useRecordActions } from "./useRecordActions";
+import { useTermDepositActions } from "./useTermDepositActions";
 import { useTradeActions } from "./useTradeActions";
 import { mergeVaultStatesDeterministically } from "./vaultConflictMerge";
 
@@ -167,7 +168,7 @@ export function usePortfolioStore() {
       }));
       setMarketSyncInfo({
         lastUpdatedAt: result.updatedAt, updatedCount: result.updatedCount,
-        loading: false, statusMessage: result.statusMessage,
+        loading: false, statusMessage: result.statusMessage, eurTryRate: result.eurTryRate,
       });
       if (!result.statusMessage.startsWith("Çevrimdışı")) {
         lastSuccessfulSyncAtRef.current = Date.now();
@@ -209,6 +210,7 @@ export function usePortfolioStore() {
   const trades = useTradeActions(latestStateRef, setUserState, refreshMarketPrices);
   const budgetTr = useBudgetAndTrActions(setUserState, latestStateRef);
   const besContractsActions = useBesContractActions(setUserState, latestStateRef);
+  const termDepositActions = useTermDepositActions(latestStateRef, setUserState);
   const customPortfolios = useCustomPortfolioActions(
     latestStateRef, setUserState, state.portfolios, records.registerUndo,
   );
@@ -382,7 +384,7 @@ export function usePortfolioStore() {
     refreshHistoricalFx: trades.refreshHistoricalFx,
     removeHolding: records.deleteHolding, deleteHolding: records.deleteHolding, updateHolding: records.updateHolding,
     addCashflow, removeCashflow: records.deleteCashflow, deleteCashflow: records.deleteCashflow, updateCashflow: records.updateCashflow,
-    ...budgetTr, ...besContractsActions, ...customPortfolios,
+    ...budgetTr, ...besContractsActions, ...termDepositActions, ...customPortfolios,
     besExistingPositions: listBesExistingPositions(state.holdings),
     addNetWorthSnapshot, updateNetWorthSnapshot: records.updateNetWorthSnapshot, deleteNetWorthSnapshot: records.deleteNetWorthSnapshot,
     addQuickEntry: records.addQuickEntry, updateQuickEntry: records.updateQuickEntry, deleteQuickEntry: records.deleteQuickEntry,

@@ -158,6 +158,28 @@ export function FinancialXRayCard({
         </p>
       ) : null}
 
+      {xray.termDepositActiveCount > 0 ? (
+        <p
+          data-testid="xray-term-deposit-note"
+          className="kr-tabular text-[11px] text-slate-500"
+        >
+          Vadeli Mevduat ({xray.termDepositActiveCount}):{" "}
+          <MaskedAmount
+            amount={convertTryToDisplay(xray.termDepositTotalTry, displayCurrency, usdTryRate)}
+            currency={displayCurrency}
+          />{" "}
+          · Vade Sonu Tahminî Net:{" "}
+          <MaskedAmount
+            amount={convertTryToDisplay(
+              xray.termDepositMaturityNetInterestTry,
+              displayCurrency,
+              usdTryRate,
+            )}
+            currency={displayCurrency}
+          />
+        </p>
+      ) : null}
+
       {humanSummary.length > 0 ? (
         <div
           aria-label={tr.overviewPolish.humanSummaryAria}
