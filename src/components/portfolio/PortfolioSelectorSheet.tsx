@@ -133,7 +133,9 @@ export function PortfolioSelectorSheet({
                     opacity: isAllSelected ? 0.9 : 1,
                   }}
                 >
+                  {grandPnlDec.gt(0) ? "+" : ""}
                   <MaskedAmount amount={grandPnlTry} currency="TRY" /> (
+                  {toDecimal(grandPnlPct).gt(0) ? "+" : ""}
                   <MaskedMetric value={grandPnlPct} isPercentage maskWhenPrivate={false} />)
                 </span>
               </span>
@@ -174,7 +176,9 @@ export function PortfolioSelectorSheet({
                           opacity: selected ? 0.9 : 1,
                         }}
                       >
+                        {toDecimal(item.pnlTry).gt(0) ? "+" : ""}
                         <MaskedAmount amount={item.pnlTry} currency="TRY" /> (
+                        {toDecimal(item.pnlPct).gt(0) ? "+" : ""}
                         <MaskedMetric value={item.pnlPct} isPercentage maskWhenPrivate={false} />)
                       </span>
                     </span>
@@ -184,13 +188,14 @@ export function PortfolioSelectorSheet({
                       type="button"
                       data-testid={`portfolio-row-rename-${item.id}`}
                       aria-label={`${item.name} adını değiştir`}
+                      title="Adı Düzenle"
                       onClick={() => {
                         onClose();
                         onOpenRenameForPortfolio(item.id);
                       }}
-                      className="kr-btn-secondary kr-touch-btn min-h-[48px] min-w-[48px] shrink-0 rounded-lg px-2.5 text-xs font-semibold"
+                      className="kr-btn-secondary kr-touch-btn inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-lg text-sm font-semibold"
                     >
-                      Adı Düzenle
+                      <span aria-hidden="true">✎</span>
                     </button>
                   ) : null}
                 </div>

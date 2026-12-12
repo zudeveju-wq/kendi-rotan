@@ -13,6 +13,7 @@ import {
   type PortfolioGroupingMode,
 } from "./PortfolioSelectorSheet";
 import {
+  ASSET_CLASS_LABELS,
   filterHoldingsByPortfolio,
   PORTFOLIO_FILTER_ALL,
   summarizeCustomPortfolios,
@@ -199,6 +200,8 @@ export function CustomPortfolioBar({
   const isSelectedPnlPositive = toDecimal(selectedPnlTry).gte(0);
   const activeGroupingLabel =
     PORTFOLIO_GROUPING_OPTIONS.find((opt) => opt.id === groupingMode)?.label ?? "Kategoriye Göre";
+  const activeCategoryBadge =
+    categoryFilter !== "ALL" ? (ASSET_CLASS_LABELS[categoryFilter] ?? categoryFilter) : null;
 
   return (
     <div className="space-y-2.5" data-testid="custom-portfolio-bar">
@@ -217,6 +220,15 @@ export function CustomPortfolioBar({
               <span className="min-w-0 truncate text-sm font-bold text-slate-900">
                 {selectedName}
               </span>
+              {activeCategoryBadge ? (
+                <span
+                  data-testid="portfolio-selector-category-badge"
+                  className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-slate-700"
+                  style={{ backgroundColor: "var(--bg-elevated)" }}
+                >
+                  {activeCategoryBadge}
+                </span>
+              ) : null}
               {positionCount !== undefined ? (
                 <span data-testid="portfolio-selector-count" data-count={positionCount} className="kr-tabular shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-500">
                   {positionCount}
