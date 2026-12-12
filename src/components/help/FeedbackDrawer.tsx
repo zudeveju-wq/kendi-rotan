@@ -6,6 +6,7 @@ import {
   clearBlackBoxEvents,
 } from "@/core/observability/blackBox";
 import type { KrErrorCode } from "@/core/observability/errorCatalog";
+import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
 import {
   FEEDBACK_TOPICS,
   MAX_FEEDBACK_NOTE_LENGTH,
@@ -68,17 +69,6 @@ export function FeedbackDrawer({
     setSummaryRefreshKey((prev) => prev + 1);
   }, [open, initialTopic, initialErrorCode]);
 
-  useEffect(() => {
-    if (!open || typeof document === "undefined") return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
   const diagnosticSummary = useMemo(() => {
     void summaryRefreshKey;
     return buildMaskedDiagnosticSummary(15);
@@ -95,10 +85,6 @@ export function FeedbackDrawer({
       }),
     [topic, note, includeDiagnostics, initialErrorCode, diagnosticSummary],
   );
-
-  if (!open) {
-    return null;
-  }
 
   const handleCopySummary = async () => {
     const fullText = buildFeedbackText({
@@ -123,47 +109,39 @@ export function FeedbackDrawer({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Sorun Bildir ve Geri Bildirim"
-      data-testid="feedback-drawer-backdrop"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        data-testid="feedback-drawer"
-        className="flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-xl sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Sabit Üst Başlık */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-slate-900">
-              Geri Bildirim &amp; Sorun Bildir
-            </h2>
-            {initialErrorCode ? (
-              <p className="text-xs text-slate-600" data-testid="feedback-error-code">
-                İlgili kod: <span className="font-mono font-semibold">{initialErrorCode}</span>
-              </p>
-            ) : null}
-          </div>
+    <BottomSheetShell
+      open={open}
+      onClose={onClose}
+      title="Geri Bildirim & Sorun Bildir"
+      subtitle={initialErrorCode ? `İlgili kod: ${initialErrorCode}` : undefined}
+      ariaLabel="Sorun Bildir ve Geri Bildirim"
+      dataTestId="feedback-drawer"
+      footer={
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={mailtoUrl}
+            data-testid="feedback-mailto-link"
+            className="kr-btn-primary flex min-h-[48px] flex-1 items-center justify-center px-4 text-xs font-semibold"
+          >
+            E-posta ile Gönder
+          </a>
           <button
             type="button"
-            onClick={onClose}
-            data-testid="feedback-drawer-close"
-            className="min-h-[48px] min-w-[48px] shrink-0 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+            data-testid="feedback-copy-btn"
+            onClick={() => void handleCopySummary()}
+            className="kr-btn-secondary min-h-[48px] flex-1 px-4 text-xs"
           >
-            Kapat
+            Özeti Kopyala
           </button>
         </div>
-
-        {/* Kaydırılabilir İçerik */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      }
+    >
+      <div className="space-y-4">
           <div
             data-testid="feedback-privacy-strip"
-            className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-900"
+            className="kr-surface-subtle flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-medium"
           >
+            <span className="kr-status-dot" data-tone="positive" aria-hidden="true" />
             Portföy tutarların, varlıkların, notların ve yedek şifren bu özete asla eklenmez.
           </div>
 
@@ -179,11 +157,7 @@ export function FeedbackDrawer({
                     data-testid={`feedback-topic-${item.id}`}
                     aria-pressed={selected}
                     onClick={() => setTopic(item.id)}
-                    className={`min-h-[48px] rounded-lg border px-3 text-left text-xs font-semibold transition-colors ${
-                      selected
-                        ? "border-slate-900 bg-slate-900 text-white"
-                        : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
-                    }`}
+                    className={`kr-filter-chip w-full justify-start text-left ${selected ? "is-selected" : ""}`}
                   >
                     {item.label}
                   </button>
@@ -207,14 +181,14 @@ export function FeedbackDrawer({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Karşılaştığınız durumu veya önerinizi kısaca yazabilirsiniz..."
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none"
+              className="input-field mt-1 w-full"
             />
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               Bu metin sunucuya gönderilmez; yalnızca e-posta uygulamanıza veya panoya kopyalanır.
             </p>
           </div>
 
-          <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div className="kr-surface-subtle space-y-2 rounded-lg border border-slate-200 p-3">
             <label
               htmlFor="feedback-include-diagnostics"
               className="flex min-h-[48px] cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-900"
@@ -234,7 +208,7 @@ export function FeedbackDrawer({
               <>
                 <pre
                   data-testid="feedback-diagnostic-preview"
-                  className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-slate-200 bg-white p-2.5 font-mono text-[11px] text-slate-700"
+                  className="kr-surface max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-slate-200 p-2.5 font-mono text-xs text-slate-700"
                 >
                   {diagnosticSummary}
                 </pre>
@@ -242,7 +216,7 @@ export function FeedbackDrawer({
                   type="button"
                   data-testid="feedback-clear-blackbox"
                   onClick={handleClearBlackBox}
-                  className="min-h-[48px] rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="kr-btn-secondary min-h-[48px] px-3 text-xs"
                 >
                   Kara Kutu Kayıtlarını Temizle
                 </button>
@@ -254,32 +228,17 @@ export function FeedbackDrawer({
             <p
               role="status"
               data-testid="feedback-status-message"
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800"
+              className="kr-surface-subtle rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800"
             >
               {statusMessage}
             </p>
           ) : null}
-        </div>
-
-        {/* Sabit Alt Aksiyon Çubuğu */}
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-4 py-3">
-          <a
-            href={mailtoUrl}
-            data-testid="feedback-mailto-link"
-            className="flex min-h-[48px] flex-1 items-center justify-center rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800"
-          >
-            E-posta ile Gönder
-          </a>
-          <button
-            type="button"
-            data-testid="feedback-copy-btn"
-            onClick={() => void handleCopySummary()}
-            className="min-h-[48px] flex-1 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-900 hover:bg-slate-100"
-          >
-            Özeti Kopyala
-          </button>
-        </div>
+          {initialErrorCode ? (
+            <p className="text-xs text-slate-600" data-testid="feedback-error-code">
+              İlgili kod: <span className="font-mono font-semibold">{initialErrorCode}</span>
+            </p>
+          ) : null}
       </div>
-    </div>
+    </BottomSheetShell>
   );
 }

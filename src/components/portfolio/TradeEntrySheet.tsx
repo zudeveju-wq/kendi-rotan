@@ -63,6 +63,7 @@ export function TradeEntrySheet({
   const [sheetMode, setSheetMode] = useState<TradeSheetMode>(
     presetHolding ? "single" : initialSheetMode,
   );
+  const [actionHost, setActionHost] = useState<HTMLDivElement | null>(null);
   const showTabBar = !presetHolding;
 
   return (
@@ -70,6 +71,7 @@ export function TradeEntrySheet({
       title={presetHolding ? `${presetHolding.symbol} — İşlem Ekle` : "Yeni İşlem Ekle"}
       testId="trade-entry-sheet"
       onClose={onClose}
+      footer={sheetMode === "single" ? <div ref={setActionHost} /> : undefined}
     >
       {showTabBar ? (
         <div
@@ -122,6 +124,7 @@ export function TradeEntrySheet({
           defaultPortfolioId={defaultPortfolioId}
           onClose={onClose}
           onSubmitTrade={onSubmitTrade}
+          actionHost={actionHost}
         />
       )}
     </RecordEditSheet>

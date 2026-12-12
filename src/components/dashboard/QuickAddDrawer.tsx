@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useId, useRef } from "react";
-import { createPortal } from "react-dom";
+import React from "react";
+import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
 import { tr } from "@/content/tr";
 
 export type QuickAddOptionKind = "trade" | "cashflow" | "new_portfolio";
@@ -95,106 +95,38 @@ const OPTIONS: ReadonlyArray<{
 ];
 
 export function QuickAddDrawer({ open, onClose, onSelectOption }: QuickAddDrawerProps) {
-  const titleId = useId();
-  const firstOptionRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const previousFocus =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    firstOptionRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-      if (previousFocus && typeof previousFocus.focus === "function") {
-        previousFocus.focus();
-      }
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  const content = (
-    <div
-      className="kr-quick-add-backdrop"
-      data-testid="quick-add-drawer-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
+  return (
+    <BottomSheetShell
+      open={open}
+      onClose={onClose}
+      title={tr.quickAdd.drawerTitle}
+      subtitle={tr.quickAdd.drawerSubtitle}
+      dataTestId="quick-add-drawer"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        data-testid="quick-add-drawer"
-        className="kr-quick-add-panel flex flex-col gap-4"
-      >
-        <div className="kr-sheet-handle" aria-hidden="true" />
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-          <div>
-            <h2 id={titleId} className="text-lg font-semibold text-slate-900">
-              {tr.quickAdd.drawerTitle}
-            </h2>
-            <p className="mt-0.5 text-sm text-slate-600">{tr.quickAdd.drawerSubtitle}</p>
-          </div>
-          <button
-            type="button"
-            data-testid="quick-add-drawer-close"
-            aria-label={tr.common.close}
-            onClick={onClose}
-            className="kr-touch-btn inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md border border-slate-300 text-lg font-semibold leading-none text-slate-800 hover:bg-slate-100"
-          >
-            ×
-          </button>
-        </div>
-
-        <ul className="space-y-3" data-testid="quick-add-options-list">
-          {OPTIONS.map((option, index) => (
-            <li key={option.kind}>
-              <button
-                ref={index === 0 ? firstOptionRef : undefined}
-                type="button"
-                data-testid={option.testId}
-                onClick={() => {
-                  onClose();
-                  onSelectOption(option.kind);
-                }}
-                className="kr-quick-add-item min-h-[76px] w-full rounded-lg border border-slate-200 bg-white px-4 py-4 text-left"
-              >
-                <span className="kr-quick-add-icon">
-                  <OptionIcon kind={option.kind} />
-                </span>
-                <span className="min-w-0 flex-1 space-y-0.5">
-                  <span className="block text-base font-semibold text-slate-900">
-                    {option.title}
-                  </span>
-                  <span className="block text-xs text-slate-600">{option.desc}</span>
-                </span>
-                <ChevronRightIcon />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
+      <ul className="space-y-3" data-testid="quick-add-options-list">
+        {OPTIONS.map((option) => (
+          <li key={option.kind}>
+            <button
+              type="button"
+              data-testid={option.testId}
+              onClick={() => {
+                onClose();
+                onSelectOption(option.kind);
+              }}
+              className="kr-quick-add-item kr-surface min-h-[76px] w-full rounded-lg border border-slate-200 px-4 py-4 text-left"
+            >
+              <span className="kr-quick-add-icon">
+                <OptionIcon kind={option.kind} />
+              </span>
+              <span className="min-w-0 flex-1 space-y-0.5">
+                <span className="block text-base font-semibold text-slate-900">{option.title}</span>
+                <span className="block text-xs text-slate-600">{option.desc}</span>
+              </span>
+              <ChevronRightIcon />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </BottomSheetShell>
   );
-
-  if (typeof document !== "undefined") {
-    return createPortal(content, document.body);
-  }
-  return content;
 }

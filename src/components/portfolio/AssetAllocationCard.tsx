@@ -144,18 +144,20 @@ function AllocationLegend({
                     <span
                       data-sub-type={singleSub.subType}
                       data-testid={`allocation-single-sub-${row.key}`}
-                      className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-600"
+                      className="kr-status-dot-badge"
                     >
                       {singleSub.label}
                     </span>
                   ) : null}
                   {row.delayedCount > 0 ? (
-                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                    <span className="kr-status-dot-badge">
+                      <span className="kr-status-dot" data-tone="warning" aria-hidden="true" />
                       {tr.common.delayed15m}
                     </span>
                   ) : null}
                   {row.staleCount > 0 ? (
-                    <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-medium text-rose-800">
+                    <span className="kr-status-dot-badge">
+                      <span className="kr-status-dot" data-tone="negative" aria-hidden="true" />
                       {tr.common.staleData}
                     </span>
                   ) : null}
@@ -204,6 +206,8 @@ export interface AssetAllocationCardProps {
   summary: PortfolioAllocationSummary;
   forcePrivate?: boolean;
   donutFocus?: AllocationDonutFocus | null;
+  netBasisTry?: string;
+  unvestedBesTry?: string;
   onAddAsset?: () => void;
 }
 
@@ -215,10 +219,15 @@ export function AssetAllocationCard({
   summary,
   forcePrivate,
   donutFocus = null,
+  netBasisTry,
+  unvestedBesTry,
   onAddAsset,
 }: AssetAllocationCardProps) {
   const { isPrivacyMode } = usePrivacy();
   const masked = forcePrivate ?? isPrivacyMode;
+  const unvestedDec = toDecimal(unvestedBesTry ?? "0");
+  const showBesGap = unvestedDec.gt(0);
+  const centerTotal = showBesGap && netBasisTry ? netBasisTry : summary.totalValueTry;
   const [selectedAssetClass, setSelectedAssetClass] = useState<string | null>(null);
   const focusKey = donutFocus ? `${donutFocus.label}:${donutFocus.amountTry}` : "";
 
@@ -260,12 +269,23 @@ export function AssetAllocationCard({
       data-allocation-state="ready"
       data-privacy-masked={masked ? "true" : "false"}
       data-donut-scope={donutFocus ? "category" : "portfolio"}
-      className="kr-card p-4"
+      data-net-basis={centerTotal}
+      data-gross-total={summary.totalValueTry}
+      className="kr-card p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">Varlık Sınıfı Dağılımı</h2>
           <p className="text-xs text-slate-500">{summary.holdingCount} pozisyon</p>
+          {showBesGap ? (
+            <p data-testid="allocation-bes-basis-note" className="kr-tabular text-xs text-slate-600">
+              {tr.overview.grossLabel}{" "}
+              <MaskedAmount amount={summary.totalValueTry} currency="TRY" forcePrivate={masked} />
+              {" · "}
+              {tr.overview.unvestedBesLabel}{" "}
+              <MaskedAmount amount={unvestedDec.toFixed(2)} currency="TRY" forcePrivate={masked} />
+            </p>
+          ) : null}
         </div>
         <p className="kr-tabular text-xs font-medium text-slate-500">
           Getiri:{" "}
@@ -285,7 +305,8 @@ export function AssetAllocationCard({
           allocationPct: row.allocationPct,
           valueTry: row.valueTry,
         }))}
-        totalValueTry={summary.totalValueTry}
+        totalValueTry={centerTotal}
+        totalCaption={showBesGap ? "Net" : "Toplam"}
         masked={masked}
         selectedAssetClass={selectedAssetClass}
         onSelectAssetClass={setSelectedAssetClass}

@@ -22,6 +22,7 @@ export interface AllocationDonutCenterFocus {
 export interface AllocationDonutChartProps {
   items: ReadonlyArray<AllocationDonutItem>;
   totalValueTry: string;
+  totalCaption?: string;
   masked: boolean;
   selectedAssetClass: string | null;
   onSelectAssetClass: (assetClass: string | null) => void;
@@ -36,6 +37,7 @@ export interface AllocationDonutChartProps {
 export function AllocationDonutChart({
   items,
   totalValueTry,
+  totalCaption = "Toplam",
   masked,
   selectedAssetClass,
   onSelectAssetClass,
@@ -146,7 +148,7 @@ export function AllocationDonutChart({
             </>
           ) : (
             <>
-              <span className="kr-donut-figure text-[11px] font-medium text-slate-500">Toplam</span>
+              <span className="kr-donut-figure text-xs font-medium text-slate-500">{totalCaption}</span>
               <span className="kr-donut-figure kr-donut-value font-bold text-slate-900">
                 <MaskedAmount amount={totalValueTry} currency="TRY" forcePrivate={masked} />
               </span>

@@ -160,9 +160,7 @@ export function ThemeSwitcher() {
               setPreference(item.id);
             }}
             onClick={() => setPreference(item.id)}
-            className={`kr-touch-target rounded-md border px-3 text-xs font-semibold ${
-              selected ? "kr-chip-active" : "border-slate-300 bg-white text-slate-800"
-            }`}
+            className={`kr-filter-chip kr-touch-target ${selected ? "is-selected" : ""}`}
           >
             {item.label}
           </button>

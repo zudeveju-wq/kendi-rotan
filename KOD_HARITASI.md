@@ -72,16 +72,16 @@
 - `src/components/charts/useCryptoLiveFeed.ts` (341 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `cryptoFeedStatusLabel`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `normalizeCryptoStreamPair`, `UseCryptoLiveFeedResult`, `tickerChangePct`, `useCryptoLiveFeed`
 - `src/components/charts/usePortfolioChartFeed.ts` (398 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromDailyCloses`, `changePctFromCandles`, `portfolioChartStatusBadge`, `usePortfolioChartFeed`
 - `src/components/charts/useRealPortfolioHistory.ts` (244 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
-- `src/components/dashboard/DashboardChrome.tsx` (262 satir): `DashboardChromeProps`, `DashboardChrome`
+- `src/components/dashboard/DashboardChrome.tsx` (181 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (60 satir): `DashboardHydratingSkeleton`
 - `src/components/dashboard/DashboardOverlays.tsx` (186 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
 - `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
-- `src/components/dashboard/Faz3Dashboard.tsx` (357 satir): `Faz3Dashboard`
-- `src/components/dashboard/FinancialXRayCard.tsx` (177 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
-- `src/components/dashboard/MarketRefreshBadge.tsx` (51 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
-- `src/components/dashboard/OverviewTab.tsx` (343 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
-- `src/components/dashboard/QuickAddDrawer.tsx` (200 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
+- `src/components/dashboard/Faz3Dashboard.tsx` (363 satir): `Faz3Dashboard`
+- `src/components/dashboard/FinancialXRayCard.tsx` (173 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
+- `src/components/dashboard/MarketRefreshBadge.tsx` (47 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
+- `src/components/dashboard/OverviewTab.tsx` (327 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
+- `src/components/dashboard/QuickAddDrawer.tsx` (132 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (318 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/SupportFooter.tsx` (137 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/ToolsTab.tsx` (98 satir): `ToolsTabProps`, `ToolsTab`
@@ -136,7 +136,7 @@
 - `src/components/entry/SimpleCsvImportPanel.tsx` (372 satir): `SimpleCsvImportPanelProps`, `triggerSampleCsvDownload`, `SimpleCsvImportPanel`
 - `src/components/entry/localImportVault.ts` (54 satir): `sealVaultImportPlan`
 - `src/components/fire/BudgetUnifiedListCard.tsx` (161 satir): `BudgetUnifiedListCardProps`, `BudgetUnifiedListCard`
-- `src/components/fire/CashflowAddSheet.tsx` (355 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
+- `src/components/fire/CashflowAddSheet.tsx` (347 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
 - `src/components/fire/CashflowBarAndCategoryCard.tsx` (391 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
 - `src/components/fire/FireAndCashflowPanel.tsx` (359 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
@@ -145,15 +145,15 @@
 - `src/components/fire/RecurringTemplateSheet.tsx` (307 satir): `RecurringTemplateSheetProps`, `RecurringTemplateSheet`
 - `src/components/fire/RecurringTemplatesSection.tsx` (206 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
 - `src/components/fire/cashflowLabels.ts` (208 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `QuickCashflowTag`, `QUICK_EXPENSE_TAGS`, `QUICK_INCOME_TAGS`, `getQuickCashflowTags`, `resolveCategoryAutoFixedType`, `resolveQuickCashflowNote`, `cashflowCategoryLabel`, `expenseCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
-- `src/components/help/FeedbackDrawer.tsx` (285 satir): `FeedbackDrawerProps`, `FeedbackDrawer`
+- `src/components/help/FeedbackDrawer.tsx` (244 satir): `FeedbackDrawerProps`, `FeedbackDrawer`
 - `src/components/help/HowToUseModal.tsx` (201 satir): `HowToUseModal`, `HowToUseLauncher`
 - `src/components/help/OnboardingGuideCard.tsx` (195 satir): `OnboardingGuideCardProps`, `OnboardingGuideCard`
 - `src/components/help/feedbackHelpers.ts` (112 satir): `FEEDBACK_TOPICS`, `FeedbackTopicId`, `DEFAULT_SUPPORT_EMAIL`, `MAX_MAILTO_LENGTH`, `MAX_FEEDBACK_NOTE_LENGTH`, `resolveSupportEmail`, `sanitizeUserNote`, `FeedbackBodyOptions`, `getFeedbackTopicLabel`, `buildFeedbackSubject`, `buildFeedbackText`, `buildSafeMailtoUrl`
 - `src/components/notifications/NotificationPreferencesCard.tsx` (335 satir): `NotificationPreferencesCardProps`, `NotificationPreferencesCard`
 - `src/components/notifications/androidNotificationBridge.ts` (163 satir): `ANDROID_NOTIFICATION_PERMISSION_EVENT`, `NotificationPermissionState`, `AndroidNotificationPreferencesPayload`, `hasAndroidNotificationBridge`, `buildAndroidNotificationPayload`, `publishAndroidNotificationPreferences`, `normalizePermissionState`, `readPlatformNotificationPermissionStatus`, `requestPlatformNotificationPermission`, `detectAnonymousPlatform`, `reportAnonymousStat`
 - `src/components/notifications/notificationPreferences.ts` (113 satir): `NOTIFICATION_PREFS_STORAGE_KEY`, `NotificationPreferences`, `DEFAULT_NOTIFICATION_PREFERENCES`, `isValidClockTime`, `sanitizeNotificationPreferences`, `loadNotificationPreferences`, `saveNotificationPreferences`
-- `src/components/portfolio/AllocationDonutChart.tsx` (159 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
-- `src/components/portfolio/AssetAllocationCard.tsx` (303 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
+- `src/components/portfolio/AllocationDonutChart.tsx` (161 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
+- `src/components/portfolio/AssetAllocationCard.tsx` (324 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/BesAllocationChangeForm.tsx` (210 satir): `BesAllocationChangeFormProps`, `BesAllocationChangeForm`
 - `src/components/portfolio/BesContractCard.tsx` (165 satir): `visibleBesContractFunds`, `BesContractCardProps`, `BesContractCard`
 - `src/components/portfolio/BesContractDetailSheet.tsx` (392 satir): `BesContractDetailSheetProps`, `BesContractDetailSheet`
@@ -180,7 +180,7 @@
 - `src/components/portfolio/HoldingTradeHistorySection.tsx` (221 satir): `HoldingTradeHistorySectionProps`, `HoldingTradeHistorySection`
 - `src/components/portfolio/HoldingsMarketList.tsx` (282 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
 - `src/components/portfolio/PortfolioActionPanels.tsx` (187 satir): `PortfolioActionPanelsProps`, `PortfolioActionPanels`
-- `src/components/portfolio/PortfolioAllocationStrip.tsx` (146 satir): `PortfolioAllocationStripProps`, `PortfolioAllocationStrip`
+- `src/components/portfolio/PortfolioAllocationStrip.tsx` (142 satir): `PortfolioAllocationStripProps`, `PortfolioAllocationStrip`
 - `src/components/portfolio/PortfolioBesGrossBanner.tsx` (41 satir): `PortfolioBesGrossBannerProps`, `PortfolioBesGrossBanner`
 - `src/components/portfolio/PortfolioCategoryGroup.tsx` (346 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
 - `src/components/portfolio/PortfolioHeaderMenu.tsx` (135 satir): `PortfolioHeaderMenuProps`, `PortfolioHeaderMenu`
@@ -191,8 +191,8 @@
 - `src/components/portfolio/SymbolAutocomplete.tsx` (231 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
 - `src/components/portfolio/TrCalculatorsPanel.tsx` (321 satir): `TrCalculatorsPanel`
 - `src/components/portfolio/TradeEntryBesTab.tsx` (76 satir): `TradeEntryBesTabProps`, `TradeEntryBesTab`
-- `src/components/portfolio/TradeEntrySheet.tsx` (129 satir): `TradeSheetMode`, `TradeEntrySheetProps`, `TradeEntrySheet`
-- `src/components/portfolio/TradeEntrySingleForm.tsx` (384 satir): `TradeEntrySingleFormProps`, `TradeEntrySingleForm`
+- `src/components/portfolio/TradeEntrySheet.tsx` (132 satir): `TradeSheetMode`, `TradeEntrySheetProps`, `TradeEntrySheet`
+- `src/components/portfolio/TradeEntrySingleForm.tsx` (393 satir): `TradeEntrySingleFormProps`, `TradeEntrySingleForm`
 - `src/components/portfolio/TradeImpactPreview.tsx` (191 satir): `useHistoricalFxLookup`, `TradeFxInputField`, `TradeImpactPreview`
 - `src/components/portfolio/TradeRowEditPanel.tsx` (249 satir): `TradeRowEditPanelProps`, `TradeRowEditPanel`
 - `src/components/portfolio/allocationChartHelpers.ts` (203 satir): `CATEGORICAL_PALETTE`, `OTHER_SLICE_COLOR`, `STRIP_VISIBLE_LIMIT`, `STRIP_OTHER_KEY`, `allocationSegmentColor`, `AllocationStripItem`, `AllocationStripModel`, `CategoryPortfolioSelection`, `buildAllocationStripModel`
@@ -210,11 +210,12 @@
 - `src/components/records/CashflowEditSheet.tsx` (112 satir): `CashflowEditSheet`
 - `src/components/records/HoldingEditSheet.tsx` (320 satir): `HoldingEditSheet`
 - `src/components/records/holdingEditFx.ts` (90 satir): `FX_LOADING_LABEL`, `FX_KEEP_NOTE`, `UNIT_COST_GAP_NOTE`, `TradeDateFxResult`, `fetchTradeDateFx`, `liveUnitPrice`, `isUnitCostFarFromMarket`
-- `src/components/records/recordUi.tsx` (255 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
-- `src/components/theme/ThemeProvider.tsx` (173 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
+- `src/components/records/recordUi.tsx` (139 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
+- `src/components/theme/ThemeProvider.tsx` (171 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
 - `src/components/theme/themeTokens.ts` (188 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
 - `src/components/ui/ActionToastProvider.tsx` (144 satir): `ActionToastTone`, `ActionToastItem`, `ActionToastContextValue`, `ActionToastBannerProps`, `ActionToastBanner`, `ActionToastProviderProps`, `ActionToastProvider`, `useActionToast`
 - `src/components/ui/AppErrorBoundary.tsx` (98 satir): `AppErrorBoundaryProps`, `AppErrorBoundary`
+- `src/components/ui/BottomSheetShell.tsx` (158 satir): `BottomSheetShellProps`, `BottomSheetShell`
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
 - `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
@@ -350,11 +351,11 @@
 - `tests/faz12a-tefas-altin-arama.test.ts` (240 satir): _sembol yok_
 - `tests/faz12c-portfoy-islem-kurgusu.test.ts` (357 satir): _sembol yok_
 - `tests/faz12d-butce-nakit-akisi-bes.test.ts` (370 satir): _sembol yok_
-- `tests/faz13a-tasarim-navigasyon-ve-sheet.test.ts` (234 satir): _sembol yok_
+- `tests/faz13a-tasarim-navigasyon-ve-sheet.test.ts` (236 satir): _sembol yok_
 - `tests/faz13b-guvenlik-ve-otomatik-kilit.test.ts` (84 satir): _sembol yok_
 - `tests/faz13d-kategorili-portfoy-ve-gercek-grafik.test.ts` (184 satir): _sembol yok_
 - `tests/faz13e-donut-gizlilik-ve-pwa.test.ts` (302 satir): _sembol yok_
-- `tests/faz14a-kritik-yerlesim-ve-grafik.test.ts` (111 satir): _sembol yok_
+- `tests/faz14a-kritik-yerlesim-ve-grafik.test.ts` (113 satir): _sembol yok_
 - `tests/faz14b-veri-akis.test.ts` (174 satir): _sembol yok_
 - `tests/faz15a-katki-ve-grafik.test.ts` (279 satir): _sembol yok_
 - `tests/faz15b-ozet-hiyerarsi-ve-kasa.test.ts` (67 satir): _sembol yok_
@@ -397,10 +398,11 @@
 - `tests/main-bug-taramasi-regresyon.test.ts` (338 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (196 satir): _sembol yok_
 - `tests/oauth21-pkce-e2ee-guvenlik.test.ts` (383 satir): _sembol yok_
+- `tests/oklch-cekmeceler-ve-ozet.test.ts` (224 satir): _sembol yok_
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
 - `tests/otomatik-drive-senkron-ve-koruma.test.ts` (387 satir): _sembol yok_
 - `tests/overview-and-transparency.test.ts` (277 satir): _sembol yok_
-- `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (256 satir): _sembol yok_
+- `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (263 satir): _sembol yok_
 - `tests/paket-b1-veri-dogrulugu-ve-koruma.test.ts` (391 satir): _sembol yok_
 - `tests/paket-b2a-ozet-varliklarim-sadelestirme.test.ts` (371 satir): _sembol yok_
 - `tests/paket-b2b-ayarlar-ve-birlesik-ekle.test.ts` (253 satir): _sembol yok_
@@ -431,5 +433,5 @@
 - `tests/veri-tutarliligi-nakit-ve-bes-hakedis.test.ts` (205 satir): _sembol yok_
 - `tests/wac-birim-usd-maliyet.test.ts` (92 satir): _sembol yok_
 - `tests/yahoo-istek-disiplini.test.ts` (118 satir): _sembol yok_
-- `tests/yayin-oncesi-pwa-ui-cilasi.test.ts` (319 satir): _sembol yok_
+- `tests/yayin-oncesi-pwa-ui-cilasi.test.ts` (320 satir): _sembol yok_
 - `tests/zk-e2ee-cekirdek.test.ts` (357 satir): _sembol yok_

@@ -66,7 +66,7 @@ export function PortfolioAllocationStrip({
       aria-label={effectiveModel.title}
       data-testid="portfolio-allocation-strip"
       data-scope-key={effectiveModel.scopeKey}
-      className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2.5"
+      className="kr-surface-subtle space-y-2.5 rounded-lg border border-slate-200 p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span data-testid="allocation-strip-title" className="font-semibold text-slate-700">
@@ -123,11 +123,7 @@ export function PortfolioAllocationStrip({
               aria-pressed={isSelected}
               onClick={() => handleToggle(item.key)}
               style={{ opacity: isDimmed ? 0.45 : 1 }}
-              className={`inline-flex items-center gap-1.5 rounded-md border-0 px-2.5 py-1 text-xs font-medium transition-all ${
-                isSelected
-                  ? "kr-chip-active"
-                  : "bg-slate-100 text-slate-700"
-              }`}
+              className={`kr-filter-chip rounded-md ${isSelected ? "is-selected" : ""}`}
             >
               <span
                 aria-hidden="true"

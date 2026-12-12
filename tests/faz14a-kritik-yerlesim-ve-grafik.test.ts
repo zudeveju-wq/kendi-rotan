@@ -25,15 +25,17 @@ describe("Faz 14A — donut merkez, sheet kilidi, grafik resize", () => {
     expect(css).toContain("font-variant-numeric: tabular-nums");
   });
 
-  it("portal sheet gövde kaydırmasını kilitler ve kaydet düğmesini yapışkan tutar", () => {
-    const sheet = read("src/components/records/recordUi.tsx");
+  it("portal sheet gövde kaydırmasını kilitler ve kaydet düğmesini sabit footer'da tutar", () => {
+    const shell = read("src/components/ui/BottomSheetShell.tsx");
     const trade = read("src/components/portfolio/TradeEntrySingleForm.tsx");
     const css = read("src/app/globals.css");
-    expect(sheet).toContain('document.body.style.overflow = "hidden"');
-    expect(sheet).toContain('document.body.style.overscrollBehavior = "contain"');
-    expect(sheet).toContain("previousOverflow");
-    expect(sheet).toContain('main.style.overflow = "hidden"');
-    expect(trade).toContain("sticky bottom-0");
+    expect(shell).toContain('document.body.style.overflow = "hidden"');
+    expect(shell).toContain('document.body.style.overscrollBehavior = "contain"');
+    expect(shell).toContain("previousOverflow");
+    expect(shell).toContain('main.style.overflow = "hidden"');
+    expect(shell).toContain("shrink-0");
+    expect(trade).not.toContain("sticky bottom-0");
+    expect(trade).toContain("trade-entry-submit");
     expect(css).toContain(".sticky { position: sticky; }");
     expect(css).toContain("overscroll-behavior: contain");
   });
