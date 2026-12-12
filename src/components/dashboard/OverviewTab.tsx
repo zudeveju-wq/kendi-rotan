@@ -159,6 +159,11 @@ export function OverviewTab({
   const curveLoading = liveHistory ? categoryHistory.loading : portfolioHistoryLoading;
   const showFlowSummary = liveHistory && categoryHistory.metrics.hasCapitalFlows;
 
+  const uniqueAssetCount = useMemo(
+    () => categories.reduce((acc, item) => acc + item.count, 0),
+    [categories],
+  );
+
   const humanSummary = useMemo(
     () =>
       buildHumanOverviewSummary({
@@ -315,6 +320,7 @@ export function OverviewTab({
           summary={allocation}
           netBasisTry={financialXRay.netWorthTry}
           unvestedBesTry={besBreakdown?.unvestedStateContributionTry}
+          uniqueAssetCount={uniqueAssetCount}
           onAddAsset={onOpenTradeSheet ?? onOpenPortfolioTab}
         />
       </div>

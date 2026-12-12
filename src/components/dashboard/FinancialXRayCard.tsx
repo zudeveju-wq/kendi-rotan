@@ -105,7 +105,11 @@ export function FinancialXRayCard({
             ) : null}
             <p data-testid="xray-total-pnl" className="kr-status-dot-badge">
               <span className="kr-status-dot" data-tone={pnlTone} aria-hidden="true" />
-              <span>Toplam K/Z</span>
+              <span>
+                {besBreakdown && toDecimal(besBreakdown.unvestedStateContributionTry).gt(0)
+                  ? "Toplam K/Z (Net)"
+                  : "Toplam K/Z"}
+              </span>
               <MaskedAmount amount={displayPnl} currency={displayCurrency} />
             </p>
           </div>

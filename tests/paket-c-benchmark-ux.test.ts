@@ -112,12 +112,12 @@ describe("Paket C — Dolar Enflasyonu USD Katkı & Büyüme Senkronu", () => {
       false,
     );
 
-    // Varsayilan TL Enflasyonu modunda sag kutu TL gosterir (%62.50 Katki · %37.50 Piyasa)
+    // Varsayilan TL Enflasyonu modunda sag kutu TL gosterir (%62,50 Katki · %37,50 Piyasa)
     expect(host.querySelector('[data-testid="xray-contribution-amount"]')?.textContent).toContain("TL");
     expect(host.querySelector('[data-testid="xray-growth-amount"]')?.textContent).toContain("TL");
-    expect(host.querySelector('[data-testid="xray-contribution-share"]')?.textContent).toContain("%62.50");
+    expect(host.querySelector('[data-testid="xray-contribution-share"]')?.textContent).toContain("%62,50");
 
-    // Dolar Enflasyonu sekmesine gecince sag kutu USD ve %75.00 / %25.00 olur
+    // Dolar Enflasyonu sekmesine gecince sag kutu USD ve %75,00 / %25,00 olur
     await click(host.querySelector('[data-testid="inflation-mode-USD"]'));
     const contribText = host.querySelector('[data-testid="xray-contribution-amount"]')?.textContent ?? "";
     const growthText = host.querySelector('[data-testid="xray-growth-amount"]')?.textContent ?? "";
@@ -127,8 +127,8 @@ describe("Paket C — Dolar Enflasyonu USD Katkı & Büyüme Senkronu", () => {
     expect(contribText).toContain("7.500");
     expect(growthText).toContain("USD");
     expect(growthText).toContain("2.500");
-    expect(shareText).toContain("%75.00");
-    expect(shareText).toContain("%25.00");
+    expect(shareText).toContain("%75,00");
+    expect(shareText).toContain("%25,00");
 
     // Gizlilik Modu (****) USD modunda da maskeleme yapar
     const { host: privateHost } = await mount(

@@ -138,7 +138,7 @@ function AllocationLegend({
                     className="kr-tabular text-xs font-semibold text-slate-600"
                     data-testid={`allocation-pct-${row.key}`}
                   >
-                    %{row.allocationPct}
+                    %{row.allocationPct.replace(".", ",")}
                   </span>
                   {singleSub ? (
                     <span
@@ -189,7 +189,7 @@ function AllocationLegend({
                     <span>{sub.label}</span>
                     <span className="kr-tabular">
                       <MaskedAmount amount={sub.valueTry} currency="TRY" forcePrivate={masked} />{" "}
-                      <span className="text-slate-500">(%{sub.allocationPct})</span>
+                      <span className="text-slate-500">(%{sub.allocationPct.replace(".", ",")})</span>
                     </span>
                   </li>
                 ))}
@@ -208,6 +208,7 @@ export interface AssetAllocationCardProps {
   donutFocus?: AllocationDonutFocus | null;
   netBasisTry?: string;
   unvestedBesTry?: string;
+  uniqueAssetCount?: number;
   onAddAsset?: () => void;
 }
 
@@ -221,6 +222,7 @@ export function AssetAllocationCard({
   donutFocus = null,
   netBasisTry,
   unvestedBesTry,
+  uniqueAssetCount,
   onAddAsset,
 }: AssetAllocationCardProps) {
   const { isPrivacyMode } = usePrivacy();
@@ -276,7 +278,11 @@ export function AssetAllocationCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">Varlık Sınıfı Dağılımı</h2>
-          <p className="text-xs text-slate-500">{summary.holdingCount} pozisyon</p>
+          <p className="text-xs text-slate-500">
+            {uniqueAssetCount !== undefined && uniqueAssetCount !== summary.holdingCount
+              ? `${uniqueAssetCount} varlık · ${summary.holdingCount} pozisyon`
+              : `${summary.holdingCount} pozisyon`}
+          </p>
           {showBesGap ? (
             <p data-testid="allocation-bes-basis-note" className="kr-tabular text-xs text-slate-600">
               {tr.overview.grossLabel}{" "}

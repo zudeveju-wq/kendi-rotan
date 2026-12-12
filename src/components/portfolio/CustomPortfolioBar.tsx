@@ -226,6 +226,7 @@ export function CustomPortfolioBar({
             <span className="kr-tabular flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs font-semibold">
               <span className="whitespace-nowrap text-slate-900" data-testid="portfolio-selector-total" data-summary-scope={summaryOverride ? "category" : "portfolio"}>
                 {hasUnvestedBes ? <span className="mr-1 font-medium text-slate-500">Net</span> : null}
+                {hasUnvestedBes ? " " : null}
                 <MaskedAmount amount={selectedTotalTry} currency="TRY" />
               </span>
               <span

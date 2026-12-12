@@ -176,7 +176,7 @@ export const tr = {
     capSummaryTitle: "Yıllık %20 Devlet Katkısı Tavanı (Kişi Bazlı)",
     capTotalContribution: "Yıl İçi Toplam Katkı",
     capEligibleMatch: "Hak Edilen %20 Katkı",
-    capRemainingMatch: "Kalan Yıllık Tavan",
+    capRemainingMatch: "Kalan Devlet Katkısı Tavanı",
     capUtilizationLabel: "Tavan Kullanımı",
     tenureSuffix: "ay sistemde",
     vestingLabel: "Hak Ediş",

@@ -149,7 +149,7 @@ export function RealPerformanceInflationCard({
             </p>
             {useTimeWeighted ? (
               <span className="kr-tabular text-[11px] text-slate-500">
-                {trMacro.inflation.cumulativeInflationPrefix}: %{purchasingPower.cumulativeInflationPct}
+                {trMacro.inflation.cumulativeInflationPrefix}: %{purchasingPower.cumulativeInflationPct.replace(".", ",")}
               </span>
             ) : null}
           </div>
@@ -307,8 +307,8 @@ export function RealPerformanceInflationCard({
               />
             </div>
             <p data-testid="xray-contribution-share" className="kr-tabular mt-1.5 text-xs text-slate-600">
-              %{ownSharePctText} {tr.overview.contributionLabel} · %
-              {marketSharePctText} Piyasa
+              %{ownSharePctText.replace(".", ",")} {tr.overview.contributionLabel} · %
+              {marketSharePctText.replace(".", ",")} Piyasa
             </p>
           </div>
         </div>

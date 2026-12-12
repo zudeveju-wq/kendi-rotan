@@ -179,7 +179,7 @@ describe("Faz 16K — üst dağılım ve Binance liste", () => {
     const swatch = host.querySelector('[data-testid="allocation-swatch-BIST"]');
     const segment = host.querySelector('[data-testid="allocation-donut-segment-BIST"]');
     expect(swatch?.getAttribute("data-segment-color")).toBe(segment?.getAttribute("data-segment-color"));
-    expect(host.querySelector('[data-testid="allocation-pct-BIST"]')?.textContent).toMatch(/%\d+\.\d{2}/);
+    expect(host.querySelector('[data-testid="allocation-pct-BIST"]')?.textContent).toMatch(/%\d+,\d{2}/);
 
     await click(host, "allocation-legend-BIST");
     expect(host.querySelector('[data-testid="allocation-legend-BIST"]')?.getAttribute("aria-pressed")).toBe("true");
@@ -200,7 +200,7 @@ describe("Faz 16K — üst dağılım ve Binance liste", () => {
     );
     expect(privateHtml).toContain("BIST");
     expect(privateHtml).toContain(PRIVACY_MASK);
-    expect(privateHtml).toMatch(/%\d+\.\d{2}/);
+    expect(privateHtml).toMatch(/%\d+,\d{2}/);
     expect(privateHtml).not.toContain("320.000");
     expect(privateHtml).not.toContain("240.000");
   });

@@ -244,7 +244,7 @@ export function TrCalculatorsPanel({
                 </p>
               </div>
               <div className="rounded-md border border-slate-100 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Kalan Yıllık Tavan</p>
+                <p className="text-xs text-slate-500">{tr.bes.capRemainingMatch}</p>
                 <p className="mt-1 text-base font-semibold text-slate-900">
                   <MaskedAmount amount={besState.calc.remainingStateMatchCap} currency="TRY" />
                 </p>
