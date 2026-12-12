@@ -19,6 +19,7 @@ import {
   consumePendingDriveIntent,
   formatBackupErrorMessage,
   readLastDriveBackupAt,
+  resolveFileExportFeedback,
   savePendingDriveIntent,
   writeLastDriveBackupAt,
   type DrivePendingIntent,
@@ -294,8 +295,9 @@ export function useDriveAndFileBackup(
       setLastFailedIntent(null);
       try {
         const envelope = await createBackupEnvelope(stateRef.current);
-        const fileName = await exportBackupToFile(envelope);
-        showToast(`Yedek dosyası indirildi (${fileName}).`, "success");
+        const feedback = resolveFileExportFeedback(await exportBackupToFile(envelope));
+        if (feedback.toast) showToast(feedback.toast, "success");
+        if (feedback.error) setErrorMsg(feedback.error);
       } catch (error) {
         setErrorMsg(
           formatBackupErrorMessage(

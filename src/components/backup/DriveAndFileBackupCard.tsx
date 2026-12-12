@@ -203,9 +203,9 @@ export function DriveAndFileBackupCard({
           </div>
         ) : null}
 
-        <div className="rounded-md border border-slate-200 bg-white p-2.5 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-800">
+        <div className="rounded-md border border-slate-200 bg-white p-3.5 sm:p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="text-xs font-medium leading-relaxed text-slate-800">
               İsteğe Bağlı E2EE Yedek Parolası (AES-256-GCM + Argon2id)
             </span>
             <button
@@ -213,13 +213,13 @@ export function DriveAndFileBackupCard({
               onClick={() => backup.setPassphraseOpen((prev) => !prev)}
               aria-expanded={backup.passphraseOpen}
               data-testid="drive-e2ee-passphrase-toggle"
-              className="text-xs font-semibold text-slate-700 underline underline-offset-2"
+              className="shrink-0 py-1 text-xs font-semibold text-slate-700 underline underline-offset-2"
             >
               {backup.passphraseOpen ? "Gizle" : "Parola Ekle / Çöz"}
             </button>
           </div>
           {backup.passphraseOpen ? (
-            <div className="space-y-1.5">
+            <div className="space-y-2 pt-0.5">
               <input
                 type="password"
                 autoComplete="new-password"
@@ -228,7 +228,7 @@ export function DriveAndFileBackupCard({
                 onChange={(e) => backup.setDrivePassphrase(e.target.value)}
                 placeholder={`Boş bırakırsanız tek tıkla şifresiz Drive yedeği alınır (en az ${MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakter)`}
                 data-testid="drive-e2ee-passphrase-input"
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900"
               />
               {isPassphraseTooShort ? (
                 <p

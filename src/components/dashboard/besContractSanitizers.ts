@@ -51,6 +51,9 @@ export function sanitizeBesContracts(raw: unknown): BesContract[] {
         participantPrincipalTry: safeOptionalMoney(rec.participantPrincipalTry),
         statePrincipalTry: safeOptionalMoney(rec.statePrincipalTry),
         pendingContributionTry: safeOptionalMoney(rec.pendingContributionTry),
+        ...(typeof rec.portfolioId === "string" && rec.portfolioId.trim().length > 0
+          ? { portfolioId: rec.portfolioId.trim() }
+          : {}),
       });
       if (seen.has(valid.id)) {
         continue;

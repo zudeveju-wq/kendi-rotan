@@ -288,7 +288,7 @@ describe("Yayın öncesi — işlem sekmeleri, benchmark teyit ve PWA ilk boya",
 
   it("service worker yeni önbelleği, skipWaiting, clients.claim ve navigate network-first kullanır", () => {
     const sw = fs.readFileSync(path.join(ROOT, "public/sw.js"), "utf8");
-    expect(sw).toContain('const CACHE_NAME = "kendi-rotan-v2026-12-11"');
+    expect(sw).toContain("const CACHE_NAME = `kendi-rotan-${resolveCacheVersion()}`");
     expect(sw).not.toContain("kendi-rotan-v5");
     expect(sw).toContain("self.skipWaiting()");
     expect(sw).toContain("self.clients.claim()");

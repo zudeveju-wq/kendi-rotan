@@ -18,6 +18,7 @@ import {
   applyBesContractStateContributionUpdateToState,
   applyParticipantPrincipalCostToHoldings,
   patchContractMetadata,
+  resolveBesContractPortfolioId,
 } from "./besStateContributionWrites";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import { applyPortfolioTrade } from "./recordTrade";
@@ -88,6 +89,7 @@ function stampContractHolding(
     unitPrice?: string;
     tradeDate?: string;
     isBesStateContribution: boolean;
+    portfolioId?: string;
   },
   previous?: HoldingRecord,
 ): HoldingRecord {
@@ -102,6 +104,7 @@ function stampContractHolding(
     marketValueTry: input.marketValueTry,
     costTry: input.costTry,
   });
+  const portfolioId = input.portfolioId ?? previous?.portfolioId;
   return {
     id: previous?.id ?? validated.id,
     symbol: validated.symbol,
@@ -120,6 +123,7 @@ function stampContractHolding(
     lastError: previous?.lastError,
     isBesStateContribution: previous?.isBesStateContribution === true || input.isBesStateContribution,
     besContractId: input.contractId,
+    ...(portfolioId ? { portfolioId } : {}),
   };
 }
 
@@ -130,6 +134,7 @@ function upsertContractSlice(
   indexSeed: number,
   mode: "ADD" | "REPLACE",
   targetId?: string,
+  portfolioId?: string,
 ): HoldingRecord[] {
   if (!isPositive(slice.shareQuantity) || !isPositive(slice.amountTry)) {
     return holdings;
@@ -161,6 +166,7 @@ function upsertContractSlice(
         unitPrice: slice.unitPrice,
         tradeDate,
         isBesStateContribution: slice.isStateContribution,
+        portfolioId: portfolioId ?? existing.portfolioId,
       },
       existing,
     );
@@ -181,6 +187,7 @@ function upsertContractSlice(
       unitPrice: slice.unitPrice,
       tradeDate,
       isBesStateContribution: slice.isStateContribution,
+      portfolioId,
     }),
   ];
 }
@@ -190,12 +197,13 @@ export function applyBesContractContributionToState(
   plan: BesContractContributionPlan,
   mode: "ADD" | "REPLACE" = "ADD",
 ): StoredAppState {
-  const slices = plan.stateContributionLine
-    ? [...plan.lines, plan.stateContributionLine]
-    : plan.lines;
+  const contract = (state.besContracts ?? []).find((c) => c.id === plan.contractId);
+  const validIds = state.portfolios?.length ? new Set(state.portfolios.map((p) => p.id)) : undefined;
+  const pid = resolveBesContractPortfolioId(contract, state.holdings, validIds);
+  const slices = plan.stateContributionLine ? [...plan.lines, plan.stateContributionLine] : plan.lines;
   let holdings = state.holdings.slice();
   slices.forEach((slice, index) => {
-    holdings = upsertContractSlice(holdings, slice, plan.contributionDate, index, mode);
+    holdings = upsertContractSlice(holdings, slice, plan.contributionDate, index, mode, undefined, pid);
   });
   return { ...state, holdings };
 }
@@ -281,11 +289,7 @@ export function applyBesContractAllocationChangeToState(
   }
 
   const contractHoldings = state.holdings.filter(
-    (item) =>
-      item.besContractId === input.contractId &&
-      isBesHolding(item) &&
-      !item.isBesStateContribution &&
-      isPositive(item.quantity),
+    (item) => item.besContractId === input.contractId && isBesHolding(item) && !item.isBesStateContribution && isPositive(item.quantity),
   );
   const resolvedTotal =
     input.totalBalanceTry !== undefined

@@ -190,6 +190,10 @@ export function createBesContract(input: BesContractInput): BesContract {
     input.pendingContributionTry,
     "Valörde bekleyen ödeme",
   );
+  const portfolioId =
+    typeof input.portfolioId === "string" && input.portfolioId.trim().length > 0
+      ? input.portfolioId.trim()
+      : undefined;
   return {
     id,
     provider,
@@ -203,6 +207,7 @@ export function createBesContract(input: BesContractInput): BesContract {
     ...(participantPrincipalTry ? { participantPrincipalTry } : {}),
     ...(statePrincipalTry ? { statePrincipalTry } : {}),
     ...(pendingContributionTry ? { pendingContributionTry } : {}),
+    ...(portfolioId ? { portfolioId } : {}),
   };
 }
 

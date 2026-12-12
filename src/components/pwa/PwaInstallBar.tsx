@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { installChunkLoadRecovery, registerAndMonitorServiceWorker } from "./swLifecycle";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -26,11 +27,11 @@ export function PwaInstallBar() {
       setIsInstalled(true);
     }
 
-    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // Offline / kisitli webview ortamlarda sessizce devam et
-      });
-    }
+    const cleanupChunkGuard = installChunkLoadRecovery();
+    const cleanupSw =
+      process.env.NODE_ENV === "production"
+        ? registerAndMonitorServiceWorker()
+        : () => undefined;
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
@@ -45,6 +46,8 @@ export function PwaInstallBar() {
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onAppInstalled);
     return () => {
+      cleanupChunkGuard();
+      cleanupSw();
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
       window.removeEventListener("appinstalled", onAppInstalled);
     };

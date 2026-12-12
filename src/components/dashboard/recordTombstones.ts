@@ -13,7 +13,9 @@ const VALID_PREFIXES = new Set<TombstoneKind>([
   "snapshot",
 ]);
 
-const MAX_TOMBSTONES = 500;
+export const MAX_TOMBSTONES = 200;
+export const TOMBSTONE_RETENTION_DAYS = 90;
+const TOMBSTONE_RETENTION_MS = TOMBSTONE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 export function tombstoneKey(kind: TombstoneKind, id: string): string {
   return `${kind}:${id.trim()}`;
@@ -30,14 +32,26 @@ function isValidIsoTimestamp(value: unknown): value is string {
   return typeof value === "string" && value.length >= 10 && !Number.isNaN(Date.parse(value));
 }
 
-function trimTombstones(map: Record<string, string>): Record<string, string> {
-  const entries = Object.entries(map);
-  if (entries.length <= MAX_TOMBSTONES) return map;
-  entries.sort((a, b) => (a[1] > b[1] ? -1 : a[1] < b[1] ? 1 : 0));
-  return Object.fromEntries(entries.slice(0, MAX_TOMBSTONES));
+function trimTombstones(
+  map: Record<string, string>,
+  nowMs: number = Date.now(),
+): Record<string, string> {
+  const cutoffMs = nowMs - TOMBSTONE_RETENTION_MS;
+  const freshEntries = Object.entries(map).filter(([, ts]) => {
+    const parsed = Date.parse(ts);
+    return !Number.isNaN(parsed) && parsed >= cutoffMs;
+  });
+  if (freshEntries.length <= MAX_TOMBSTONES) {
+    return Object.fromEntries(freshEntries);
+  }
+  freshEntries.sort((a, b) => (a[1] > b[1] ? -1 : a[1] < b[1] ? 1 : 0));
+  return Object.fromEntries(freshEntries.slice(0, MAX_TOMBSTONES));
 }
 
-export function sanitizeDeletedRecords(raw: unknown): Record<string, string> | undefined {
+export function sanitizeDeletedRecords(
+  raw: unknown,
+  nowMs: number = Date.now(),
+): Record<string, string> | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return undefined;
   }
@@ -47,15 +61,16 @@ export function sanitizeDeletedRecords(raw: unknown): Record<string, string> | u
       clean[key] = value;
     }
   }
-  const keys = Object.keys(clean);
-  if (keys.length === 0) return undefined;
-  return trimTombstones(clean);
+  if (Object.keys(clean).length === 0) return undefined;
+  const trimmed = trimTombstones(clean, nowMs);
+  return Object.keys(trimmed).length > 0 ? trimmed : undefined;
 }
 
 export function markDeletedRecords(
   current: Record<string, string> | undefined,
   entries: readonly TombstoneEntry[],
   deletedAtIso: string = new Date().toISOString(),
+  nowMs: number = Date.now(),
 ): Record<string, string> | undefined {
   const next: Record<string, string> = { ...(current ?? {}) };
   for (const entry of entries) {
@@ -63,7 +78,8 @@ export function markDeletedRecords(
     if (!id) continue;
     next[tombstoneKey(entry.kind, id)] = deletedAtIso;
   }
-  return Object.keys(next).length > 0 ? trimTombstones(next) : undefined;
+  const trimmed = trimTombstones(next, nowMs);
+  return Object.keys(trimmed).length > 0 ? trimmed : undefined;
 }
 
 export function unmarkDeletedRecords(
@@ -83,16 +99,18 @@ export function unmarkDeletedRecords(
 export function mergeDeletedRecords(
   local?: Record<string, string>,
   remote?: Record<string, string>,
+  nowMs: number = Date.now(),
 ): Record<string, string> | undefined {
-  const cleanLocal = sanitizeDeletedRecords(local) ?? {};
-  const cleanRemote = sanitizeDeletedRecords(remote) ?? {};
+  const cleanLocal = sanitizeDeletedRecords(local, nowMs) ?? {};
+  const cleanRemote = sanitizeDeletedRecords(remote, nowMs) ?? {};
   const merged: Record<string, string> = { ...cleanRemote };
   for (const [key, ts] of Object.entries(cleanLocal)) {
     if (!merged[key] || ts > merged[key]) {
       merged[key] = ts;
     }
   }
-  return Object.keys(merged).length > 0 ? trimTombstones(merged) : undefined;
+  const trimmed = trimTombstones(merged, nowMs);
+  return Object.keys(trimmed).length > 0 ? trimmed : undefined;
 }
 
 export function isDeletedRecord(

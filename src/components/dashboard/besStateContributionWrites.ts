@@ -32,6 +32,88 @@ function parseOptionalPositive(raw: DecimalInput | null | undefined): string | u
   return dec.gt(0) ? money(dec) : undefined;
 }
 
+/**
+ * Bir BES sözleşmesinin yetkili portföyünü belirler:
+ * 1) `contract.portfolioId` tanımlıysa (ve portföy listesi verildiyse mevcutsa) onu kullanır.
+ * 2) Aksi halde sözleşmeye bağlı katılımcı fonlarının çoğunluk/ilk portföyünü miras alır.
+ * 3) Son çare olarak mevcut DK kaydının portföyünü korur.
+ */
+export function resolveBesContractPortfolioId(
+  contract: Pick<BesContract, "id" | "portfolioId"> | undefined,
+  holdings: readonly HoldingRecord[],
+  validPortfolioIds?: ReadonlySet<string>,
+  existingStatePortfolioId?: string,
+): string | undefined {
+  const isAllowed = (id: string | undefined): id is string =>
+    Boolean(id && id.trim().length > 0 && (!validPortfolioIds || validPortfolioIds.has(id.trim())));
+
+  if (contract && isAllowed(contract.portfolioId)) {
+    return contract.portfolioId.trim();
+  }
+  if (contract) {
+    const counts = new Map<string, number>();
+    for (const h of holdings) {
+      if (
+        h.besContractId === contract.id &&
+        isBesHolding(h) &&
+        !h.isBesStateContribution &&
+        isAllowed(h.portfolioId)
+      ) {
+        const pid = h.portfolioId.trim();
+        counts.set(pid, (counts.get(pid) ?? 0) + 1);
+      }
+    }
+    let bestId: string | undefined;
+    let bestCount = -1;
+    for (const [pid, count] of counts.entries()) {
+      if (count > bestCount || (count === bestCount && (!bestId || pid < bestId))) {
+        bestId = pid;
+        bestCount = count;
+      }
+    }
+    if (bestId) return bestId;
+  }
+  return isAllowed(existingStatePortfolioId) ? existingStatePortfolioId.trim() : undefined;
+}
+
+/**
+ * Sözleşmesine bağlı Devlet Katkısı (BES-DK vb.) kayıtlarının portföyünü
+ * deterministik şekilde sözleşmenin yetkili portföyüne onarır.
+ */
+export function repairBesStateContributionPortfolios(
+  holdings: readonly HoldingRecord[],
+  contracts: readonly BesContract[] | undefined,
+  portfolios?: ReadonlyArray<{ id: string }>,
+): HoldingRecord[] {
+  if (!contracts || contracts.length === 0 || holdings.length === 0) {
+    return holdings.slice();
+  }
+  const byId = new Map(contracts.map((c) => [c.id, c]));
+  const validPortfolioIds =
+    portfolios && portfolios.length > 0 ? new Set(portfolios.map((p) => p.id)) : undefined;
+
+  let changed = false;
+  const repaired = holdings.map((h) => {
+    if (!h.besContractId || !isBesHolding(h) || !h.isBesStateContribution) {
+      return h;
+    }
+    const contract = byId.get(h.besContractId);
+    if (!contract) return h;
+    const targetPortfolioId = resolveBesContractPortfolioId(
+      contract,
+      holdings,
+      validPortfolioIds,
+      h.portfolioId,
+    );
+    if (!targetPortfolioId || h.portfolioId === targetPortfolioId) {
+      return h;
+    }
+    changed = true;
+    return { ...h, portfolioId: targetPortfolioId };
+  });
+  return changed ? repaired : holdings.slice();
+}
+
 export function applyParticipantPrincipalCostToHoldings(
   holdings: readonly HoldingRecord[],
   contractId: string,
@@ -213,6 +295,17 @@ export function applyBesContractStateContributionUpdateToState(
     costTry: stateCost,
   });
 
+  const validPortfolioIds =
+    state.portfolios && state.portfolios.length > 0
+      ? new Set(state.portfolios.map((p) => p.id))
+      : undefined;
+  const inheritedPortfolioId = resolveBesContractPortfolioId(
+    contract,
+    state.holdings,
+    validPortfolioIds,
+    existingStateHolding?.portfolioId,
+  );
+
   const nextStateHolding: HoldingRecord = {
     id: validated.id,
     symbol: validated.symbol,
@@ -231,6 +324,7 @@ export function applyBesContractStateContributionUpdateToState(
     lastError: existingStateHolding?.lastError,
     isBesStateContribution: true,
     besContractId: contract.id,
+    ...(inheritedPortfolioId ? { portfolioId: inheritedPortfolioId } : {}),
   };
 
   return {

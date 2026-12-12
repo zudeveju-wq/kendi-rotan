@@ -64,6 +64,7 @@ export interface BesContractInput {
   participantPrincipalTry?: DecimalInput | null;
   statePrincipalTry?: DecimalInput | null;
   pendingContributionTry?: DecimalInput | null;
+  portfolioId?: string;
 }
 
 export interface BesContract {
@@ -79,6 +80,7 @@ export interface BesContract {
   participantPrincipalTry?: NumericString;
   statePrincipalTry?: NumericString;
   pendingContributionTry?: NumericString;
+  portfolioId?: string;
 }
 
 export interface BesContractReturnSummary {

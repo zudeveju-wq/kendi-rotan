@@ -207,13 +207,31 @@ function resolveAppVersion(explicit?: string): string {
   return explicit ?? process.env.NEXT_PUBLIC_APP_VERSION ?? "0.1.0";
 }
 
+export const LEGACY_VAULT_FIELDS = [
+  "vaultVersion",
+  "syncedVaultDeviceId",
+  "deletedTombstones",
+] as const;
+
+/**
+ * Kaldirilmis eski Bulut Kasa'ya ait artik alanlari temizler (graceful strip).
+ * Yeni yazilan yerel kayit ve yedek zarflarinda eski alanlarin birikmesini onler.
+ */
+export function stripLegacyVaultFields<T extends object>(value: T): T {
+  const clone = { ...(value as Record<string, unknown>) };
+  for (const field of LEGACY_VAULT_FIELDS) {
+    delete clone[field];
+  }
+  return clone as T;
+}
+
 export async function createBackupEnvelope(
   payload: BackupPayload,
   options: CreateBackupOptions = {},
 ): Promise<BackupEnvelope> {
   validateBackupPayload(payload);
   // Derin kopya: sonradan state degisse bile zarf ve checksum tutarli kalir.
-  const frozen = JSON.parse(JSON.stringify(payload)) as BackupPayload;
+  const frozen = stripLegacyVaultFields(JSON.parse(JSON.stringify(payload)) as BackupPayload);
   const sha256 = await computePayloadChecksum(frozen);
   return {
     schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -261,7 +279,7 @@ export async function parseAndValidateBackupEnvelope(raw: string | unknown): Pro
     Array.isArray(parsed.holdings);
   if (isLegacyPlainState) {
     validateBackupPayload(parsed);
-    const frozen = JSON.parse(JSON.stringify(parsed)) as BackupPayload;
+    const frozen = stripLegacyVaultFields(JSON.parse(JSON.stringify(parsed)) as BackupPayload);
     const sha256 = await computePayloadChecksum(frozen);
     return {
       schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -328,7 +346,7 @@ export async function parseAndValidateBackupEnvelope(raw: string | unknown): Pro
     ...(typeof parsed.integritySha256 === "string"
       ? { integritySha256: parsed.integritySha256 }
       : {}),
-    payload: parsed.payload,
+    payload: stripLegacyVaultFields(parsed.payload),
   };
 }
 

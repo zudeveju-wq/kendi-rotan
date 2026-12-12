@@ -1,4 +1,14 @@
-const CACHE_NAME = "kendi-rotan-v2026-12-11";
+function resolveCacheVersion() {
+  try {
+    const raw = new URL(self.location.href).searchParams.get("v") || "";
+    const cleaned = raw.replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 32);
+    return cleaned || "v1";
+  } catch {
+    return "v1";
+  }
+}
+
+const CACHE_NAME = `kendi-rotan-${resolveCacheVersion()}`;
 const NAVIGATION_TIMEOUT_MS = 4000;
 const MARKET_API_TIMEOUT_MS = 4500;
 const APP_SHELL = [
