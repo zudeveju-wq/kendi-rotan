@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+export { classifyKnownUsEtf, isKnownUsEtfSymbol } from "./usEtfSymbols";
 import { sanitizeSeriesPoints, type PreparedChartSeries } from "./chartSeries";
 import { parseFiniteDecimal } from "./fireEngine";
 import type { DecimalInput } from "./index";

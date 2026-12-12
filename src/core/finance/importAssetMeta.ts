@@ -1,4 +1,5 @@
 import type { AssetClass, AssetSubType } from "./assetClasses";
+import { isKnownUsEtfSymbol } from "./usEtfSymbols";
 import {
   DEFAULT_PORTFOLIO_NAME,
   normalizePortfolioName,
@@ -159,7 +160,7 @@ export function inferImportAssetMeta(
   if (KNOWN_FX_SYMBOLS.has(symbol)) {
     return { market: "FX", assetClass: "FX", currency: explicitCurrency ?? "TRY" };
   }
-  if (KNOWN_US_SYMBOLS.has(symbol) || explicitCurrency === "USD") {
+  if (KNOWN_US_SYMBOLS.has(symbol) || isKnownUsEtfSymbol(symbol) || explicitCurrency === "USD") {
     return { market: "US", assetClass: "US_EQUITY", currency: explicitCurrency ?? "USD" };
   }
   if (KNOWN_TEFAS_FUNDS.has(symbol)) {

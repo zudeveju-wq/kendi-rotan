@@ -206,12 +206,13 @@ describe("Portföy tek buton, sade kategori görünümü ve ağırlık çubuğu"
       ),
     );
 
-    const strip = host.querySelector('[data-testid="portfolio-allocation-strip"]');
-    expect(strip?.textContent).toContain(PRIVACY_MASK);
-    expect(strip?.textContent).not.toContain("10.000");
+    const summary = host.querySelector('[data-testid="portfolio-selector-total"]');
+    expect(summary?.textContent).toContain(PRIVACY_MASK);
+    expect(summary?.textContent).not.toContain("10.000");
+    expect(host.querySelector('[data-testid="allocation-strip-total"]')).toBeNull();
 
     await click(host, "category-filter-CRYPTO");
-    expect(host.querySelector('[data-testid="portfolio-allocation-strip"]')?.textContent).toContain(PRIVACY_MASK);
+    expect(host.querySelector('[data-testid="portfolio-selector-total"]')?.textContent).toContain(PRIVACY_MASK);
 
     const btcShare = host.querySelector('[data-testid="holding-portfolio-share-crypto-btc"]');
     expect(btcShare?.textContent).toContain("Portföy %22,3");

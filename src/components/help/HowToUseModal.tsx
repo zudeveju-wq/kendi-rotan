@@ -189,7 +189,7 @@ export function HowToUseLauncher() {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? "how-to-use-dialog" : undefined}
-        className="kr-touch-target kr-help-trigger rounded-md border px-3 text-sm font-semibold"
+        className="kr-touch-target kr-help-trigger shrink-0 rounded-md border px-2 text-sm font-semibold sm:px-3"
         onClick={() => setOpen(true)}
       >
         <span aria-hidden="true">?</span>

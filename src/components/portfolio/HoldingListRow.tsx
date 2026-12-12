@@ -213,8 +213,8 @@ export function HoldingListRow({
             </span>
           </span>
         </span>
-        <span className="kr-holding-value shrink-0">
-          <span className="kr-tabular kr-holding-value-main">
+        <span className="kr-holding-value shrink-0 whitespace-nowrap">
+          <span className="kr-tabular kr-holding-value-main whitespace-nowrap">
             <MaskedAmount amount={holding.marketValueTry} currency="TRY" className="kr-tabular" />
           </span>
           <span className="kr-tabular kr-holding-value-sub">

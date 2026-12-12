@@ -43,6 +43,8 @@ export interface CustomPortfolioBarProps {
     options?: { deleteHoldings?: boolean },
   ) => void;
   onClearPortfolio?: (portfolioId: string) => void;
+  summaryOverride?: { totalTry: string; pnlTry: string; pnlPct: string } | null;
+  positionCount?: number;
 }
 
 export function CustomPortfolioBar({
@@ -59,6 +61,8 @@ export function CustomPortfolioBar({
   onRenamePortfolio,
   onDeletePortfolio,
   onClearPortfolio,
+  summaryOverride = null,
+  positionCount,
 }: CustomPortfolioBarProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mode, setMode] = useState<PortfolioBarActionMode>("idle");
@@ -108,13 +112,16 @@ export function CustomPortfolioBar({
   const activeSummary = activePortfolio
     ? summaries.find((item) => item.id === activePortfolio.id) ?? null
     : null;
-  const activeTotalHoldingCount = useMemo(
-    () =>
-      activePortfolio
-        ? filterHoldingsByPortfolio(holdings, portfolios, activePortfolio.id).length
-        : 0,
-    [activePortfolio, holdings, portfolios],
-  );
+  const activeTotalHoldingCount = useMemo(() => {
+    if (!activePortfolio) return 0;
+    return filterHoldingsByPortfolio(holdings, portfolios, activePortfolio.id).filter((item) => {
+      try {
+        return toDecimal(item.quantity).gt(0);
+      } catch {
+        return false;
+      }
+    }).length;
+  }, [activePortfolio, holdings, portfolios]);
   const otherPortfolios = useMemo(
     () => (activePortfolio ? portfolios.filter((item) => item.id !== activePortfolio.id) : []),
     [activePortfolio, portfolios],
@@ -198,9 +205,9 @@ export function CustomPortfolioBar({
   };
 
   const selectedName = activePortfolio ? activePortfolio.name : tr.customPortfolios.allLabel;
-  const selectedTotalTry = activeSummary ? activeSummary.totalValueTry : grandTotalTry;
-  const selectedPnlTry = activeSummary ? activeSummary.pnlTry : grandPnl.pnlTry;
-  const selectedPnlPct = activeSummary ? activeSummary.pnlPct : grandPnl.pnlPct;
+  const selectedTotalTry = summaryOverride?.totalTry ?? (activeSummary ? activeSummary.totalValueTry : grandTotalTry);
+  const selectedPnlTry = summaryOverride?.pnlTry ?? (activeSummary ? activeSummary.pnlTry : grandPnl.pnlTry);
+  const selectedPnlPct = summaryOverride?.pnlPct ?? (activeSummary ? activeSummary.pnlPct : grandPnl.pnlPct);
   const isSelectedPnlPositive = toDecimal(selectedPnlTry).gte(0);
   const activeGroupingLabel =
     PORTFOLIO_GROUPING_OPTIONS.find((opt) => opt.id === groupingMode)?.label ?? "Kategoriye Göre";
@@ -222,9 +229,14 @@ export function CustomPortfolioBar({
               <span className="min-w-0 truncate text-sm font-bold text-slate-900">
                 {selectedName}
               </span>
+              {positionCount !== undefined ? (
+                <span data-testid="portfolio-selector-count" data-count={positionCount} className="kr-tabular shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-500">
+                  {positionCount}
+                </span>
+              ) : null}
             </span>
             <span className="kr-tabular flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs font-semibold">
-              <span className="text-slate-900" data-testid="portfolio-selector-total">
+              <span className="whitespace-nowrap text-slate-900" data-testid="portfolio-selector-total" data-summary-scope={summaryOverride ? "category" : "portfolio"}>
                 <MaskedAmount amount={selectedTotalTry} currency="TRY" />
               </span>
               <span

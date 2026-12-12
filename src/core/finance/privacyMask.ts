@@ -275,5 +275,13 @@ export function formatPercentageMetric(
     return PRIVACY_MASK;
   }
 
-  return `%${parsed.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)}`;
+  const body = parsed.abs().toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2).replace(".", ",");
+  return parsed.isNegative() ? `-%${body}` : `%${body}`;
+}
+
+/** Grafik dönem değişimi: pozitif `+%5,00`, negatif `-%27,86`. */
+export function formatSignedTrPercent(pctValue: DecimalInput): string {
+  const formatted = formatPercentageMetric(pctValue, false, false);
+  if (formatted.startsWith("-%") || formatted === "%0,00") return formatted;
+  return `+${formatted}`;
 }

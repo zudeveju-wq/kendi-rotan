@@ -152,15 +152,15 @@ export function DashboardChrome({
 
   return (
     <>
-      <header className="flex h-12 min-h-12 items-center justify-between gap-2 border-b border-slate-200">
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="flex h-12 min-h-12 items-center justify-between gap-1.5 overflow-hidden border-b border-slate-200">
+        <div className="flex shrink-0 items-center gap-1">
           <h1 className="whitespace-nowrap text-base font-bold text-slate-900">{tr.brand.name}</h1>
           <HowToUseLauncher />
         </div>
-        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto scrollbar-none">
-          {marketBadge ? <div className="shrink-0">{marketBadge}</div> : null}
+        <div className="flex min-w-0 items-center gap-1.5">
+          {marketBadge ? <div className="min-w-0">{marketBadge}</div> : null}
           <div className="shrink-0">{syncBadge}</div>
-          <PrivacyToggleButton className="kr-btn-secondary kr-touch-btn shrink-0 whitespace-nowrap px-2.5 text-xs font-semibold" />
+          <PrivacyToggleButton className="kr-btn-secondary inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2 text-xs font-semibold" />
           <PwaInstallBar />
           <DesktopQuickAddButton blocked={tradeEntryBlocked} onOpenQuickAdd={handleOpenQuickAdd} />
         </div>

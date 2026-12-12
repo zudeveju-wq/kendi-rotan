@@ -25,10 +25,11 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const query = normalizeSearchQuery(searchParams.get("q"));
   const assetClass = searchParams.get("assetClass");
+  const category = searchParams.get("category");
 
   const results =
     query.length >= 1
-      ? await searchSymbolDirectory(query, { assetClass })
+      ? await searchSymbolDirectory(query, { assetClass, category })
       : [];
 
   return NextResponse.json(

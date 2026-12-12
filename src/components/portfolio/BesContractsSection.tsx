@@ -121,7 +121,7 @@ export function BesContractsSection({
             {tr.bes.capSummaryTitle} · {currentYear}
           </span>
           <span className="kr-tabular font-semibold text-slate-700" data-testid="bes-cap-utilization">
-            {tr.bes.capUtilizationLabel}: %{annualCap.capUtilizationPct}
+            {tr.bes.capUtilizationLabel}: %{String(annualCap.capUtilizationPct).replace(".", ",")}
           </span>
         </div>
 
@@ -135,25 +135,15 @@ export function BesContractsSection({
           />
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-3 text-xs">
-          <div>
-            <p className="text-slate-500">{tr.bes.capTotalContribution}</p>
-            <p className="kr-tabular font-semibold text-slate-900">
-              <MaskedAmount amount={annualCap.totalContributionTry} currency="TRY" />
-            </p>
-          </div>
-          <div>
-            <p className="text-slate-500">{tr.bes.capEligibleMatch}</p>
-            <p className="kr-tabular font-semibold text-slate-900">
-              <MaskedAmount amount={annualCap.eligibleStateMatchTry} currency="TRY" />
-            </p>
-          </div>
-          <div>
-            <p className="text-slate-500">{tr.bes.capRemainingMatch}</p>
-            <p className="kr-tabular font-semibold text-slate-900">
-              <MaskedAmount amount={annualCap.remainingStateMatchCapTry} currency="TRY" />
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+          <span className="whitespace-nowrap kr-tabular font-semibold text-slate-900">
+            <span className="font-medium text-slate-500">{tr.bes.capTotalContribution}: </span>
+            <MaskedAmount amount={annualCap.totalContributionTry} currency="TRY" />
+          </span>
+          <span data-testid="bes-cap-remaining" className="whitespace-nowrap kr-tabular font-semibold text-slate-900">
+            <span className="font-medium text-slate-500">{tr.bes.capRemainingMatch}: </span>
+            <MaskedAmount amount={annualCap.remainingStateMatchCapTry} currency="TRY" />
+          </span>
         </div>
       </div>
 

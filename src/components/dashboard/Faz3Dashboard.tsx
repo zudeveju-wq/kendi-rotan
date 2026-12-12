@@ -209,17 +209,24 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
               onClick={openSyncPanel}
               data-testid="header-backup-status-button"
               aria-label="Yedekleme ve Google Drive ayarlarını aç"
-              className="kr-btn-secondary kr-touch-btn shrink-0 whitespace-nowrap px-2.5 text-xs font-semibold"
+              className="kr-btn-secondary inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2 text-xs font-semibold"
             >
-              {driveAutoSync.autoSyncEnabled
-                ? driveAutoSync.isAutoSyncing
-                  ? "Drive eşitleniyor"
-                  : driveAutoSync.syncMeta.sessionNeedsRefresh
-                    ? "Drive oturum yenile"
-                    : driveAutoSync.syncMeta.dirtyAt !== null
-                      ? "Drive bekliyor"
-                      : "Drive aktif"
-                : "Yedekleme"}
+              <span
+                className="kr-status-dot"
+                data-tone={driveAutoSync.autoSyncEnabled ? "positive" : "neutral"}
+                aria-hidden="true"
+              />
+              <span className="hidden sm:inline">
+                {driveAutoSync.autoSyncEnabled
+                  ? driveAutoSync.isAutoSyncing
+                    ? "Drive eşitleniyor"
+                    : driveAutoSync.syncMeta.sessionNeedsRefresh
+                      ? "Drive oturum yenile"
+                      : driveAutoSync.syncMeta.dirtyAt !== null
+                        ? "Drive bekliyor"
+                        : "Drive aktif"
+                  : "Yedekleme"}
+              </span>
             </button>
           }
         />

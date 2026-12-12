@@ -34,7 +34,7 @@ export function MaskedAmount({
   if (masked) {
     return (
       <span
-        className={className}
+        className={["whitespace-nowrap", className].filter(Boolean).join(" ")}
         data-privacy-masked="true"
         aria-label="Gizli tutar"
       >
@@ -44,7 +44,7 @@ export function MaskedAmount({
   }
 
   return (
-    <span className={className} data-privacy-masked="false">
+    <span className={["whitespace-nowrap", className].filter(Boolean).join(" ")} data-privacy-masked="false">
       {formatMoney(amount, currency, false)}
     </span>
   );

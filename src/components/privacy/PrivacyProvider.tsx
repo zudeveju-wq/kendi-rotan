@@ -131,10 +131,25 @@ export function PrivacyToggleButton({ className }: PrivacyToggleButtonProps) {
       data-testid="privacy-toggle-button"
       className={
         className ??
-        "kr-touch-btn rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100"
+        "kr-touch-btn inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-md border border-slate-300 px-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
       }
     >
-      {isPrivacyMode ? "Gizli (****)" : "Gizlilik"}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+        {isPrivacyMode ? (
+          <>
+            <path d="M3 3l18 18" />
+            <path d="M10.6 10.6A2 2 0 0 0 12 15a2 2 0 0 0 1.4-.6" />
+            <path d="M9.9 5.1A10.8 10.8 0 0 1 12 5c5 0 9.3 3.1 11 7-.6 1.4-1.6 2.7-2.8 3.8" />
+            <path d="M6.1 6.1C4.2 7.4 2.7 9.1 1 12c1.7 3.9 6 7 11 7 1.5 0 2.9-.3 4.2-.8" />
+          </>
+        ) : (
+          <>
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+            <circle cx="12" cy="12" r="3" />
+          </>
+        )}
+      </svg>
+      <span className="hidden sm:inline">{isPrivacyMode ? "Gizli (****)" : "Gizle"}</span>
     </button>
   );
 }

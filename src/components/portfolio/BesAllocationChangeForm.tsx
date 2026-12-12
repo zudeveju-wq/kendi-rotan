@@ -6,6 +6,7 @@ import type { BesAllocationChangeMode, BesContract, BesContractFundInput } from 
 import { BesFundRowsEditor, isValidFundRows, type BesFundRowDraft } from "./BesFundRowsEditor";
 import { quoteUnitPrice, useBesFundPriceAutofill } from "./besFundPrice";
 import { getTodayIso, parsePositiveAmount } from "./besUiHelpers";
+import { useBesFormGate } from "./useBesFormGate";
 
 export interface BesAllocationChangeFormProps {
   contract: BesContract;
@@ -43,6 +44,7 @@ export function BesAllocationChangeForm({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { showValidation, markTouched, markSubmitted } = useBesFormGate();
 
   useBesFundPriceAutofill({
     funds: rows,
@@ -59,7 +61,10 @@ export function BesAllocationChangeForm({
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (validationHint || submitting) return;
+    if (validationHint || submitting) {
+      markSubmitted();
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setFeedback(null);
@@ -92,7 +97,7 @@ export function BesAllocationChangeForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} data-testid="bes-allocation-form" className="space-y-3">
+    <form onSubmit={handleSubmit} onChange={markTouched} data-testid="bes-allocation-form" className="space-y-3">
       <div
         className="space-y-2"
         role="radiogroup"
@@ -143,6 +148,8 @@ export function BesAllocationChangeForm({
         }}
         showUnitPrice={mode === "REBALANCE_CONTRACT"}
         testIdPrefix="bes-alloc-fund"
+        emphasizeGap={showValidation}
+        onInteract={markTouched}
       />
 
       {mode === "REBALANCE_CONTRACT" ? (
@@ -199,7 +206,7 @@ export function BesAllocationChangeForm({
             {tr.bes.saveAllocationBtn}
           </button>
         </div>
-        {validationHint ? (
+        {showValidation && validationHint ? (
           <p className="text-right text-xs text-slate-500" data-testid="bes-allocation-validation-hint">
             {validationHint}
           </p>

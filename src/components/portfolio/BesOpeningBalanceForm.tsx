@@ -12,6 +12,7 @@ import {
   parseNonNegativeAmount,
   parsePositiveAmount,
 } from "./besUiHelpers";
+import { useBesFormGate } from "./useBesFormGate";
 
 type OpeningInputMode = "TOTAL" | "BY_FUND";
 
@@ -86,6 +87,7 @@ export function BesOpeningBalanceForm({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { showValidation, markTouched, markSubmitted } = useBesFormGate();
 
   useBesFundPriceAutofill({
     funds: fundRows,
@@ -125,7 +127,10 @@ export function BesOpeningBalanceForm({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (validationHint || submitting || !effectiveParticipantTotal || !parsedStateAmount) return;
+    if (validationHint || submitting || !effectiveParticipantTotal || !parsedStateAmount) {
+      markSubmitted();
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setFeedback(null);
@@ -186,7 +191,7 @@ export function BesOpeningBalanceForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} data-testid="bes-opening-form" className="space-y-3">
+    <form onSubmit={handleSubmit} onChange={markTouched} data-testid="bes-opening-form" className="space-y-3">
       <div className="grid grid-cols-2 gap-2" role="group" aria-label={tr.bes.openingModeAria}>
         {(["TOTAL", "BY_FUND"] as const).map((option) => (
           <button
@@ -270,12 +275,15 @@ export function BesOpeningBalanceForm({
           <ul className="space-y-2">
             {fundRows.map((row, idx) => (
               <li key={row.key} className="grid gap-2 sm:grid-cols-3">
+                <div className="flex min-w-0 items-center gap-1">
                 <input
                   type="text"
                   readOnly
-                  value={`${row.symbol} (%${row.weightPercent})`}
-                  className="input-field kr-input-readonly min-h-[48px]"
+                  value={row.symbol}
+                  className="input-field kr-input-readonly min-h-[48px] min-w-0 flex-1"
                 />
+                <span className="shrink-0 text-xs font-semibold text-slate-600">%{row.weightPercent}</span>
+                </div>
                 <input
                   type="text"
                   inputMode="decimal"
@@ -361,7 +369,7 @@ export function BesOpeningBalanceForm({
             {tr.bes.saveOpeningBtn}
           </button>
         </div>
-        {validationHint ? (
+        {showValidation && validationHint ? (
           <p className="text-right text-xs text-slate-500" data-testid="bes-opening-validation-hint">
             {validationHint}
           </p>

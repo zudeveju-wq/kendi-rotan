@@ -9,6 +9,7 @@ import {
   type AssetClass,
   type AssetSubType,
 } from "@/core/finance";
+import { formatBesFundLabel } from "./besUiHelpers";
 
 export interface SymbolSuggestionItem {
   symbol: string;
@@ -31,6 +32,9 @@ export interface SymbolAutocompleteProps {
   inputClassName?: string;
   wrapperClassName?: string;
   assetClass?: string;
+  category?: string;
+  searchActive?: boolean;
+  onSearchActivate?: () => void;
 }
 
 /**
@@ -48,6 +52,9 @@ export function SymbolAutocomplete({
   inputClassName = "input-field",
   wrapperClassName = "relative mt-1",
   assetClass,
+  category,
+  searchActive,
+  onSearchActivate,
 }: SymbolAutocompleteProps) {
   const listboxId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -86,6 +93,7 @@ export function SymbolAutocomplete({
       try {
         const params = new URLSearchParams({ q: query });
         if (assetClass) params.set("assetClass", assetClass);
+        if (category) params.set("category", category);
         const res = await fetch(`/api/market-prices/search?${params.toString()}`, {
           signal: controller.signal,
           cache: "no-store",
@@ -116,7 +124,11 @@ export function SymbolAutocomplete({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [assetClass, value]);
+  }, [assetClass, category, value]);
+
+  useEffect(() => {
+    if (searchActive === false) setOpen(false);
+  }, [searchActive]);
 
   const handleChoose = (item: SymbolSuggestionItem) => {
     skipNextFetchRef.current = true;
@@ -162,6 +174,7 @@ export function SymbolAutocomplete({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => {
+          onSearchActivate?.();
           if (suggestions.length > 0) setOpen(true);
         }}
         onKeyDown={handleKeyDown}
@@ -173,12 +186,12 @@ export function SymbolAutocomplete({
         </span>
       ) : null}
 
-      {open && suggestions.length > 0 ? (
+      {open && searchActive !== false && suggestions.length > 0 ? (
         <ul
           id={listboxId}
           role="listbox"
           data-testid="symbol-autocomplete-listbox"
-          className="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-slate-300 bg-white"
+          className="absolute z-40 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-slate-300 bg-white"
         >
           {suggestions.map((item, idx) => {
             const isActive = idx === activeIndex;
@@ -214,7 +227,11 @@ export function SymbolAutocomplete({
                       {ASSET_CLASS_LABELS[item.assetClass]}
                     </span>
                   </div>
-                  <p className="truncate text-xs text-slate-500">{item.name}</p>
+                  <p className="truncate text-xs text-slate-500">
+                    {category === "BES"
+                      ? formatBesFundLabel(item.symbol, item.name).replace(new RegExp(`^${visibleSymbol}\\s*[·\\-–—:]\\s*`, "i"), "")
+                      : item.name}
+                  </p>
                 </div>
                 {item.lastPrice ? (
                   <span className="kr-tabular shrink-0 text-xs font-semibold text-slate-800">

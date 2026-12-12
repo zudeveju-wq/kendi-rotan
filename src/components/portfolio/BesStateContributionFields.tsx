@@ -2,7 +2,8 @@
 
 import React from "react";
 import { tr } from "@/content/tr";
-import { getStateFundSuggestionsForProvider } from "./besStateFundSuggestions";
+import { SymbolAutocomplete } from "./SymbolAutocomplete";
+import { getStateFundSuggestionsForProvider, isBlockedTefasFreeFund } from "./besStateFundSuggestions";
 
 export interface BesStateContributionFieldsProps {
   provider: string;
@@ -80,7 +81,7 @@ export function BesStateContributionFields({
           {suggestions.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <span className="text-slate-500">{tr.besExtra.stateSuggestionsLabel}</span>
-              {suggestions.map((code) => {
+              {suggestions.filter((code) => !isBlockedTefasFreeFund(code)).map((code) => {
                 const selected = stateSymbol.trim().toUpperCase() === code;
                 return (
                   <button
@@ -104,13 +105,17 @@ export function BesStateContributionFields({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-xs text-slate-600">
               {tr.bes.openingStateSymbolLabel}
-              <input
-                type="text"
+              <SymbolAutocomplete
+                ariaLabel={tr.bes.openingStateSymbolLabel}
                 value={stateSymbol}
-                onChange={(e) => onStateSymbolChange(e.target.value)}
                 placeholder={tr.bes.openingStateSymbolPlaceholder}
-                data-testid={`${testIdPrefix}-state-symbol`}
-                className="input-field mt-1 min-h-[48px] w-full"
+                inputTestId={`${testIdPrefix}-state-symbol`}
+                assetClass="FUND"
+                category="BES"
+                inputClassName="input-field min-h-[48px] w-full"
+                wrapperClassName="relative mt-1"
+                onChange={onStateSymbolChange}
+                onSelect={(item) => onStateSymbolChange(item.symbol)}
               />
             </label>
             <label className="block text-xs text-slate-600">
