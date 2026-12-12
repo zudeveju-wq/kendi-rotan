@@ -34,12 +34,18 @@ export function formatBenchmarkQuoteTr(raw: string): string {
   return `${dec.isNegative() ? "-" : ""}${grouped},${frac ?? "00"}`;
 }
 
+function groupThousandsTr(rawFixed: string): string {
+  const [intPart, frac] = rawFixed.split(".");
+  const grouped = (intPart ?? "0").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return frac !== undefined ? `${grouped},${frac}` : grouped;
+}
+
 export function formatSignedPctTr(raw: string | null): string {
   if (!raw) return "%0,00";
   try {
     const dec = toDecimal(raw);
     if (!dec.isFinite()) return "%0,00";
-    const absFormatted = dec.abs().toFixed(2).replace(".", ",");
+    const absFormatted = groupThousandsTr(dec.abs().toFixed(2));
     if (dec.gt(0)) return `+%${absFormatted}`;
     if (dec.lt(0)) return `-%${absFormatted}`;
     return `%${absFormatted}`;
@@ -54,7 +60,7 @@ export function formatAxisPctTr(raw: string): string {
     if (!dec.isFinite() || dec.isZero()) return "%0";
     const abs = dec.abs();
     const digits = abs.gte("0.1") ? 1 : 2;
-    const absFormatted = abs.toFixed(digits).replace(".", ",");
+    const absFormatted = groupThousandsTr(abs.toFixed(digits));
     return dec.gt(0) ? `+%${absFormatted}` : `-%${absFormatted}`;
   } catch {
     return "%0";
@@ -129,7 +135,12 @@ function confirmLine(comparison: BenchmarkComparisonResult, masked: boolean): st
   const start = comparison.benchmarkStartPrice;
   const end = comparison.benchmarkEndPrice;
   if (!start || !end) return null;
-  const suffix = getBenchmarkDefinition(comparison.benchmarkId).currency === "TRY" ? " TL" : "";
+  const suffix =
+    comparison.benchmarkId === "BIST100"
+      ? " puan"
+      : getBenchmarkDefinition(comparison.benchmarkId).currency === "TRY"
+        ? " TL"
+        : "";
   if (masked) return `${comparison.benchmarkLabel}: ${PRIVACY_MASK} → ${PRIVACY_MASK}`;
   return `${comparison.benchmarkLabel}: ${formatBenchmarkQuoteTr(start)} → ${formatBenchmarkQuoteTr(end)}${suffix}`;
 }
@@ -226,13 +237,13 @@ export function BenchmarkCompareChartSvg({
           strokeDasharray="4 4"
           data-testid="benchmark-zero-baseline"
         />
-        <text x={yLabels.labelX} y={yLabels.maxY} textAnchor="end" fontSize="11" fill="#475569" className="kr-tabular" data-testid="benchmark-y-max">
+        <text x={yLabels.labelX} y={yLabels.maxY} textAnchor="end" fontSize="11" fill="#94a3b8" className="kr-tabular" data-testid="benchmark-y-max" visibility={yLabels.maxText === "%0" ? "hidden" : "visible"}>
           {yLabels.maxText}
         </text>
         <text x={yLabels.labelX} y={yLabels.zeroY} textAnchor="end" fontSize="11" fontWeight="600" fill={BENCHMARK_ZERO_COLOR} className="kr-tabular" data-testid="benchmark-y-zero">
           %0
         </text>
-        <text x={yLabels.labelX} y={yLabels.minY} textAnchor="end" fontSize="11" fill="#475569" className="kr-tabular" data-testid="benchmark-y-min">
+        <text x={yLabels.labelX} y={yLabels.minY} textAnchor="end" fontSize="11" fill="#94a3b8" className="kr-tabular" data-testid="benchmark-y-min" visibility={yLabels.minText === "%0" ? "hidden" : "visible"}>
           {yLabels.minText}
         </text>
         <text x={plotLeft} y={dateY} textAnchor="start" fontSize="11" fill="#64748b" className="kr-tabular" data-testid="benchmark-x-start">

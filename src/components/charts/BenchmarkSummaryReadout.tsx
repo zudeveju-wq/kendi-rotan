@@ -118,6 +118,11 @@ export function BenchmarkSummaryReadout({
         </span>
       </div>
       {metrics}
+      {!hover && Math.abs(Number(comparison.portfolioReturnPct ?? 0)) >= 500 ? (
+        <p data-testid="benchmark-cashflow-note" className="text-[11px] text-slate-500">
+          Dönem içi nakit girişi içerir; doğrudan piyasa getirisi (TWR) kıyası değildir.
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -262,7 +262,7 @@ export function PortfolioBenchmarkCompareCard({
           role="group"
           aria-label={trMacro.benchmark.scopeSelectorAria}
           data-testid="benchmark-scope-group"
-          className="flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-0.5"
+          className="flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {scopeOptions.map((opt) => (
             <button
@@ -283,7 +283,7 @@ export function PortfolioBenchmarkCompareCard({
         role="group"
         aria-label={trMacro.benchmark.rangeSelectorAria}
         data-testid="benchmark-range-group"
-        className="flex max-w-full flex-nowrap gap-1 overflow-x-auto"
+        className="flex max-w-full flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {BENCHMARK_RANGES.map((r) => (
           <button
