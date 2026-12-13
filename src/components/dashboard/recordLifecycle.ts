@@ -1,15 +1,15 @@
 import {
   createAssetHolding,
   createCashflowEntry,
-  createNetWorthSnapshot,
   isValidDeviceId,
-  mergeNetWorthSnapshot,
   migrateHoldingsToCustomPortfolios,
   replayHoldingTrades,
+  sanitizeDebts,
   sanitizeTermDeposits,
   toDecimal,
-  type NetWorthSnapshot,
 } from "@/core/finance";
+import { normalizeVaultVersion, sanitizeSnapshots } from "./recordSnapshotSanitizers";
+export { normalizeVaultVersion, sanitizeSnapshots };
 import { sanitizeCustomCashflowCategories } from "@/components/fire/customCashflowCategories";
 import { repairBesStateContributionPortfolios } from "./besStateContributionWrites";
 import { SSR_PLACEHOLDER_DEVICE_ID, type StoredAppState } from "./portfolioStoreDefaults";
@@ -30,36 +30,6 @@ import {
   unmarkDeletedRecords,
 } from "./recordTombstones";
 import type { HoldingRecord, QuickEntryRecord, UndoEntry } from "./recordTypes";
-
-export function normalizeVaultVersion(raw: unknown, fallback = 0): number {
-  if (typeof raw === "number" && Number.isInteger(raw) && raw >= 0) {
-    return raw;
-  }
-  return fallback;
-}
-
-export function sanitizeSnapshots(raw: unknown): NetWorthSnapshot[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  let acc: NetWorthSnapshot[] = [];
-  for (const item of raw) {
-    if (!item || typeof item !== "object") {
-      continue;
-    }
-    const rec = item as Partial<NetWorthSnapshot>;
-    if (typeof rec.month !== "string" || typeof rec.netWorth !== "string") {
-      continue;
-    }
-    try {
-      const valid = createNetWorthSnapshot(rec.month, rec.netWorth, rec.currency ?? "TRY");
-      acc = mergeNetWorthSnapshot(acc, valid).snapshots;
-    } catch {
-      // Gecersiz snapshot kaydi atlanir
-    }
-  }
-  return acc;
-}
 
 export function sanitizeQuickEntries(raw: unknown): QuickEntryRecord[] {
   if (!Array.isArray(raw)) {
@@ -381,6 +351,8 @@ export function restoreStoredRecords(
     besContracts,
     besPendingContributions: sanitizeBesPendingContributions(incoming.besPendingContributions),
     termDeposits: sanitizeTermDeposits(incoming.termDeposits),
+    debts: sanitizeDebts(incoming.debts),
+    includeDebtsInNetWorth: incoming.includeDebtsInNetWorth !== false,
     netWorthSnapshots: sanitizeSnapshots(incoming.netWorthSnapshots),
     quickEntries: sanitizeQuickEntries(incoming.quickEntries),
     deletedRecords: sanitizeDeletedRecords(incomingDeleted),

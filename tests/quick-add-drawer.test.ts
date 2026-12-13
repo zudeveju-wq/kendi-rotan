@@ -85,12 +85,13 @@ describe("Sabit alt bar (+) hızlı ekle çekmecesi ve masaüstü + Ekle", () =>
     expect(drawer?.getAttribute("aria-modal")).toBe("true");
 
     const options = document.querySelectorAll('[data-testid="quick-add-options-list"] li button');
-    expect(options).toHaveLength(4);
+    expect(options).toHaveLength(5);
     expect(options[0]?.textContent).toContain(tr.quickAdd.optionTradeTitle);
     expect(options[0]?.textContent).toContain(tr.quickAdd.optionTradeDesc);
     expect(options[1]?.textContent).toContain(tr.quickAdd.optionCashflowTitle);
     expect(options[2]?.textContent).toContain(tr.quickAdd.optionTermDepositTitle);
-    expect(options[3]?.textContent).toContain(tr.quickAdd.optionNewPortfolioTitle);
+    expect(options[3]?.textContent).toContain(tr.quickAdd.optionDebtTitle);
+    expect(options[4]?.textContent).toContain(tr.quickAdd.optionNewPortfolioTitle);
     expect(document.querySelector('[data-testid="quick-add-option-asset"]')).toBeNull();
     expect(document.querySelector('[data-testid="quick-add-drawer-close"]')?.textContent).toBe("×");
 
@@ -125,6 +126,23 @@ describe("Sabit alt bar (+) hızlı ekle çekmecesi ve masaüstü + Ekle", () =>
     expect(cashflowSheet?.textContent).toContain("Kayıt Ekle");
     await click(document.querySelector<HTMLButtonElement>('[data-testid="cashflow-add-sheet-close"]')!);
     expect(document.querySelector('[data-testid="cashflow-add-sheet"]')).toBeNull();
+
+    // 2b) Borç / Taksit Ekle (Hızlı Ekle çekmecesi)
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="mobile-quick-add-button"]')!);
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-debt"]')!);
+    expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();
+    expect(document.querySelector('[data-testid="debt-form-sheet"]')).toBeTruthy();
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="debt-form-sheet-close"]')!);
+    expect(document.querySelector('[data-testid="debt-form-sheet"]')).toBeNull();
+
+    // 2c) Gelir/Gider formundan Borç/Taksit formuna tek tık geçiş
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="mobile-quick-add-button"]')!);
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-cashflow"]')!);
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="cashflow-switch-to-debt-btn"]')!);
+    expect(document.querySelector('[data-testid="cashflow-add-sheet"]')).toBeNull();
+    expect(document.querySelector('[data-testid="debt-form-sheet"]')).toBeTruthy();
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="debt-form-sheet-close"]')!);
+    expect(document.querySelector('[data-testid="debt-form-sheet"]')).toBeNull();
 
     // 3) Yeni Portföy Oluştur
     await click(document.querySelector<HTMLButtonElement>('[data-testid="mobile-quick-add-button"]')!);

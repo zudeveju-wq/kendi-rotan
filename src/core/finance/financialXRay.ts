@@ -2,6 +2,8 @@ import Decimal from "decimal.js";
 import { calculateRealReturnRate } from "./cpiRealReturnEngine";
 import type { PortfolioDailyPerformanceSummary } from "./dailyPerformanceEngine";
 import type { DecimalInput } from "./index";
+import { summarizeActiveDebts } from "./debtEngine";
+import type { DebtRecord } from "./debtTypes";
 import { summarizeActiveTermDeposits } from "./termDepositEngine";
 import type { TermDepositFxRates, TermDepositRecord } from "./termDepositTypes";
 import type { CurrencyCode, NumericString } from "./types";
@@ -22,6 +24,8 @@ export interface FinancialXRayInput {
   fireMonthsPart: number | null;
   dailyPerformance?: PortfolioDailyPerformanceSummary | null;
   termDeposits?: ReadonlyArray<TermDepositRecord>;
+  debts?: ReadonlyArray<DebtRecord>;
+  includeDebtsInNetWorth?: boolean;
   asOfDate?: string;
   fxRates?: TermDepositFxRates;
 }
@@ -50,6 +54,11 @@ export interface FinancialXRayResult {
   termDepositActiveCount: number;
   termDepositMaturityNetInterestTry: NumericString;
   termDepositMissingFxCurrencies: CurrencyCode[];
+  grossWorthTry: NumericString;
+  deductedDebtTry: NumericString;
+  debtTotalRemainingTry: NumericString;
+  debtActiveCount: number;
+  debtMissingFxCurrencies: CurrencyCode[];
 }
 
 /**
@@ -69,16 +78,25 @@ export function calculateFinancialXRay(input: FinancialXRayInput): FinancialXRay
       : null;
   const tdValueDec = tdSummary ? new Decimal(tdSummary.totalValueTry) : ZERO;
   const tdPrincipalDec = tdSummary ? new Decimal(tdSummary.totalPrincipalTry) : ZERO;
-  const netWorthDec = Decimal.max(ZERO, new Decimal(input.totalPortfolioTry)).plus(tdValueDec);
+  const grossWorthDec = Decimal.max(ZERO, new Decimal(input.totalPortfolioTry)).plus(tdValueDec);
+  const debtSummary =
+    input.debts && input.debts.length > 0
+      ? summarizeActiveDebts(input.debts, input.fxRates, input.usdTryRate)
+      : null;
+  const deductedDebtDec =
+    debtSummary && input.includeDebtsInNetWorth !== false
+      ? new Decimal(debtSummary.deductedRemainingTry)
+      : ZERO;
+  const netWorthDec = grossWorthDec.minus(deductedDebtDec);
   const costDec = Decimal.max(ZERO, new Decimal(input.totalCostTry)).plus(tdPrincipalDec);
   const netWorthUsdDec = usdRateDec.gt(0) ? netWorthDec.div(usdRateDec) : ZERO;
 
-  const marketGrowthDec = netWorthDec.minus(costDec);
+  const marketGrowthDec = grossWorthDec.minus(costDec);
 
   let ownShareDec = ZERO;
   let marketShareDec = ZERO;
-  if (netWorthDec.gt(0)) {
-    ownShareDec = Decimal.min(HUNDRED, costDec.div(netWorthDec).mul(HUNDRED));
+  if (grossWorthDec.gt(0)) {
+    ownShareDec = Decimal.min(HUNDRED, costDec.div(grossWorthDec).mul(HUNDRED));
     marketShareDec = HUNDRED.minus(ownShareDec);
   }
 
@@ -161,5 +179,10 @@ export function calculateFinancialXRay(input: FinancialXRayInput): FinancialXRay
     termDepositActiveCount: tdSummary ? tdSummary.activeCount : 0,
     termDepositMaturityNetInterestTry: tdSummary ? tdSummary.totalMaturityNetInterestTry : "0.00",
     termDepositMissingFxCurrencies: tdSummary ? tdSummary.missingFxCurrencies : [],
+    grossWorthTry: grossWorthDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    deductedDebtTry: deductedDebtDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    debtTotalRemainingTry: debtSummary ? debtSummary.totalRemainingTry : "0.00",
+    debtActiveCount: debtSummary ? debtSummary.activeCount : 0,
+    debtMissingFxCurrencies: debtSummary ? debtSummary.missingFxCurrencies : [],
   };
 }

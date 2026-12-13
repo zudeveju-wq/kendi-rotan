@@ -8,11 +8,13 @@ import type { BesContractsActions } from "@/components/portfolio/besUiHelpers";
 import { CreatePortfolioSheet } from "@/components/portfolio/CreatePortfolioSheet";
 import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
+import { DebtFormSheet } from "@/components/debt/DebtFormSheet";
 import { TermDepositFormSheet } from "@/components/term-deposit/TermDepositFormSheet";
 import type {
   BesContract,
   CashflowEntryInput,
   CustomPortfolio,
+  DebtInput,
   NetWorthSnapshot,
   PortfolioType,
   RecurringCashflowTemplateInput,
@@ -39,6 +41,7 @@ export type ActiveOverlaySheet =
   | "cashflow"
   | "cashflow_income"
   | "termDeposit"
+  | "debt"
   | "new_portfolio"
   | null;
 
@@ -62,6 +65,8 @@ export interface DashboardOverlaysProps {
   onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
   onAddTermDeposit?: (input: Omit<TermDepositInput, "id">) => void;
+  onAddDebt?: (input: Omit<DebtInput, "id">) => void;
+  onOpenDebtSheet?: () => void;
   onAddRecurringTemplate: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
   onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
@@ -100,6 +105,8 @@ export function DashboardOverlays({
   onSubmitTrade,
   onAddCashflow,
   onAddTermDeposit,
+  onAddDebt,
+  onOpenDebtSheet,
   onAddRecurringTemplate,
   customCategories = [],
   onAddCustomCategory,
@@ -176,6 +183,7 @@ export function DashboardOverlays({
           onClose={onCloseSheet}
           onAddCashflow={onAddCashflow}
           onAddRecurringTemplate={onAddRecurringTemplate}
+          onSwitchToDebt={onOpenDebtSheet}
         />
       ) : null}
 
@@ -185,6 +193,17 @@ export function DashboardOverlays({
           editing={null}
           onClose={onCloseSheet}
           onSave={(input) => onAddTermDeposit(input)}
+        />
+      ) : null}
+
+      {activeSheet === "debt" && onAddDebt ? (
+        <DebtFormSheet
+          open
+          editing={null}
+          customCategories={customCategories}
+          onAddCustomCategory={onAddCustomCategory}
+          onClose={onCloseSheet}
+          onSave={(input) => onAddDebt(input)}
         />
       ) : null}
 

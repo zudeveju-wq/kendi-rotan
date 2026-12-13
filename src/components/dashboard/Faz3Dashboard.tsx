@@ -25,6 +25,7 @@ import {
   type ChartTimeframe, type PortfolioFilterId,
 } from "@/core/finance";
 import { DashboardChrome } from "./DashboardChrome";
+import { DashboardSyncBadge } from "./DashboardSyncBadge";
 import { MarketRefreshBadge } from "./MarketRefreshBadge";
 import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays";
 import { DemoDataBanner } from "./DemoDataBanner";
@@ -188,10 +189,12 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
         fireMonthsPart: fire.monthsPart,
         dailyPerformance: dailyPerformance.summary,
         termDeposits: state.termDeposits,
+        debts: state.debts,
+        includeDebtsInNetWorth: state.includeDebtsInNetWorth,
         asOfDate: getTodayIsoDate(),
         fxRates: { TRY: "1", USD: state.usdTryRate, ...(marketSyncInfo?.eurTryRate ? { EUR: marketSyncInfo.eurTryRate } : {}) },
       }),
-    [vestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, state.termDeposits, marketSyncInfo?.eurTryRate, fire, dailyPerformance.summary],
+    [vestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, state.termDeposits, state.debts, state.includeDebtsInNetWorth, marketSyncInfo?.eurTryRate, fire, dailyPerformance.summary],
   );
 
   const displayNetCashflow = convertTryToDisplay(monthFlow.netCashflow, displayCurrency, state.usdTryRate);
@@ -214,33 +217,13 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
             />
           }
           syncBadge={
-            <button
-              type="button"
+            <DashboardSyncBadge
+              autoSyncEnabled={driveAutoSync.autoSyncEnabled}
+              isAutoSyncing={driveAutoSync.isAutoSyncing}
+              sessionNeedsRefresh={driveAutoSync.syncMeta.sessionNeedsRefresh}
+              dirtyAt={driveAutoSync.syncMeta.dirtyAt}
               onClick={openSyncPanel}
-              data-testid="header-backup-status-button"
-              aria-label="Yedekleme ve Google Drive ayarlarını aç"
-              className="kr-btn-secondary inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2 text-xs font-semibold"
-            >
-              <span
-                className="kr-status-dot"
-                data-tone={driveAutoSync.autoSyncEnabled ? "positive" : "neutral"}
-                aria-hidden="true"
-              />
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
-              </svg>
-              <span className="hidden sm:inline">
-                {driveAutoSync.autoSyncEnabled
-                  ? driveAutoSync.isAutoSyncing
-                    ? "Drive eşitleniyor"
-                    : driveAutoSync.syncMeta.sessionNeedsRefresh
-                      ? "Drive oturum yenile"
-                      : driveAutoSync.syncMeta.dirtyAt !== null
-                        ? "Drive bekliyor"
-                        : "Drive aktif"
-                  : "Yedekleme"}
-              </span>
-            </button>
+            />
           }
         />
 
@@ -333,6 +316,20 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                   onReviseRecurringTemplate={store.reviseRecurringTemplate}
                   onToggleRecurringTemplate={store.toggleRecurringTemplate}
                   onRemoveRecurringTemplate={feedback.removeRecurringTemplate}
+                  debtSectionProps={{
+                    debts: state.debts ?? [],
+                    usdTryRate: state.usdTryRate,
+                    eurTryRate: marketSyncInfo?.eurTryRate ?? undefined,
+                    includeDebtsInNetWorth: state.includeDebtsInNetWorth !== false,
+                    customCategories: state.customCashflowCategories ?? [],
+                    onAddCustomCategory: store.addCustomCashflowCategory,
+                    onAddDebt: feedback.addDebt,
+                    onUpdateDebt: feedback.updateDebt,
+                    onPayDebt: feedback.payDebt,
+                    onCloseDebtEarly: feedback.closeDebtEarly,
+                    onDeleteDebt: feedback.deleteDebt,
+                    onToggleIncludeInNetWorth: feedback.setIncludeDebtsInNetWorth,
+                  }}
                 />
               </div>
             ) : null}
@@ -361,6 +358,8 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
         lastUndo={store.lastUndo} onUndoDelete={store.undoLastDelete} onDismissUndo={store.dismissUndo}
         onSubmitTrade={feedback.recordTrade} onAddCashflow={feedback.addCashflow}
         onAddTermDeposit={feedback.addTermDeposit}
+        onAddDebt={feedback.addDebt}
+        onOpenDebtSheet={() => setOverviewSheet("debt")}
         onAddRecurringTemplate={feedback.addRecurringTemplate}
         customCategories={state.customCashflowCategories ?? []}
         onAddCustomCategory={store.addCustomCashflowCategory}

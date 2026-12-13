@@ -15,6 +15,7 @@ import {
   type CashflowEntry,
   type CashflowEntryInput,
   type CustomPortfolio,
+  type DebtRecord,
   type DividendRecordInput,
   type FireProjectionInput,
   type NetWorthSnapshot,
@@ -71,6 +72,8 @@ export interface StoredAppState {
   besContracts?: BesContract[];
   besPendingContributions?: BesPendingContribution[];
   termDeposits?: TermDepositRecord[];
+  debts?: DebtRecord[];
+  includeDebtsInNetWorth?: boolean;
   netWorthSnapshots: NetWorthSnapshot[];
   quickEntries?: QuickEntryRecord[];
   /** Cihazlar arasi senkronizasyonda silinen kayitlarin geri gelmesini onleyen silme kayitlari. */
@@ -205,6 +208,8 @@ export function createDefaultState(): StoredAppState {
     besContracts: [],
     besPendingContributions: [],
     termDeposits: [],
+    debts: [],
+    includeDebtsInNetWorth: true,
     netWorthSnapshots: [],
     quickEntries: [],
     fireSettings: {

@@ -378,16 +378,4 @@ export {
 } from "./besStateContribution";
 export type { ConsolidatedHolding, GroupableHoldingLike, PortfolioHoldingGroup, PortfolioSortKey } from "./portfolioGrouping";
 export { consolidateHoldingsBySymbol, groupPortfolioHoldings } from "./portfolioGrouping";
-export * from "./portfolioHistoryEngine";
-export * from "./portfolioCurveMetrics";
-export * from "./besContractEngine";
-export * from "./dailyPerformanceEngine";
-export * from "./customPortfolios";
-export * from "./importAssetMeta";
-export * from "./csvTradeGrouping";
-export * from "./cpiFallbackSeries";
-export * from "./cpiPurchasingPower";
-export * from "./benchmarkComparisonEngine";
-export * from "./benchmarkRanges";
-export * from "./termDepositTypes";
-export * from "./termDepositEngine";
+export * from "./extraExports";

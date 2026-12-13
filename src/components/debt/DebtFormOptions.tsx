@@ -1,0 +1,150 @@
+"use client";
+
+import React from "react";
+import { CATEGORY_LABELS } from "@/components/fire/cashflowLabels";
+import type { CustomCashflowCategory, CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
+import { DEBT_NOTE_MAX_LEN, EXPENSE_CATEGORIES } from "@/core/finance";
+
+export interface DebtFormOptionsProps {
+  dueDay: string;
+  onDueDayChange: (value: string) => void;
+  categoryId: string;
+  onCategoryIdChange: (value: string) => void;
+  expenseCustomCategories: ReadonlyArray<CustomCashflowCategory>;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  newCategoryName: string;
+  onNewCategoryNameChange: (value: string) => void;
+  onAddInlineCategory: () => void;
+  includeInNetWorth: boolean;
+  onIncludeInNetWorthChange: (value: boolean) => void;
+  autoPayEnabled: boolean;
+  onAutoPayEnabledChange: (value: boolean) => void;
+  autoPostToCashflow: boolean;
+  onAutoPostToCashflowChange: (value: boolean) => void;
+  note: string;
+  onNoteChange: (value: string) => void;
+}
+
+export function DebtFormOptions({
+  dueDay,
+  onDueDayChange,
+  categoryId,
+  onCategoryIdChange,
+  expenseCustomCategories,
+  onAddCustomCategory,
+  newCategoryName,
+  onNewCategoryNameChange,
+  onAddInlineCategory,
+  includeInNetWorth,
+  onIncludeInNetWorthChange,
+  autoPayEnabled,
+  onAutoPayEnabledChange,
+  autoPostToCashflow,
+  onAutoPostToCashflowChange,
+  note,
+  onNoteChange,
+}: DebtFormOptionsProps) {
+  return (
+    <>
+      <label className="block text-xs text-slate-600">
+        Ödeme Günü (1-31)
+        <input
+          type="number"
+          min={1}
+          max={31}
+          data-testid="debt-due-day-input"
+          value={dueDay}
+          onChange={(e) => onDueDayChange(e.target.value)}
+          className="input-field kr-tabular mt-1"
+        />
+      </label>
+
+      <label className="block text-xs text-slate-600">
+        Gider Kategorisi
+        <select
+          value={categoryId}
+          onChange={(e) => onCategoryIdChange(e.target.value)}
+          data-testid="debt-category-select"
+          className="input-field mt-1"
+        >
+          {EXPENSE_CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>
+              {CATEGORY_LABELS[cat]}
+            </option>
+          ))}
+          {expenseCustomCategories.map((cat) => (
+            <option key={cat.id} value={cat.id}>
+              {cat.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {onAddCustomCategory ? (
+        <div className="flex items-end gap-2 sm:col-span-2">
+          <label className="min-w-0 flex-1 text-xs text-slate-600">
+            Yeni Özel Gider Kategorisi
+            <input
+              type="text"
+              maxLength={32}
+              placeholder="Örn: Mobilya"
+              value={newCategoryName}
+              onChange={(e) => onNewCategoryNameChange(e.target.value)}
+              className="input-field mt-1"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={onAddInlineCategory}
+            className="kr-btn-secondary min-h-[48px] shrink-0 px-3 text-xs"
+          >
+            + Kategori
+          </button>
+        </div>
+      ) : null}
+
+      <div className="space-y-2 rounded-lg border border-slate-100 bg-slate-50 p-3 text-xs text-slate-700 sm:col-span-2">
+        <label className="flex min-h-[36px] items-center gap-2">
+          <input
+            type="checkbox"
+            checked={includeInNetWorth}
+            onChange={(e) => onIncludeInNetWorthChange(e.target.checked)}
+          />
+          Net varlık hesabından düş
+        </label>
+        <label className="flex min-h-[36px] items-center gap-2">
+          <input
+            type="checkbox"
+            checked={autoPayEnabled}
+            onChange={(e) => onAutoPayEnabledChange(e.target.checked)}
+          />
+          Ödeme gününde taksiti otomatik düş
+        </label>
+        {autoPayEnabled ? (
+          <label className="flex min-h-[36px] items-start gap-2 pl-5">
+            <input
+              type="checkbox"
+              checked={autoPostToCashflow}
+              onChange={(e) => onAutoPostToCashflowChange(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              Bu otomatik taksiti giderlere de yaz (aynı harcamayı elle eklediyseniz kapalı tutun)
+            </span>
+          </label>
+        ) : null}
+      </div>
+
+      <label className="block text-xs text-slate-600 sm:col-span-2">
+        Not (opsiyonel)
+        <input
+          type="text"
+          maxLength={DEBT_NOTE_MAX_LEN}
+          value={note}
+          onChange={(e) => onNoteChange(e.target.value)}
+          className="input-field mt-1"
+        />
+      </label>
+    </>
+  );
+}

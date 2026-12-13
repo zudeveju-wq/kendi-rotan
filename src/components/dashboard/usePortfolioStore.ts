@@ -14,13 +14,13 @@ import {
   SSR_PLACEHOLDER_DEVICE_ID,
   type BesBasketTemplate, type BesSettings, type DisplayCurrency, type StoredAppState,
 } from "./portfolioStoreDefaults";
-import { clearBesBasketTemplateBridge, publishBesBasketTemplate } from "./besBasketTemplateBridge";
+import { useBesBasketBridge } from "./useBesBasketBridge";
+import { useDebtActions } from "./useDebtActions";
 import {
   buildDurableRestoredState, generateDeviceId, hydrateStoredAppState,
   installStorageForegroundGuard, parseStoredAppState, savePreRestoreEmergencySnapshot,
   writeStoredAppState,
 } from "./portfolioStoreStorage";
-import { sameBesBasketTemplate, sanitizeBesBasketTemplate } from "./recordSanitizers";
 import {
   formatMarketBadge, installVisibleMarketRefresh, MARKET_RESUME_COOLDOWN_MS,
 } from "./clientLiveMarketSync";
@@ -211,6 +211,7 @@ export function usePortfolioStore() {
   const budgetTr = useBudgetAndTrActions(setUserState, latestStateRef);
   const besContractsActions = useBesContractActions(setUserState, latestStateRef);
   const termDepositActions = useTermDepositActions(latestStateRef, setUserState);
+  const debtActions = useDebtActions(latestStateRef, setUserState, hydrated);
   const customPortfolios = useCustomPortfolioActions(
     latestStateRef, setUserState, state.portfolios, records.registerUndo,
   );
@@ -330,19 +331,7 @@ export function usePortfolioStore() {
     setUserState((prev) => markRealDataState(prev));
   }, [persistSynchronously, setUserState]);
 
-  const saveBesBasketTemplate = useCallback((template: BesBasketTemplate) => {
-    const clean = sanitizeBesBasketTemplate(template);
-    if (!clean || sameBesBasketTemplate(latestStateRef.current.besBasketTemplate, clean)) return;
-    setUserState((prev) => (
-      sameBesBasketTemplate(prev.besBasketTemplate, clean) ? prev : { ...prev, besBasketTemplate: clean }
-    ));
-  }, [setUserState]);
-
-  useEffect(() => {
-    publishBesBasketTemplate(state.besBasketTemplate, saveBesBasketTemplate);
-  }, [saveBesBasketTemplate, state.besBasketTemplate]);
-
-  useEffect(() => () => clearBesBasketTemplateBridge(), []);
+  const saveBesBasketTemplate = useBesBasketBridge(state.besBasketTemplate, latestStateRef, setUserState);
 
   const restoreState = useCallback(
     (incoming: Partial<StoredAppState>): boolean => {
@@ -384,7 +373,7 @@ export function usePortfolioStore() {
     refreshHistoricalFx: trades.refreshHistoricalFx,
     removeHolding: records.deleteHolding, deleteHolding: records.deleteHolding, updateHolding: records.updateHolding,
     addCashflow, removeCashflow: records.deleteCashflow, deleteCashflow: records.deleteCashflow, updateCashflow: records.updateCashflow,
-    ...budgetTr, ...besContractsActions, ...termDepositActions, ...customPortfolios,
+    ...budgetTr, ...besContractsActions, ...termDepositActions, ...debtActions, ...customPortfolios,
     besExistingPositions: listBesExistingPositions(state.holdings),
     addNetWorthSnapshot, updateNetWorthSnapshot: records.updateNetWorthSnapshot, deleteNetWorthSnapshot: records.deleteNetWorthSnapshot,
     addQuickEntry: records.addQuickEntry, updateQuickEntry: records.updateQuickEntry, deleteQuickEntry: records.deleteQuickEntry,
