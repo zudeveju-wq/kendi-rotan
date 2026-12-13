@@ -19,6 +19,7 @@ import {
   type RecurringCashflowTemplate,
   type RecurringCashflowTemplateInput,
 } from "@/core/finance";
+import { DebtSection, type DebtSectionProps } from "@/components/debt/DebtSection";
 import { BudgetUnifiedListCard } from "./BudgetUnifiedListCard";
 import { CashflowAddSheet } from "./CashflowAddSheet";
 import { CashflowBarAndCategoryCard } from "./CashflowBarAndCategoryCard";
@@ -58,6 +59,7 @@ export interface FireAndCashflowPanelProps {
   ) => void;
   onToggleRecurringTemplate?: (templateId: string) => void;
   onRemoveRecurringTemplate?: (templateId: string) => void;
+  debtSectionProps?: DebtSectionProps;
 }
 
 /**
@@ -84,6 +86,7 @@ export function FireAndCashflowPanel({
   onReviseRecurringTemplate,
   onToggleRecurringTemplate,
   onRemoveRecurringTemplate,
+  debtSectionProps,
 }: FireAndCashflowPanelProps) {
   const todayIso = useMemo(() => getTodayIsoDate(), []);
   const currentMonth = todayIso.slice(0, 7);
@@ -292,6 +295,8 @@ export function FireAndCashflowPanel({
             onToggleRecurringTemplate={onToggleRecurringTemplate}
             onRemoveRecurringTemplate={onRemoveRecurringTemplate}
           />
+
+          {debtSectionProps ? <DebtSection {...debtSectionProps} /> : null}
         </>
       ) : (
         <>

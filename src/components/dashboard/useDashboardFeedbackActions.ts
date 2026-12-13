@@ -5,6 +5,7 @@ import {
   isIncomeFlowType,
   type AssetHoldingInput,
   type CashflowEntryInput,
+  type DebtInput,
   type NetWorthSnapshot,
   type RecurringCashflowTemplateInput,
   type TermDepositInput,
@@ -278,6 +279,36 @@ export function useDashboardFeedbackActions(
       renewTermDeposit: (id: string, payload: RenewTermDepositPayload) => {
         store.renewTermDeposit(id, payload);
         showToast("Vadeli mevduat yenilendi.", "success");
+      },
+      addDebt: (input: Omit<DebtInput, "id">) => {
+        store.addDebt(input);
+        showToast("Borç / taksit kaydedildi.", "success");
+      },
+      updateDebt: (id: string, patch: Partial<Omit<DebtInput, "id">>) => {
+        store.updateDebt(id, patch);
+        showToast("Borç / taksit güncellendi.", "success");
+      },
+      payDebt: (
+        id: string,
+        options: { amount?: string; yearMonth: string; flowDate: string; postToCashflow?: boolean },
+      ) => {
+        const res = store.payDebt(id, options);
+        showToast(res.paidOff ? "Borç tamamen kapandı." : "Taksit / ödeme işlendi.", "success");
+      },
+      closeDebtEarly: (id: string, reason: "early_closed" | "refunded") => {
+        store.closeDebtEarly(id, reason);
+        showToast(reason === "refunded" ? "Borç iade olarak kapatıldı." : "Borç erken kapatıldı.", "info");
+      },
+      deleteDebt: (id: string) => {
+        store.deleteDebt(id);
+        showToast("Borç / taksit silindi.", "info");
+      },
+      setIncludeDebtsInNetWorth: (enabled: boolean) => {
+        store.setIncludeDebtsInNetWorth(enabled);
+        showToast(
+          enabled ? "Borçlar net varlıktan düşülüyor." : "Brüt varlık görünümü aktif.",
+          "info",
+        );
       },
       restoreState: (nextState: Partial<StoredAppState>): boolean => {
         setPendingDemoCommit(null);

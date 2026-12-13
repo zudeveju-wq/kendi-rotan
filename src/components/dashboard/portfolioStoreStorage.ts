@@ -1,7 +1,7 @@
 "use client";
 
 import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
-import { migrateHoldingsToCustomPortfolios, sanitizeTermDeposits } from "@/core/finance";
+import { migrateHoldingsToCustomPortfolios, sanitizeDebts, sanitizeTermDeposits } from "@/core/finance";
 import { sanitizeCustomCashflowCategories } from "@/components/fire/customCashflowCategories";
 import { stripLegacyVaultFields } from "@/lib/backup/backupEnvelope";
 import { repairBesStateContributionPortfolios } from "./besStateContributionWrites";
@@ -124,6 +124,8 @@ export function parseStoredAppState(
       besContracts,
       besPendingContributions: sanitizeBesPendingContributions(parsed.besPendingContributions),
       termDeposits: sanitizeTermDeposits(parsed.termDeposits),
+      debts: sanitizeDebts(parsed.debts),
+      includeDebtsInNetWorth: parsed.includeDebtsInNetWorth !== false,
       netWorthSnapshots: sanitizeSnapshots(parsed.netWorthSnapshots),
       quickEntries: sanitizeQuickEntries(parsed.quickEntries),
       deletedRecords: sanitizeDeletedRecords(parsed.deletedRecords ?? parsed.deletedTombstones),

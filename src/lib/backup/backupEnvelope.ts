@@ -1,6 +1,9 @@
 import Decimal from "decimal.js";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { validateDebtsInBackup } from "./debtBackupValidator";
+import { LEGACY_VAULT_FIELDS, stripLegacyVaultFields } from "./legacyVaultStrip";
 import { validateTermDepositsInBackup } from "./termDepositBackupValidator";
+export { LEGACY_VAULT_FIELDS, stripLegacyVaultFields };
 
 /**
  * Tasinabilir yedek zarfi (kendi-rotan/backup/v2).
@@ -87,6 +90,7 @@ const OPTIONAL_ARRAY_FIELDS = [
   "besContracts",
   "besPendingContributions",
   "termDeposits",
+  "debts",
   "quickEntries",
 ] as const;
 
@@ -193,6 +197,7 @@ export function validateBackupPayload(payload: unknown): asserts payload is Back
     throw new BackupError("INVALID_STRUCTURE", "Yedek bozuk: BES ayarları okunamadı.");
   }
   validateTermDepositsInBackup(payload.termDeposits);
+  validateDebtsInBackup(payload.debts, payload.includeDebtsInNetWorth);
 }
 
 /** Anahtarlari siralayan kanonik JSON; checksum her ortamda ayni sonucu verir. */
@@ -231,24 +236,6 @@ export async function computePayloadChecksum(payload: unknown): Promise<string> 
 
 function resolveAppVersion(explicit?: string): string {
   return explicit ?? process.env.NEXT_PUBLIC_APP_VERSION ?? "0.1.0";
-}
-
-export const LEGACY_VAULT_FIELDS = [
-  "vaultVersion",
-  "syncedVaultDeviceId",
-  "deletedTombstones",
-] as const;
-
-/**
- * Kaldirilmis eski Bulut Kasa'ya ait artik alanlari temizler (graceful strip).
- * Yeni yazilan yerel kayit ve yedek zarflarinda eski alanlarin birikmesini onler.
- */
-export function stripLegacyVaultFields<T extends object>(value: T): T {
-  const clone = { ...(value as Record<string, unknown>) };
-  for (const field of LEGACY_VAULT_FIELDS) {
-    delete clone[field];
-  }
-  return clone as T;
 }
 
 export async function createBackupEnvelope(

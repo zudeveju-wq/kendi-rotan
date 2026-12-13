@@ -33,6 +33,7 @@ export interface CashflowAddSheetProps {
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
   onAddRecurringTemplate?: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
   onAddedMonth?: (month: string) => void;
+  onSwitchToDebt?: () => void;
 }
 
 function resolveDefaultDayOfMonth(isoDate: string): string {
@@ -55,6 +56,7 @@ export function CashflowAddSheet({
   onAddCashflow,
   onAddRecurringTemplate,
   onAddedMonth,
+  onSwitchToDebt,
 }: CashflowAddSheetProps) {
   const initialIsIncome = isIncomeFlowType(initialFlowType);
   const initialTags = getQuickCashflowTags(initialIsIncome);
@@ -190,9 +192,22 @@ export function CashflowAddSheet({
       onClose={onClose}
       closeButtonVariant="icon"
     >
-      <p className="text-xs text-slate-500">
-        Tutar yaz, kategori etiketine dokun ve kaydet — tarih bugüne hazırdır.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <p>Tutar yaz, kategori etiketine dokun ve kaydet — tarih bugüne hazırdır.</p>
+        {onSwitchToDebt ? (
+          <button
+            type="button"
+            data-testid="cashflow-switch-to-debt-btn"
+            onClick={() => {
+              onClose();
+              onSwitchToDebt();
+            }}
+            className="min-h-[36px] shrink-0 font-semibold underline decoration-slate-300 underline-offset-2 hover:text-slate-900"
+          >
+            Taksitli alışveriş mi? Borç &amp; Taksit ekle
+          </button>
+        ) : null}
+      </div>
 
       <form onSubmit={handleAdd} className="grid gap-3 sm:grid-cols-2">
         <div

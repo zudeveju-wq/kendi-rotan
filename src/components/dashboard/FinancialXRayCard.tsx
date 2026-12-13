@@ -180,6 +180,25 @@ export function FinancialXRayCard({
         </p>
       ) : null}
 
+      {xray.debtActiveCount > 0 ? (
+        <p
+          data-testid="xray-debt-note"
+          className="kr-tabular text-[11px] text-slate-500"
+        >
+          Brüt:{" "}
+          <MaskedAmount
+            amount={convertTryToDisplay(xray.grossWorthTry, displayCurrency, usdTryRate)}
+            currency={displayCurrency}
+          />{" "}
+          · Aktif Borç ({xray.debtActiveCount}):{" "}
+          <MaskedAmount
+            amount={convertTryToDisplay(xray.debtTotalRemainingTry, displayCurrency, usdTryRate)}
+            currency={displayCurrency}
+          />
+          {toDecimal(xray.deductedDebtTry).gt(0) ? " (netten düşüldü)" : " (hariç)"}
+        </p>
+      ) : null}
+
       {humanSummary.length > 0 ? (
         <div
           aria-label={tr.overviewPolish.humanSummaryAria}

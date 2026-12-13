@@ -50,6 +50,8 @@ export const trQuickAdd = {
   optionCashflowDesc: "Aylık bütçenize tekil veya düzenli nakit akışı girin.",
   optionTermDepositTitle: "Vadeli Mevduat Ekle",
   optionTermDepositDesc: "TL, USD veya EUR vadeli hesap, faiz ve stopaj takibi",
+  optionDebtTitle: "Borç / Taksit Ekle",
+  optionDebtDesc: "Taksitli alışveriş, kredi veya kart borcu ve 6 aylık ödeme yükü takibi.",
   optionNewPortfolioTitle: "Yeni Portföy Oluştur",
   optionNewPortfolioDesc: "Altın, fon, kripto veya hedefleriniz için ayrı bir portföy sepeti açın.",
   quickAssetSheetTitle: "Varlık Ekle (Hızlı)",
