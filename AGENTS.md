@@ -51,9 +51,9 @@ Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, re
 
 ### Her fikir ve geliştirme görevi için zorunlu teyit
 - Kullanıcı ve ajan önerilerine aynı ölçütleri uygula. Önce `MIMARI_ANAYASA.md` §8.1–9 uyarınca güncel kaynakları kendin araştır. Aralık 2026 başlangıç tarihidir. Her yeni kararda geçerliliği yeniden kontrol et.
-- Sorunu ve kullanıcıların tercih ettiği yöntemi ayrı kanıtla. Erişemediğin özel kanıtı karar öncesinde anonim olarak iste. Eksik kanıtı veya mühendis onayını varsayma, ilgili aşamayı `ERTELE`.
-- Görev metnine kısa karar kaydını, ilgili sürümleri, güvenlik duyurularını ve kabul testlerini ekle. Yapay zekâ çıktısını da aynı denetimden geçir. Tasarım için insan mühendis onayı, uygulama için ayrıca son değişikliğe bağlı bağımsız mühendis incelemesi ara.
-- Devirde kaynak bağlantılarını, kontrol tarihini, onay kaydını ve açık soruları koru. Hassas içeriği kopyalama. Otomatik testler ve CI insan onayının yerini tutmaz.
+- Sorunu ve kullanıcıların tercih ettiği yöntemi ayrı kanıtla. Erişemediğin özel kanıtı karar öncesinde anonim olarak iste. Eksik kanıtı veya ilgili aşama için gereken onayı varsayma, ilgili aşamayı `ERTELE`.
+- Görev metnine kısa karar kaydını, ilgili sürümleri, güvenlik duyurularını ve kabul testlerini ekle. Yapay zekâ çıktısını da aynı denetimden geçir. Geliştirme ve testte sentetik veri kullan. Proje sahibi tasarımı ve son kararı onaylar. Codex son değişikliği inceler, gerektiğinde farklı bir AI ikinci inceleme yapar.
+- Devirde kaynak bağlantılarını, kontrol tarihini, onay kaydını ve açık soruları koru. Hassas içeriği kopyalama. Geliştirmede bağımsız mühendis şartı yoktur. MIMARI_ANAYASA.md §8.2 uyarınca gerçek finans verileriyle ilk kullanım ve kritik canlı yayın için bağımsız insan uzman onayı zorunludur. AI ve CI bu onayı veremez. Kritik yayını otomatik tetikleyen merge de onayı bekler.
 
 ## Test ve Adlandırma Standardı
 - Yeni açılan tüm test dosyaları faz numarasıyla (`faz*`) değil, alan/özellik adıyla adlandırılır (ör. `tests/piyasa-gunluk-degisim.test.ts`). Mevcut eski `faz*` test dosyaları v1.1+ sonrasına kadar olduğu gibi korunur.
