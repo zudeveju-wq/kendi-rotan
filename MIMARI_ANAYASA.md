@@ -82,9 +82,12 @@ Her mimari karar, güvenlik önerisi, UX değişikliği ve ürün değerlendirme
 ### 8.2. Yapay zekâ destekli geliştirme ve insan incelemesi [PROJE İÇ KANITI]
 - Her değişiklikte kapsamla ilgili resmî teknik belgeleri ve üretici duyurularını kontrol et. Yapay zekânın önerdiği paket adı, API, varsayılan davranış veya sürüm uyumunu resmî kaynaktan ve projenin kilit dosyasından doğrula. İlgili duyurunun kimliğini, etkilenen sürümleri ve projeye uygulanabilirliğini kaydet.
 - Veri akışı, izinler, E2EE, sıfır-PII ve hata davranışı üzerindeki etkileri belirt. İlgili olumsuz durumları ve gerileme testlerini kabul ölçütlerine ekle. Çalıştırılmayan kontrolü veya erişilemeyen duyuru kaynağını başarılı gösterme.
-- **Tasarım aşaması.** Uygulamaya geçmeden önce önerinin kapsamına ve sürümüne bağlı, tarihli insan mühendis onayını karar kaydında doğrula. Genel bir yayın, bir yapay zekâ değerlendirmesi veya kullanıcı talebi tek başına bu onayı sağlamaz.
-- **Uygulama aşaması.** Birleştirmeden önce uygulayıcıdan bağımsız bir insan mühendisin son commit için verdiği açık onayı PR veya inceleme kaydından doğrula. Değişiklik sonrasında incelemeyi yenile. Kapsam değiştiyse tasarım kararını da yeniden aç. Yerel kalite kapısı, CI ve insan onayını ayrı raporla.
-- **Başvuru kaynakları.** [GitHub'ın yapay zekâ ajanları için sorumlu kullanım rehberi](https://docs.github.com/en/copilot/responsible-use/agents) ve [GitHub Advisory Database](https://github.com/advisories) 13 Aralık 2026'da kontrol edildi. Bunlar güncellenen kaynaklardır. İlgili görevde kullanılan belgeyi veya duyuruyu ayrıca tarih ve sürümle kaydet. İki aşamalı onay bu projenin kararıdır.
+- **Geliştirme ve tasarım.** 13 Aralık 2026 tarihli proje sahibi kararıyla geliştirme ve test için bağımsız insan mühendis onayı aranmaz. Kapsamı, sürümü, riskleri, kanıtları ve proje sahibinin tarihli kararını kaydet. Kapsam değişirse kararı yenile. Geliştirme ve testte sentetik veri kullan.
+- **Birleştirme.** Codex son değişikliği teknik açıdan inceler. Gerektiğinde farklı bir yapay zekâ ikinci inceleme yapar. Son commit, inceleme bulguları, yerel kalite kapısı, CI, proje sahibinin manuel kontrolü ve son kararı ayrı kaydedilir. Değişiklik sonrası ilgili kontrolleri yenile. Commit, push ve merge proje sahibine aittir.
+- **Kritik değişiklikler.** Finansal hesaplar, erişim ve yetkiler, şifreleme, yedekleme, senkronizasyon veya veri bütünlüğü etkileniyorsa ilgili sınır değerleri, hata ve veri kaybı senaryolarını ve gerilemeleri test et. Finansal sonuçları bağımsız hesaplanmış örneklerle doğrula.
+- **Kritik canlı yayın.** Gerçek kullanıcı finans verileriyle ilk kullanımdan ve yukarıdaki kritik alanları etkileyen her canlı yayından önce uygulayıcıdan bağımsız bir insan uzmanın ilgili sürüme verdiği açık onayı doğrula. Tarih, kapsam, rol, commit ve inceleme kaydını belirt. İncelenen kapsam değişirse onayı yenile. AI, CI veya proje sahibi onayı uzman incelemesinin yerini tutmaz.
+- **Yayın sınırı.** Uzman onayı yoksa kritik yayını `ERTELE`. Sentetik verilerle yalıtılmış geliştirme ve test sürebilir. Birleştirme otomatik olarak kritik yayını tetikliyorsa onaydan önce birleştirme. Önizleme dahil ortamın gerçek verilere erişmediği doğrulanamıyorsa ilgili dağıtımı durdur.
+- **Başvuru kaynakları.** [GitHub'ın yapay zekâ ajanları için sorumlu kullanım rehberi](https://docs.github.com/en/copilot/responsible-use/agents) ve [GitHub Advisory Database](https://github.com/advisories) 13 Aralık 2026'da kontrol edildi. Bunlar güncellenen kaynaklardır. İlgili görevde kullanılan belgeyi veya duyuruyu ayrıca tarih ve sürümle kaydet. Kritik yayın için uzman onayı bu projenin kararıdır.
 
 ## 9. 5 Kapılı Özellik Eleme Sistemi (`EVET` / `HAYIR` / `ERTELE`)
 Yeni bir özellik veya kapsam genişletmesi önerildiğinde sırayla aşağıdaki 5 kapıdan geçirilir:
@@ -95,6 +98,6 @@ Yeni bir özellik veya kapsam genişletmesi önerildiğinde sırayla aşağıdak
 5. **Maliyet / Etki Oranı:** Bakım maliyeti, dosya/satır bütçesi (`<= 400` satır) ve güvenlik yüzeyi artışına kıyasla net kullanıcı değeri yüksek mi?
 
 **Karar Etiketleri:**
-- **`EVET`** — Beş kapıyı da geçen, kapsam içi ve insan mühendis tarafından tasarımı onaylanmış öneri. Bu karar birleştirme yetkisi vermez.
+- **`EVET`** — Beş kapıyı da geçen, kapsam içi ve proje sahibi tarafından tasarımı onaylanmış öneri. Bu karar birleştirme veya yayın yetkisi vermez.
 - **`HAYIR`** — Anayasa ihlali veya kullanıcı değerine kıyasla orantısız yük kanıtlanmışsa gerekçeyi kaydet.
-- **`ERTELE`** — Kanıt, güncellik teyidi veya ilgili aşamanın mühendis onayı eksikse ya da öncelik bekleniyorsa dur. Yeniden değerlendirme koşulunu ve gereken kaydı belirt.
+- **`ERTELE`** — Kanıt, güncellik teyidi veya §8.2 kapsamında o aşama için gereken onay eksikse ya da öncelik bekleniyorsa yalnız ilgili aşamayı durdur. Yeniden değerlendirme koşulunu ve gereken kaydı belirt.
