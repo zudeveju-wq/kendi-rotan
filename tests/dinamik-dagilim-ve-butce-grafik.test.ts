@@ -238,7 +238,23 @@ describe("Dinamik Dağılım Çubuğu, Özet Halka, Bütçe Combo Grafik & Mikro
     await click(host, "cashflow-month-group-2026-10");
     expect(onSelectMonth).toHaveBeenCalledWith("2026-10");
 
-    // Tek ay koruması + Gizlilik Modu
+    // Tek ay normal mod: nokta görünür, trend çizgisi yok
+    const singleNormalHtml = renderToStaticMarkup(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(CashflowBarAndCategoryCard, {
+          monthlySummaries: [summaries[1]!],
+          selectedMonth: "2026-11",
+          selectedMonthSummary: summarizeCashflows([], { currency: "TRY" }),
+        }),
+      ),
+    );
+    expect(singleNormalHtml).toContain('data-testid="cashflow-net-node-2026-11"');
+    expect(singleNormalHtml).not.toContain("cashflow-net-trend-line");
+    expect(singleNormalHtml).toContain("75.000,00 TL");
+
+    // Tek ay gizlilik modu: grafik ve noktalar DOM'da yok, açıklama var
     const singlePrivateHtml = renderToStaticMarkup(
       createElement(
         PrivacyProvider,
@@ -250,8 +266,10 @@ describe("Dinamik Dağılım Çubuğu, Özet Halka, Bütçe Combo Grafik & Mikro
         }),
       ),
     );
-    expect(singlePrivateHtml).toContain('data-testid="cashflow-net-node-2026-11"');
+    expect(singlePrivateHtml).toContain("Grafik gizlilik modunda gizlendi.");
+    expect(singlePrivateHtml).not.toContain("cashflow-net-node-2026-11");
     expect(singlePrivateHtml).not.toContain("cashflow-net-trend-line");
+    expect(singlePrivateHtml).not.toContain("<svg");
     expect(singlePrivateHtml).toContain(PRIVACY_MASK);
     expect(singlePrivateHtml).not.toContain("75.000");
   });

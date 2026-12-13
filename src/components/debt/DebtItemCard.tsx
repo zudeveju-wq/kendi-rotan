@@ -5,6 +5,7 @@ import Decimal from "decimal.js";
 import { cashflowCategoryLabel, formatShortMonthTr } from "@/components/fire/cashflowLabels";
 import type { CustomCashflowCategory } from "@/components/fire/customCashflowCategories";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import {
   DEBT_KIND_LABELS,
@@ -13,6 +14,7 @@ import {
   resolveNextDueDateIso,
   type DebtRecord,
 } from "@/core/finance";
+import { computePartialProgress, type PartialProgress } from "./debtProgress";
 import { exportDebtIcsCalendar } from "./debtReminders";
 
 export type DebtVisualState = "due_soon" | "partial" | "paid_this_month" | "auto_scheduled";
@@ -54,6 +56,8 @@ function formatNextDueShort(nextDueIso: string | null): string | null {
   return `${day} ${shortMonth}`;
 }
 
+export type { PartialProgress };
+
 export function resolveDebtVisualState(
   debt: DebtRecord,
   todayIso: string,
@@ -62,7 +66,7 @@ export function resolveDebtVisualState(
   state: DebtVisualState;
   dueDays: number | null;
   paidDec: Decimal;
-  partialPct: number | null;
+  partialProgress: PartialProgress | null;
 } {
   const currentYm = todayIso.slice(0, 7);
   const isCreditCard = debt.kind === "credit_card";
@@ -73,29 +77,19 @@ export function resolveDebtVisualState(
     Array.isArray(debt.processedMonths) && debt.processedMonths.includes(currentYm);
 
   if (isCreditCard && (paidDec.gt(0) || processedCurrentMonth) && remainingDec.gt(0)) {
-    const totalPeriodDec = paidDec.plus(remainingDec);
-    const pct =
-      paidDec.gt(0) && totalPeriodDec.gt(0)
-        ? Math.min(
-            100,
-            Math.max(
-              0,
-              paidDec.div(totalPeriodDec).mul(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber(),
-            ),
-          )
-        : 0;
-    return { state: "partial", dueDays, paidDec, partialPct: pct };
+    const partialProgress = computePartialProgress(paidDec, remainingDec);
+    return { state: "partial", dueDays, paidDec, partialProgress };
   }
 
   if (!isCreditCard && processedCurrentMonth) {
-    return { state: "paid_this_month", dueDays, paidDec, partialPct: null };
+    return { state: "paid_this_month", dueDays, paidDec, partialProgress: null };
   }
 
   if ((isCreditCard && (dueDays === null || dueDays <= 3)) || (dueDays !== null && dueDays <= 3)) {
-    return { state: "due_soon", dueDays, paidDec, partialPct: null };
+    return { state: "due_soon", dueDays, paidDec, partialProgress: null };
   }
 
-  return { state: "auto_scheduled", dueDays, paidDec, partialPct: null };
+  return { state: "auto_scheduled", dueDays, paidDec, partialProgress: null };
 }
 
 function cardToneStyle(state: DebtVisualState): React.CSSProperties {
@@ -133,8 +127,9 @@ export function DebtItemCard({
   onEditClick,
   onDelete,
 }: DebtItemCardProps) {
+  const { isPrivacyMode } = usePrivacy();
   const isCreditCard = debt.kind === "credit_card";
-  const { state, dueDays, paidDec, partialPct } = resolveDebtVisualState(
+  const { state, dueDays, paidDec, partialProgress } = resolveDebtVisualState(
     debt,
     todayIso,
     paidThisMonthAmount,
@@ -260,20 +255,36 @@ export function DebtItemCard({
         </div>
       </div>
 
-      {state === "partial" && paidDec.gt(0) && partialPct !== null ? (
+      {state === "partial" && paidDec.gt(0) && partialProgress !== null ? (
         <div className="space-y-1" data-testid={`debt-partial-progress-${debt.id}`}>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+          {!isPrivacyMode ? (
             <div
-              className="h-full rounded-full"
-              style={{ width: `${partialPct}%`, backgroundColor: "var(--accent-primary)" }}
-            />
-          </div>
+              role="progressbar"
+              aria-label="Kısmi ödeme ilerlemesi"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={partialProgress.valueNow}
+              aria-valuetext={partialProgress.label}
+              className="w-full overflow-hidden rounded-full bg-slate-100"
+              style={{ height: "6px" }}
+            >
+              <div
+                className="rounded-full"
+                style={{
+                  height: "100%",
+                  width: partialProgress.widthPct,
+                  backgroundColor: "var(--accent-primary)",
+                }}
+              />
+            </div>
+          ) : null}
           <p className="kr-tabular text-[11px] text-slate-500">
             Bu ay ödenen:{" "}
             <MaskedAmount
               amount={paidDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)}
               currency={debt.currency}
             />
+            {!isPrivacyMode ? ` · ${partialProgress.label}` : null}
           </p>
         </div>
       ) : null}
