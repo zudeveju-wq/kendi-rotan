@@ -1,29 +1,30 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Decimal from "decimal.js";
+import { isDebtPaymentForRecord } from "@/components/dashboard/debtWrites";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
-import { cashflowCategoryLabel } from "@/components/fire/cashflowLabels";
 import type { CustomCashflowCategory, CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
-import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import {
-  DEBT_KIND_LABELS,
-  daysUntilDebtDue,
-  defaultCashflowCategoryForDebt,
   projectDebtLoadSixMonths,
   summarizeActiveDebts,
+  type CashflowEntry,
   type DebtInput,
   type DebtRecord,
 } from "@/core/finance";
 import { DebtFormSheet } from "./DebtFormSheet";
 import { DebtInstitutionFilterBar } from "./DebtInstitutionFilterBar";
+import { DebtItemCard } from "./DebtItemCard";
 import { DebtPaymentSheet } from "./DebtPaymentSheet";
-import { exportDebtIcsCalendar, maybeSendCalmDebtReminder } from "./debtReminders";
+import { maybeSendCalmDebtReminder } from "./debtReminders";
+import { DebtStatementResetSheet } from "./DebtStatementResetSheet";
 import { DebtUpcomingStrip } from "./DebtUpcomingStrip";
 
 export interface DebtSectionProps {
   debts: ReadonlyArray<DebtRecord>;
+  cashflows?: ReadonlyArray<CashflowEntry>;
   usdTryRate?: string;
   eurTryRate?: string;
   includeDebtsInNetWorth?: boolean;
@@ -48,6 +49,7 @@ const CLOSED_REASON_LABELS = {
 
 export function DebtSection({
   debts,
+  cashflows = [],
   usdTryRate = "36.00",
   eurTryRate,
   includeDebtsInNetWorth = true,
@@ -61,6 +63,7 @@ export function DebtSection({
   onToggleIncludeInNetWorth,
 }: DebtSectionProps) {
   const todayIso = useMemo(() => getTodayIsoDate(), []);
+  const currentYm = todayIso.slice(0, 7);
   const fxRates = useMemo(
     () => ({ TRY: "1", USD: usdTryRate, ...(eurTryRate ? { EUR: eurTryRate } : {}) }),
     [usdTryRate, eurTryRate],
@@ -68,6 +71,7 @@ export function DebtSection({
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<DebtRecord | null>(null);
   const [paying, setPaying] = useState<DebtRecord | null>(null);
+  const [resetting, setResetting] = useState<DebtRecord | null>(null);
   const [showPaid, setShowPaid] = useState(false);
   const [institutionFilter, setInstitutionFilter] = useState<string>("__ALL__");
 
@@ -119,6 +123,42 @@ export function DebtSection({
     return activeDebts.filter((d) => d.institution?.trim() === effectiveFilter);
   }, [activeDebts, effectiveFilter]);
 
+  const creditCardDebts = useMemo(
+    () => filteredActiveDebts.filter((d) => d.kind === "credit_card"),
+    [filteredActiveDebts],
+  );
+  const installmentDebts = useMemo(
+    () => filteredActiveDebts.filter((d) => d.kind !== "credit_card"),
+    [filteredActiveDebts],
+  );
+
+  const hasExcludedNonInstallment = useMemo(
+    () => filteredActiveDebts.some((d) => d.kind === "credit_card" || !d.monthlyPayment),
+    [filteredActiveDebts],
+  );
+
+  const paidThisMonthByDebtId = useMemo(() => {
+    const totals = new Map<string, Decimal>();
+    if (cashflows.length === 0) return totals;
+    for (const debt of activeDebts) {
+      let sum = new Decimal(0);
+      for (const cf of cashflows) {
+        if (!cf.flowDate.startsWith(currentYm)) continue;
+        if (!isDebtPaymentForRecord(cf.id, debt.id)) continue;
+        try {
+          const amt = new Decimal(cf.amount);
+          if (amt.isFinite() && amt.gt(0)) sum = sum.plus(amt);
+        } catch {
+          // gecersiz tutari atla
+        }
+      }
+      if (sum.gt(0)) {
+        totals.set(debt.id, sum.toDecimalPlaces(2, Decimal.ROUND_HALF_UP));
+      }
+    }
+    return totals;
+  }, [activeDebts, cashflows, currentYm]);
+
   const summary = useMemo(
     () => summarizeActiveDebts(filteredActiveDebts, fxRates, usdTryRate),
     [filteredActiveDebts, fxRates, usdTryRate],
@@ -131,6 +171,23 @@ export function DebtSection({
   useEffect(() => {
     maybeSendCalmDebtReminder(activeDebts, todayIso);
   }, [activeDebts, todayIso]);
+
+  const renderDebtCard = (debt: DebtRecord) => (
+    <DebtItemCard
+      key={debt.id}
+      debt={debt}
+      todayIso={todayIso}
+      paidThisMonthAmount={paidThisMonthByDebtId.get(debt.id)?.toFixed(2)}
+      customCategories={customCategories}
+      onPayClick={setPaying}
+      onResetStatementClick={setResetting}
+      onEditClick={(item) => {
+        setEditing(item);
+        setFormOpen(true);
+      }}
+      onDelete={onDeleteDebt}
+    />
+  );
 
   return (
     <section
@@ -195,130 +252,30 @@ export function DebtSection({
             onSelect={setInstitutionFilter}
           />
 
-          <DebtUpcomingStrip projection={projection} />
+          <DebtUpcomingStrip
+            projection={projection}
+            hasExcludedNonInstallment={hasExcludedNonInstallment}
+          />
 
-          <ul className="space-y-3" data-testid="debt-active-list">
-            {filteredActiveDebts.map((debt) => {
-              const dueDays =
-                debt.dueDay || debt.firstDueDate ? daysUntilDebtDue(debt, todayIso) : null;
-              const isSoon = dueDays !== null && dueDays <= 3;
-              const catLabel = cashflowCategoryLabel(
-                debt.categoryId ?? defaultCashflowCategoryForDebt(debt.kind),
-                customCategories,
-              );
-              const totalInst = debt.totalInstallments;
-              const remInst = debt.remainingInstallments;
-              const paidInst =
-                totalInst !== undefined && remInst !== undefined ? Math.max(0, totalInst - remInst) : null;
-              const progressPct =
-                totalInst && paidInst !== null && totalInst > 0
-                  ? Math.min(100, Math.round((paidInst / totalInst) * 100))
-                  : null;
+          <div className="space-y-4" data-testid="debt-active-list">
+            {creditCardDebts.length > 0 ? (
+              <div className="space-y-2.5" data-testid="debt-group-credit-cards">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Kredi Kartı Ekstreleri
+                </h3>
+                <ul className="space-y-3">{creditCardDebts.map(renderDebtCard)}</ul>
+              </div>
+            ) : null}
 
-              return (
-                <li
-                  key={debt.id}
-                  data-testid={`debt-row-${debt.id}`}
-                  className="space-y-2.5 rounded-lg border border-slate-200 bg-white p-3"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate text-sm font-semibold text-slate-900">
-                          {debt.title}
-                        </span>
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                          {DEBT_KIND_LABELS[debt.kind]}
-                        </span>
-                        {debt.institution ? (
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                            {debt.institution}
-                          </span>
-                        ) : null}
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
-                          {catLabel}
-                        </span>
-                        {isSoon ? (
-                          <span
-                            className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                            style={{ backgroundColor: "var(--bg-elevated)", color: "var(--negative-text)" }}
-                          >
-                            {dueDays === 0 ? "Bugün ödeme" : `${dueDays} gün kaldı`}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="kr-tabular text-xs text-slate-600">
-                        Kalan:{" "}
-                        <strong className="font-semibold text-slate-900">
-                          <MaskedAmount amount={debt.remainingAmount} currency={debt.currency} />
-                        </strong>
-                        {debt.monthlyPayment ? (
-                          <>
-                            {" · "}Taksit:{" "}
-                            <MaskedAmount amount={debt.monthlyPayment} currency={debt.currency} />
-                          </>
-                        ) : null}
-                        {debt.dueDay ? ` · Ayın ${debt.dueDay}. günü` : ""}
-                      </p>
-                    </div>
-                  </div>
-
-                  {progressPct !== null && totalInst !== undefined && paidInst !== null ? (
-                    <div className="space-y-1">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full"
-                          style={{ width: `${progressPct}%`, backgroundColor: "var(--accent-primary)" }}
-                        />
-                      </div>
-                      <p className="kr-tabular text-[11px] text-slate-500">
-                        {paidInst}/{totalInst} taksit ödendi
-                      </p>
-                    </div>
-                  ) : null}
-
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      data-testid={`debt-pay-btn-${debt.id}`}
-                      onClick={() => setPaying(debt)}
-                      className="kr-btn-primary min-h-[44px] px-3 text-xs"
-                    >
-                      Ödedim
-                    </button>
-                    {debt.dueDay || debt.firstDueDate ? (
-                      <button
-                        type="button"
-                        aria-label="Takvime Ekle"
-                        data-testid={`debt-ics-btn-${debt.id}`}
-                        onClick={() => void exportDebtIcsCalendar(debt, todayIso)}
-                        className="kr-btn-secondary min-h-[44px] px-3 text-xs"
-                      >
-                        Takvime Ekle
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditing(debt);
-                        setFormOpen(true);
-                      }}
-                      className="kr-btn-secondary min-h-[44px] px-3 text-xs"
-                    >
-                      Düzenle
-                    </button>
-                    <InlineConfirmButton
-                      label="Sil"
-                      confirmLabel="Emin misiniz?"
-                      testId={`debt-delete-btn-${debt.id}`}
-                      onConfirm={() => onDeleteDebt(debt.id)}
-                      className="kr-btn-secondary min-h-[44px] px-3 text-xs"
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+            {installmentDebts.length > 0 ? (
+              <div className="space-y-2.5" data-testid="debt-group-installments">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Taksitler & Krediler
+                </h3>
+                <ul className="space-y-3">{installmentDebts.map(renderDebtCard)}</ul>
+              </div>
+            ) : null}
+          </div>
         </>
       ) : (
         <EmptyStateCard
@@ -373,6 +330,12 @@ export function DebtSection({
         onClose={() => setPaying(null)}
         onPay={onPayDebt}
         onCloseEarly={onCloseDebtEarly}
+      />
+
+      <DebtStatementResetSheet
+        debt={resetting}
+        onClose={() => setResetting(null)}
+        onReset={onUpdateDebt}
       />
     </section>
   );

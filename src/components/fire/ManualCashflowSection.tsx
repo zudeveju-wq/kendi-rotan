@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { tr } from "@/content/tr";
+import { isDebtPaymentCashflowId } from "@/components/dashboard/debtWrites";
 import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { CashflowEditSheet } from "@/components/records/CashflowEditSheet";
@@ -83,24 +84,42 @@ export function ManualCashflowSection({
         <ul className="space-y-2">
           {selectedMonthEntries.map((cf) => {
             const isFromTemplate = cf.id.startsWith("rec:");
+            const isDebtPayment = isDebtPaymentCashflowId(cf.id);
+            const categoryLabel = cashflowCategoryLabel(cf.category, customCategories);
+            const hasDebtTitle = isDebtPayment && Boolean(cf.note?.trim());
+            const primaryTitle = hasDebtTitle ? cf.note!.trim() : categoryLabel;
             return (
               <li
                 key={cf.id}
                 className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
               >
                 <div data-cashflow-main className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-slate-900">
-                    <span>{cashflowCategoryLabel(cf.category, customCategories)}</span>
-                    <span className="kr-tabular text-xs text-slate-500"> ({cf.flowDate})</span>
+                  <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-900">
+                    <span>{primaryTitle}</span>
+                    {hasDebtTitle ? (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                        {categoryLabel}
+                      </span>
+                    ) : null}
+                    <span className="kr-tabular text-xs text-slate-500">({cf.flowDate})</span>
                   </p>
                   <p className="kr-tabular text-xs text-slate-600">
                     {cashflowFlowLabel(cf.flowType)}:{" "}
                     <MaskedAmount amount={cf.amount} currency="TRY" className="kr-tabular" />
                   </p>
-                  {cf.note ? <p className="mt-0.5 text-xs text-slate-500">{cf.note}</p> : null}
+                  {!hasDebtTitle && cf.note ? (
+                    <p className="mt-0.5 text-xs text-slate-500">{cf.note}</p>
+                  ) : null}
                 </div>
                 <div data-cashflow-side className="flex shrink-0 items-center justify-end gap-2">
-                  {cf.isRecurring || isFromTemplate ? (
+                  {isDebtPayment ? (
+                    <span
+                      data-testid={`cashflow-debt-badge-${cf.id}`}
+                      className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700"
+                    >
+                      Borç Ödemesi
+                    </span>
+                  ) : cf.isRecurring || isFromTemplate ? (
                     <span className="kr-tone-accent rounded border px-1.5 py-0.5 text-[10px] font-semibold">
                       Tekrarlayan
                     </span>
@@ -109,8 +128,8 @@ export function ManualCashflowSection({
                     <span className="text-[11px] text-slate-400">Şablondan</span>
                   ) : (
                     <RecordActions
-                      editLabel={`${cashflowCategoryLabel(cf.category, customCategories)} kaydını düzenle`}
-                      deleteLabel={`${cashflowCategoryLabel(cf.category, customCategories)} kaydını sil`}
+                      editLabel={`${primaryTitle} kaydını düzenle`}
+                      deleteLabel={`${primaryTitle} kaydını sil`}
                       editTestId={`cashflow-edit-${cf.id}`}
                       deleteTestId={`cashflow-delete-${cf.id}`}
                       onEdit={() => setEditingId(cf.id)}

@@ -296,4 +296,32 @@ describe("Saf borç ve taksit motoru (decimal.js)", () => {
     expect(res.monthlyPayment).toBe("3333.33");
     expect(res.finalInstallmentAmount).toBe("3333.34");
   });
+
+  it("daysUntilDebtDue cari ay processedMonths içindeyse veya firstDueDate gelecek aydaysa 0 yerine 31 döner", () => {
+    const paidThisMonth = createDebtRecord({
+      id: "d-paid-cur",
+      title: "Aylık Taksit",
+      kind: "installment",
+      currency: "TRY",
+      remainingAmount: "3000.00",
+      monthlyPayment: "1000.00",
+      dueDay: 13,
+      processedMonths: ["2026-12"],
+      updatedAt: "2026-12-13T09:00:00.000Z",
+    });
+    expect(daysUntilDebtDue(paidThisMonth, "2026-12-13")).toBe(31);
+    expect(resolveNextDueDateIso(paidThisMonth, "2026-12-13")).toBe("2027-01-13");
+
+    const futureFirstDue = createDebtRecord({
+      id: "d-next-month",
+      title: "Kart Ekstresi",
+      kind: "credit_card",
+      currency: "TRY",
+      remainingAmount: "15000.00",
+      firstDueDate: "2027-01-13",
+      processedMonths: [],
+      updatedAt: "2026-12-13T09:00:00.000Z",
+    });
+    expect(daysUntilDebtDue(futureFirstDue, "2026-12-13")).toBe(31);
+  });
 });

@@ -6,6 +6,7 @@ import type { CustomCashflowCategory, CustomCategoryFlow } from "@/components/fi
 import { DEBT_NOTE_MAX_LEN, EXPENSE_CATEGORIES, isValidIsoDate } from "@/core/finance";
 
 export interface DebtFormOptionsProps {
+  isCreditCard?: boolean;
   firstDueDate: string;
   onFirstDueDateChange: (value: string) => void;
   todayIso: string;
@@ -26,13 +27,18 @@ export interface DebtFormOptionsProps {
   onNoteChange: (value: string) => void;
 }
 
-function buildFirstDueHint(firstDueDate: string, todayIso: string): string {
+function buildFirstDueHint(firstDueDate: string, todayIso: string, isCreditCard = false): string {
   const trimmed = firstDueDate.trim();
   if (!trimmed || !isValidIsoDate(trimmed)) {
-    return "Seçilirse ayın günü otomatik belirlenir.";
+    return isCreditCard
+      ? "Seçilirse ekstre son ödeme günü olarak kaydedilir."
+      : "Seçilirse ayın günü otomatik belirlenir.";
   }
   const day = Number(trimmed.slice(8, 10));
   const monthLabel = formatYearMonthTr(trimmed.slice(0, 7));
+  if (isCreditCard) {
+    return `Son ödeme: ${day} ${monthLabel}`;
+  }
   if (trimmed > todayIso) {
     return `Her ayın ${day}. günü · ${monthLabel}'den başlar`;
   }
@@ -40,6 +46,7 @@ function buildFirstDueHint(firstDueDate: string, todayIso: string): string {
 }
 
 export function DebtFormOptions({
+  isCreditCard = false,
   firstDueDate,
   onFirstDueDateChange,
   todayIso,
@@ -63,7 +70,7 @@ export function DebtFormOptions({
     <>
       <div className="min-w-0">
         <label className="block text-xs text-slate-600">
-          Sonraki / İlk Ödeme Tarihi (opsiyonel)
+          {isCreditCard ? "Son Ödeme Tarihi (opsiyonel)" : "Sonraki / İlk Ödeme Tarihi (opsiyonel)"}
           <input
             type="date"
             data-testid="debt-first-due-date-input"
@@ -73,7 +80,7 @@ export function DebtFormOptions({
           />
         </label>
         <p data-testid="debt-first-due-hint" className="mt-1 text-[11px] text-slate-500">
-          {buildFirstDueHint(firstDueDate, todayIso)}
+          {buildFirstDueHint(firstDueDate, todayIso, isCreditCard)}
         </p>
       </div>
 
@@ -130,26 +137,30 @@ export function DebtFormOptions({
           />
           Net varlık hesabından düş
         </label>
-        <label className="flex min-h-[36px] items-center gap-2">
-          <input
-            type="checkbox"
-            checked={autoPayEnabled}
-            onChange={(e) => onAutoPayEnabledChange(e.target.checked)}
-          />
-          Ödeme gününde taksiti otomatik düş
-        </label>
-        {autoPayEnabled ? (
-          <label className="flex min-h-[36px] items-start gap-2 pl-5">
-            <input
-              type="checkbox"
-              checked={autoPostToCashflow}
-              onChange={(e) => onAutoPostToCashflowChange(e.target.checked)}
-              className="mt-0.5"
-            />
-            <span>
-              Bu otomatik taksiti giderlere de yaz (aynı harcamayı elle eklediyseniz kapalı tutun)
-            </span>
-          </label>
+        {!isCreditCard ? (
+          <>
+            <label className="flex min-h-[36px] items-center gap-2">
+              <input
+                type="checkbox"
+                checked={autoPayEnabled}
+                onChange={(e) => onAutoPayEnabledChange(e.target.checked)}
+              />
+              Ödeme gününde taksiti otomatik düş
+            </label>
+            {autoPayEnabled ? (
+              <label className="flex min-h-[36px] items-start gap-2 pl-5">
+                <input
+                  type="checkbox"
+                  checked={autoPostToCashflow}
+                  onChange={(e) => onAutoPostToCashflowChange(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  Bu otomatik taksiti giderlere de yaz (aynı harcamayı elle eklediyseniz kapalı tutun)
+                </span>
+              </label>
+            ) : null}
+          </>
         ) : null}
       </div>
 
