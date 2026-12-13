@@ -8,8 +8,9 @@ import type {
   PortfolioTradeSubmitInput,
 } from "@/components/dashboard/recordTypes";
 import { HoldingEditSheet } from "@/components/records/HoldingEditSheet";
-import type { BesContract, CustomPortfolio, HoldingDailyPerformance, TradeSide } from "@/core/finance";
+import type { BesContract, CorporateActionInput, CustomPortfolio, HoldingDailyPerformance, TradeSide } from "@/core/finance";
 import type { BesContractsActions } from "./besUiHelpers";
+import { CorporateActionSheet } from "./CorporateActionSheet";
 import { HoldingDetailSheet } from "./HoldingDetailSheet";
 import { TradeEntrySheet } from "./TradeEntrySheet";
 
@@ -33,6 +34,7 @@ export interface PortfolioManagerOverlaysProps {
   onCloseDetail: () => void;
   onAddTrade: (side: TradeSide) => void;
   onEditHolding?: () => void;
+  onOpenCorporateAction?: () => void;
   onDeleteHolding?: () => void;
   onUpdateTrade?: (tradeId: string, patch: PortfolioTradeEditPatch) => void;
   onDeleteTrade?: (tradeId: string) => void;
@@ -47,6 +49,9 @@ export interface PortfolioManagerOverlaysProps {
   editingHolding: HoldingRecord | null;
   onCloseEdit: () => void;
   onSaveEdit: (patch: HoldingEditPatch) => void;
+  corporateActionHolding?: HoldingRecord | null;
+  onCloseCorporateAction?: () => void;
+  onApplyCorporateAction?: (input: CorporateActionInput) => void;
 }
 
 export function PortfolioManagerOverlays(props: PortfolioManagerOverlaysProps) {
@@ -76,6 +81,7 @@ export function PortfolioManagerOverlays(props: PortfolioManagerOverlaysProps) {
           onClose={props.onCloseDetail}
           onAddTrade={props.onAddTrade}
           onEditHolding={props.onEditHolding}
+          onCorporateAction={props.onOpenCorporateAction}
           onDeleteHolding={props.onDeleteHolding}
           onUpdateTrade={props.onUpdateTrade}
           onDeleteTrade={props.onDeleteTrade}
@@ -96,6 +102,14 @@ export function PortfolioManagerOverlays(props: PortfolioManagerOverlaysProps) {
           usdTryRate={props.usdTryRate}
           onClose={props.onCloseEdit}
           onSave={props.onSaveEdit}
+        />
+      ) : null}
+      {props.corporateActionHolding && props.onCloseCorporateAction && props.onApplyCorporateAction ? (
+        <CorporateActionSheet
+          holding={props.corporateActionHolding}
+          usdTryRate={props.usdTryRate}
+          onClose={props.onCloseCorporateAction}
+          onApply={props.onApplyCorporateAction}
         />
       ) : null}
     </>

@@ -3,6 +3,7 @@ import type {
   AssetSubType,
   CashflowEntryInput,
   CashflowType,
+  CorporateActionRecord,
   CurrencyCode,
   CustomPortfolio,
   NetWorthSnapshot,
@@ -36,6 +37,7 @@ export interface HoldingRecord {
   realizedPnlTry?: string;
   realizedPnlUsd?: string;
   trades?: PortfolioTradeRecord[];
+  corporateActions?: CorporateActionRecord[];
   importFingerprints?: string[];
   isBesStateContribution?: boolean;
   besContractId?: string;
@@ -152,11 +154,21 @@ export type UndoEntry =
       previousQuickEntries?: QuickEntryRecord[];
       previousDeletedRecords?: Record<string, string>;
       expiresInMs: number;
+    }
+  | {
+      kind: "corporateAction";
+      index: number;
+      holdingId: string;
+      previousHolding: HoldingRecord;
+      actionLabel: string;
     };
 
 export function undoAmount(undo: UndoEntry): { amount: string; currency: CurrencyCode } {
   if (undo.kind === "holding") {
     return { amount: undo.holding.marketValueTry, currency: undo.holding.currency };
+  }
+  if (undo.kind === "corporateAction") {
+    return { amount: undo.previousHolding.marketValueTry, currency: undo.previousHolding.currency };
   }
   if (undo.kind === "cashflow") {
     return { amount: String(undo.cashflow.amount), currency: undo.cashflow.currency };

@@ -12,7 +12,7 @@ import {
   createAssetHolding, filterHoldingsByPortfolio, groupPortfolioHoldings, PORTFOLIO_FILTER_ALL,
   resolveFallbackPortfolioId, sanitizeCustomPortfolios, summarizeAssetAllocation, toDecimal,
   type AssetClass, type AssetHoldingInput, type BesContract, type BesPendingContribution,
-  type ConsolidatedHolding, type CustomPortfolio, type DailyDisplayCurrency,
+  type ConsolidatedHolding, type CorporateActionInput, type CustomPortfolio, type DailyDisplayCurrency,
   type PortfolioAllocationSummary, type PortfolioDailyPerformanceReport,
   type PortfolioFilterId, type PortfolioSortKey, type TradeSide,
 } from "@/core/finance";
@@ -46,8 +46,8 @@ export interface PortfolioManagerCardProps {
   onRecordTrade?: (input: PortfolioTradeSubmitInput) => void;
   onUpdateTrade?: (holdingId: string, tradeId: string, patch: PortfolioTradeEditPatch) => void;
   onDeleteTrade?: (holdingId: string, tradeId: string) => void;
-  onRemoveHolding: (id: string) => void;
-  onUpdateHolding: (id: string, patch: HoldingEditPatch) => void;
+  onRemoveHolding: (id: string) => void; onUpdateHolding: (id: string, patch: HoldingEditPatch) => void;
+  onApplyCorporateAction?: (holdingId: string, input: CorporateActionInput) => void;
   onOpenChart?: (symbol: string) => void;
   allocation?: PortfolioAllocationSummary;
   besContracts?: readonly BesContract[];
@@ -72,7 +72,7 @@ export interface PortfolioManagerCardProps {
 
 export function PortfolioManagerCard({
   holdings, usdTryRate, marketSyncInfo, onRefreshHistoricalFx,
-  onAddHolding, onRecordTrade, onUpdateTrade, onDeleteTrade, onRemoveHolding, onUpdateHolding,
+  onAddHolding, onRecordTrade, onUpdateTrade, onDeleteTrade, onRemoveHolding, onUpdateHolding, onApplyCorporateAction,
   onOpenChart, allocation, besContracts = [], besPendingContributions = [], besSettings, besActions,
   termDeposits = [], eurTryRate, termDepositActions,
   displayCurrency = "TRY", dailyChanges: externalDailyChanges, dailyPerformance: externalDailyPerformance,
@@ -102,7 +102,7 @@ export function PortfolioManagerCard({
   const [tradeSheetState, setTradeSheetState] = useState<{ open: boolean; holdingId?: string; side: TradeSide }>({ open: false, side: "buy" });
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detailIndividualMode, setDetailIndividualMode] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null); const [corpActionId, setCorpActionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<AssetClass | "ALL">("ALL");
   const [categoryPortfolioFilter, setCategoryPortfolioFilter] = useState<CategoryPortfolioSelection | null>(null);
@@ -238,7 +238,7 @@ export function PortfolioManagerCard({
   };
 
   const openDetail = (id: string) => { setDetailIndividualMode(false); setDetailId(id); };
-  const editingHolding = holdings.find((item) => item.id === editingId) ?? null;
+  const editingHolding = holdings.find((item) => item.id === editingId) ?? null; const corpActionHolding = holdings.find((item) => item.id === corpActionId) ?? null;
   const presetTradeHolding = tradeSheetState.holdingId
     ? holdings.find((item) => item.id === tradeSheetState.holdingId) ?? null
     : null;
@@ -345,20 +345,19 @@ export function PortfolioManagerCard({
             if (targetId) setTradeSheetState({ open: true, holdingId: targetId, side });
           }}
           onEditHolding={!isConsolidatedDetail && detailHolding ? () => { const targetId = detailHolding.id; setDetailId(null); setEditingId(targetId); } : undefined}
+          onOpenCorporateAction={onApplyCorporateAction && !isConsolidatedDetail && detailHolding ? () => { const targetId = detailHolding.id; setDetailId(null); setCorpActionId(targetId); } : undefined}
           onDeleteHolding={!isConsolidatedDetail && detailHolding ? () => onRemoveHolding(detailHolding.id) : undefined}
           onUpdateTrade={onUpdateTrade && detailHolding ? (tradeId, patch) => onUpdateTrade(tradeOwnerMap.get(tradeId) ?? detailHolding.id, tradeId, patch) : undefined}
           onDeleteTrade={onDeleteTrade && detailHolding ? (tradeId) => handleDeleteTrade(tradeOwnerMap.get(tradeId) ?? detailHolding.id, tradeId) : undefined}
           onRefreshHistoricalFx={onRefreshHistoricalFx ? handleRefreshDetailHistoricalFx : undefined}
-          refreshingHistoricalFx={refreshingHistoricalFx}
-          onOpenChart={onOpenChart}
+          refreshingHistoricalFx={refreshingHistoricalFx} onOpenChart={onOpenChart}
           onMovePortfolio={onMoveHoldingPortfolio && !isConsolidatedDetail && detailHolding ? (targetPortfolioId) => onMoveHoldingPortfolio(detailHolding.id, targetPortfolioId) : undefined}
-          portfolioBreakdown={detailBreakdown}
-          isConsolidated={isConsolidatedDetail}
+          portfolioBreakdown={detailBreakdown} isConsolidated={isConsolidatedDetail}
           tradePortfolioNames={isConsolidatedDetail ? tradePortfolioNames : undefined}
           onSelectBreakdownHolding={(id) => { setDetailIndividualMode(true); setDetailId(id); }}
-          editingHolding={editingHolding}
-          onCloseEdit={() => setEditingId(null)}
-          onSaveEdit={(patch) => { if (editingHolding) onUpdateHolding(editingHolding.id, patch); }}
+          editingHolding={editingHolding} onCloseEdit={() => setEditingId(null)} onSaveEdit={(patch) => { if (editingHolding) onUpdateHolding(editingHolding.id, patch); }}
+          corporateActionHolding={corpActionHolding} onCloseCorporateAction={() => setCorpActionId(null)}
+          onApplyCorporateAction={onApplyCorporateAction && corpActionHolding ? (input) => onApplyCorporateAction(corpActionHolding.id, input) : undefined}
         />
 
         {sectionTab === "termDeposit" && termDepositActions ? (

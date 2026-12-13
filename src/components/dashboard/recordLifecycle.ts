@@ -4,6 +4,7 @@ import {
   isValidDeviceId,
   migrateHoldingsToCustomPortfolios,
   replayHoldingTrades,
+  sanitizeCorporateActions,
   sanitizeDebts,
   sanitizeTermDeposits,
   toDecimal,
@@ -200,6 +201,13 @@ export function restoreUndo(state: StoredAppState, undo: UndoEntry): StoredAppSt
   if (undo.kind === "portfolioAction") {
     return { ...state, portfolios: cloneRecord(undo.previousPortfolios), holdings: cloneRecord(undo.previousHoldings), quickEntries: undo.previousQuickEntries ? cloneRecord(undo.previousQuickEntries) : state.quickEntries, deletedRecords: undo.previousDeletedRecords ? { ...undo.previousDeletedRecords } : undefined };
   }
+  if (undo.kind === "corporateAction") {
+    const idx = state.holdings.findIndex((item) => item.id === undo.holdingId);
+    const nextHoldings = state.holdings.slice();
+    if (idx >= 0) nextHoldings[idx] = cloneRecord(undo.previousHolding);
+    else nextHoldings.splice(Math.min(undo.index, nextHoldings.length), 0, cloneRecord(undo.previousHolding));
+    return { ...state, holdings: nextHoldings };
+  }
   return {
     ...state,
     quickEntries: insertAt(state.quickEntries ?? [], undo.index, cloneRecord(undo.quickEntry)),
@@ -237,6 +245,9 @@ function normalizeRestoredHolding(item: HoldingRecord, usdTryRate: string): Hold
         realizedPnlTry: replay.totalRealizedPnlTry,
         realizedPnlUsd: replay.totalRealizedPnlUsd,
         trades: replay.trades,
+        ...(sanitizeCorporateActions(item.corporateActions)
+          ? { corporateActions: sanitizeCorporateActions(item.corporateActions) }
+          : {}),
         ...(item.isBesStateContribution ? { isBesStateContribution: true } : {}),
         ...(typeof item.besContractId === "string" && item.besContractId.trim()
           ? { besContractId: item.besContractId.trim() }
@@ -268,6 +279,9 @@ function normalizeRestoredHolding(item: HoldingRecord, usdTryRate: string): Hold
     priceAsOf: item.priceAsOf ?? null,
     staleSince: item.staleSince ?? null,
     lastError: item.lastError ?? null,
+    ...(sanitizeCorporateActions(item.corporateActions)
+      ? { corporateActions: sanitizeCorporateActions(item.corporateActions) }
+      : {}),
     ...(item.isBesStateContribution ? { isBesStateContribution: true } : {}),
     ...(typeof item.besContractId === "string" && item.besContractId.trim()
       ? { besContractId: item.besContractId.trim() }

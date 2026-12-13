@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
-import { toDecimal } from "@/core/finance";
+import { toDecimal, type CorporateActionInput } from "@/core/finance";
+import { applyCorporateActionInState } from "./corporateActionWrites";
 import { clearDemoState, markRealDataState } from "./demoDataMode";
 import { fetchHistoricalUsdTryRates } from "./historicalFxClient";
 import {
@@ -19,12 +20,14 @@ import type {
   HoldingRecord,
   PortfolioTradeEditPatch,
   PortfolioTradeSubmitInput,
+  UndoEntry,
 } from "./recordTypes";
 
 export function useTradeActions(
   stateRef: MutableRefObject<StoredAppState>,
   setUserState: Dispatch<SetStateAction<StoredAppState>>,
   refreshMarketPrices: (targetHoldings?: HoldingRecord[]) => Promise<void>,
+  registerUndo?: (undo: UndoEntry) => void,
 ) {
   const idSeqRef = useRef(0);
 
@@ -123,5 +126,28 @@ export function useTradeActions(
     [setUserState, stateRef],
   );
 
-  return { recordTrade, updateTrade, deleteTrade, refreshHistoricalFx };
+  const applyCorporateAction = useCallback(
+    (holdingId: string, input: CorporateActionInput) => {
+      idSeqRef.current += 1;
+      const actionId = `ca-${Date.now().toString(36)}-${idSeqRef.current.toString(36)}`;
+      const nowIso = new Date().toISOString();
+      const preview = applyCorporateActionInState(stateRef.current, holdingId, input, {
+        actionId,
+        nowIso,
+      });
+      stateRef.current = preview.state;
+      setUserState((prev) => {
+        try {
+          return applyCorporateActionInState(prev, holdingId, input, { actionId, nowIso }).state;
+        } catch {
+          return prev;
+        }
+      });
+      registerUndo?.(preview.undo);
+      return preview.holding;
+    },
+    [registerUndo, setUserState, stateRef],
+  );
+
+  return { recordTrade, updateTrade, deleteTrade, refreshHistoricalFx, applyCorporateAction };
 }

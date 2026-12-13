@@ -207,7 +207,7 @@ export function usePortfolioStore() {
   );
 
   const records = useRecordActions(latestStateRef, setUserState);
-  const trades = useTradeActions(latestStateRef, setUserState, refreshMarketPrices);
+  const trades = useTradeActions(latestStateRef, setUserState, refreshMarketPrices, records.registerUndo);
   const budgetTr = useBudgetAndTrActions(setUserState, latestStateRef);
   const besContractsActions = useBesContractActions(setUserState, latestStateRef);
   const termDepositActions = useTermDepositActions(latestStateRef, setUserState);
@@ -371,6 +371,7 @@ export function usePortfolioStore() {
     addHolding, addBulkAssets,
     recordTrade: trades.recordTrade, updateTrade: trades.updateTrade, deleteTrade: trades.deleteTrade,
     refreshHistoricalFx: trades.refreshHistoricalFx,
+    applyCorporateAction: trades.applyCorporateAction,
     removeHolding: records.deleteHolding, deleteHolding: records.deleteHolding, updateHolding: records.updateHolding,
     addCashflow, removeCashflow: records.deleteCashflow, deleteCashflow: records.deleteCashflow, updateCashflow: records.updateCashflow,
     ...budgetTr, ...besContractsActions, ...termDepositActions, ...debtActions, ...customPortfolios,

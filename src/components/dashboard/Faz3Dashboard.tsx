@@ -276,6 +276,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                   onDeleteTrade={feedback.deleteTrade}
                   onRemoveHolding={feedback.removeHolding}
                   onUpdateHolding={feedback.updateHolding}
+                  onApplyCorporateAction={feedback.applyCorporateAction}
                   allocation={allocation}
                   besContracts={state.besContracts ?? []}
                   besPendingContributions={state.besPendingContributions ?? []}

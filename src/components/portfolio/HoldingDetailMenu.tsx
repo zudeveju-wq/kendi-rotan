@@ -12,6 +12,7 @@ export interface HoldingDetailMenuProps {
   currentPortfolioId: string;
   isConsolidated?: boolean;
   onEditHolding?: () => void;
+  onCorporateAction?: () => void;
   onMovePortfolio?: (targetPortfolioId: string) => void;
   onRefreshHistoricalFx?: () => Promise<unknown> | void;
   onDeleteHolding?: () => void;
@@ -29,6 +30,7 @@ export function HoldingDetailMenu({
   currentPortfolioId,
   isConsolidated = false,
   onEditHolding,
+  onCorporateAction,
   onMovePortfolio,
   onRefreshHistoricalFx,
   onDeleteHolding,
@@ -41,7 +43,7 @@ export function HoldingDetailMenu({
 
   const canMove = Boolean(onMovePortfolio && portfolios.length > 1);
   const hasAnyItem = Boolean(
-    isConsolidated || onEditHolding || canMove || (onRefreshHistoricalFx && hasTrades) || onDeleteHolding,
+    isConsolidated || onEditHolding || onCorporateAction || canMove || (onRefreshHistoricalFx && hasTrades) || onDeleteHolding,
   );
   if (!hasAnyItem) return null;
 
@@ -87,6 +89,21 @@ export function HoldingDetailMenu({
               className="kr-touch-btn flex w-full items-center rounded-md px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-100"
             >
               Düzenle
+            </button>
+          ) : null}
+
+          {onCorporateAction ? (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="holding-detail-menu-corporate-action"
+              onClick={() => {
+                setOpen(false);
+                onCorporateAction();
+              }}
+              className="kr-touch-btn flex w-full items-center rounded-md px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-100"
+            >
+              Bölünme / Bedelli-Bedelsiz
             </button>
           ) : null}
 
