@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expectDebtLayout, measurePartialBadge } from "./borc-rozetleri.olcum";
 
 const AMOUNTS = [
   "1.111,11",
@@ -11,6 +12,19 @@ const AMOUNTS = [
   "500,00",
   "6.666,66",
   "7.777,77",
+  "700,00",
+  "800,00",
+] as const;
+
+const ROW_AMOUNT_COUNTS = [
+  ["cc-implicit", 1],
+  ["cc-explicit", 1],
+  ["cc-food", 1],
+  ["cc-custom", 1],
+  ["cc-partial", 2],
+  ["inst-paid", 2],
+  ["loan-open", 2],
+  ["other-custom", 2],
 ] as const;
 
 const THEMES = [
@@ -146,6 +160,44 @@ async function badgeTexts(row: Locator): Promise<string[]> {
   return (await row.locator("span.rounded-full").allTextContents()).map((text) => text.replace(/\s+/g, " ").trim());
 }
 
+function exactBadge(row: Locator, text: string): Locator {
+  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return row.locator("span.rounded-full").filter({ hasText: new RegExp(`^${escaped}$`) });
+}
+
+async function expectVisibleBadges(row: Locator, expected: ReadonlyArray<readonly [string, number]>) {
+  for (const [text, count] of expected) {
+    const nodes = exactBadge(row, text);
+    await expect(nodes).toHaveCount(count);
+    for (let index = 0; index < count; index += 1) {
+      await expect(nodes.nth(index)).toBeVisible();
+      await expect(nodes.nth(index)).toHaveText(text);
+    }
+  }
+}
+
+async function expectInstallmentsVisible(page: Page) {
+  await expect(page.getByTestId("debt-row-loan-open").getByText("700,00")).toBeVisible();
+  await expect(page.getByTestId("debt-row-other-custom").getByText("800,00")).toBeVisible();
+}
+
+async function expectAmountFields(page: Page, masked: boolean) {
+  for (const [id, count] of ROW_AMOUNT_COUNTS) {
+    const fields = page.getByTestId(`debt-row-${id}`).locator("[data-privacy-masked]");
+    await expect(fields).toHaveCount(count);
+    for (let index = 0; index < count; index += 1) {
+      const field = fields.nth(index);
+      await expect(field).toBeVisible();
+      if (masked) {
+        await expect(field).toHaveText("****");
+        await expect(field).toHaveAttribute("aria-label", "Gizli tutar");
+      } else {
+        await expect(field).not.toHaveText("****");
+      }
+    }
+  }
+}
+
 async function openBudget(page: Page) {
   await page.getByRole("button", { name: "Bütçe & Hedef", exact: true }).click();
   await expect(page.getByTestId("debt-section")).toBeVisible();
@@ -185,50 +237,91 @@ test("sentetik borç kartı rozetleri, kontrast, taşma ve gizlilik", async ({ p
   await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
   await openBudget(page);
 
-  const implicit = await badgeTexts(page.getByTestId("debt-row-cc-implicit"));
+  const implicitRow = page.getByTestId("debt-row-cc-implicit");
+  const implicit = await badgeTexts(implicitRow);
   expect(implicit.filter((text) => text === "Kredi Kartı"), implicit.join(" | ")).toHaveLength(1);
   expect(implicit).toContain("Sentetik Banka");
   expect(implicit).toContain("Bugün son gün");
+  await expectVisibleBadges(implicitRow, [
+    ["Kredi Kartı", 1],
+    ["Sentetik Banka", 1],
+    ["Bugün son gün", 1],
+  ]);
 
-  const explicit = await badgeTexts(page.getByTestId("debt-row-cc-explicit"));
+  const explicitRow = page.getByTestId("debt-row-cc-explicit");
+  const explicit = await badgeTexts(explicitRow);
   expect(explicit.filter((text) => text === "Kredi Kartı"), explicit.join(" | ")).toHaveLength(1);
   expect(explicit).toContain("2 gün kaldı");
-  await expect(page.getByTestId("debt-row-cc-explicit")).toHaveAttribute("data-debt-state", "due_soon");
+  await expect(explicitRow).toHaveAttribute("data-debt-state", "due_soon");
+  await expectVisibleBadges(explicitRow, [
+    ["Kredi Kartı", 1],
+    ["2 gün kaldı", 1],
+  ]);
 
-  const food = await badgeTexts(page.getByTestId("debt-row-cc-food"));
+  const foodRow = page.getByTestId("debt-row-cc-food");
+  const food = await badgeTexts(foodRow);
   expect(food).toContain("Kredi Kartı");
   expect(food).toContain("Gıda");
   expect(food.filter((text) => text === "Kredi Kartı"), food.join(" | ")).toHaveLength(1);
-  await expect(page.getByTestId("debt-row-cc-food")).toHaveAttribute("data-debt-state", "auto_scheduled");
+  await expect(foodRow).toHaveAttribute("data-debt-state", "auto_scheduled");
+  await expectVisibleBadges(foodRow, [
+    ["Kredi Kartı", 1],
+    ["Gıda", 1],
+  ]);
 
-  const custom = await badgeTexts(page.getByTestId("debt-row-cc-custom"));
+  const customRow = page.getByTestId("debt-row-cc-custom");
+  const custom = await badgeTexts(customRow);
   expect(custom.filter((text) => text === "Kredi Kartı"), custom.join(" | ")).toHaveLength(2);
+  await expectVisibleBadges(customRow, [["Kredi Kartı", 2]]);
 
-  const partial = await badgeTexts(page.getByTestId("debt-row-cc-partial"));
+  const partialRow = page.getByTestId("debt-row-cc-partial");
+  const partial = await badgeTexts(partialRow);
   expect(partial.filter((text) => text === "Kredi Kartı")).toHaveLength(1);
   expect(partial).toContain("Sentetik Banka");
   expect(partial).toContain("◐ Kısmi ödendi");
-  await expect(page.getByTestId("debt-row-cc-partial")).toHaveAttribute("data-debt-state", "partial");
+  await expect(partialRow).toHaveAttribute("data-debt-state", "partial");
+  await expectVisibleBadges(partialRow, [
+    ["Kredi Kartı", 1],
+    ["Sentetik Banka", 1],
+    ["◐ Kısmi ödendi", 1],
+  ]);
 
-  const paid = await badgeTexts(page.getByTestId("debt-row-inst-paid"));
+  const paidRow = page.getByTestId("debt-row-inst-paid");
+  const paid = await badgeTexts(paidRow);
   expect(paid).toContain("Taksit");
   expect(paid).toContain("Kredi / Taksit");
   expect(paid).toContain("✓ Bu ay ödendi");
-  await expect(page.getByTestId("debt-row-inst-paid")).toHaveAttribute("data-debt-state", "paid_this_month");
+  await expect(paidRow).toHaveAttribute("data-debt-state", "paid_this_month");
+  await expectVisibleBadges(paidRow, [
+    ["Taksit", 1],
+    ["Kredi / Taksit", 1],
+    ["✓ Bu ay ödendi", 1],
+  ]);
 
-  const loan = await badgeTexts(page.getByTestId("debt-row-loan-open"));
+  const loanRow = page.getByTestId("debt-row-loan-open");
+  const loan = await badgeTexts(loanRow);
   expect(loan).toContain("Kredi");
   expect(loan).toContain("Kredi / Taksit");
   expect(loan).toContain("Örnek Kurum");
+  await expectVisibleBadges(loanRow, [
+    ["Kredi", 1],
+    ["Kredi / Taksit", 1],
+    ["Örnek Kurum", 1],
+  ]);
 
-  const other = await badgeTexts(page.getByTestId("debt-row-other-custom"));
+  const otherRow = page.getByTestId("debt-row-other-custom");
+  const other = await badgeTexts(otherRow);
   expect(other).toContain("Diğer");
   expect(other.filter((text) => text === "Diğer"), other.join(" | ")).toHaveLength(2);
+  await expectVisibleBadges(otherRow, [["Diğer", 2]]);
 
-  await expect(page.getByTestId("debt-row-cc-implicit")).toContainText("1.111,11");
+  await expect(implicitRow).toContainText("1.111,11");
+  await expectInstallmentsVisible(page);
+  await expectAmountFields(page, false);
 
   for (const theme of THEMES) {
     await paintTheme(page, theme);
+    await expectVisibleBadges(page.getByTestId("debt-row-cc-partial"), [["◐ Kısmi ödendi", 1]]);
     const measured = await measurePartialBadge(page);
     console.log(`CONTRAST ${viewport?.width} ${theme.id} ${JSON.stringify(measured)}`);
     expect(measured.fontPx).toBeGreaterThanOrEqual(11);
@@ -237,7 +330,9 @@ test("sentetik borç kartı rozetleri, kontrast, taşma ve gizlilik", async ({ p
     await expectDebtLayout(page);
   }
 
-  await page.getByTestId("privacy-toggle-button").click();
+  const privacyToggle = page.getByTestId("privacy-toggle-button");
+  await privacyToggle.click();
+  await expect(privacyToggle).toHaveAttribute("aria-pressed", "true");
   const leaked = await page.getByTestId("debt-section").evaluate((section, amounts) => {
     const labels = Array.from(section.querySelectorAll("[aria-label]")).map(
       (node) => node.getAttribute("aria-label") ?? "",
@@ -246,112 +341,10 @@ test("sentetik borç kartı rozetleri, kontrast, taşma ve gizlilik", async ({ p
     return amounts.filter((amount) => blob.includes(amount));
   }, [...AMOUNTS]);
   expect(leaked).toEqual([]);
-  await expect(page.getByTestId("debt-row-cc-partial").locator("[aria-label='Gizli tutar']").first()).toBeVisible();
+  await expectAmountFields(page, true);
+
+  await privacyToggle.click();
+  await expect(privacyToggle).toHaveAttribute("aria-pressed", "false");
+  await expectInstallmentsVisible(page);
+  await expectAmountFields(page, false);
 });
-
-async function expectDebtLayout(page: Page) {
-  const layout = await page.getByTestId("debt-section").evaluate((section) => {
-    const badButtons: Array<{ text: string; w: number; h: number }> = [];
-    for (const button of Array.from(section.querySelectorAll("button"))) {
-      const style = getComputedStyle(button);
-      if (style.display === "none" || style.visibility === "hidden") continue;
-      const box = button.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) continue;
-      if (box.width < 48 || box.height < 48) {
-        badButtons.push({ text: (button.textContent ?? "").trim().slice(0, 40), w: box.width, h: box.height });
-      }
-    }
-    const rows = Array.from(section.querySelectorAll("li[data-testid^='debt-row-']"));
-    const tabular = rows.every((row) =>
-      Array.from(row.querySelectorAll(".kr-tabular")).every((node) =>
-        getComputedStyle(node).fontVariantNumeric.includes("tabular-nums"),
-      ),
-    );
-    const rowOverflow = rows.some((row) => row.scrollWidth - row.clientWidth > 1);
-    return {
-      badButtons,
-      tabular,
-      rowOverflow,
-      sectionOverflow: section.scrollWidth - section.clientWidth > 1,
-      docOverflow: document.documentElement.scrollWidth - window.innerWidth,
-    };
-  });
-  expect(layout.badButtons).toEqual([]);
-  expect(layout.tabular).toBe(true);
-  expect(layout.rowOverflow).toBe(false);
-  expect(layout.sectionOverflow).toBe(false);
-  expect(layout.docOverflow).toBeLessThanOrEqual(1);
-}
-
-async function measurePartialBadge(page: Page) {
-  const badge = page.getByTestId("debt-row-cc-partial").locator("span.rounded-full", { hasText: "Kısmi ödendi" });
-  await badge.scrollIntoViewIfNeeded();
-  return badge.evaluate((el) => {
-    function readColor(cssColor: string) {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1;
-      canvas.height = 1;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return { r: 0, g: 0, b: 0, a: 0 };
-      ctx.clearRect(0, 0, 1, 1);
-      ctx.fillStyle = "rgba(0, 0, 0, 0)";
-      ctx.fillStyle = cssColor;
-      ctx.fillRect(0, 0, 1, 1);
-      const data = ctx.getImageData(0, 0, 1, 1).data;
-      return { r: data[0] ?? 0, g: data[1] ?? 0, b: data[2] ?? 0, a: data[3] ?? 0 };
-    }
-    function over(
-      src: { r: number; g: number; b: number; a: number },
-      dst: { r: number; g: number; b: number; a: number },
-    ) {
-      const a = src.a / 255;
-      const da = dst.a / 255;
-      const outA = a + da * (1 - a);
-      if (outA === 0) return { r: 0, g: 0, b: 0, a: 0 };
-      const mix = (sc: number, dc: number) => Math.round((sc * a + dc * da * (1 - a)) / outA);
-      return { r: mix(src.r, dst.r), g: mix(src.g, dst.g), b: mix(src.b, dst.b), a: Math.round(outA * 255) };
-    }
-    function channel(value: number) {
-      const s = value / 255;
-      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-    }
-    function contrast(fg: { r: number; g: number; b: number }, bg: { r: number; g: number; b: number }) {
-      const l1 = 0.2126 * channel(fg.r) + 0.7152 * channel(fg.g) + 0.0722 * channel(fg.b);
-      const l2 = 0.2126 * channel(bg.r) + 0.7152 * channel(bg.g) + 0.0722 * channel(bg.b);
-      const lighter = Math.max(l1, l2);
-      const darker = Math.min(l1, l2);
-      return (lighter + 0.05) / (darker + 0.05);
-    }
-    function stackBehind(node: Element) {
-      const layers: Array<{ r: number; g: number; b: number; a: number }> = [];
-      let parent = node.parentElement;
-      while (parent) {
-        layers.push(readColor(getComputedStyle(parent).backgroundColor));
-        parent = parent.parentElement;
-      }
-      let acc = { r: 0, g: 0, b: 0, a: 255 };
-      for (let index = layers.length - 1; index >= 0; index -= 1) {
-        const layer = layers[index];
-        if (layer) acc = over(layer, acc);
-      }
-      return acc;
-    }
-    const behind = stackBehind(el);
-    const fg = readColor(getComputedStyle(el).color);
-    const bg = readColor(getComputedStyle(el).backgroundColor);
-    const composited = over(bg, behind);
-    const card = el.closest("li");
-    const cardBg = card ? readColor(getComputedStyle(card).backgroundColor) : behind;
-    const pageBg = readColor(getComputedStyle(document.documentElement).backgroundColor);
-    return {
-      ratio: contrast(fg, composited),
-      fontPx: Number.parseFloat(getComputedStyle(el).fontSize),
-      fg,
-      bg,
-      composited,
-      cardBg,
-      pageBg,
-      cardAlpha: cardBg.a,
-    };
-  });
-}
