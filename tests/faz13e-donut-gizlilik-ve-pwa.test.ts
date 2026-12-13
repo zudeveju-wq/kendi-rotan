@@ -280,8 +280,13 @@ describe("Faz 13E — Donut Grafiği, Gerçek USD Reel Getiri ve Tam Gizlilik Mo
         }),
       ),
     );
-    expect(cashflowCardHtml).toContain('height="48"');
+    expect(cashflowCardHtml).toContain("Grafik gizlilik modunda gizlendi.");
+    expect(cashflowCardHtml).not.toContain("<svg");
+    expect(cashflowCardHtml).not.toContain("cashflow-net-node-2026-11");
+    expect(cashflowCardHtml).not.toContain('height="48"');
     expect(cashflowCardHtml).not.toContain('height="138"');
+    expect(cashflowCardHtml).not.toContain("90000");
+    expect(cashflowCardHtml).not.toContain("90.000");
 
     const chartHtml = renderToStaticMarkup(
       createElement(

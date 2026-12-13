@@ -140,11 +140,12 @@
 - `src/components/debt/DebtFormSheet.tsx` (392 satir): `DebtFormSheetProps`, `DebtFormSheet`
 - `src/components/debt/DebtInstallmentFields.tsx` (167 satir): `DebtCalcMode`, `DebtLivePreview`, `DebtInstallmentFieldsProps`, `DebtInstallmentFields`
 - `src/components/debt/DebtInstitutionFilterBar.tsx` (59 satir): `DebtInstitutionFilterBarProps`, `DebtInstitutionFilterBar`
-- `src/components/debt/DebtItemCard.tsx` (342 satir): `DebtVisualState`, `DebtItemCardProps`, `resolveDebtVisualState`, `DebtItemCard`
+- `src/components/debt/DebtItemCard.tsx` (353 satir): `DebtVisualState`, `DebtItemCardProps`, `resolveDebtVisualState`, `DebtItemCard`
 - `src/components/debt/DebtPaymentSheet.tsx` (177 satir): `DebtPaymentSheetProps`, `DebtPaymentSheet`
 - `src/components/debt/DebtSection.tsx` (342 satir): `DebtSectionProps`, `DebtSection`
 - `src/components/debt/DebtStatementResetSheet.tsx` (134 satir): `DebtStatementResetSheetProps`, `DebtStatementResetSheet`
 - `src/components/debt/DebtUpcomingStrip.tsx` (75 satir): `DebtUpcomingStripProps`, `DebtUpcomingStrip`
+- `src/components/debt/debtProgress.ts` (43 satir): `PartialProgress`, `computePartialProgress`
 - `src/components/debt/debtReminders.ts` (135 satir): `DEBT_REMINDER_ENABLED_KEY`, `DEBT_REMINDER_LAST_DATE_KEY`, `isDebtLocalReminderEnabled`, `setDebtLocalReminderEnabled`, `maybeSendCalmDebtReminder`, `exportDebtIcsCalendar`
 - `src/components/entry/BulkAssetEntryForm.tsx` (375 satir): `BulkEntryMode`, `BulkAssetEntryFormProps`, `BulkAssetEntryForm`
 - `src/components/entry/BulkDraftListSection.tsx` (96 satir): `BulkDraftListSectionProps`, `BulkDraftListSection`
@@ -157,7 +158,9 @@
 - `src/components/entry/localImportVault.ts` (56 satir): `MAX_LOCAL_IMPORT_VAULT_RECORDS`, `sealVaultImportPlan`
 - `src/components/fire/BudgetUnifiedListCard.tsx` (172 satir): `BudgetUnifiedListCardProps`, `BudgetUnifiedListCard`
 - `src/components/fire/CashflowAddSheet.tsx` (379 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
-- `src/components/fire/CashflowBarAndCategoryCard.tsx` (394 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
+- `src/components/fire/CashflowBarAndCategoryCard.tsx` (50 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
+- `src/components/fire/CashflowCategoryBreakdownCard.tsx` (146 satir): `CashflowCategoryBreakdownCardProps`, `CashflowCategoryBreakdownCard`
+- `src/components/fire/CashflowComboChartCard.tsx` (336 satir): `CashflowComboChartCardProps`, `CashflowComboChartCard`
 - `src/components/fire/FireAndCashflowPanel.tsx` (379 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
 - `src/components/fire/FireSettingsSheet.tsx` (117 satir): `FireSettingsSheetProps`, `FireSettingsSheet`
@@ -401,7 +404,7 @@
 - `tests/debt-statement-and-status.test.ts` (299 satir): _sembol yok_
 - `tests/debt-ux-and-institution.test.ts` (201 satir): _sembol yok_
 - `tests/demo-real-data-separation.test.ts` (234 satir): _sembol yok_
-- `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (297 satir): _sembol yok_
+- `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (315 satir): _sembol yok_
 - `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (385 satir): _sembol yok_
 - `tests/drive-oauth-code-flow-ve-cerez.test.ts` (380 satir): _sembol yok_
 - `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (394 satir): _sembol yok_
@@ -414,7 +417,7 @@
 - `tests/faz13a-tasarim-navigasyon-ve-sheet.test.ts` (236 satir): _sembol yok_
 - `tests/faz13b-guvenlik-ve-otomatik-kilit.test.ts` (84 satir): _sembol yok_
 - `tests/faz13d-kategorili-portfoy-ve-gercek-grafik.test.ts` (184 satir): _sembol yok_
-- `tests/faz13e-donut-gizlilik-ve-pwa.test.ts` (302 satir): _sembol yok_
+- `tests/faz13e-donut-gizlilik-ve-pwa.test.ts` (307 satir): _sembol yok_
 - `tests/faz14a-kritik-yerlesim-ve-grafik.test.ts` (113 satir): _sembol yok_
 - `tests/faz14b-veri-akis.test.ts` (174 satir): _sembol yok_
 - `tests/faz15a-katki-ve-grafik.test.ts` (279 satir): _sembol yok_
@@ -460,6 +463,7 @@
 - `tests/mimari-kurallar.test.ts` (196 satir): _sembol yok_
 - `tests/mobil-header-ve-drive-senkron-cila.test.ts` (227 satir): _sembol yok_
 - `tests/oauth21-pkce-e2ee-guvenlik.test.ts` (383 satir): _sembol yok_
+- `tests/odeme-ilerleme-ve-gizlilik.test.ts` (333 satir): _sembol yok_
 - `tests/oklch-cekmeceler-ve-ozet.test.ts` (224 satir): _sembol yok_
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
 - `tests/otomatik-drive-senkron-ve-koruma.test.ts` (390 satir): _sembol yok_
