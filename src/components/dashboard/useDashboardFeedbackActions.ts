@@ -5,6 +5,7 @@ import {
   isIncomeFlowType,
   type AssetHoldingInput,
   type CashflowEntryInput,
+  type CorporateActionInput,
   type DebtInput,
   type NetWorthSnapshot,
   type RecurringCashflowTemplateInput,
@@ -146,6 +147,17 @@ export function useDashboardFeedbackActions(
         );
         showToast(toast.message, toast.tone);
         return summary;
+      },
+      applyCorporateAction: (holdingId: string, input: CorporateActionInput) => {
+        const holding = store.applyCorporateAction(holdingId, input);
+        const label =
+          input.kind === "bonus"
+            ? "Bedelsiz sermaye artırımı"
+            : input.kind === "split"
+              ? "Hisse bölünmesi"
+              : "Bedelli sermaye artırımı";
+        showToast(`${holding.symbol}: ${label} uygulandı.`, "success");
+        return holding;
       },
       createPortfolio: (name: string, portfolioType?: Parameters<typeof store.createPortfolio>[1]) => {
         const created = store.createPortfolio(name, portfolioType);

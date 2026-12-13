@@ -1,7 +1,7 @@
 "use client";
 
 import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
-import { migrateHoldingsToCustomPortfolios, sanitizeDebts, sanitizeTermDeposits } from "@/core/finance";
+import { migrateHoldingsToCustomPortfolios, sanitizeCorporateActions, sanitizeDebts, sanitizeTermDeposits } from "@/core/finance";
 import { sanitizeCustomCashflowCategories } from "@/components/fire/customCashflowCategories";
 import { stripLegacyVaultFields } from "@/lib/backup/backupEnvelope";
 import { repairBesStateContributionPortfolios } from "./besStateContributionWrites";
@@ -99,7 +99,10 @@ export function parseStoredAppState(
 
     const besContracts = sanitizeBesContracts(parsed.besContracts);
     const repairedHoldings = repairBesStateContributionPortfolios(
-      migrated.holdings,
+      migrated.holdings.map((h) => {
+        const ca = sanitizeCorporateActions(h.corporateActions);
+        return ca ? { ...h, corporateActions: ca } : h;
+      }),
       besContracts,
       migrated.portfolios,
     );

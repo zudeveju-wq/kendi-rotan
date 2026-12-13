@@ -9,6 +9,7 @@ import { tr } from "@/content/tr";
 import {
   ASSET_CLASS_LABELS,
   PRIVACY_MASK,
+  isCorporateActionEligibleAssetClass,
   quoteFractionDigits,
   resolveFallbackPortfolioId,
   sanitizeCustomPortfolios,
@@ -38,6 +39,7 @@ export interface HoldingDetailSheetProps {
   onClose: () => void;
   onAddTrade?: (side: TradeSide) => void;
   onEditHolding?: () => void;
+  onCorporateAction?: () => void;
   onDeleteHolding?: () => void;
   onUpdateTrade?: (tradeId: string, patch: PortfolioTradeEditPatch) => void;
   onDeleteTrade?: (tradeId: string) => void;
@@ -66,6 +68,7 @@ export function HoldingDetailSheet({
   onClose,
   onAddTrade,
   onEditHolding,
+  onCorporateAction,
   onDeleteHolding,
   onUpdateTrade,
   onDeleteTrade,
@@ -154,6 +157,11 @@ export function HoldingDetailSheet({
           currentPortfolioId={currentPortfolioId}
           isConsolidated={Boolean(isConsolidated || (portfolioBreakdown && portfolioBreakdown.length > 1))}
           onEditHolding={onEditHolding}
+          onCorporateAction={
+            onCorporateAction && !isClosed && isCorporateActionEligibleAssetClass(holding.assetClass, holding.subType)
+              ? onCorporateAction
+              : undefined
+          }
           onMovePortfolio={onMovePortfolio}
           onRefreshHistoricalFx={onRefreshHistoricalFx}
           onDeleteHolding={onDeleteHolding}
@@ -339,6 +347,27 @@ export function HoldingDetailSheet({
             dailyByHoldingId={dailyByHoldingId}
             onSelectHolding={onSelectBreakdownHolding}
           />
+        ) : null}
+
+        {holding.corporateActions && holding.corporateActions.length > 0 ? (
+          <div data-testid="detail-corporate-actions" className="space-y-1.5 rounded-md border border-slate-200 kr-surface-subtle p-2.5 text-xs">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              Kurumsal İşlemler ({holding.corporateActions.length})
+            </p>
+            <ul className="space-y-1">
+              {holding.corporateActions.map((ca) => {
+                const label = ca.kind === "bonus" ? `%${ca.ratePct ?? ca.ratioNumerator} Bedelsiz` : ca.kind === "rights" ? `%${ca.ratePct ?? ca.ratioNumerator} Bedelli` : `${ca.ratioNumerator}:${ca.ratioDenominator} Bölünme`;
+                return (
+                  <li key={ca.id} className="kr-tabular flex flex-wrap items-center justify-between gap-2 text-slate-700">
+                    <span>{ca.effectiveDate.split("-").reverse().join(".")} · {label}</span>
+                    <span className="font-medium text-slate-900">
+                      {isPrivacyMode ? PRIVACY_MASK : `${formatTrQuantity(ca.preQuantity)} → ${formatTrQuantity(ca.postQuantity)}`}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         ) : null}
 
         <HoldingTradeHistorySection

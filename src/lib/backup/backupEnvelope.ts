@@ -168,6 +168,14 @@ export function validateBackupPayload(payload: unknown): asserts payload is Back
         );
       }
     }
+    if (holding.corporateActions !== undefined) {
+      if (!Array.isArray(holding.corporateActions) || holding.corporateActions.length > 100) {
+        throw new BackupError(
+          "INVALID_STRUCTURE",
+          `Yedek bozuk: ${index + 1}. varlığın kurumsal işlem listesi geçersiz veya sınır dışı.`,
+        );
+      }
+    }
   });
 
   const cashflows = assertArray(payload.cashflows, "cashflows");
