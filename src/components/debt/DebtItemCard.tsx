@@ -38,6 +38,15 @@ function safeDecimal(raw: string | undefined): Decimal {
   }
 }
 
+function shouldHideDefaultCreditCardCategory(debt: DebtRecord, categoryLabel: string): boolean {
+  if (debt.kind !== "credit_card" || categoryLabel !== DEBT_KIND_LABELS.credit_card) return false;
+  const explicit =
+    Object.hasOwn(debt, "categoryId") && typeof debt.categoryId === "string" && debt.categoryId.length > 0
+      ? debt.categoryId
+      : undefined;
+  return explicit === undefined || explicit === defaultCashflowCategoryForDebt("credit_card");
+}
+
 function formatNextDueShort(nextDueIso: string | null): string | null {
   if (!nextDueIso || nextDueIso.length < 10) return null;
   const day = Number(nextDueIso.slice(8, 10));
@@ -176,9 +185,11 @@ export function DebtItemCard({
                 {debt.institution}
               </span>
             ) : null}
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
-              {catLabel}
-            </span>
+            {shouldHideDefaultCreditCardCategory(debt, catLabel) ? null : (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+                {catLabel}
+              </span>
+            )}
 
             {state === "due_soon" && dueDays !== null ? (
               <span
@@ -196,8 +207,8 @@ export function DebtItemCard({
               <span
                 className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
                 style={{
-                  backgroundColor: "var(--accent-soft)",
-                  color: "var(--accent-primary)",
+                  backgroundColor: "color-mix(in srgb, var(--accent-primary) 14%, transparent)",
+                  color: "var(--text-primary)",
                 }}
               >
                 ◐ Kısmi ödendi
