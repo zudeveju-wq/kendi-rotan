@@ -9,6 +9,7 @@ import { createDefaultState } from "@/components/dashboard/portfolioStoreDefault
 import { restoreStoredRecords } from "@/components/dashboard/recordLifecycle";
 import { mergeVaultStatesDeterministically } from "@/components/dashboard/vaultConflictMerge";
 import {
+  DEBT_INSTITUTION_MAX_LEN,
   calculateFinancialXRay,
   createDebtRecord,
 } from "@/core/finance";
@@ -218,5 +219,105 @@ describe("Borç yedekleme, çoklu cihaz birleştirme, otomatik taksit ve Finansa
     const withoutDebt = calculateFinancialXRay({ ...baseInput, includeDebtsInNetWorth: false });
     expect(withoutDebt.deductedDebtTry).toBe("0.00");
     expect(withoutDebt.netWorthTry).toBe("200000.00");
+  });
+
+  it("firstDueDate: 2027-01-10 olan otomatik ödeme 2026-12-13'te düşmez, 2027-01-10'da 1 taksit düşer", () => {
+    const base = { ...createDefaultState(), cashflows: [], debts: [] };
+    const { state: withDebt } = addDebtToState(
+      base,
+      {
+        title: "Yeni Telefon",
+        institution: "Enpara",
+        kind: "installment",
+        currency: "TRY",
+        remainingAmount: "9000.00",
+        monthlyPayment: "3000.00",
+        totalInstallments: 3,
+        remainingInstallments: 3,
+        firstDueDate: "2027-01-10",
+        autoPayEnabled: true,
+        autoPostToCashflow: true,
+      },
+      "2026-12-13T09:00:00.000Z",
+    );
+
+    const decRun = processDueAutoPayDebts(withDebt, "2026-12-13", "2026-12-13T10:00:00.000Z");
+    expect(decRun.processedCount).toBe(0);
+    expect(decRun.state.debts![0]!.remainingAmount).toBe("9000.00");
+    expect(decRun.state.cashflows).toHaveLength(0);
+
+    const janRun = processDueAutoPayDebts(decRun.state, "2027-01-10", "2027-01-10T10:00:00.000Z");
+    expect(janRun.processedCount).toBe(1);
+    expect(janRun.addedCashflowCount).toBe(1);
+    expect(janRun.state.debts![0]!.remainingAmount).toBe("6000.00");
+    expect(janRun.state.debts![0]!.processedMonths).toEqual(["2027-01"]);
+
+    // Cari/geçmiş ilk tarih (2026-12-10, bugün 2026-12-13) -> Aralık ayı işlenir
+    const { state: withCurrentDebt } = addDebtToState(
+      base,
+      {
+        title: "Kulaklık",
+        kind: "installment",
+        currency: "TRY",
+        remainingAmount: "2000.00",
+        monthlyPayment: "1000.00",
+        totalInstallments: 2,
+        remainingInstallments: 2,
+        firstDueDate: "2026-12-10",
+        autoPayEnabled: true,
+        autoPostToCashflow: false,
+      },
+      "2026-12-13T09:00:00.000Z",
+    );
+    const currentRun = processDueAutoPayDebts(withCurrentDebt, "2026-12-13", "2026-12-13T10:00:00.000Z");
+    expect(currentRun.processedCount).toBe(1);
+    expect(currentRun.state.debts![0]!.processedMonths).toEqual(["2026-12"]);
+  });
+
+  it("firstDueDate ve institution yedek round-trip çalışır ve sınır/format ihlallerini BackupError ile reddeder", async () => {
+    const base = createDefaultState();
+    const { state } = addDebtToState(
+      base,
+      {
+        title: "Koltuk",
+        institution: "Garanti",
+        kind: "installment",
+        currency: "TRY",
+        remainingAmount: "12000.00",
+        monthlyPayment: "2000.00",
+        totalInstallments: 6,
+        remainingInstallments: 6,
+        firstDueDate: "2027-01-10",
+      },
+      "2026-12-13T09:00:00.000Z",
+    );
+
+    const env = await createBackupEnvelope(state, { now: new Date("2026-12-13T10:00:00.000Z") });
+    const parsed = await parseAndValidateBackupEnvelope(serializeBackupEnvelope(env));
+    expect(parsed.payload.debts?.[0]?.institution).toBe("Garanti");
+    expect(parsed.payload.debts?.[0]?.firstDueDate).toBe("2027-01-10");
+    expect(parsed.payload.debts?.[0]?.dueDay).toBe(10);
+
+    const badInstitution = {
+      ...state,
+      debts: [
+        {
+          ...state.debts![0]!,
+          institution: "X".repeat(DEBT_INSTITUTION_MAX_LEN + 1),
+        },
+      ],
+    };
+    expect(() => validateBackupPayload(badInstitution)).toThrowError(BackupError);
+
+    const badDate = {
+      ...state,
+      debts: [
+        {
+          ...state.debts![0]!,
+          firstDueDate: "2027-02-30",
+        },
+      ],
+    };
+    expect(() => validateBackupPayload(badDate)).toThrowError(BackupError);
   });
 });

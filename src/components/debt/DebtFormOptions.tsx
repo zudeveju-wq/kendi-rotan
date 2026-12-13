@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import { CATEGORY_LABELS } from "@/components/fire/cashflowLabels";
+import { CATEGORY_LABELS, formatYearMonthTr } from "@/components/fire/cashflowLabels";
 import type { CustomCashflowCategory, CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
-import { DEBT_NOTE_MAX_LEN, EXPENSE_CATEGORIES } from "@/core/finance";
+import { DEBT_NOTE_MAX_LEN, EXPENSE_CATEGORIES, isValidIsoDate } from "@/core/finance";
 
 export interface DebtFormOptionsProps {
-  dueDay: string;
-  onDueDayChange: (value: string) => void;
+  firstDueDate: string;
+  onFirstDueDateChange: (value: string) => void;
+  todayIso: string;
   categoryId: string;
   onCategoryIdChange: (value: string) => void;
   expenseCustomCategories: ReadonlyArray<CustomCashflowCategory>;
@@ -25,9 +26,23 @@ export interface DebtFormOptionsProps {
   onNoteChange: (value: string) => void;
 }
 
+function buildFirstDueHint(firstDueDate: string, todayIso: string): string {
+  const trimmed = firstDueDate.trim();
+  if (!trimmed || !isValidIsoDate(trimmed)) {
+    return "Seçilirse ayın günü otomatik belirlenir.";
+  }
+  const day = Number(trimmed.slice(8, 10));
+  const monthLabel = formatYearMonthTr(trimmed.slice(0, 7));
+  if (trimmed > todayIso) {
+    return `Her ayın ${day}. günü · ${monthLabel}'den başlar`;
+  }
+  return `Her ayın ${day}. günü · ${monthLabel} dahil edilir`;
+}
+
 export function DebtFormOptions({
-  dueDay,
-  onDueDayChange,
+  firstDueDate,
+  onFirstDueDateChange,
+  todayIso,
   categoryId,
   onCategoryIdChange,
   expenseCustomCategories,
@@ -46,18 +61,21 @@ export function DebtFormOptions({
 }: DebtFormOptionsProps) {
   return (
     <>
-      <label className="block text-xs text-slate-600">
-        Ödeme Günü (1-31)
-        <input
-          type="number"
-          min={1}
-          max={31}
-          data-testid="debt-due-day-input"
-          value={dueDay}
-          onChange={(e) => onDueDayChange(e.target.value)}
-          className="kr-input kr-tabular mt-1"
-        />
-      </label>
+      <div className="min-w-0">
+        <label className="block text-xs text-slate-600">
+          Sonraki / İlk Ödeme Tarihi (opsiyonel)
+          <input
+            type="date"
+            data-testid="debt-first-due-date-input"
+            value={firstDueDate}
+            onChange={(e) => onFirstDueDateChange(e.target.value)}
+            className="kr-input kr-tabular mt-1"
+          />
+        </label>
+        <p data-testid="debt-first-due-hint" className="mt-1 text-[11px] text-slate-500">
+          {buildFirstDueHint(firstDueDate, todayIso)}
+        </p>
+      </div>
 
       <label className="block text-xs text-slate-600">
         Gider Kategorisi

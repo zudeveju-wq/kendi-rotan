@@ -7,6 +7,7 @@ export type DebtClosedReason = "paid_off" | "early_closed" | "refunded";
 
 export const DEBT_MAX_RECORDS = 500;
 export const DEBT_TITLE_MAX_LEN = 80;
+export const DEBT_INSTITUTION_MAX_LEN = 60;
 export const DEBT_NOTE_MAX_LEN = 160;
 export const DEBT_MAX_PROCESSED_MONTHS = 120;
 export const DEBT_MAX_AUTOPAY_CATCHUP_MONTHS = 24;
@@ -22,6 +23,7 @@ export const DEBT_KIND_LABELS: Record<DebtKind, string> = {
 export interface DebtRecord {
   id: string;
   title: string;
+  institution?: string;
   kind: DebtKind;
   currency: CurrencyCode;
   categoryId?: string;
@@ -30,6 +32,7 @@ export interface DebtRecord {
   totalInstallments?: number;
   remainingInstallments?: number;
   dueDay?: number;
+  firstDueDate?: string;
   includeInNetWorth: boolean;
   autoPayEnabled: boolean;
   autoPostToCashflow: boolean;
@@ -45,6 +48,7 @@ export interface DebtRecord {
 export interface DebtInput {
   id: string;
   title: string;
+  institution?: string;
   kind: DebtKind;
   currency: CurrencyCode;
   categoryId?: string;
@@ -53,6 +57,7 @@ export interface DebtInput {
   totalInstallments?: number;
   remainingInstallments?: number;
   dueDay?: number;
+  firstDueDate?: string;
   includeInNetWorth?: boolean;
   autoPayEnabled?: boolean;
   autoPostToCashflow?: boolean;

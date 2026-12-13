@@ -9,7 +9,7 @@ import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import {
   DEBT_KIND_LABELS,
-  daysUntilNextDueDay,
+  daysUntilDebtDue,
   defaultCashflowCategoryForDebt,
   projectDebtLoadSixMonths,
   summarizeActiveDebts,
@@ -17,6 +17,7 @@ import {
   type DebtRecord,
 } from "@/core/finance";
 import { DebtFormSheet } from "./DebtFormSheet";
+import { DebtInstitutionFilterBar } from "./DebtInstitutionFilterBar";
 import { DebtPaymentSheet } from "./DebtPaymentSheet";
 import { exportDebtIcsCalendar, maybeSendCalmDebtReminder } from "./debtReminders";
 import { DebtUpcomingStrip } from "./DebtUpcomingStrip";
@@ -64,19 +65,11 @@ export function DebtSection({
     () => ({ TRY: "1", USD: usdTryRate, ...(eurTryRate ? { EUR: eurTryRate } : {}) }),
     [usdTryRate, eurTryRate],
   );
-  const summary = useMemo(
-    () => summarizeActiveDebts(debts, fxRates, usdTryRate),
-    [debts, fxRates, usdTryRate],
-  );
-  const projection = useMemo(
-    () => projectDebtLoadSixMonths(debts, todayIso, fxRates, usdTryRate),
-    [debts, todayIso, fxRates, usdTryRate],
-  );
-
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<DebtRecord | null>(null);
   const [paying, setPaying] = useState<DebtRecord | null>(null);
   const [showPaid, setShowPaid] = useState(false);
+  const [institutionFilter, setInstitutionFilter] = useState<string>("__ALL__");
 
   const activeDebts = useMemo(
     () => debts.filter((d) => d.status === "active" && !d.deletedAt),
@@ -85,6 +78,54 @@ export function DebtSection({
   const paidDebts = useMemo(
     () => debts.filter((d) => d.status === "paid" && !d.deletedAt),
     [debts],
+  );
+
+  const existingInstitutions = useMemo(() => {
+    const unique = new Set<string>();
+    for (const d of debts) {
+      if (!d.deletedAt && d.institution?.trim()) unique.add(d.institution.trim());
+    }
+    return Array.from(unique).sort((a, b) => a.localeCompare(b, "tr-TR"));
+  }, [debts]);
+
+  const institutionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    let otherCount = 0;
+    for (const d of activeDebts) {
+      const label = d.institution?.trim();
+      if (label) counts.set(label, (counts.get(label) ?? 0) + 1);
+      else otherCount += 1;
+    }
+    return {
+      entries: Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "tr-TR")),
+      otherCount,
+    };
+  }, [activeDebts]);
+
+  const hasInstitutionFilter = institutionCounts.entries.length > 0;
+  const effectiveFilter = useMemo(() => {
+    if (!hasInstitutionFilter || institutionFilter === "__ALL__") return "__ALL__";
+    if (institutionFilter === "__OTHER__") {
+      return institutionCounts.otherCount > 0 ? "__OTHER__" : "__ALL__";
+    }
+    return institutionCounts.entries.some(([name]) => name === institutionFilter)
+      ? institutionFilter
+      : "__ALL__";
+  }, [hasInstitutionFilter, institutionFilter, institutionCounts]);
+
+  const filteredActiveDebts = useMemo(() => {
+    if (effectiveFilter === "__ALL__") return activeDebts;
+    if (effectiveFilter === "__OTHER__") return activeDebts.filter((d) => !d.institution?.trim());
+    return activeDebts.filter((d) => d.institution?.trim() === effectiveFilter);
+  }, [activeDebts, effectiveFilter]);
+
+  const summary = useMemo(
+    () => summarizeActiveDebts(filteredActiveDebts, fxRates, usdTryRate),
+    [filteredActiveDebts, fxRates, usdTryRate],
+  );
+  const projection = useMemo(
+    () => projectDebtLoadSixMonths(filteredActiveDebts, todayIso, fxRates, usdTryRate),
+    [filteredActiveDebts, todayIso, fxRates, usdTryRate],
   );
 
   useEffect(() => {
@@ -146,11 +187,20 @@ export function DebtSection({
             ) : null}
           </div>
 
+          <DebtInstitutionFilterBar
+            totalActiveCount={activeDebts.length}
+            entries={institutionCounts.entries}
+            otherCount={institutionCounts.otherCount}
+            selected={effectiveFilter}
+            onSelect={setInstitutionFilter}
+          />
+
           <DebtUpcomingStrip projection={projection} />
 
           <ul className="space-y-3" data-testid="debt-active-list">
-            {activeDebts.map((debt) => {
-              const dueDays = debt.dueDay ? daysUntilNextDueDay(debt.dueDay, todayIso) : null;
+            {filteredActiveDebts.map((debt) => {
+              const dueDays =
+                debt.dueDay || debt.firstDueDate ? daysUntilDebtDue(debt, todayIso) : null;
               const isSoon = dueDays !== null && dueDays <= 3;
               const catLabel = cashflowCategoryLabel(
                 debt.categoryId ?? defaultCashflowCategoryForDebt(debt.kind),
@@ -180,6 +230,11 @@ export function DebtSection({
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
                           {DEBT_KIND_LABELS[debt.kind]}
                         </span>
+                        {debt.institution ? (
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                            {debt.institution}
+                          </span>
+                        ) : null}
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
                           {catLabel}
                         </span>
@@ -231,13 +286,15 @@ export function DebtSection({
                     >
                       Ödedim
                     </button>
-                    {debt.dueDay ? (
+                    {debt.dueDay || debt.firstDueDate ? (
                       <button
                         type="button"
+                        aria-label="Takvime Ekle"
+                        data-testid={`debt-ics-btn-${debt.id}`}
                         onClick={() => void exportDebtIcsCalendar(debt, todayIso)}
                         className="kr-btn-secondary min-h-[44px] px-3 text-xs"
                       >
-                        .ics Takvim
+                        Takvime Ekle
                       </button>
                     ) : null}
                     <button
@@ -298,6 +355,7 @@ export function DebtSection({
       <DebtFormSheet
         open={formOpen}
         editing={editing}
+        existingInstitutions={existingInstitutions}
         customCategories={customCategories}
         onAddCustomCategory={onAddCustomCategory}
         onClose={() => {

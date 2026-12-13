@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEBT_INSTITUTION_MAX_LEN,
   DEBT_MAX_RECORDS,
   applyDebtPayment,
   buildDebtIcsCalendar,
   closeDebtEarly,
   createDebtRecord,
+  daysUntilDebtDue,
   daysUntilNextDueDay,
   deriveInstallmentAmounts,
   escapeIcsText,
   projectDebtLoadSixMonths,
+  resolveNextDueDateIso,
   sanitizeDebts,
 } from "@/core/finance";
 
@@ -208,5 +211,89 @@ describe("Saf borç ve taksit motoru (decimal.js)", () => {
       { id: "bad", title: "Eksik", kind: "loan", currency: "TRY", remainingAmount: -5 },
     ]);
     expect(sanitized).toHaveLength(DEBT_MAX_RECORDS);
+  });
+
+  it("firstDueDate: 2027-01-10 (bugün 2026-12-13) dueDay türetir, projeksiyon ve ICS takvimini Ocak 2027'den başlatır", () => {
+    const debt = createDebtRecord({
+      id: "d-future",
+      title: "Koltuk Takımı",
+      institution: "  Garanti BBVA  ",
+      kind: "installment",
+      currency: "TRY",
+      remainingAmount: "10000.00",
+      monthlyPayment: "3333.33",
+      totalInstallments: 3,
+      remainingInstallments: 3,
+      firstDueDate: "2027-01-10",
+      updatedAt: "2026-12-13T09:00:00.000Z",
+    });
+
+    expect(debt.dueDay).toBe(10);
+    expect(debt.firstDueDate).toBe("2027-01-10");
+    expect(debt.institution).toBe("Garanti BBVA");
+    expect(daysUntilDebtDue(debt, "2026-12-13")).toBe(28);
+    expect(resolveNextDueDateIso(debt, "2026-12-13")).toBe("2027-01-10");
+
+    const proj = projectDebtLoadSixMonths([debt], "2026-12-13");
+    expect(proj.months[0]?.yearMonth).toBe("2026-12");
+    expect(proj.months[0]?.totalMonthlyLoadTry).toBe("0.00");
+    expect(proj.months[1]?.yearMonth).toBe("2027-01");
+    expect(proj.months[1]?.totalMonthlyLoadTry).toBe("3333.33");
+    expect(proj.months[2]?.totalMonthlyLoadTry).toBe("3333.33");
+    expect(proj.months[3]?.totalMonthlyLoadTry).toBe("3333.34");
+    expect(proj.totalSixMonthLoadTry).toBe("10000.00");
+
+    const ics = buildDebtIcsCalendar(debt, {
+      asOfIsoDate: "2026-12-13",
+      nowIso: "2026-12-13T09:00:00.000Z",
+    });
+    expect(ics).toContain("DTSTART;VALUE=DATE:20270110\r\n");
+    expect(ics).not.toContain("10000");
+    expect(ics).not.toContain("3333");
+  });
+
+  it("firstDueDate geçmiş/cari ay (2026-12-10, bugün 2026-12-13) olduğunda 2026-12 dahil edilir ve institution tavanı uygulanır", () => {
+    const debt = createDebtRecord({
+      id: "d-current",
+      title: "Tablet",
+      institution: "A".repeat(DEBT_INSTITUTION_MAX_LEN + 20),
+      kind: "installment",
+      currency: "TRY",
+      remainingAmount: "6000.00",
+      monthlyPayment: "3000.00",
+      totalInstallments: 2,
+      remainingInstallments: 2,
+      firstDueDate: "2026-12-10",
+      updatedAt: "2026-12-13T09:00:00.000Z",
+    });
+
+    expect(debt.institution).toHaveLength(DEBT_INSTITUTION_MAX_LEN);
+    expect(debt.dueDay).toBe(10);
+
+    const proj = projectDebtLoadSixMonths([debt], "2026-12-13");
+    expect(proj.months[0]?.yearMonth).toBe("2026-12");
+    expect(proj.months[0]?.totalMonthlyLoadTry).toBe("3000.00");
+    expect(proj.months[1]?.yearMonth).toBe("2027-01");
+    expect(proj.months[1]?.totalMonthlyLoadTry).toBe("3000.00");
+
+    // sanitizeDebts: 60 karakteri aşan institution elenir, firstDueDate/institution olmayan eski kayıt korunur
+    const sanitized = sanitizeDebts([
+      { id: "legacy", title: "Eski Borç", kind: "loan", currency: "TRY", remainingAmount: "500.00" },
+      {
+        id: "too-long-inst",
+        title: "Uzun Kurum",
+        institution: "B".repeat(DEBT_INSTITUTION_MAX_LEN + 1),
+        kind: "loan",
+        currency: "TRY",
+        remainingAmount: "500.00",
+      },
+    ]);
+    expect(sanitized.map((d) => d.id)).toEqual(["legacy"]);
+  });
+
+  it("deriveInstallmentAmounts son taksit kuruş farkını doğru hesaplar", () => {
+    const res = deriveInstallmentAmounts({ totalAmount: "10000", installmentCount: 3 });
+    expect(res.monthlyPayment).toBe("3333.33");
+    expect(res.finalInstallmentAmount).toBe("3333.34");
   });
 });

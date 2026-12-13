@@ -12,6 +12,7 @@ export * from "./benchmarkRanges";
 export * from "./termDepositTypes";
 export * from "./termDepositEngine";
 export * from "./debtTypes";
+export * from "./debtSanitizer";
 export * from "./debtSchedule";
 export * from "./debtEngine";
 export * from "./debtIcsExport";

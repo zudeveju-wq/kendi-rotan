@@ -101,7 +101,7 @@
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
 - `src/components/dashboard/dashboardInsights.ts` (395 satir): `ActiveMonthCashflowSummary`, `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `summarizeActiveMonthCashflow`, `buildDashboardInsights`, `buildLiveDashboardInsights`, `HumanOverviewSummaryInput`, `buildHumanOverviewSummary`
 - `src/components/dashboard/dashboardTab.ts` (218 satir): `AppTab`, `QuickActionKind`, `WidgetOverlayTarget`, `WidgetNavigationIntent`, `TAB_STORAGE_KEY`, `normalizeAppTab`, `readSavedTab`, `writeSavedTab`, `parseWidgetNavigationIntent`, `parseInitialQuickAction`, `parseInitialTab`, `clearNavigationUrlParams`, `cleanSettingsUrlForTab`, `scrollWindowToTop`
-- `src/components/dashboard/debtWrites.ts` (335 satir): `makeDebtId`, `makeDeterministicDebtCashflowId`, `addDebtToState`, `updateDebtInState`, `PayDebtOptions`, `payDebtInState`, `closeDebtEarlyInState`, `deleteDebtFromState`, `processDueAutoPayDebts`, `mergeDebtsDeterministically`
+- `src/components/dashboard/debtWrites.ts` (347 satir): `makeDebtId`, `makeDeterministicDebtCashflowId`, `addDebtToState`, `updateDebtInState`, `PayDebtOptions`, `payDebtInState`, `closeDebtEarlyInState`, `deleteDebtFromState`, `processDueAutoPayDebts`, `mergeDebtsDeterministically`
 - `src/components/dashboard/demoDataMode.ts` (57 satir): `isDemoDataActive`, `resolveParsedDemoFlag`, `clearDemoState`, `markRealDataState`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/historicalFxClient.ts` (202 satir): `MAX_HISTORICAL_FX_CONCURRENCY`, `HistoricalFxFetchOptions`, `HistoricalFxBatchResult`, `parsePositiveFxRate`, `extractHistoricalFxFromPayload`, `clearHistoricalFxCache`, `fetchHistoricalUsdTryRate`, `fetchHistoricalUsdTryRates`
@@ -135,10 +135,12 @@
 - `src/components/dashboard/useWidgetUrlNavigation.ts` (85 satir): `UseWidgetUrlNavigationOptions`, `useWidgetUrlNavigation`
 - `src/components/dashboard/vaultConflictMerge.ts` (370 satir): `VaultMergeStrategy`, `VaultMergeOutcome`, `mergeVaultStatesDeterministically`
 - `src/components/dashboard/vaultDataCheck.ts` (37 satir): `hasPersonalVaultData`
-- `src/components/debt/DebtFormOptions.tsx` (150 satir): `DebtFormOptionsProps`, `DebtFormOptions`
-- `src/components/debt/DebtFormSheet.tsx` (348 satir): `DebtFormSheetProps`, `DebtFormSheet`
+- `src/components/debt/DebtFormOptions.tsx` (168 satir): `DebtFormOptionsProps`, `DebtFormOptions`
+- `src/components/debt/DebtFormSheet.tsx` (367 satir): `DebtFormSheetProps`, `DebtFormSheet`
+- `src/components/debt/DebtInstallmentFields.tsx` (167 satir): `DebtCalcMode`, `DebtLivePreview`, `DebtInstallmentFieldsProps`, `DebtInstallmentFields`
+- `src/components/debt/DebtInstitutionFilterBar.tsx` (59 satir): `DebtInstitutionFilterBarProps`, `DebtInstitutionFilterBar`
 - `src/components/debt/DebtPaymentSheet.tsx` (177 satir): `DebtPaymentSheetProps`, `DebtPaymentSheet`
-- `src/components/debt/DebtSection.tsx` (321 satir): `DebtSectionProps`, `DebtSection`
+- `src/components/debt/DebtSection.tsx` (379 satir): `DebtSectionProps`, `DebtSection`
 - `src/components/debt/DebtUpcomingStrip.tsx` (65 satir): `DebtUpcomingStripProps`, `DebtUpcomingStrip`
 - `src/components/debt/debtReminders.ts` (135 satir): `DEBT_REMINDER_ENABLED_KEY`, `DEBT_REMINDER_LAST_DATE_KEY`, `isDebtLocalReminderEnabled`, `setDebtLocalReminderEnabled`, `maybeSendCalmDebtReminder`, `exportDebtIcsCalendar`
 - `src/components/entry/BulkAssetEntryForm.tsx` (375 satir): `BulkEntryMode`, `BulkAssetEntryFormProps`, `BulkAssetEntryForm`
@@ -287,12 +289,13 @@
 - `src/core/finance/csvTradeGrouping.ts` (354 satir): `CsvGroupHoldingLike`, `GuardedCsvTradeInput`, `ShortfallGuardedReplayResult`, `CsvImportGroupSummary`, `CsvImportGroupingAnalysis`, `extractExistingImportFingerprints`, `buildCsvAssetGroupKey`, `compareChronologicalCsvItems`, `replayCsvTradesWithShortfallGuard`, `analyzeCsvImportGrouping`
 - `src/core/finance/customPortfolios.ts` (391 satir): `DEFAULT_PORTFOLIO_ID`, `DEFAULT_PORTFOLIO_NAME`, `PORTFOLIO_FILTER_ALL`, `PortfolioFilterId`, `CustomPortfolio`, `PortfolioTaggedHolding`, `CustomPortfolioSummary`, `createDefaultPortfolio`, `normalizePortfolioName`, `sanitizeCustomPortfolios`, `resolveFallbackPortfolioId`, `migrateHoldingsToCustomPortfolios`, `createCustomPortfolio`, `renameCustomPortfolio`, `DeletePortfolioMode`, `deleteCustomPortfolio`, `clearPortfolioHoldings`, `moveHoldingToPortfolio`, `filterHoldingsByPortfolio`, `summarizeCustomPortfolios`
 - `src/core/finance/dailyPerformanceEngine.ts` (378 satir): `DailyDisplayCurrency`, `DailyChangeMapLike`, `DailyPerformanceHoldingInput`, `DailyPerformanceOptions`, `EffectiveDailyRateResult`, `HoldingDailyPerformance`, `GroupDailyPerformance`, `PortfolioDailyPerformanceSummary`, `PortfolioDailyPerformanceReport`, `resolveAssetNativeDailyCurrency`, `extractUsdTryChangePct`, `calculateEffectiveDailyRate`, `calculatePortfolioDailyPerformance`
-- `src/core/finance/debtEngine.ts` (397 satir): `normalizeProcessedMonths`, `defaultCashflowCategoryForDebt`, `deriveInstallmentAmounts`, `createDebtRecord`, `applyDebtPayment`, `closeDebtEarly`, `summarizeActiveDebts`, `sanitizeDebts`
-- `src/core/finance/debtIcsExport.ts` (109 satir): `escapeIcsText`, `buildDebtIcsCalendar`
-- `src/core/finance/debtSchedule.ts` (231 satir): `resolveDebtFxRate`, `clampDueDay`, `resolveDueDateInMonth`, `daysUntilNextDueDay`, `resolveStartUnpaidMonth`, `estimateRemainingMonths`, `estimatePayoffYearMonth`, `projectDebtLoadSixMonths`
-- `src/core/finance/debtTypes.ts` (121 satir): `DebtKind`, `DebtStatus`, `DebtClosedReason`, `DEBT_MAX_RECORDS`, `DEBT_TITLE_MAX_LEN`, `DEBT_NOTE_MAX_LEN`, `DEBT_MAX_PROCESSED_MONTHS`, `DEBT_MAX_AUTOPAY_CATCHUP_MONTHS`, `DEBT_MAX_INSTALLMENTS`, `DEBT_KIND_LABELS`, `DebtRecord`, `DebtInput`, `DebtPaymentOptions`, `DebtPaymentResult`, `DebtFxRates`, `DebtSummaryItem`, `DebtSummary`, `DebtFinishingItem`, `DebtMonthProjection`, `DebtSixMonthProjection`
+- `src/core/finance/debtEngine.ts` (201 satir): `defaultCashflowCategoryForDebt`, `deriveInstallmentAmounts`, `applyDebtPayment`, `closeDebtEarly`, `summarizeActiveDebts`
+- `src/core/finance/debtIcsExport.ts` (104 satir): `escapeIcsText`, `buildDebtIcsCalendar`
+- `src/core/finance/debtSanitizer.ts` (244 satir): `money2`, `parseStrictDecimal`, `sanitizeOptionalText`, `sanitizeOptionalIsoTimestamp`, `normalizeProcessedMonths`, `createDebtRecord`, `sanitizeDebts`
+- `src/core/finance/debtSchedule.ts` (291 satir): `resolveDebtFxRate`, `clampDueDay`, `resolveDueDateInMonth`, `daysUntilNextDueDay`, `resolveNextDueDateIso`, `daysUntilDebtDue`, `resolveStartUnpaidMonth`, `estimateRemainingMonths`, `estimatePayoffYearMonth`, `projectDebtLoadSixMonths`
+- `src/core/finance/debtTypes.ts` (126 satir): `DebtKind`, `DebtStatus`, `DebtClosedReason`, `DEBT_MAX_RECORDS`, `DEBT_TITLE_MAX_LEN`, `DEBT_INSTITUTION_MAX_LEN`, `DEBT_NOTE_MAX_LEN`, `DEBT_MAX_PROCESSED_MONTHS`, `DEBT_MAX_AUTOPAY_CATCHUP_MONTHS`, `DEBT_MAX_INSTALLMENTS`, `DEBT_KIND_LABELS`, `DebtRecord`, `DebtInput`, `DebtPaymentOptions`, `DebtPaymentResult`, `DebtFxRates`, `DebtSummaryItem`, `DebtSummary`, `DebtFinishingItem`, `DebtMonthProjection`, `DebtSixMonthProjection`
 - `src/core/finance/dividendEngine.ts` (238 satir): `DividendRecordInput`, `DividendRecord`, `DividendSymbolBreakdown`, `DividendMonthBreakdown`, `DividendSummaryOptions`, `DividendSummary`, `createDividendRecord`, `calculateDividendYield`, `summarizeDividends`
-- `src/core/finance/extraExports.ts` (17 satir): _sembol yok_
+- `src/core/finance/extraExports.ts` (18 satir): _sembol yok_
 - `src/core/finance/financialXRay.ts` (188 satir): `FinancialXRayInput`, `FinancialXRayResult`, `calculateFinancialXRay`
 - `src/core/finance/fireEngine.ts` (349 satir): `FIRE_TIMELINE_MAX_YEARS`, `resolveFireTimelineYears`, `FireProjectionInput`, `FireTimelinePoint`, `FireProjectionResult`, `parseFiniteDecimal`, `calculateFireProjection`, `generateFireTimeline`
 - `src/core/finance/fireMilestones.ts` (292 satir): `FIRE_EXTRA_SAVINGS_STEP`, `FIRE_EXTRA_SAVINGS_MAX_STEPS`, `FIRE_RETURN_MIN_PCT`, `FIRE_RETURN_STEP_PCT`, `FIRE_RETURN_MAX_STEPS`, `FireMilestonePct`, `FireMilestone`, `FireMilestonePlan`, `FireWhatIfComparison`, `formatFireHorizon`, `formatFireTimeSaved`, `calculateFireMilestones`, `extraSavingsFromSteps`, `realReturnFromSteps`, `returnStepsFromRatio`, `formatSliderReturnLabel`, `parseSliderStep`, `compareFireWhatIf`
@@ -348,7 +351,7 @@
 - `src/lib/backup/__tests__/googleDriveAndroidShell.test.ts` (22 satir): _sembol yok_
 - `src/lib/backup/__tests__/googleDriveBackup.test.ts` (353 satir): _sembol yok_
 - `src/lib/backup/backupEnvelope.ts` (380 satir): `BACKUP_FORMAT`, `BACKUP_SCHEMA_VERSION`, `MAX_BACKUP_BYTES`, `MAX_JSON_DEPTH`, `MAX_BACKUP_ARRAY_ITEMS`, `BackupPayload`, `BackupEnvelope`, `BackupSummary`, `BackupErrorCode`, `BackupError`, `CreateBackupOptions`, `validateBackupPayload`, `canonicalStringify`, `computePayloadChecksum`, `createBackupEnvelope`, `serializeBackupEnvelope`, `parseAndValidateBackupEnvelope`, `summarizeBackupEnvelope`
-- `src/lib/backup/debtBackupValidator.ts` (116 satir): `validateDebtsInBackup`
+- `src/lib/backup/debtBackupValidator.ts` (128 satir): `validateDebtsInBackup`
 - `src/lib/backup/driveOAuthCookie.ts` (168 satir): `DRIVE_REFRESH_COOKIE_NAME`, `DRIVE_REFRESH_COOKIE_PATH`, `DRIVE_REFRESH_COOKIE_MAX_AGE`, `GOOGLE_OAUTH_TIMEOUT_MS`, `DriveOAuthServerConfig`, `DriveOAuthServerConfigMissing`, `DriveOAuthServerConfigResult`, `parseDriveCookieSecretKey`, `getDriveOAuthServerConfig`, `encryptDriveRefreshToken`, `decryptDriveRefreshToken`, `setDriveRefreshCookie`, `clearDriveRefreshCookie`, `isGoogleOAuthTimeoutError`, `driveAuthJsonResponse`
 - `src/lib/backup/encryptedDriveBackup.ts` (175 satir): `ENCRYPTED_DRIVE_BACKUP_FORMAT`, `ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION`, `MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH`, `EncryptedDriveBackupPackage`, `isEncryptedDriveBackup`, `createEncryptedDriveBackup`, `validateEncryptedDriveBackupPackage`, `decryptEncryptedDriveBackup`
 - `src/lib/backup/fileBackup.ts` (173 satir): `BACKUP_FILE_PREFIX`, `REVOKE_DELAY_MS`, `FileBackupExportStatus`, `FileBackupExportResult`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
@@ -384,8 +387,9 @@
 - `tests/csp-google-drive-izinleri.test.ts` (92 satir): _sembol yok_
 - `tests/csv-islem-birlestirme-ve-poka-yoke.test.ts` (369 satir): _sembol yok_
 - `tests/custom-portfolios.test.ts` (367 satir): _sembol yok_
-- `tests/debt-backup-and-xray.test.ts` (222 satir): _sembol yok_
-- `tests/debt-engine.test.ts` (212 satir): _sembol yok_
+- `tests/debt-backup-and-xray.test.ts` (323 satir): _sembol yok_
+- `tests/debt-engine.test.ts` (299 satir): _sembol yok_
+- `tests/debt-ux-and-institution.test.ts` (201 satir): _sembol yok_
 - `tests/demo-real-data-separation.test.ts` (234 satir): _sembol yok_
 - `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (297 satir): _sembol yok_
 - `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (385 satir): _sembol yok_

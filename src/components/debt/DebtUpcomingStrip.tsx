@@ -49,11 +49,11 @@ export function DebtUpcomingStrip({ projection }: DebtUpcomingStripProps) {
               </p>
               {hasFinishing ? (
                 <p
-                  className="kr-tabular mt-1 truncate text-[10px] font-medium"
+                  className="kr-tabular mt-1 text-[10px] leading-tight font-medium break-words"
                   style={{ color: "var(--positive-text)" }}
                   title={month.finishingDebts.map((d) => d.title).join(", ")}
                 >
-                  −<MaskedAmount amount={month.freedMonthlyTry} currency="TRY" /> rahatlama
+                  Bitiş: −<MaskedAmount amount={month.freedMonthlyTry} currency="TRY" />
                 </p>
               ) : null}
             </div>
