@@ -61,7 +61,7 @@ describe("Vadeli Mevduat Portföy ve Hızlı Ekle Entegrasyonu", () => {
     expect(document.querySelector('[data-testid="tools-group-backup"]')).toBeTruthy();
   });
 
-  it("QuickAddDrawer 'Vadeli Mevduat Ekle' seçeneğini gösterir ve termDeposit aksiyonunu tetikler", async () => {
+  it("QuickAddDrawer varlık kapısı vadeli mevduatı işlem akışına bağlar", async () => {
     const onClose = vi.fn();
     const onSelect = vi.fn<(opt: QuickAddOptionKind) => void>();
 
@@ -73,19 +73,17 @@ describe("Vadeli Mevduat Portföy ve Hızlı Ekle Entegrasyonu", () => {
       }),
     );
 
-    const btn = document.querySelector<HTMLButtonElement>(
-      '[data-testid="quick-add-option-term-deposit"]',
-    );
-    expect(btn).toBeTruthy();
-    expect(btn?.textContent).toContain("Vadeli Mevduat Ekle");
-    expect(btn?.textContent).toContain("TL, USD veya EUR vadeli hesap, faiz ve stopaj takibi");
+    expect(document.querySelector('[data-testid="quick-add-option-term-deposit"]')).toBeNull();
+    const btn = document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-trade"]');
+    expect(btn?.textContent).toContain("Varlık / Yatırım Ekle");
+    expect(btn?.textContent).toContain("vadeli mevduat ekleyin.");
 
     await act(async () => {
       btn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith("termDeposit");
+    expect(onSelect).toHaveBeenCalledWith("trade");
   });
 
   it("aktif vadeli mevduat varken dağılımı decimal.js ile ayrı 'Vadeli Mevduat' dilimine böler", async () => {

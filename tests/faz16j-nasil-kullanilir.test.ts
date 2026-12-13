@@ -58,7 +58,11 @@ describe("Faz 16J — Nasıl Kullanılır rehberi", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(document.activeElement).toBe(document.querySelector('[data-testid="how-to-use-close"]'));
+    expect(document.activeElement).toBe(modal);
+    expect(modal?.getAttribute("tabindex")).toBe("-1");
+    expect(document.querySelector('[data-testid="how-to-use-close"]')?.className).toContain(
+      "focus-visible:ring-2",
+    );
 
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));

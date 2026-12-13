@@ -5,6 +5,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Faz3Dashboard } from "@/components/dashboard/Faz3Dashboard";
+import { QuickAddDrawer } from "@/components/dashboard/QuickAddDrawer";
 import { tr } from "@/content/tr";
 
 vi.mock("lightweight-charts", () => ({
@@ -66,7 +67,7 @@ afterEach(async () => {
 });
 
 describe("Sabit alt bar (+) hızlı ekle çekmecesi ve masaüstü + Ekle", () => {
-  it("mobil (+) tuşu alt barın ortasında yer alır ve 3 satırlı mini çekmeceyi açar", async () => {
+  it("mobil (+) tuşu alt barın ortasında yer alır ve 2 niyet kapılı çekmeceyi açar", async () => {
     await renderDashboard();
 
     const nav = document.querySelector("nav.kr-bottom-nav");
@@ -85,13 +86,16 @@ describe("Sabit alt bar (+) hızlı ekle çekmecesi ve masaüstü + Ekle", () =>
     expect(drawer?.getAttribute("aria-modal")).toBe("true");
 
     const options = document.querySelectorAll('[data-testid="quick-add-options-list"] li button');
-    expect(options).toHaveLength(5);
+    expect(options).toHaveLength(2);
     expect(options[0]?.textContent).toContain(tr.quickAdd.optionTradeTitle);
     expect(options[0]?.textContent).toContain(tr.quickAdd.optionTradeDesc);
     expect(options[1]?.textContent).toContain(tr.quickAdd.optionCashflowTitle);
-    expect(options[2]?.textContent).toContain(tr.quickAdd.optionTermDepositTitle);
-    expect(options[3]?.textContent).toContain(tr.quickAdd.optionDebtTitle);
-    expect(options[4]?.textContent).toContain(tr.quickAdd.optionNewPortfolioTitle);
+    expect(options[1]?.textContent).toContain(tr.quickAdd.optionCashflowDesc);
+    expect(document.querySelector('[data-testid="quick-add-option-term-deposit"]')).toBeNull();
+    expect(document.querySelector('[data-testid="quick-add-option-debt"]')).toBeNull();
+    expect(document.querySelector('[data-testid="quick-add-option-portfolio"]')?.textContent).toContain(
+      tr.quickAdd.optionNewPortfolioTitle,
+    );
     expect(document.querySelector('[data-testid="quick-add-option-asset"]')).toBeNull();
     expect(document.querySelector('[data-testid="quick-add-drawer-close"]')?.textContent).toBe("×");
 
@@ -127,13 +131,14 @@ describe("Sabit alt bar (+) hızlı ekle çekmecesi ve masaüstü + Ekle", () =>
     await click(document.querySelector<HTMLButtonElement>('[data-testid="cashflow-add-sheet-close"]')!);
     expect(document.querySelector('[data-testid="cashflow-add-sheet"]')).toBeNull();
 
-    // 2b) Borç / Taksit Ekle (Hızlı Ekle çekmecesi)
+    // 2b) Varlık kapısından Vadeli Mevduat sekmesine tek tık
     await click(document.querySelector<HTMLButtonElement>('[data-testid="mobile-quick-add-button"]')!);
-    await click(document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-debt"]')!);
-    expect(document.querySelector('[data-testid="quick-add-drawer"]')).toBeNull();
-    expect(document.querySelector('[data-testid="debt-form-sheet"]')).toBeTruthy();
-    await click(document.querySelector<HTMLButtonElement>('[data-testid="debt-form-sheet-close"]')!);
-    expect(document.querySelector('[data-testid="debt-form-sheet"]')).toBeNull();
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-trade"]')!);
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="sheet-mode-term-deposit"]')!);
+    expect(document.querySelector('[data-testid="trade-entry-sheet"]')).toBeNull();
+    expect(document.querySelector('[data-testid="term-deposit-form-sheet"]')).toBeTruthy();
+    await click(document.querySelector<HTMLButtonElement>('[data-testid="term-deposit-form-sheet-close"]')!);
+    expect(document.querySelector('[data-testid="term-deposit-form-sheet"]')).toBeNull();
 
     // 2c) Gelir/Gider formundan Borç/Taksit formuna tek tık geçiş
     await click(document.querySelector<HTMLButtonElement>('[data-testid="mobile-quick-add-button"]')!);
@@ -192,5 +197,39 @@ describe("Sabit alt bar (+) hızlı ekle çekmecesi ve masaüstü + Ekle", () =>
     expect(css).toMatch(/\.kr-desktop-quick-add\s*\{[^}]*display:\s*none/);
     expect(css).toMatch(/@media \(min-width: 768px\)[\s\S]*\.kr-desktop-quick-add\s*\{[^}]*display:\s*inline-flex/);
     expect(css).toMatch(/@media \(min-width: 768px\)[\s\S]*\.kr-mobile-quick-add\s*\{[^}]*display:\s*none/);
+  });
+
+  it("bütçe sekmesinde harcama kapısı, portföy sekmesinde varlık kapısı üsttedir", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    mounted.push(root);
+
+    const renderAt = async (activeTab: "budget" | "portfolio") => {
+      await act(async () => {
+        root.render(
+          createElement(QuickAddDrawer, {
+            open: true,
+            onClose: () => {},
+            onSelectOption: () => {},
+            activeTab,
+          }),
+        );
+      });
+    };
+
+    await renderAt("portfolio");
+    let options = document.querySelectorAll('[data-testid="quick-add-options-list"] li button');
+    expect(options).toHaveLength(2);
+    expect(options[0]?.getAttribute("data-testid")).toBe("quick-add-option-trade");
+    expect(options[1]?.getAttribute("data-testid")).toBe("quick-add-option-cashflow");
+    expect(document.querySelector('[data-testid="quick-add-portfolio-row"] button')?.textContent).toContain(
+      "+ Yeni portföy sepeti oluştur",
+    );
+
+    await renderAt("budget");
+    options = document.querySelectorAll('[data-testid="quick-add-options-list"] li button');
+    expect(options[0]?.getAttribute("data-testid")).toBe("quick-add-option-cashflow");
+    expect(options[1]?.getAttribute("data-testid")).toBe("quick-add-option-trade");
   });
 });

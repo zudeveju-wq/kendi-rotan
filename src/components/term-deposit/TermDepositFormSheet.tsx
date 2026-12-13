@@ -28,11 +28,12 @@ export interface TermDepositFormSheetProps {
   editing: TermDepositRecord | null;
   onClose: () => void;
   onSave: (input: Omit<TermDepositInput, "id">, editingId?: string) => void;
+  modeSwitch?: React.ReactNode;
 }
 
 const CURRENCIES: CurrencyCode[] = ["TRY", "USD", "EUR"];
 
-export function TermDepositFormSheet({ open, editing, onClose, onSave }: TermDepositFormSheetProps) {
+export function TermDepositFormSheet({ open, editing, onClose, onSave, modeSwitch }: TermDepositFormSheetProps) {
   const [bankName, setBankName] = useState("");
   const [currency, setCurrency] = useState<CurrencyCode>("TRY");
   const [principal, setPrincipal] = useState("");
@@ -160,7 +161,7 @@ export function TermDepositFormSheet({ open, editing, onClose, onSave }: TermDep
       open={open}
       onClose={onClose}
       title={editing ? "Vadeli Mevduatı Düzenle" : "Yeni Vadeli Mevduat"}
-      subtitle="Tüm hesaplamalar cihaz içinde decimal.js ile yapılır."
+      subtitle="Hesaplamalar yalnızca cihazınızda yapılır."
       dataTestId="term-deposit-form-sheet"
       footer={
         <div className="flex gap-2">
@@ -178,6 +179,7 @@ export function TermDepositFormSheet({ open, editing, onClose, onSave }: TermDep
         </div>
       }
     >
+      {!editing && modeSwitch ? modeSwitch : null}
       <form id={formId} onSubmit={handleSubmit} className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block space-y-1">

@@ -35,7 +35,7 @@ export function BottomSheetShell({
   children,
 }: BottomSheetShellProps) {
   const [mounted, setMounted] = useState(false);
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const backdropPressedRef = useRef(false);
   const sawPointerRef = useRef(false);
   const onCloseRef = useRef(onClose);
@@ -83,7 +83,7 @@ export function BottomSheetShell({
     window.addEventListener("keydown", handleKeyDown);
     document.addEventListener("wheel", blockBackgroundScroll, { passive: false });
     document.addEventListener("touchmove", blockBackgroundScroll, { passive: false });
-    const focusTimer = window.setTimeout(() => closeButtonRef.current?.focus({ preventScroll: true }), 0);
+    const focusTimer = window.setTimeout(() => panelRef.current?.focus({ preventScroll: true }), 0);
 
     return () => {
       window.clearTimeout(focusTimer);
@@ -121,12 +121,14 @@ export function BottomSheetShell({
       }}
     >
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
         id={dialogId}
         aria-label={ariaLabel ?? title}
         data-testid={dataTestId}
-        className={`kr-sheet-panel flex w-full max-h-[88dvh] flex-col overflow-hidden rounded-t-2xl bg-[var(--bg-surface)] sm:max-w-lg sm:rounded-2xl ${maxWidthClass ?? ""} ${panelClassName ?? ""}`}
+        className={`kr-sheet-panel flex w-full max-h-[88dvh] flex-col overflow-hidden rounded-t-2xl bg-[var(--bg-surface)] outline-none sm:max-w-lg sm:rounded-2xl ${maxWidthClass ?? ""} ${panelClassName ?? ""}`}
       >
         <div className="kr-sheet-handle" aria-hidden="true" />
         <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2">
@@ -135,7 +137,7 @@ export function BottomSheetShell({
             {subtitle ? (
               <p
                 data-testid={dataTestId ? `${dataTestId}-subtitle` : undefined}
-                className="truncate text-xs text-slate-600"
+                className="text-xs text-slate-600"
               >
                 {subtitle}
               </p>
@@ -144,11 +146,10 @@ export function BottomSheetShell({
           <div className="flex shrink-0 items-center gap-1.5">
             {headerActions}
             <button
-              ref={closeButtonRef}
               type="button"
               data-testid={closeTestId ?? (dataTestId ? `${dataTestId}-close` : undefined)}
               aria-label="Kapat"
-              className="kr-touch-btn inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md border text-lg font-semibold leading-none"
+              className="kr-touch-btn inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md border text-lg font-semibold leading-none focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60"
               onClick={() => onCloseRef.current()}
             >
               ×

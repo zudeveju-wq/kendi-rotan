@@ -22,6 +22,7 @@ export interface DebtFormSheetProps {
   onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onClose: () => void;
   onSave: (input: Omit<DebtInput, "id">) => void;
+  modeSwitch?: React.ReactNode;
 }
 
 const DEBT_KINDS: ReadonlyArray<DebtKind> = ["installment", "loan", "credit_card", "other"];
@@ -38,6 +39,7 @@ export function DebtFormSheet({
   onAddCustomCategory,
   onClose,
   onSave,
+  modeSwitch,
 }: DebtFormSheetProps) {
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<DebtKind>("installment");
@@ -179,9 +181,14 @@ export function DebtFormSheet({
       open={open}
       onClose={onClose}
       title={editing ? "Borç / Taksit Düzenle" : "Borç / Taksit Ekle"}
-      subtitle="Sadece cihazınızda saklanır; sunucuya gönderilmez."
+      subtitle={
+        editing
+          ? "Sadece cihazınızda saklanır; sunucuya gönderilmez."
+          : "Gelecek 6 ayın taksit yüküne ve istenirse net varlığa yansır."
+      }
       dataTestId="debt-form-sheet"
     >
+      {!editing && modeSwitch ? modeSwitch : null}
       <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">
         <label className="block text-xs text-slate-600 sm:col-span-2">
           Başlık
@@ -193,7 +200,7 @@ export function DebtFormSheet({
             placeholder="Örn: Bilgisayar Taksiti, İhtiyaç Kredisi"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="input-field mt-1"
+            className="kr-input mt-1"
           />
         </label>
 
@@ -207,7 +214,7 @@ export function DebtFormSheet({
               if (!editing) setCategoryId(defaultCashflowCategoryForDebt(nextKind));
             }}
             data-testid="debt-kind-select"
-            className="input-field mt-1"
+            className="kr-input mt-1"
           >
             {DEBT_KINDS.map((k) => (
               <option key={k} value={k}>
@@ -223,7 +230,7 @@ export function DebtFormSheet({
             value={currency}
             onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
             data-testid="debt-currency-select"
-            className="input-field mt-1"
+            className="kr-input mt-1"
           >
             {CURRENCIES.map((c) => (
               <option key={c} value={c}>
@@ -243,7 +250,7 @@ export function DebtFormSheet({
             placeholder="Örn: 12000"
             value={remainingAmount}
             onChange={(e) => setRemainingAmount(e.target.value)}
-            className="input-field kr-tabular mt-1"
+            className="kr-input kr-tabular mt-1"
           />
         </label>
 
@@ -256,7 +263,7 @@ export function DebtFormSheet({
             placeholder="Örn: 2000"
             value={monthlyPayment}
             onChange={(e) => setMonthlyPayment(e.target.value)}
-            className="input-field kr-tabular mt-1"
+            className="kr-input kr-tabular mt-1"
           />
         </label>
 
@@ -273,7 +280,7 @@ export function DebtFormSheet({
               setTotalInstallments(e.target.value);
               if (!editing && !remainingInstallments) setRemainingInstallments(e.target.value);
             }}
-            className="input-field kr-tabular mt-1"
+            className="kr-input kr-tabular mt-1"
           />
         </label>
 
@@ -287,7 +294,7 @@ export function DebtFormSheet({
             placeholder="Örn: 6"
             value={remainingInstallments}
             onChange={(e) => setRemainingInstallments(e.target.value)}
-            className="input-field kr-tabular mt-1"
+            className="kr-input kr-tabular mt-1"
           />
         </label>
 

@@ -6,10 +6,19 @@ import { tr } from "@/content/tr";
 
 export type QuickAddOptionKind = "trade" | "cashflow" | "termDeposit" | "debt" | "new_portfolio";
 
+export type QuickAddContextTab = "overview" | "portfolio" | "budget" | "tools";
+
+export type QuickAddActiveTab = QuickAddContextTab | "ozet" | "portfoy" | "fire" | "araclar";
+
 export interface QuickAddDrawerProps {
   open: boolean;
   onClose: () => void;
   onSelectOption: (option: QuickAddOptionKind) => void;
+  activeTab?: QuickAddActiveTab;
+}
+
+function budgetGateFirst(activeTab?: string): boolean {
+  return activeTab === "budget" || activeTab === "fire";
 }
 
 function OptionIcon({ kind }: { kind: QuickAddOptionKind }) {
@@ -84,7 +93,7 @@ function ChevronRightIcon() {
   );
 }
 
-const OPTIONS: ReadonlyArray<{
+const GATES: ReadonlyArray<{
   kind: QuickAddOptionKind;
   testId: string;
   title: string;
@@ -102,27 +111,15 @@ const OPTIONS: ReadonlyArray<{
     title: tr.quickAdd.optionCashflowTitle,
     desc: tr.quickAdd.optionCashflowDesc,
   },
-  {
-    kind: "termDeposit",
-    testId: "quick-add-option-term-deposit",
-    title: tr.quickAdd.optionTermDepositTitle,
-    desc: tr.quickAdd.optionTermDepositDesc,
-  },
-  {
-    kind: "debt",
-    testId: "quick-add-option-debt",
-    title: tr.quickAdd.optionDebtTitle,
-    desc: tr.quickAdd.optionDebtDesc,
-  },
-  {
-    kind: "new_portfolio",
-    testId: "quick-add-option-portfolio",
-    title: tr.quickAdd.optionNewPortfolioTitle,
-    desc: tr.quickAdd.optionNewPortfolioDesc,
-  },
 ];
 
-export function QuickAddDrawer({ open, onClose, onSelectOption }: QuickAddDrawerProps) {
+export function QuickAddDrawer({ open, onClose, onSelectOption, activeTab }: QuickAddDrawerProps) {
+  const gates = budgetGateFirst(activeTab) ? [GATES[1]!, GATES[0]!] : GATES;
+  const choose = (kind: QuickAddOptionKind) => {
+    onClose();
+    onSelectOption(kind);
+  };
+
   return (
     <BottomSheetShell
       open={open}
@@ -132,29 +129,36 @@ export function QuickAddDrawer({ open, onClose, onSelectOption }: QuickAddDrawer
       dataTestId="quick-add-drawer"
     >
       <ul className="space-y-3" data-testid="quick-add-options-list">
-        {OPTIONS.map((option) => (
+        {gates.map((option) => (
           <li key={option.kind}>
             <button
               type="button"
               data-testid={option.testId}
-              onClick={() => {
-                onClose();
-                onSelectOption(option.kind);
-              }}
-              className="kr-quick-add-item kr-surface min-h-[76px] w-full rounded-lg border border-slate-200 px-4 py-4 text-left"
+              onClick={() => choose(option.kind)}
+              className="kr-quick-add-item kr-surface w-full rounded-xl border px-4 py-3.5 text-left"
             >
               <span className="kr-quick-add-icon">
                 <OptionIcon kind={option.kind} />
               </span>
-              <span className="min-w-0 flex-1 space-y-0.5">
+              <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold text-slate-900">{option.title}</span>
-                <span className="block text-xs text-slate-600">{option.desc}</span>
+                <span className="mt-1 block text-sm text-slate-600">{option.desc}</span>
               </span>
               <ChevronRightIcon />
             </button>
           </li>
         ))}
       </ul>
+      <div className="kr-quick-add-foot" data-testid="quick-add-portfolio-row">
+        <button
+          type="button"
+          data-testid="quick-add-option-portfolio"
+          onClick={() => choose("new_portfolio")}
+          className="kr-quick-add-secondary"
+        >
+          {tr.quickAdd.optionNewPortfolioTitle}
+        </button>
+      </div>
     </BottomSheetShell>
   );
 }

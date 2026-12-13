@@ -74,7 +74,7 @@
 - `src/components/charts/useRealPortfolioHistory.ts` (244 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
 - `src/components/dashboard/DashboardChrome.tsx` (181 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (60 satir): `DashboardHydratingSkeleton`
-- `src/components/dashboard/DashboardOverlays.tsx` (226 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
+- `src/components/dashboard/DashboardOverlays.tsx` (271 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DashboardSyncBadge.tsx` (60 satir): `DashboardSyncBadgeProps`, `DashboardSyncBadge`
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
 - `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
@@ -82,7 +82,7 @@
 - `src/components/dashboard/FinancialXRayCard.tsx` (235 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (56 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewTab.tsx` (342 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
-- `src/components/dashboard/QuickAddDrawer.tsx` (160 satir): `QuickAddOptionKind`, `QuickAddDrawerProps`, `QuickAddDrawer`
+- `src/components/dashboard/QuickAddDrawer.tsx` (164 satir): `QuickAddOptionKind`, `QuickAddContextTab`, `QuickAddActiveTab`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (334 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/SupportFooter.tsx` (62 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/ToolsTab.tsx` (94 satir): `ToolsTabProps`, `ToolsTab`
@@ -136,7 +136,7 @@
 - `src/components/dashboard/vaultConflictMerge.ts` (370 satir): `VaultMergeStrategy`, `VaultMergeOutcome`, `mergeVaultStatesDeterministically`
 - `src/components/dashboard/vaultDataCheck.ts` (37 satir): `hasPersonalVaultData`
 - `src/components/debt/DebtFormOptions.tsx` (150 satir): `DebtFormOptionsProps`, `DebtFormOptions`
-- `src/components/debt/DebtFormSheet.tsx` (341 satir): `DebtFormSheetProps`, `DebtFormSheet`
+- `src/components/debt/DebtFormSheet.tsx` (348 satir): `DebtFormSheetProps`, `DebtFormSheet`
 - `src/components/debt/DebtPaymentSheet.tsx` (177 satir): `DebtPaymentSheetProps`, `DebtPaymentSheet`
 - `src/components/debt/DebtSection.tsx` (321 satir): `DebtSectionProps`, `DebtSection`
 - `src/components/debt/DebtUpcomingStrip.tsx` (65 satir): `DebtUpcomingStripProps`, `DebtUpcomingStrip`
@@ -151,7 +151,7 @@
 - `src/components/entry/SimpleCsvImportPanel.tsx` (380 satir): `SimpleCsvImportPanelProps`, `triggerSampleCsvDownload`, `SimpleCsvImportPanel`
 - `src/components/entry/localImportVault.ts` (56 satir): `MAX_LOCAL_IMPORT_VAULT_RECORDS`, `sealVaultImportPlan`
 - `src/components/fire/BudgetUnifiedListCard.tsx` (172 satir): `BudgetUnifiedListCardProps`, `BudgetUnifiedListCard`
-- `src/components/fire/CashflowAddSheet.tsx` (374 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
+- `src/components/fire/CashflowAddSheet.tsx` (379 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
 - `src/components/fire/CashflowBarAndCategoryCard.tsx` (394 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
 - `src/components/fire/FireAndCashflowPanel.tsx` (374 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
@@ -212,7 +212,7 @@
 - `src/components/portfolio/SymbolAutocomplete.tsx` (248 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
 - `src/components/portfolio/TrCalculatorsPanel.tsx` (321 satir): `TrCalculatorsPanel`
 - `src/components/portfolio/TradeEntryBesTab.tsx` (76 satir): `TradeEntryBesTabProps`, `TradeEntryBesTab`
-- `src/components/portfolio/TradeEntrySheet.tsx` (132 satir): `TradeSheetMode`, `TradeEntrySheetProps`, `TradeEntrySheet`
+- `src/components/portfolio/TradeEntrySheet.tsx` (135 satir): `TradeSheetMode`, `TradeEntrySheetProps`, `TradeEntrySheet`
 - `src/components/portfolio/TradeEntrySingleForm.tsx` (393 satir): `TradeEntrySingleFormProps`, `TradeEntrySingleForm`
 - `src/components/portfolio/TradeImpactPreview.tsx` (191 satir): `useHistoricalFxLookup`, `TradeFxInputField`, `TradeImpactPreview`
 - `src/components/portfolio/TradeRowEditPanel.tsx` (249 satir): `TradeRowEditPanelProps`, `TradeRowEditPanel`
@@ -235,7 +235,7 @@
 - `src/components/records/HoldingEditSheet.tsx` (320 satir): `HoldingEditSheet`
 - `src/components/records/holdingEditFx.ts` (90 satir): `FX_LOADING_LABEL`, `FX_KEEP_NOTE`, `UNIT_COST_GAP_NOTE`, `TradeDateFxResult`, `fetchTradeDateFx`, `liveUnitPrice`, `isUnitCostFarFromMarket`
 - `src/components/records/recordUi.tsx` (142 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
-- `src/components/term-deposit/TermDepositFormSheet.tsx` (356 satir): `TermDepositFormSheetProps`, `TermDepositFormSheet`
+- `src/components/term-deposit/TermDepositFormSheet.tsx` (358 satir): `TermDepositFormSheetProps`, `TermDepositFormSheet`
 - `src/components/term-deposit/TermDepositRenewSheet.tsx` (218 satir): `TermDepositRenewSheetProps`, `TermDepositRenewSheet`
 - `src/components/term-deposit/TermDepositSection.tsx` (276 satir): `TermDepositSectionProps`, `TermDepositSection`
 - `src/components/term-deposit/termDepositFormat.ts` (41 satir): `formatTrPercent`, `normalizeDecimalInput`, `formatTrDate`, `isPositiveDecimalText`, `isNonNegativeDecimalText`
@@ -243,9 +243,10 @@
 - `src/components/theme/themeTokens.ts` (199 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
 - `src/components/ui/ActionToastProvider.tsx` (144 satir): `ActionToastTone`, `ActionToastItem`, `ActionToastContextValue`, `ActionToastBannerProps`, `ActionToastBanner`, `ActionToastProviderProps`, `ActionToastProvider`, `useActionToast`
 - `src/components/ui/AppErrorBoundary.tsx` (98 satir): `AppErrorBoundaryProps`, `AppErrorBoundary`
-- `src/components/ui/BottomSheetShell.tsx` (172 satir): `BottomSheetShellProps`, `BottomSheetShell`
+- `src/components/ui/BottomSheetShell.tsx` (173 satir): `BottomSheetShellProps`, `BottomSheetShell`
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
 - `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
+- `src/components/ui/SheetModeTabs.tsx` (38 satir): `SheetModeTab`, `SheetModeTabsProps`, `SheetModeTabs`
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
 - `src/content/tr.ts` (396 satir): `tr`, `TrDictionary`
 - `src/content/trBes.ts` (18 satir): `trBesExtra`
@@ -416,7 +417,7 @@
 - `tests/faz16f-bes-otomatik-fiyat-ve-hafiza.test.ts` (268 satir): _sembol yok_
 - `tests/faz16g-canli-kripto-ve-seans-ici-bist.test.ts` (218 satir): _sembol yok_
 - `tests/faz16h-dunya-piyasasi.test.ts` (248 satir): _sembol yok_
-- `tests/faz16j-nasil-kullanilir.test.ts` (79 satir): _sembol yok_
+- `tests/faz16j-nasil-kullanilir.test.ts` (83 satir): _sembol yok_
 - `tests/faz16k-binance-liste.test.ts` (207 satir): _sembol yok_
 - `tests/faz17a-hizli-ux.test.ts` (144 satir): _sembol yok_
 - `tests/faz2-sozluk-ve-sekme-sinirlari.test.ts` (117 satir): _sembol yok_
@@ -466,14 +467,15 @@
 - `tests/portfoy-gunluk-degisim-canli-veri.test.ts` (219 satir): _sembol yok_
 - `tests/portfoy-kalicilik-ve-widget-yonlendirme.test.ts` (341 satir): _sembol yok_
 - `tests/pwa-cache-ve-cdn-kota.test.ts` (105 satir): _sembol yok_
-- `tests/quick-add-drawer.test.ts` (196 satir): _sembol yok_
+- `tests/quick-add-drawer.test.ts` (235 satir): _sembol yok_
 - `tests/quick-cashflow-tags.test.ts` (151 satir): _sembol yok_
+- `tests/sheet-mode-tabs.test.ts` (222 satir): _sembol yok_
 - `tests/simple-csv-import.test.ts` (280 satir): _sembol yok_
 - `tests/tarihsel-kur-otomatik-ve-toplu-guncelleme.test.ts` (364 satir): _sembol yok_
 - `tests/tasarim-ux-cilasi.test.ts` (239 satir): _sembol yok_
 - `tests/term-deposit-backup-and-xray.test.ts` (229 satir): _sembol yok_
 - `tests/term-deposit-engine.test.ts` (246 satir): _sembol yok_
-- `tests/term-deposit-portfolio-placement.test.ts` (169 satir): _sembol yok_
+- `tests/term-deposit-portfolio-placement.test.ts` (167 satir): _sembol yok_
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_
 - `tests/turkish-navigation-and-jargon.test.ts` (139 satir): _sembol yok_
 - `tests/uygulama-ikonu-ve-ilk-acilis.test.ts` (158 satir): _sembol yok_
