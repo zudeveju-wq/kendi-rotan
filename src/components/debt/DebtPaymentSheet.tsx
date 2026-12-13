@@ -101,7 +101,7 @@ export function DebtPaymentSheet({
                 data-testid="debt-pay-amount-input"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="input-field kr-tabular mt-1 text-base font-semibold"
+                className="kr-input kr-tabular mt-1 text-base font-semibold"
               />
             </label>
 
@@ -112,7 +112,7 @@ export function DebtPaymentSheet({
                 required
                 value={flowDate}
                 onChange={(e) => setFlowDate(e.target.value)}
-                className="input-field kr-tabular mt-1"
+                className="kr-input kr-tabular mt-1"
               />
             </label>
 

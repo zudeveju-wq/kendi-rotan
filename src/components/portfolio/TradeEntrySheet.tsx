@@ -32,6 +32,7 @@ export interface TradeEntrySheetProps {
   onClose: () => void;
   onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
+  modeSwitch?: React.ReactNode;
 }
 
 const SHEET_TABS: ReadonlyArray<{ mode: TradeSheetMode; label: string }> = [
@@ -53,6 +54,7 @@ export function TradeEntrySheet({
   onClose,
   onSubmitTrade,
   onCommitBulkAssets,
+  modeSwitch,
 }: TradeEntrySheetProps) {
   const safePortfolios = useMemo(() => sanitizeCustomPortfolios(portfolios), [portfolios]);
   const initialBulkPortfolioId =
@@ -73,6 +75,7 @@ export function TradeEntrySheet({
       onClose={onClose}
       footer={sheetMode === "single" ? <div ref={setActionHost} /> : undefined}
     >
+      {!presetHolding && modeSwitch ? modeSwitch : null}
       {showTabBar ? (
         <div
           className="mb-3 grid w-full grid-cols-3 gap-1.5"

@@ -10,6 +10,7 @@ import { TradeEntrySheet } from "@/components/portfolio/TradeEntrySheet";
 import { UndoDeleteBanner } from "@/components/records/recordUi";
 import { DebtFormSheet } from "@/components/debt/DebtFormSheet";
 import { TermDepositFormSheet } from "@/components/term-deposit/TermDepositFormSheet";
+import { SheetModeTabs, type SheetModeTab } from "@/components/ui/SheetModeTabs";
 import type {
   BesContract,
   CashflowEntryInput,
@@ -22,7 +23,7 @@ import type {
 } from "@/core/finance";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import { DemoStartConfirmDialog } from "./DemoStartConfirmDialog";
-import { QuickAddDrawer, type QuickAddOptionKind } from "./QuickAddDrawer";
+import { QuickAddDrawer, type QuickAddActiveTab, type QuickAddOptionKind } from "./QuickAddDrawer";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
 import type {
   HoldingRecord,
@@ -32,6 +33,34 @@ import type {
   SnapshotEditPatch,
   UndoEntry,
 } from "./recordTypes";
+
+const INVESTMENT_TABS: readonly SheetModeTab[] = [
+  { id: "trade", label: "İşlem / BES", testId: "sheet-mode-trade" },
+  { id: "termDeposit", label: "Vadeli Mevduat", testId: "sheet-mode-term-deposit" },
+];
+
+const BUDGET_TABS: readonly SheetModeTab[] = [
+  { id: "cashflow", label: "Gelir / Gider", testId: "sheet-mode-cashflow" },
+  { id: "debt", label: "Borç / Taksit", testId: "cashflow-switch-to-debt-btn" },
+];
+
+function intentTabs(
+  ariaLabel: string,
+  tabs: readonly SheetModeTab[],
+  value: string,
+  onPick: (id: string) => void,
+) {
+  return (
+    <SheetModeTabs
+      ariaLabel={ariaLabel}
+      tabs={tabs}
+      value={value}
+      onChange={(id) => {
+        if (id !== value) onPick(id);
+      }}
+    />
+  );
+}
 
 export type ActiveOverlaySheet =
   | "quick_asset"
@@ -49,6 +78,7 @@ export interface DashboardOverlaysProps {
   quickAddOpen: boolean;
   onCloseQuickAdd: () => void;
   onSelectQuickAdd: (option: QuickAddOptionKind) => void;
+  quickAddTab?: QuickAddActiveTab;
   activeSheet: ActiveOverlaySheet;
   onCloseSheet: () => void;
   portfolios: readonly CustomPortfolio[];
@@ -89,6 +119,7 @@ export function DashboardOverlays({
   quickAddOpen,
   onCloseQuickAdd,
   onSelectQuickAdd,
+  quickAddTab,
   activeSheet,
   onCloseSheet,
   portfolios,
@@ -124,6 +155,16 @@ export function DashboardOverlays({
   onConfirmDemoKeep,
   onCancelDemoConfirm,
 }: DashboardOverlaysProps) {
+  const pickIntent = (id: string) => {
+    if (id === "debt") {
+      onOpenDebtSheet?.();
+      return;
+    }
+    if (id === "trade" || id === "cashflow" || id === "termDeposit" || id === "new_portfolio") {
+      onSelectQuickAdd(id);
+    }
+  };
+
   return (
     <>
       <UndoDeleteBanner undo={lastUndo} onUndo={onUndoDelete} onDismiss={onDismissUndo} />
@@ -132,6 +173,7 @@ export function DashboardOverlays({
         open={quickAddOpen}
         onClose={onCloseQuickAdd}
         onSelectOption={onSelectQuickAdd}
+        activeTab={quickAddTab}
       />
 
       {activeSheet === "quick_asset" ? (
@@ -171,6 +213,7 @@ export function DashboardOverlays({
           onClose={onCloseSheet}
           onSubmitTrade={onSubmitTrade}
           onCommitBulkAssets={onCommitBulkAssets}
+          modeSwitch={intentTabs("Yatırım ekleme türü", INVESTMENT_TABS, "trade", pickIntent)}
         />
       ) : null}
 
@@ -183,7 +226,7 @@ export function DashboardOverlays({
           onClose={onCloseSheet}
           onAddCashflow={onAddCashflow}
           onAddRecurringTemplate={onAddRecurringTemplate}
-          onSwitchToDebt={onOpenDebtSheet}
+          modeSwitch={intentTabs("Bütçe ekleme türü", BUDGET_TABS, "cashflow", pickIntent)}
         />
       ) : null}
 
@@ -193,6 +236,7 @@ export function DashboardOverlays({
           editing={null}
           onClose={onCloseSheet}
           onSave={(input) => onAddTermDeposit(input)}
+          modeSwitch={intentTabs("Yatırım ekleme türü", INVESTMENT_TABS, "termDeposit", pickIntent)}
         />
       ) : null}
 
@@ -204,6 +248,7 @@ export function DashboardOverlays({
           onAddCustomCategory={onAddCustomCategory}
           onClose={onCloseSheet}
           onSave={(input) => onAddDebt(input)}
+          modeSwitch={intentTabs("Bütçe ekleme türü", BUDGET_TABS, "debt", pickIntent)}
         />
       ) : null}
 

@@ -55,7 +55,7 @@ export function DebtFormOptions({
           data-testid="debt-due-day-input"
           value={dueDay}
           onChange={(e) => onDueDayChange(e.target.value)}
-          className="input-field kr-tabular mt-1"
+          className="kr-input kr-tabular mt-1"
         />
       </label>
 
@@ -65,7 +65,7 @@ export function DebtFormOptions({
           value={categoryId}
           onChange={(e) => onCategoryIdChange(e.target.value)}
           data-testid="debt-category-select"
-          className="input-field mt-1"
+          className="kr-input mt-1"
         >
           {EXPENSE_CATEGORIES.map((cat) => (
             <option key={cat} value={cat}>
@@ -90,7 +90,7 @@ export function DebtFormOptions({
               placeholder="Örn: Mobilya"
               value={newCategoryName}
               onChange={(e) => onNewCategoryNameChange(e.target.value)}
-              className="input-field mt-1"
+              className="kr-input mt-1"
             />
           </label>
           <button
@@ -142,7 +142,7 @@ export function DebtFormOptions({
           maxLength={DEBT_NOTE_MAX_LEN}
           value={note}
           onChange={(e) => onNoteChange(e.target.value)}
-          className="input-field mt-1"
+          className="kr-input mt-1"
         />
       </label>
     </>

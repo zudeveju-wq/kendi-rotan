@@ -167,6 +167,8 @@ button {
 .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
 .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
 .px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+.rounded-xl { border-radius: 12px; }
 .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
 .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
 .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
@@ -328,11 +330,17 @@ button {
 .text-right { text-align: right; }
 .whitespace-nowrap { white-space: nowrap; }
 .focus\:outline-none:focus { outline: none; }
+.outline-none { outline: none; }
 .focus-visible\:outline-none:focus-visible { outline: none; }
 .focus-visible\:ring-2:focus-visible,
 .focus-visible\:ring-blue-400\/70:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, #60a5fa 70%, transparent);
+}
+
+.focus-visible\:ring-sky-500\/60:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #0ea5e9 60%, transparent);
 }
 .focus-visible\:ring-inset:focus-visible { outline-offset: 0; }
 .uppercase { text-transform: uppercase; letter-spacing: 0.025em; }
@@ -383,6 +391,42 @@ button {
 .input-field:focus {
   outline: 2px solid var(--accent-primary);
   outline-offset: 1px;
+}
+
+.kr-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color-scheme: inherit;
+}
+
+html[data-theme="dark"] .kr-input {
+  color-scheme: dark;
+}
+
+html[data-theme="light"] .kr-input {
+  color-scheme: light;
+}
+
+.kr-input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.kr-input:focus,
+.kr-input:focus-visible {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* Native ok metnin altına düşmesin; tek SVG ok sağda kalsın. */
@@ -521,9 +565,10 @@ a.focus-visible\:ring-inset:focus-visible {
 .kr-filter-chip[aria-pressed="true"],
 .kr-filter-chip[aria-checked="true"],
 .kr-filter-chip.is-selected {
-  border-color: var(--border-strong);
-  background-color: var(--bg-subtle);
+  border-color: var(--accent-primary);
+  background-color: color-mix(in srgb, var(--accent-primary) 22%, var(--bg-elevated));
   color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--accent-primary);
 }
 
 .kr-status-dot-badge {
@@ -1004,6 +1049,10 @@ html[data-privacy="1"] .kr-sensitive-prehydrate {
   animation: kr-backdrop-in 160ms ease-out;
 }
 
+.kr-sheet-panel:focus {
+  outline: none;
+}
+
 .kr-sheet-panel {
   width: 100%;
   max-height: 88dvh;
@@ -1111,6 +1160,62 @@ html[data-privacy="1"] .kr-sensitive-prehydrate {
 
 .kr-quick-add-item:active {
   transform: scale(0.99);
+}
+
+.kr-quick-add-foot {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.kr-quick-add-secondary {
+  min-height: 48px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 0.25rem;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 12px;
+}
+
+.kr-quick-add-secondary:hover {
+  color: var(--accent-primary);
+  background-color: var(--accent-soft);
+}
+
+.kr-sheet-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  padding: 0.25rem;
+  border-radius: 14px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.kr-sheet-mode-tabs > [role="tab"] {
+  min-height: 48px;
+  min-width: 0;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+}
+
+.kr-sheet-mode-tabs > [role="tab"][aria-selected="true"] {
+  border-color: var(--accent-primary);
+  background-color: color-mix(in srgb, var(--accent-primary) 22%, var(--bg-surface));
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--accent-primary);
 }
 
 .kr-quick-add-icon {

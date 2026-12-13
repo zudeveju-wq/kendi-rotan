@@ -350,7 +350,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
 
       <DashboardOverlays
         quickAddOpen={quickAddOpen} onCloseQuickAdd={() => setQuickAddOpen(false)}
-        onSelectQuickAdd={handleSelectQuickAdd} activeSheet={overviewSheet} onCloseSheet={() => setOverviewSheet(null)}
+        onSelectQuickAdd={handleSelectQuickAdd} quickAddTab={activeTab} activeSheet={overviewSheet} onCloseSheet={() => setOverviewSheet(null)}
         portfolios={portfolios} defaultPortfolioId={defaultPortfolioId}
         holdings={state.holdings} usdTryRate={state.usdTryRate}
         besContracts={state.besContracts ?? []} besActions={besActions}
