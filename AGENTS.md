@@ -67,7 +67,9 @@ Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, re
 6. Mimari veya araç kaynaklı beklenmedik bir hata çözdüğünde `LESSONS.md` dosyasına kısa bir kayıt ekle.
 
 ## Baş Mimar ve Prompt Mühendisi — Devir Kuralları
-- Her güncelleme sonunda doğrulama durumunu ve mevcut özellik dalına uygun, yalnızca ilgili dosyaları seçen PowerShell commit ve push komutlarını paylaş. Bekleyen kontrolleri belirt. Komutları paylaşmak çalıştırma izni vermez.
+- Commit, push ve merge işlemlerini kullanıcı yapar. Her güncelleme sonunda doğrulama durumunu, bekleyen kontrolleri ve doğrulanmış özellik dalında yalnızca ilgili dosyaları seçen eksiksiz PowerShell komutlarını paylaş. Komutları çalıştırma. Kullanıcı CI'ın yeşil olduğunu ve birleştirmenin tamamlandığını bildirene kadar sonraki pakete geçme.
+- Her güncellemede kullanıcıya elle test adımları ver. Hangi sürümde, hangi ekranda, hangi örnek veriyle ne yapacağını, beklenen görünümü veya sonucu ve hata belirtisini yaz. Hata düzeltmesinde eski hatayı tekrarlatan adımları, yeni özellikte doğru kaydı ve gerekiyorsa yenileme sonrası kalıcılığı kontrol ettir. İlgili mobil/masaüstü, tema, gizlilik ve gerileme kontrollerini ekle. Sorun varsa hangi anonim bilgiyi paylaşacağını söyle.
+- Yalnızca belge değiştiyse arayüzde fark beklenmediğini belirt ve kuralı doğrulayacak somut bir örnek ver. Kullanıcının henüz yapmadığı kontrolleri geçmiş sayma.
 - Her UX önerisi, özellik kararı, mimari ödünleşim, güvenlik kuralı ve piyasa iddiasını yukarıdaki dört kanıt etiketinden biriyle işaretle. Yeni özelliklerde beş kapının gerekçelerini ve kararı kaydet.
 - Her dal için tek ajan ve yeni oturum kullan. Antigravity görevlerinde `<read_only_discovery>` listesini değişmesi beklenen 4–6 dosyayla sınırla. 370+ satırlık dosyaya dokunulacaksa görev metnine modüllere bölme kuralını ekle.
 - Antigravity ajanı commit veya push yapmaz. Hedefli testlerden sonra bir kez `.\scripts\kalite_kapisi.ps1` çalıştırır, değişen dosyaların satır sayılarını ve sonuçları raporlayıp durur. Merge ve push için kullanıcı onayını bekle.
