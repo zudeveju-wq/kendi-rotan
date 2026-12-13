@@ -1,23 +1,29 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import type { CustomCashflowCategory, CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
 import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
 import {
+  DEBT_INSTITUTION_MAX_LEN,
   DEBT_KIND_LABELS,
   DEBT_TITLE_MAX_LEN,
   defaultCashflowCategoryForDebt,
   deriveInstallmentAmounts,
+  isValidIsoDate,
+  resolveNextDueDateIso,
   type CurrencyCode,
   type DebtInput,
   type DebtKind,
   type DebtRecord,
 } from "@/core/finance";
 import { DebtFormOptions } from "./DebtFormOptions";
+import { DebtInstallmentFields, type DebtCalcMode } from "./DebtInstallmentFields";
 
 export interface DebtFormSheetProps {
   open: boolean;
   editing: DebtRecord | null;
+  existingInstitutions?: ReadonlyArray<string>;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
   onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onClose: () => void;
@@ -32,25 +38,37 @@ function normalizeNumericInput(raw: string): string {
   return raw.trim().replace(",", ".");
 }
 
+function parsePositiveInt(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const n = Number(trimmed);
+  return Number.isInteger(n) && n >= 1 && n <= 600 ? n : null;
+}
+
 export function DebtFormSheet({
   open,
   editing,
+  existingInstitutions = [],
   customCategories = [],
   onAddCustomCategory,
   onClose,
   onSave,
   modeSwitch,
 }: DebtFormSheetProps) {
+  const todayIso = useMemo(() => getTodayIsoDate(), []);
   const [title, setTitle] = useState("");
+  const [institution, setInstitution] = useState("");
   const [kind, setKind] = useState<DebtKind>("installment");
   const [currency, setCurrency] = useState<CurrencyCode>("TRY");
   const [categoryId, setCategoryId] = useState("LOAN_INSTALLMENT");
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [calcMode, setCalcMode] = useState<DebtCalcMode>("from_total");
   const [remainingAmount, setRemainingAmount] = useState("");
   const [monthlyPayment, setMonthlyPayment] = useState("");
-  const [totalInstallments, setTotalInstallments] = useState("");
   const [remainingInstallments, setRemainingInstallments] = useState("");
-  const [dueDay, setDueDay] = useState("15");
+  const [totalInstallments, setTotalInstallments] = useState("");
+  const [showTotalInstallments, setShowTotalInstallments] = useState(false);
+  const [firstDueDate, setFirstDueDate] = useState("");
   const [includeInNetWorth, setIncludeInNetWorth] = useState(true);
   const [autoPayEnabled, setAutoPayEnabled] = useState(false);
   const [autoPostToCashflow, setAutoPostToCashflow] = useState(false);
@@ -61,70 +79,69 @@ export function DebtFormSheet({
     if (!open) return;
     setError(null);
     setNewCategoryName("");
+    setCalcMode("from_total");
     if (editing) {
       setTitle(editing.title);
+      setInstitution(editing.institution ?? "");
       setKind(editing.kind);
       setCurrency(editing.currency);
       setCategoryId(editing.categoryId ?? defaultCashflowCategoryForDebt(editing.kind));
       setRemainingAmount(editing.remainingAmount);
       setMonthlyPayment(editing.monthlyPayment ?? "");
-      setTotalInstallments(editing.totalInstallments ? String(editing.totalInstallments) : "");
       setRemainingInstallments(
         editing.remainingInstallments !== undefined ? String(editing.remainingInstallments) : "",
       );
-      setDueDay(editing.dueDay ? String(editing.dueDay) : "");
+      setTotalInstallments(editing.totalInstallments ? String(editing.totalInstallments) : "");
+      setShowTotalInstallments(
+        editing.totalInstallments !== undefined &&
+          editing.remainingInstallments !== undefined &&
+          editing.totalInstallments !== editing.remainingInstallments,
+      );
+      setFirstDueDate(
+        editing.firstDueDate ??
+          (editing.dueDay ? resolveNextDueDateIso(editing, todayIso) ?? "" : ""),
+      );
       setIncludeInNetWorth(editing.includeInNetWorth !== false);
       setAutoPayEnabled(editing.autoPayEnabled === true);
       setAutoPostToCashflow(editing.autoPostToCashflow === true);
       setNote(editing.note ?? "");
     } else {
       setTitle("");
+      setInstitution("");
       setKind("installment");
       setCurrency("TRY");
       setCategoryId("LOAN_INSTALLMENT");
       setRemainingAmount("");
       setMonthlyPayment("");
-      setTotalInstallments("");
       setRemainingInstallments("");
-      setDueDay("15");
+      setTotalInstallments("");
+      setShowTotalInstallments(false);
+      setFirstDueDate("");
       setIncludeInNetWorth(true);
       setAutoPayEnabled(false);
       setAutoPostToCashflow(false);
       setNote("");
     }
-  }, [open, editing]);
+  }, [open, editing, todayIso]);
 
   const expenseCustomCategories = customCategories.filter((c) => c.flow === "EXPENSE");
 
-  const handleDeriveFromTotal = () => {
+  const livePreview = useMemo(() => {
+    const count = parsePositiveInt(remainingInstallments);
+    if (!count) return null;
     try {
-      const count = Number(remainingInstallments || totalInstallments);
-      if (!Number.isInteger(count) || count < 1) return;
-      const derived = deriveInstallmentAmounts({
-        totalAmount: normalizeNumericInput(remainingAmount),
-        installmentCount: count,
-      });
-      setMonthlyPayment(derived.monthlyPayment);
-      setError(null);
-    } catch (err) {
-      setError((err as Error).message);
+      if (calcMode === "from_total") {
+        const totalStr = normalizeNumericInput(remainingAmount);
+        if (!totalStr) return null;
+        return deriveInstallmentAmounts({ totalAmount: totalStr, installmentCount: count });
+      }
+      const monthlyStr = normalizeNumericInput(monthlyPayment);
+      if (!monthlyStr) return null;
+      return deriveInstallmentAmounts({ monthlyPayment: monthlyStr, installmentCount: count });
+    } catch {
+      return null;
     }
-  };
-
-  const handleDeriveFromMonthly = () => {
-    try {
-      const count = Number(remainingInstallments || totalInstallments);
-      if (!Number.isInteger(count) || count < 1) return;
-      const derived = deriveInstallmentAmounts({
-        monthlyPayment: normalizeNumericInput(monthlyPayment),
-        installmentCount: count,
-      });
-      setRemainingAmount(derived.totalAmount);
-      setError(null);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  };
+  }, [calcMode, remainingAmount, monthlyPayment, remainingInstallments]);
 
   const handleAddInlineCategory = () => {
     if (!onAddCustomCategory || !newCategoryName.trim()) return;
@@ -142,27 +159,54 @@ export function DebtFormSheet({
     e.preventDefault();
     setError(null);
     try {
-      const parsedTotal = totalInstallments.trim() ? Number(totalInstallments.trim()) : undefined;
       const parsedRemaining = remainingInstallments.trim()
         ? Number(remainingInstallments.trim())
-        : parsedTotal;
-      const parsedDueDay = dueDay.trim() ? Number(dueDay.trim()) : undefined;
+        : undefined;
+      const parsedTotal =
+        showTotalInstallments && totalInstallments.trim()
+          ? Number(totalInstallments.trim())
+          : parsedRemaining && parsedRemaining >= 1
+            ? parsedRemaining
+            : undefined;
+      const trimmedDate = firstDueDate.trim();
+      if (trimmedDate && !isValidIsoDate(trimmedDate)) {
+        setError("İlk ödeme tarihi geçerli bir YYYY-MM-DD tarihi olmalıdır.");
+        return;
+      }
+      const parsedDueDay = trimmedDate ? Number(trimmedDate.slice(8, 10)) : undefined;
 
-      if (autoPayEnabled && (!monthlyPayment.trim() || !parsedDueDay)) {
-        setError("Otomatik taksit düşümü için aylık taksit ve ödeme günü girilmelidir.");
+      let finalRemaining = normalizeNumericInput(remainingAmount);
+      let finalMonthly = monthlyPayment.trim() ? normalizeNumericInput(monthlyPayment) : undefined;
+
+      if (calcMode === "from_total" && livePreview) {
+        finalRemaining = livePreview.totalAmount;
+        finalMonthly = livePreview.monthlyPayment;
+      } else if (calcMode === "from_monthly") {
+        if (!livePreview) {
+          setError("Aylık taksitten hesaplamak için taksit tutarı ve kalan taksit sayısı girin.");
+          return;
+        }
+        finalRemaining = livePreview.totalAmount;
+        finalMonthly = livePreview.monthlyPayment;
+      }
+
+      if (autoPayEnabled && (!finalMonthly || !parsedDueDay)) {
+        setError("Otomatik taksit düşümü için aylık taksit ve ilk ödeme tarihi girilmelidir.");
         return;
       }
 
       onSave({
         title: title.trim(),
+        institution: institution.trim() || undefined,
         kind,
         currency,
         categoryId: categoryId || undefined,
-        remainingAmount: normalizeNumericInput(remainingAmount),
-        monthlyPayment: monthlyPayment.trim() ? normalizeNumericInput(monthlyPayment) : undefined,
+        remainingAmount: finalRemaining,
+        monthlyPayment: finalMonthly,
         totalInstallments: parsedTotal,
         remainingInstallments: parsedRemaining,
         dueDay: parsedDueDay,
+        firstDueDate: trimmedDate || undefined,
         includeInNetWorth,
         autoPayEnabled,
         autoPostToCashflow: autoPayEnabled ? autoPostToCashflow : false,
@@ -204,6 +248,38 @@ export function DebtFormSheet({
           />
         </label>
 
+        <div className="space-y-1.5 sm:col-span-2">
+          <label className="block text-xs text-slate-600">
+            Kurum / Kart (opsiyonel)
+            <input
+              type="text"
+              maxLength={DEBT_INSTITUTION_MAX_LEN}
+              data-testid="debt-institution-input"
+              placeholder="Örn. Garanti, Enpara"
+              value={institution}
+              onChange={(e) => setInstitution(e.target.value)}
+              className="kr-input mt-1"
+            />
+          </label>
+          {existingInstitutions.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5" aria-label="Kayıtlı kurum önerileri">
+              {existingInstitutions.map((name) => {
+                const selected = institution.trim().toLocaleLowerCase("tr-TR") === name.toLocaleLowerCase("tr-TR");
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => setInstitution(name)}
+                    className={`kr-filter-chip ${selected ? "is-selected" : ""}`}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+
         <label className="block text-xs text-slate-600">
           Tür
           <select
@@ -240,84 +316,27 @@ export function DebtFormSheet({
           </select>
         </label>
 
-        <label className="block text-xs text-slate-600">
-          Kalan Toplam Tutar ({currency})
-          <input
-            type="text"
-            inputMode="decimal"
-            required
-            data-testid="debt-remaining-input"
-            placeholder="Örn: 12000"
-            value={remainingAmount}
-            onChange={(e) => setRemainingAmount(e.target.value)}
-            className="kr-input kr-tabular mt-1"
-          />
-        </label>
-
-        <label className="block text-xs text-slate-600">
-          Aylık Taksit ({currency})
-          <input
-            type="text"
-            inputMode="decimal"
-            data-testid="debt-monthly-input"
-            placeholder="Örn: 2000"
-            value={monthlyPayment}
-            onChange={(e) => setMonthlyPayment(e.target.value)}
-            className="kr-input kr-tabular mt-1"
-          />
-        </label>
-
-        <label className="block text-xs text-slate-600">
-          Toplam Taksit Sayısı
-          <input
-            type="number"
-            min={1}
-            max={600}
-            data-testid="debt-total-installments-input"
-            placeholder="Örn: 6"
-            value={totalInstallments}
-            onChange={(e) => {
-              setTotalInstallments(e.target.value);
-              if (!editing && !remainingInstallments) setRemainingInstallments(e.target.value);
-            }}
-            className="kr-input kr-tabular mt-1"
-          />
-        </label>
-
-        <label className="block text-xs text-slate-600">
-          Kalan Taksit Sayısı
-          <input
-            type="number"
-            min={0}
-            max={600}
-            data-testid="debt-remaining-installments-input"
-            placeholder="Örn: 6"
-            value={remainingInstallments}
-            onChange={(e) => setRemainingInstallments(e.target.value)}
-            className="kr-input kr-tabular mt-1"
-          />
-        </label>
-
-        <div className="flex flex-wrap gap-2 sm:col-span-2">
-          <button
-            type="button"
-            onClick={handleDeriveFromTotal}
-            className="kr-btn-secondary min-h-[44px] px-3 text-xs"
-          >
-            Toplamdan taksiti hesapla
-          </button>
-          <button
-            type="button"
-            onClick={handleDeriveFromMonthly}
-            className="kr-btn-secondary min-h-[44px] px-3 text-xs"
-          >
-            Taksitten toplamı hesapla
-          </button>
-        </div>
+        <DebtInstallmentFields
+          calcMode={calcMode}
+          onCalcModeChange={setCalcMode}
+          currency={currency}
+          remainingAmount={remainingAmount}
+          onRemainingAmountChange={setRemainingAmount}
+          monthlyPayment={monthlyPayment}
+          onMonthlyPaymentChange={setMonthlyPayment}
+          remainingInstallments={remainingInstallments}
+          onRemainingInstallmentsChange={setRemainingInstallments}
+          totalInstallments={totalInstallments}
+          onTotalInstallmentsChange={setTotalInstallments}
+          showTotalInstallments={showTotalInstallments}
+          onShowTotalInstallments={() => setShowTotalInstallments(true)}
+          livePreview={livePreview}
+        />
 
         <DebtFormOptions
-          dueDay={dueDay}
-          onDueDayChange={setDueDay}
+          firstDueDate={firstDueDate}
+          onFirstDueDateChange={setFirstDueDate}
+          todayIso={todayIso}
           categoryId={categoryId}
           onCategoryIdChange={setCategoryId}
           expenseCustomCategories={expenseCustomCategories}

@@ -2,7 +2,7 @@
 
 import {
   buildDebtIcsCalendar,
-  daysUntilNextDueDay,
+  daysUntilDebtDue,
   type DebtRecord,
 } from "@/core/finance";
 import { hasAndroidNotificationBridge } from "@/components/notifications/androidNotificationBridge";
@@ -46,10 +46,10 @@ export function maybeSendCalmDebtReminder(
   }
 
   const upcomingCount = debts.filter((debt) => {
-    if (debt.status !== "active" || debt.deletedAt || !debt.dueDay) return false;
+    if (debt.status !== "active" || debt.deletedAt || (!debt.dueDay && !debt.firstDueDate)) return false;
     try {
-      const days = daysUntilNextDueDay(debt.dueDay, asOfIsoDate);
-      return days >= 0 && days <= 3;
+      const days = daysUntilDebtDue(debt, asOfIsoDate);
+      return days !== null && days >= 0 && days <= 3;
     } catch {
       return false;
     }

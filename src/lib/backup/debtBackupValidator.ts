@@ -1,5 +1,7 @@
 import Decimal from "decimal.js";
+import { isValidIsoDate } from "@/core/finance/cashflowEngine";
 import {
+  DEBT_INSTITUTION_MAX_LEN,
   DEBT_MAX_INSTALLMENTS,
   DEBT_MAX_PROCESSED_MONTHS,
   DEBT_MAX_RECORDS,
@@ -79,6 +81,16 @@ export function validateDebtsInBackup(raw: unknown, includeInNetWorth?: unknown)
     }
     if (rec.dueDay !== undefined && (!Number.isInteger(rec.dueDay) || (rec.dueDay as number) < 1 || (rec.dueDay as number) > 31)) {
       throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: debts[${index}].dueDay geçersiz.`);
+    }
+    if (Object.hasOwn(rec, "firstDueDate") && rec.firstDueDate !== undefined) {
+      if (typeof rec.firstDueDate !== "string" || !isValidIsoDate(rec.firstDueDate)) {
+        throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: debts[${index}].firstDueDate geçersiz.`);
+      }
+    }
+    if (Object.hasOwn(rec, "institution") && rec.institution !== undefined) {
+      if (typeof rec.institution !== "string" || rec.institution.length > DEBT_INSTITUTION_MAX_LEN) {
+        throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: debts[${index}].institution geçersiz.`);
+      }
     }
     if (
       rec.totalInstallments !== undefined &&

@@ -1,6 +1,5 @@
-import { resolveDueDateInMonth } from "./debtSchedule";
+import { resolveNextDueDateIso } from "./debtSchedule";
 import type { DebtRecord } from "./debtTypes";
-import { shiftYearMonth } from "./recurringCashflowEngine";
 
 /**
  * RFC 5545 metin kacisi: backslash, noktali virgul, virgul ve satir sonlarini (CRLF injection) kacislar.
@@ -42,12 +41,8 @@ function buildDebtVEventLines(
 ): string[] {
   if (!debt.dueDay || debt.status !== "active" || debt.deletedAt) return [];
 
-  const currentYm = asOfIsoDate.slice(0, 7);
-  const currentDue = resolveDueDateInMonth(currentYm, debt.dueDay);
-  const startIso =
-    currentDue >= asOfIsoDate && !debt.processedMonths.includes(currentYm)
-      ? currentDue
-      : resolveDueDateInMonth(shiftYearMonth(currentYm, 1), debt.dueDay);
+  const startIso = resolveNextDueDateIso(debt, asOfIsoDate);
+  if (!startIso) return [];
 
   const countSuffix =
     typeof debt.remainingInstallments === "number" && debt.remainingInstallments > 0

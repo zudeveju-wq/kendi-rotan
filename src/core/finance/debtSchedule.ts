@@ -80,18 +80,75 @@ export function daysUntilNextDueDay(dueDay: number, asOfIsoDate: string): number
 }
 
 /**
+ * Borç kaydı için bir sonraki ödeme tarihini (ISO YYYY-MM-DD) belirler.
+ * firstDueDate tanımlı, henüz işlenmemiş ve bugünden geride değilse doğrudan onu döner.
+ */
+export function resolveNextDueDateIso(
+  record: Pick<DebtRecord, "dueDay" | "firstDueDate" | "processedMonths">,
+  asOfIsoDate: string,
+): string | null {
+  if (!isValidIsoDate(asOfIsoDate)) return null;
+  const processed = Array.isArray(record.processedMonths) ? record.processedMonths : [];
+  if (
+    record.firstDueDate &&
+    isValidIsoDate(record.firstDueDate) &&
+    record.firstDueDate >= asOfIsoDate &&
+    processed.length === 0
+  ) {
+    return record.firstDueDate;
+  }
+  if (!record.dueDay) return null;
+  const currentYm = asOfIsoDate.slice(0, 7);
+  const currentDue = resolveDueDateInMonth(currentYm, record.dueDay);
+  if (currentDue >= asOfIsoDate && !processed.includes(currentYm)) {
+    return currentDue;
+  }
+  return resolveDueDateInMonth(shiftYearMonth(currentYm, 1), record.dueDay);
+}
+
+/**
+ * Borç kaydı için bir sonraki ödeme gününe kalan gün sayısını döndürür.
+ * firstDueDate tanımlı, bugünden >= ve processedMonths boşsa doğrudan farkı hesaplar.
+ */
+export function daysUntilDebtDue(
+  record: Pick<DebtRecord, "dueDay" | "firstDueDate" | "processedMonths">,
+  asOfIsoDate: string,
+): number | null {
+  if (!isValidIsoDate(asOfIsoDate)) {
+    throw new Error(`Geçersiz tarih biçimi: ${asOfIsoDate}`);
+  }
+  const processed = Array.isArray(record.processedMonths) ? record.processedMonths : [];
+  if (
+    record.firstDueDate &&
+    isValidIsoDate(record.firstDueDate) &&
+    record.firstDueDate >= asOfIsoDate &&
+    processed.length === 0
+  ) {
+    return diffIsoDays(asOfIsoDate, record.firstDueDate);
+  }
+  if (!record.dueDay) return null;
+  return daysUntilNextDueDay(record.dueDay, asOfIsoDate);
+}
+
+/**
  * Bir sonraki odenmemiş taksit ayını belirler.
- * Cari ay processedMonths içindeyse bir sonraki aydan başlar.
+ * Cari ay processedMonths içindeyse bir sonraki aydan başlar;
+ * firstDueDate tanımlıysa ve ayı bu alt sınırdan büyükse firstDueDate ayından başlar.
  */
 export function resolveStartUnpaidMonth(
-  record: Pick<DebtRecord, "processedMonths">,
+  record: Pick<DebtRecord, "processedMonths" | "firstDueDate">,
   asOfIsoDate: string,
 ): string {
   const currentYm = asOfIsoDate.slice(0, 7);
-  if (Array.isArray(record.processedMonths) && record.processedMonths.includes(currentYm)) {
-    return shiftYearMonth(currentYm, 1);
+  const minYm =
+    Array.isArray(record.processedMonths) && record.processedMonths.includes(currentYm)
+      ? shiftYearMonth(currentYm, 1)
+      : currentYm;
+  if (record.firstDueDate && isValidIsoDate(record.firstDueDate)) {
+    const firstYm = record.firstDueDate.slice(0, 7);
+    if (firstYm > minYm) return firstYm;
   }
-  return currentYm;
+  return minYm;
 }
 
 /**
@@ -118,7 +175,10 @@ export function estimateRemainingMonths(
 }
 
 export function estimatePayoffYearMonth(
-  record: Pick<DebtRecord, "remainingAmount" | "monthlyPayment" | "remainingInstallments" | "processedMonths" | "status">,
+  record: Pick<
+    DebtRecord,
+    "remainingAmount" | "monthlyPayment" | "remainingInstallments" | "processedMonths" | "firstDueDate" | "status"
+  >,
   asOfIsoDate: string,
 ): string | null {
   if (!isValidIsoDate(asOfIsoDate)) return null;

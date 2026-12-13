@@ -204,6 +204,9 @@ function resolveAutoPayStartMonth(debt: DebtRecord, currentYm: string): string {
     const lastProcessed = debt.processedMonths[debt.processedMonths.length - 1]!;
     return shiftYearMonth(lastProcessed, 1);
   }
+  if (debt.firstDueDate && isValidIsoDate(debt.firstDueDate)) {
+    return debt.firstDueDate.slice(0, 7);
+  }
   const updatedYm = debt.updatedAt.slice(0, 7);
   if (/^\d{4}-\d{2}$/.test(updatedYm) && updatedYm <= currentYm) {
     return updatedYm;
@@ -239,6 +242,15 @@ export function processDueAutoPayDebts(
       !rawDebt.autoPayEnabled ||
       !rawDebt.monthlyPayment ||
       !rawDebt.dueDay
+    ) {
+      return rawDebt;
+    }
+
+    if (
+      rawDebt.processedMonths.length === 0 &&
+      rawDebt.firstDueDate &&
+      isValidIsoDate(rawDebt.firstDueDate) &&
+      rawDebt.firstDueDate > asOfIsoDate
     ) {
       return rawDebt;
     }
