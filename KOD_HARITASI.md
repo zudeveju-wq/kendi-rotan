@@ -140,7 +140,7 @@
 - `src/components/debt/DebtFormSheet.tsx` (392 satir): `DebtFormSheetProps`, `DebtFormSheet`
 - `src/components/debt/DebtInstallmentFields.tsx` (167 satir): `DebtCalcMode`, `DebtLivePreview`, `DebtInstallmentFieldsProps`, `DebtInstallmentFields`
 - `src/components/debt/DebtInstitutionFilterBar.tsx` (59 satir): `DebtInstitutionFilterBarProps`, `DebtInstitutionFilterBar`
-- `src/components/debt/DebtItemCard.tsx` (331 satir): `DebtVisualState`, `DebtItemCardProps`, `resolveDebtVisualState`, `DebtItemCard`
+- `src/components/debt/DebtItemCard.tsx` (342 satir): `DebtVisualState`, `DebtItemCardProps`, `resolveDebtVisualState`, `DebtItemCard`
 - `src/components/debt/DebtPaymentSheet.tsx` (177 satir): `DebtPaymentSheetProps`, `DebtPaymentSheet`
 - `src/components/debt/DebtSection.tsx` (342 satir): `DebtSectionProps`, `DebtSection`
 - `src/components/debt/DebtStatementResetSheet.tsx` (134 satir): `DebtStatementResetSheetProps`, `DebtStatementResetSheet`
