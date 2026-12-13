@@ -108,7 +108,7 @@ export function resolveNextDueDateIso(
 
 /**
  * Borç kaydı için bir sonraki ödeme gününe kalan gün sayısını döndürür.
- * firstDueDate tanımlı, bugünden >= ve processedMonths boşsa doğrudan farkı hesaplar.
+ * Tek kaynak olarak resolveNextDueDateIso kullanır; cari ay işlenmişse sonraki ayı baz alır.
  */
 export function daysUntilDebtDue(
   record: Pick<DebtRecord, "dueDay" | "firstDueDate" | "processedMonths">,
@@ -117,17 +117,9 @@ export function daysUntilDebtDue(
   if (!isValidIsoDate(asOfIsoDate)) {
     throw new Error(`Geçersiz tarih biçimi: ${asOfIsoDate}`);
   }
-  const processed = Array.isArray(record.processedMonths) ? record.processedMonths : [];
-  if (
-    record.firstDueDate &&
-    isValidIsoDate(record.firstDueDate) &&
-    record.firstDueDate >= asOfIsoDate &&
-    processed.length === 0
-  ) {
-    return diffIsoDays(asOfIsoDate, record.firstDueDate);
-  }
-  if (!record.dueDay) return null;
-  return daysUntilNextDueDay(record.dueDay, asOfIsoDate);
+  const nextDueIso = resolveNextDueDateIso(record, asOfIsoDate);
+  if (!nextDueIso) return null;
+  return diffIsoDays(asOfIsoDate, nextDueIso);
 }
 
 /**

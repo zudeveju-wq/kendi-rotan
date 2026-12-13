@@ -88,19 +88,15 @@ export function DebtFormSheet({
       setCategoryId(editing.categoryId ?? defaultCashflowCategoryForDebt(editing.kind));
       setRemainingAmount(editing.remainingAmount);
       setMonthlyPayment(editing.monthlyPayment ?? "");
-      setRemainingInstallments(
-        editing.remainingInstallments !== undefined ? String(editing.remainingInstallments) : "",
-      );
+      setRemainingInstallments(editing.remainingInstallments !== undefined ? String(editing.remainingInstallments) : "");
       setTotalInstallments(editing.totalInstallments ? String(editing.totalInstallments) : "");
       setShowTotalInstallments(
         editing.totalInstallments !== undefined &&
           editing.remainingInstallments !== undefined &&
           editing.totalInstallments !== editing.remainingInstallments,
       );
-      setFirstDueDate(
-        editing.firstDueDate ??
-          (editing.dueDay ? resolveNextDueDateIso(editing, todayIso) ?? "" : ""),
-      );
+      const nextFirstDue = editing.firstDueDate ?? (editing.dueDay ? resolveNextDueDateIso(editing, todayIso) ?? "" : "");
+      setFirstDueDate(nextFirstDue);
       setIncludeInNetWorth(editing.includeInNetWorth !== false);
       setAutoPayEnabled(editing.autoPayEnabled === true);
       setAutoPostToCashflow(editing.autoPostToCashflow === true);
@@ -124,9 +120,11 @@ export function DebtFormSheet({
     }
   }, [open, editing, todayIso]);
 
+  const isCreditCard = kind === "credit_card";
   const expenseCustomCategories = customCategories.filter((c) => c.flow === "EXPENSE");
 
   const livePreview = useMemo(() => {
+    if (isCreditCard) return null;
     const count = parsePositiveInt(remainingInstallments);
     if (!count) return null;
     try {
@@ -141,7 +139,7 @@ export function DebtFormSheet({
     } catch {
       return null;
     }
-  }, [calcMode, remainingAmount, monthlyPayment, remainingInstallments]);
+  }, [isCreditCard, calcMode, remainingAmount, monthlyPayment, remainingInstallments]);
 
   const handleAddInlineCategory = () => {
     if (!onAddCustomCategory || !newCategoryName.trim()) return;
@@ -159,21 +157,45 @@ export function DebtFormSheet({
     e.preventDefault();
     setError(null);
     try {
-      const parsedRemaining = remainingInstallments.trim()
-        ? Number(remainingInstallments.trim())
-        : undefined;
-      const parsedTotal =
-        showTotalInstallments && totalInstallments.trim()
-          ? Number(totalInstallments.trim())
-          : parsedRemaining && parsedRemaining >= 1
-            ? parsedRemaining
-            : undefined;
       const trimmedDate = firstDueDate.trim();
       if (trimmedDate && !isValidIsoDate(trimmedDate)) {
-        setError("İlk ödeme tarihi geçerli bir YYYY-MM-DD tarihi olmalıdır.");
+        setError(isCreditCard ? "Son ödeme tarihi geçerli bir YYYY-MM-DD tarihi olmalıdır." : "İlk ödeme tarihi geçerli bir YYYY-MM-DD tarihi olmalıdır.");
         return;
       }
       const parsedDueDay = trimmedDate ? Number(trimmedDate.slice(8, 10)) : undefined;
+
+      const basePayload = {
+        title: title.trim(),
+        institution: institution.trim() || undefined,
+        kind,
+        currency,
+        categoryId: categoryId || undefined,
+        dueDay: parsedDueDay,
+        firstDueDate: trimmedDate || undefined,
+        includeInNetWorth,
+        processedMonths: editing?.processedMonths ?? [],
+        status: editing?.status ?? "active",
+        note: note.trim() || undefined,
+      };
+
+      if (isCreditCard) {
+        onSave({
+          ...basePayload,
+          remainingAmount: normalizeNumericInput(remainingAmount),
+          monthlyPayment: undefined,
+          totalInstallments: undefined,
+          remainingInstallments: undefined,
+          autoPayEnabled: false,
+          autoPostToCashflow: false,
+        });
+        onClose();
+        return;
+      }
+
+      const parsedRemaining = remainingInstallments.trim() ? Number(remainingInstallments.trim()) : undefined;
+      const parsedTotal = showTotalInstallments && totalInstallments.trim()
+        ? Number(totalInstallments.trim())
+        : parsedRemaining && parsedRemaining >= 1 ? parsedRemaining : undefined;
 
       let finalRemaining = normalizeNumericInput(remainingAmount);
       let finalMonthly = monthlyPayment.trim() ? normalizeNumericInput(monthlyPayment) : undefined;
@@ -196,23 +218,13 @@ export function DebtFormSheet({
       }
 
       onSave({
-        title: title.trim(),
-        institution: institution.trim() || undefined,
-        kind,
-        currency,
-        categoryId: categoryId || undefined,
+        ...basePayload,
         remainingAmount: finalRemaining,
         monthlyPayment: finalMonthly,
         totalInstallments: parsedTotal,
         remainingInstallments: parsedRemaining,
-        dueDay: parsedDueDay,
-        firstDueDate: trimmedDate || undefined,
-        includeInNetWorth,
         autoPayEnabled,
         autoPostToCashflow: autoPayEnabled ? autoPostToCashflow : false,
-        processedMonths: editing?.processedMonths ?? [],
-        status: editing?.status ?? "active",
-        note: note.trim() || undefined,
       });
       onClose();
     } catch (err) {
@@ -293,9 +305,7 @@ export function DebtFormSheet({
             className="kr-input mt-1"
           >
             {DEBT_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {DEBT_KIND_LABELS[k]}
-              </option>
+              <option key={k} value={k}>{DEBT_KIND_LABELS[k]}</option>
             ))}
           </select>
         </label>
@@ -309,31 +319,46 @@ export function DebtFormSheet({
             className="kr-input mt-1"
           >
             {CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
+              <option key={c} value={c}>{c}</option>
             ))}
           </select>
         </label>
 
-        <DebtInstallmentFields
-          calcMode={calcMode}
-          onCalcModeChange={setCalcMode}
-          currency={currency}
-          remainingAmount={remainingAmount}
-          onRemainingAmountChange={setRemainingAmount}
-          monthlyPayment={monthlyPayment}
-          onMonthlyPaymentChange={setMonthlyPayment}
-          remainingInstallments={remainingInstallments}
-          onRemainingInstallmentsChange={setRemainingInstallments}
-          totalInstallments={totalInstallments}
-          onTotalInstallmentsChange={setTotalInstallments}
-          showTotalInstallments={showTotalInstallments}
-          onShowTotalInstallments={() => setShowTotalInstallments(true)}
-          livePreview={livePreview}
-        />
+        {isCreditCard ? (
+          <label className="block text-xs text-slate-600 sm:col-span-2">
+            Dönem Borcu / Kalan Bakiye ({currency})
+            <input
+              type="text"
+              inputMode="decimal"
+              required
+              data-testid="debt-remaining-input"
+              placeholder="Örn: 12500"
+              value={remainingAmount}
+              onChange={(e) => setRemainingAmount(e.target.value)}
+              className="kr-input kr-tabular mt-1"
+            />
+          </label>
+        ) : (
+          <DebtInstallmentFields
+            calcMode={calcMode}
+            onCalcModeChange={setCalcMode}
+            currency={currency}
+            remainingAmount={remainingAmount}
+            onRemainingAmountChange={setRemainingAmount}
+            monthlyPayment={monthlyPayment}
+            onMonthlyPaymentChange={setMonthlyPayment}
+            remainingInstallments={remainingInstallments}
+            onRemainingInstallmentsChange={setRemainingInstallments}
+            totalInstallments={totalInstallments}
+            onTotalInstallmentsChange={setTotalInstallments}
+            showTotalInstallments={showTotalInstallments}
+            onShowTotalInstallments={() => setShowTotalInstallments(true)}
+            livePreview={livePreview}
+          />
+        )}
 
         <DebtFormOptions
+          isCreditCard={isCreditCard}
           firstDueDate={firstDueDate}
           onFirstDueDateChange={setFirstDueDate}
           todayIso={todayIso}

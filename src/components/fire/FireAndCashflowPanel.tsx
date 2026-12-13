@@ -296,7 +296,12 @@ export function FireAndCashflowPanel({
             onRemoveRecurringTemplate={onRemoveRecurringTemplate}
           />
 
-          {debtSectionProps ? <DebtSection {...debtSectionProps} /> : null}
+          {debtSectionProps ? (
+            <DebtSection
+              {...debtSectionProps}
+              cashflows={debtSectionProps.cashflows ?? cashflows}
+            />
+          ) : null}
         </>
       ) : (
         <>

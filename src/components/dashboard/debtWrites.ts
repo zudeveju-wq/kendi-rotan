@@ -31,6 +31,30 @@ export function makeDeterministicDebtCashflowId(debtId: string, yearMonth: strin
   return `debt-pay:${debtId}:${yearMonth}`;
 }
 
+export function isDebtPaymentCashflowId(id: string): boolean {
+  return id.startsWith("debt-pay:") || id.startsWith("debt-pay-");
+}
+
+export function isDebtPaymentForRecord(id: string, debtId: string): boolean {
+  return id.startsWith(`debt-pay:${debtId}:`) || id.startsWith(`debt-pay-${debtId}`);
+}
+
+function resolveManualDebtCashflowId(
+  cashflows: ReadonlyArray<Pick<CashflowEntryInput, "id">>,
+  debt: DebtRecord,
+  yearMonth: string,
+): string | null {
+  const baseId = makeDeterministicDebtCashflowId(debt.id, yearMonth);
+  const exists = cashflows.some((c) => c.id === baseId);
+  if (!exists) return baseId;
+  if (debt.kind !== "credit_card") return null;
+  let seq = 2;
+  while (cashflows.some((c) => c.id === `${baseId}:p${seq}`)) {
+    seq += 1;
+  }
+  return `${baseId}:p${seq}`;
+}
+
 function buildDebtCashflowEntry(
   debt: DebtRecord,
   amount: string,
@@ -38,6 +62,7 @@ function buildDebtCashflowEntry(
   yearMonth: string,
   usdTryRate: string,
   nowIso: string,
+  options?: { id?: string; isRecurring?: boolean },
 ): CashflowEntryInput {
   let amountTry = amount;
   if (debt.currency === "USD") {
@@ -51,14 +76,16 @@ function buildDebtCashflowEntry(
     }
   }
   const currency = debt.currency === "USD" && amountTry !== amount ? "TRY" : debt.currency;
+  const isCard = debt.kind === "credit_card";
+  const isRecurring = options?.isRecurring ?? !isCard;
   const validated = createCashflowEntry({
-    id: makeDeterministicDebtCashflowId(debt.id, yearMonth),
-    flowType: "FIXED_EXPENSE",
+    id: options?.id ?? makeDeterministicDebtCashflowId(debt.id, yearMonth),
+    flowType: isCard ? "VARIABLE_EXPENSE" : "FIXED_EXPENSE",
     category: debt.categoryId || defaultCashflowCategoryForDebt(debt.kind),
     amount: amountTry,
     currency,
     flowDate,
-    isRecurring: true,
+    isRecurring,
     note: `${debt.title} (${yearMonth})`,
     updatedAt: nowIso,
   });
@@ -149,8 +176,8 @@ export function payDebtInState(
 
   let nextCashflows = state.cashflows;
   if (options.postToCashflow) {
-    const cfId = makeDeterministicDebtCashflowId(target.id, options.yearMonth);
-    if (!state.cashflows.some((c) => c.id === cfId)) {
+    const cfId = resolveManualDebtCashflowId(state.cashflows, target, options.yearMonth);
+    if (cfId) {
       const cf = buildDebtCashflowEntry(
         target,
         result.effectivePayment,
@@ -158,6 +185,7 @@ export function payDebtInState(
         options.yearMonth,
         state.usdTryRate,
         nowIso,
+        { id: cfId, isRecurring: false },
       );
       nextCashflows = [...state.cashflows, cf];
     }

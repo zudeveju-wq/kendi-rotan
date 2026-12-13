@@ -102,7 +102,7 @@
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
 - `src/components/dashboard/dashboardInsights.ts` (395 satir): `ActiveMonthCashflowSummary`, `DashboardInsightsResult`, `LiveDashboardInsightsInput`, `summarizeActiveMonthCashflow`, `buildDashboardInsights`, `buildLiveDashboardInsights`, `HumanOverviewSummaryInput`, `buildHumanOverviewSummary`
 - `src/components/dashboard/dashboardTab.ts` (218 satir): `AppTab`, `QuickActionKind`, `WidgetOverlayTarget`, `WidgetNavigationIntent`, `TAB_STORAGE_KEY`, `normalizeAppTab`, `readSavedTab`, `writeSavedTab`, `parseWidgetNavigationIntent`, `parseInitialQuickAction`, `parseInitialTab`, `clearNavigationUrlParams`, `cleanSettingsUrlForTab`, `scrollWindowToTop`
-- `src/components/dashboard/debtWrites.ts` (347 satir): `makeDebtId`, `makeDeterministicDebtCashflowId`, `addDebtToState`, `updateDebtInState`, `PayDebtOptions`, `payDebtInState`, `closeDebtEarlyInState`, `deleteDebtFromState`, `processDueAutoPayDebts`, `mergeDebtsDeterministically`
+- `src/components/dashboard/debtWrites.ts` (375 satir): `makeDebtId`, `makeDeterministicDebtCashflowId`, `isDebtPaymentCashflowId`, `isDebtPaymentForRecord`, `addDebtToState`, `updateDebtInState`, `PayDebtOptions`, `payDebtInState`, `closeDebtEarlyInState`, `deleteDebtFromState`, `processDueAutoPayDebts`, `mergeDebtsDeterministically`
 - `src/components/dashboard/demoDataMode.ts` (57 satir): `isDemoDataActive`, `resolveParsedDemoFlag`, `clearDemoState`, `markRealDataState`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/historicalFxClient.ts` (202 satir): `MAX_HISTORICAL_FX_CONCURRENCY`, `HistoricalFxFetchOptions`, `HistoricalFxBatchResult`, `parsePositiveFxRate`, `extractHistoricalFxFromPayload`, `clearHistoricalFxCache`, `fetchHistoricalUsdTryRate`, `fetchHistoricalUsdTryRates`
@@ -136,13 +136,15 @@
 - `src/components/dashboard/useWidgetUrlNavigation.ts` (85 satir): `UseWidgetUrlNavigationOptions`, `useWidgetUrlNavigation`
 - `src/components/dashboard/vaultConflictMerge.ts` (370 satir): `VaultMergeStrategy`, `VaultMergeOutcome`, `mergeVaultStatesDeterministically`
 - `src/components/dashboard/vaultDataCheck.ts` (37 satir): `hasPersonalVaultData`
-- `src/components/debt/DebtFormOptions.tsx` (168 satir): `DebtFormOptionsProps`, `DebtFormOptions`
-- `src/components/debt/DebtFormSheet.tsx` (367 satir): `DebtFormSheetProps`, `DebtFormSheet`
+- `src/components/debt/DebtFormOptions.tsx` (179 satir): `DebtFormOptionsProps`, `DebtFormOptions`
+- `src/components/debt/DebtFormSheet.tsx` (392 satir): `DebtFormSheetProps`, `DebtFormSheet`
 - `src/components/debt/DebtInstallmentFields.tsx` (167 satir): `DebtCalcMode`, `DebtLivePreview`, `DebtInstallmentFieldsProps`, `DebtInstallmentFields`
 - `src/components/debt/DebtInstitutionFilterBar.tsx` (59 satir): `DebtInstitutionFilterBarProps`, `DebtInstitutionFilterBar`
+- `src/components/debt/DebtItemCard.tsx` (331 satir): `DebtVisualState`, `DebtItemCardProps`, `resolveDebtVisualState`, `DebtItemCard`
 - `src/components/debt/DebtPaymentSheet.tsx` (177 satir): `DebtPaymentSheetProps`, `DebtPaymentSheet`
-- `src/components/debt/DebtSection.tsx` (379 satir): `DebtSectionProps`, `DebtSection`
-- `src/components/debt/DebtUpcomingStrip.tsx` (65 satir): `DebtUpcomingStripProps`, `DebtUpcomingStrip`
+- `src/components/debt/DebtSection.tsx` (342 satir): `DebtSectionProps`, `DebtSection`
+- `src/components/debt/DebtStatementResetSheet.tsx` (134 satir): `DebtStatementResetSheetProps`, `DebtStatementResetSheet`
+- `src/components/debt/DebtUpcomingStrip.tsx` (75 satir): `DebtUpcomingStripProps`, `DebtUpcomingStrip`
 - `src/components/debt/debtReminders.ts` (135 satir): `DEBT_REMINDER_ENABLED_KEY`, `DEBT_REMINDER_LAST_DATE_KEY`, `isDebtLocalReminderEnabled`, `setDebtLocalReminderEnabled`, `maybeSendCalmDebtReminder`, `exportDebtIcsCalendar`
 - `src/components/entry/BulkAssetEntryForm.tsx` (375 satir): `BulkEntryMode`, `BulkAssetEntryFormProps`, `BulkAssetEntryForm`
 - `src/components/entry/BulkDraftListSection.tsx` (96 satir): `BulkDraftListSectionProps`, `BulkDraftListSection`
@@ -156,10 +158,10 @@
 - `src/components/fire/BudgetUnifiedListCard.tsx` (172 satir): `BudgetUnifiedListCardProps`, `BudgetUnifiedListCard`
 - `src/components/fire/CashflowAddSheet.tsx` (379 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
 - `src/components/fire/CashflowBarAndCategoryCard.tsx` (394 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
-- `src/components/fire/FireAndCashflowPanel.tsx` (374 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
+- `src/components/fire/FireAndCashflowPanel.tsx` (379 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
 - `src/components/fire/FireSettingsSheet.tsx` (117 satir): `FireSettingsSheetProps`, `FireSettingsSheet`
-- `src/components/fire/ManualCashflowSection.tsx` (160 satir): `ManualCashflowSectionProps`, `ManualCashflowSection`
+- `src/components/fire/ManualCashflowSection.tsx` (179 satir): `ManualCashflowSectionProps`, `ManualCashflowSection`
 - `src/components/fire/QuickCategoryTagRow.tsx` (179 satir): `QuickCategoryTagRowProps`, `QuickCategoryTagRow`
 - `src/components/fire/RecurringTemplateSheet.tsx` (341 satir): `RecurringTemplateSheetProps`, `RecurringTemplateSheet`
 - `src/components/fire/RecurringTemplatesSection.tsx` (225 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
@@ -297,7 +299,7 @@
 - `src/core/finance/debtEngine.ts` (201 satir): `defaultCashflowCategoryForDebt`, `deriveInstallmentAmounts`, `applyDebtPayment`, `closeDebtEarly`, `summarizeActiveDebts`
 - `src/core/finance/debtIcsExport.ts` (104 satir): `escapeIcsText`, `buildDebtIcsCalendar`
 - `src/core/finance/debtSanitizer.ts` (244 satir): `money2`, `parseStrictDecimal`, `sanitizeOptionalText`, `sanitizeOptionalIsoTimestamp`, `normalizeProcessedMonths`, `createDebtRecord`, `sanitizeDebts`
-- `src/core/finance/debtSchedule.ts` (291 satir): `resolveDebtFxRate`, `clampDueDay`, `resolveDueDateInMonth`, `daysUntilNextDueDay`, `resolveNextDueDateIso`, `daysUntilDebtDue`, `resolveStartUnpaidMonth`, `estimateRemainingMonths`, `estimatePayoffYearMonth`, `projectDebtLoadSixMonths`
+- `src/core/finance/debtSchedule.ts` (283 satir): `resolveDebtFxRate`, `clampDueDay`, `resolveDueDateInMonth`, `daysUntilNextDueDay`, `resolveNextDueDateIso`, `daysUntilDebtDue`, `resolveStartUnpaidMonth`, `estimateRemainingMonths`, `estimatePayoffYearMonth`, `projectDebtLoadSixMonths`
 - `src/core/finance/debtTypes.ts` (126 satir): `DebtKind`, `DebtStatus`, `DebtClosedReason`, `DEBT_MAX_RECORDS`, `DEBT_TITLE_MAX_LEN`, `DEBT_INSTITUTION_MAX_LEN`, `DEBT_NOTE_MAX_LEN`, `DEBT_MAX_PROCESSED_MONTHS`, `DEBT_MAX_AUTOPAY_CATCHUP_MONTHS`, `DEBT_MAX_INSTALLMENTS`, `DEBT_KIND_LABELS`, `DebtRecord`, `DebtInput`, `DebtPaymentOptions`, `DebtPaymentResult`, `DebtFxRates`, `DebtSummaryItem`, `DebtSummary`, `DebtFinishingItem`, `DebtMonthProjection`, `DebtSixMonthProjection`
 - `src/core/finance/dividendEngine.ts` (238 satir): `DividendRecordInput`, `DividendRecord`, `DividendSymbolBreakdown`, `DividendMonthBreakdown`, `DividendSummaryOptions`, `DividendSummary`, `createDividendRecord`, `calculateDividendYield`, `summarizeDividends`
 - `src/core/finance/extraExports.ts` (20 satir): _sembol yok_
@@ -395,7 +397,8 @@
 - `tests/csv-islem-birlestirme-ve-poka-yoke.test.ts` (369 satir): _sembol yok_
 - `tests/custom-portfolios.test.ts` (367 satir): _sembol yok_
 - `tests/debt-backup-and-xray.test.ts` (323 satir): _sembol yok_
-- `tests/debt-engine.test.ts` (299 satir): _sembol yok_
+- `tests/debt-engine.test.ts` (327 satir): _sembol yok_
+- `tests/debt-statement-and-status.test.ts` (299 satir): _sembol yok_
 - `tests/debt-ux-and-institution.test.ts` (201 satir): _sembol yok_
 - `tests/demo-real-data-separation.test.ts` (234 satir): _sembol yok_
 - `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (297 satir): _sembol yok_

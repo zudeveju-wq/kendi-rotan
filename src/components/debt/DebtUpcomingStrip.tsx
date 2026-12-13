@@ -7,12 +7,16 @@ import { toDecimal, type DebtSixMonthProjection } from "@/core/finance";
 
 export interface DebtUpcomingStripProps {
   projection: DebtSixMonthProjection;
+  hasExcludedNonInstallment?: boolean;
 }
 
 /**
  * Gelecek 6 ay sabit taksit yükü ve ay bazında rahatlama (biten borçlar) şeridi.
  */
-export function DebtUpcomingStrip({ projection }: DebtUpcomingStripProps) {
+export function DebtUpcomingStrip({
+  projection,
+  hasExcludedNonInstallment = false,
+}: DebtUpcomingStripProps) {
   if (toDecimal(projection.totalSixMonthLoadTry).lte(0)) {
     return null;
   }
@@ -60,6 +64,12 @@ export function DebtUpcomingStrip({ projection }: DebtUpcomingStripProps) {
           );
         })}
       </div>
+
+      {hasExcludedNonInstallment ? (
+        <p data-testid="debt-upcoming-strip-note" className="text-[11px] text-slate-500">
+          Yalnızca aylık taksitli borçlar · Taksitsiz kart ekstresi hariç
+        </p>
+      ) : null}
     </div>
   );
 }
