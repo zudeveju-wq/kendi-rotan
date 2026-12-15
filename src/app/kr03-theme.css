@@ -1,0 +1,387 @@
+/* KR03-A Ortak Kabuk ve Kapsamlı Tokenlar (<= 400 satır) */
+.kr-app-shell {
+  --kr-font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+  --kr-font-sans: "Aptos", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --kr-sidebar-w: 252px;
+  --kr-page-pad: clamp(16px, 2.6vw, 40px);
+  --kr-paper-bg: #0B1612;
+  --kr-paper-surface: #12231D;
+  --kr-paper-raised: #162B23;
+  --kr-paper-soft: #1A3028;
+  --kr-paper-ink: #F1EADD;
+  --kr-paper-muted: #A0AFA6;
+  --kr-paper-line: rgba(241, 234, 221, 0.12);
+  --kr-paper-line-strong: rgba(241, 234, 221, 0.22);
+  --kr-pine: #73C9A8;
+  --kr-clay: #F08B64;
+  --kr-clay-strong: #FFA07B;
+  --kr-mint-soft: #1B3B31;
+  --kr-topbar-bg: rgba(11, 22, 18, 0.88);
+  --kr-sidebar-bg: #07120E;
+  --kr-sidebar-ink: #F4EDDD;
+  --kr-sidebar-muted: rgba(244, 237, 221, 0.72);
+  --kr-sidebar-line: rgba(244, 237, 221, 0.12);
+  --kr-sidebar-active-bg: #E9DCC3;
+  --kr-sidebar-active-ink: #0F362B;
+  --kr-bottom-bg: rgba(6, 17, 13, 0.96);
+  --kr-bottom-ink: #F4EDDD;
+  --kr-cta-bg: #7AC9AB;
+  --kr-cta-ink: #0A241C;
+  --kr-cta-hover: #93D8BD;
+  --kr-hero-ink: #F7F0E1;
+  --kr-hero-muted: #C6D2C8;
+  --kr-hero-line: rgba(247, 240, 225, 0.16);
+  --kr-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 24px 48px -36px rgba(0, 0, 0, 0.78);
+  --kr-focus-dark: #FFB38F;
+  font-family: var(--kr-font-sans);
+  color: var(--kr-paper-ink);
+  background-color: var(--kr-paper-bg);
+  background-image:
+    radial-gradient(1100px 520px at 92% -10%, rgba(240, 139, 100, 0.08), transparent 65%),
+    radial-gradient(900px 500px at -8% 18%, rgba(115, 201, 168, 0.07), transparent 60%);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+html[data-theme="light"] .kr-app-shell {
+  --kr-paper-bg: #F2EDE2;
+  --kr-paper-surface: #FBF8F0;
+  --kr-paper-raised: #FFFCF5;
+  --kr-paper-soft: #EFE8D9;
+  --kr-paper-ink: #1B2C25;
+  --kr-paper-muted: #55645A;
+  --kr-paper-line: rgba(27, 44, 37, 0.12);
+  --kr-paper-line-strong: rgba(27, 44, 37, 0.22);
+  --kr-pine: #0F4B3C;
+  --kr-clay: #C55A39;
+  --kr-clay-strong: #A6462B;
+  --kr-mint-soft: #DCEBE2;
+  --kr-topbar-bg: rgba(248, 244, 234, 0.88);
+  --kr-sidebar-bg: #0B3429;
+  --kr-sidebar-ink: #F4EDDD;
+  --kr-sidebar-muted: rgba(244, 237, 221, 0.72);
+  --kr-sidebar-line: rgba(244, 237, 221, 0.14);
+  --kr-sidebar-active-bg: #F4EDDD;
+  --kr-sidebar-active-ink: #123C30;
+  --kr-bottom-bg: rgba(10, 39, 31, 0.96);
+  --kr-bottom-ink: #F4EDDD;
+  --kr-cta-bg: #0F4B3C;
+  --kr-cta-ink: #FFF8EC;
+  --kr-cta-hover: #0C3D31;
+  --kr-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.55) inset, 0 24px 50px -38px rgba(30, 45, 37, 0.45);
+  background-image:
+    radial-gradient(1100px 520px at 92% -10%, rgba(197, 90, 57, 0.10), transparent 65%),
+    radial-gradient(900px 500px at -8% 18%, rgba(15, 75, 60, 0.09), transparent 60%);
+}
+
+.kr-shell-workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.kr-shell-main {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(16px, 2.4vw, 32px) var(--kr-page-pad) 2rem;
+}
+
+.kr-sidebar-brand,
+.kr-sidebar-art,
+.kr-sidebar-heading,
+.kr-sidebar-bottom {
+  display: none;
+}
+
+.kr-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 60px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--kr-paper-line);
+  background: var(--kr-topbar-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.kr-topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--kr-paper-ink);
+}
+
+.kr-topbar-brand-title {
+  font-family: var(--kr-font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--kr-paper-ink);
+  white-space: nowrap;
+}
+
+.kr-topbar-context {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  color: var(--kr-paper-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.kr-topbar-rule {
+  display: block;
+  width: 30px;
+  height: 1px;
+  background: var(--kr-paper-line-strong);
+}
+
+.kr-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.kr-topbar .kr-btn-secondary,
+.kr-topbar .kr-help-trigger {
+  background-color: var(--kr-paper-surface);
+  border: 1px solid var(--kr-paper-line-strong);
+  border-radius: 9999px;
+  color: var(--kr-paper-ink);
+}
+
+.kr-topbar .kr-btn-secondary:hover,
+.kr-topbar .kr-help-trigger:hover {
+  background-color: var(--kr-paper-soft);
+}
+
+.kr-topbar .kr-desktop-quick-add {
+  border-radius: 9999px;
+  border-color: var(--kr-cta-bg);
+  background-color: var(--kr-cta-bg);
+  color: var(--kr-cta-ink);
+  padding-inline: 18px;
+  box-shadow: 0 12px 24px -16px rgba(15, 75, 60, 0.75);
+}
+
+.kr-topbar .kr-desktop-quick-add:hover {
+  background-color: var(--kr-cta-hover);
+  filter: none;
+}
+
+.kr-app-shell .kr-bottom-nav {
+  background-color: var(--kr-bottom-bg);
+  border-top: 1px solid rgba(244, 237, 221, 0.14);
+  color: var(--kr-bottom-ink);
+  box-shadow: 0 -14px 34px -22px rgba(0, 0, 0, 0.7);
+}
+
+.kr-app-shell .kr-bottom-nav .kr-nav-item {
+  color: rgba(244, 237, 221, 0.76);
+  border-radius: 12px;
+}
+
+.kr-app-shell .kr-bottom-nav .kr-nav-item:hover,
+.kr-app-shell .kr-bottom-nav .kr-nav-item[data-active="true"] {
+  color: #FBF4E6;
+}
+
+.kr-app-shell .kr-bottom-nav .kr-nav-item[data-active="true"] {
+  background-color: rgba(248, 241, 228, 0.16);
+}
+
+.kr-app-shell .kr-mobile-quick-add {
+  border-color: #F5EDDC;
+  background-color: #F5EDDC;
+  color: #12382D;
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.55);
+}
+
+.kr-app-shell .kr-bottom-nav :focus-visible {
+  outline: 3px solid var(--kr-focus-dark);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  .kr-app-shell {
+    display: grid;
+    grid-template-columns: var(--kr-sidebar-w) minmax(0, 1fr);
+    padding-bottom: 0;
+    background-image:
+      linear-gradient(90deg, #081F19 0, #081F19 var(--kr-sidebar-w), transparent var(--kr-sidebar-w)),
+      radial-gradient(1100px 520px at 92% -10%, rgba(197, 90, 57, 0.09), transparent 65%),
+      radial-gradient(900px 500px at 18% 18%, rgba(15, 75, 60, 0.07), transparent 60%);
+  }
+
+  .kr-sidebar-shell {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(120% 60% at 20% 0%, rgba(201, 118, 83, 0.16), transparent 55%),
+      linear-gradient(175deg, var(--kr-sidebar-bg), #081F19);
+    color: var(--kr-sidebar-ink);
+    padding: 26px 16px 20px;
+  }
+
+  .kr-sidebar-art {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: url("/assets/topo.svg") center / cover no-repeat;
+    opacity: 0.36;
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+
+  .kr-sidebar-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  .kr-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0 8px 6px;
+    color: var(--kr-sidebar-ink);
+  }
+
+  .kr-sidebar-brand-name {
+    font-family: var(--kr-font-display);
+    font-size: 1.55rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    color: var(--kr-sidebar-ink);
+    white-space: nowrap;
+  }
+
+  .kr-sidebar-brand-sub {
+    display: block;
+    margin-top: 3px;
+    color: var(--kr-sidebar-muted);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .kr-sidebar-heading {
+    display: block;
+    margin: 12px 10px 4px;
+    color: var(--kr-sidebar-muted);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .kr-app-shell .kr-bottom-nav {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .kr-app-shell .kr-bottom-nav .kr-nav-item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 11px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: left;
+    color: var(--kr-sidebar-muted);
+  }
+
+  .kr-app-shell .kr-bottom-nav .kr-nav-item:hover {
+    background-color: rgba(247, 240, 225, 0.08);
+    color: var(--kr-sidebar-ink);
+  }
+
+  .kr-app-shell .kr-bottom-nav .kr-nav-item[data-active="true"] {
+    background-color: var(--kr-sidebar-active-bg);
+    color: var(--kr-sidebar-active-ink);
+    box-shadow: 0 14px 28px -22px rgba(0, 0, 0, 0.75);
+  }
+
+  .kr-app-shell .kr-bottom-nav .kr-nav-item[data-active="true"] .kr-nav-icon {
+    color: #A6462B;
+  }
+
+  .kr-sidebar-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--kr-sidebar-line);
+  }
+
+  .kr-sidebar-note {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 8px;
+    color: var(--kr-sidebar-muted);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .kr-topbar {
+    height: 72px;
+    padding: 0 var(--kr-page-pad);
+  }
+
+  .kr-topbar-brand { display: none; }
+  .kr-topbar-context { display: flex; }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .kr-app-shell { padding-bottom: 1.5rem; }
+  .kr-sidebar-shell { padding: 0 var(--kr-page-pad); margin-top: 0.75rem; }
+  .kr-app-shell .kr-bottom-nav { border-radius: 16px; padding: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kr-app-shell *, .kr-app-shell *::before, .kr-app-shell *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

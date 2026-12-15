@@ -77,9 +77,10 @@ Tema değişince grafik yok edilmez. Arka plan, ızgara, eksen yazısı, crossha
 
 ## 6. Responsive Navigasyon, Drawer / Bottom Sheet ve Katman Mimarisi (V2.1 / V2.2)
 
-### 6.1 Responsive Navigasyon Kuralı
-- **Masaüstü (`>= 768px`):** 4 ana sekme (`Özet`, `Portföy`, `FIRE & Bütçe`, `TR & Gizlilik`) üst başlık altında temiz, yatay sekme çubuğu (`.kr-top-nav` / `.kr-bottom-nav` desktop modu) olarak konumlanır; alt floating dock kullanılmaz ve gereksiz alt sayfa boşluğu bırakılmaz.
-- **Mobil (`< 768px`):** Sabit alt sekme çubuğu alt kenara oturur ve `env(safe-area-inset-bottom, 0px)` ile çentik/hareket çubuğu koruması sağlar.
+### 6.1 Responsive Navigasyon ve Özet Görsel Kimliği (KR03-A · 15.12.2026)
+- **Masaüstü (`>= 1024px`, `>= 768px` tablet uyumu korunur):** 4 ana sekme (`Özet`, `Varlıklarım`, `Bütçe & Hedef`, `Ayarlar`) sabit `252px` koyu çam kenar çubuğunda (`#0B3429` / `#07120E`, el yapımı topografik `topo.svg` ve pusula gülü marka işaretiyle) dikey olarak konumlanır; üstte `72px` yapışkan üst çubukta tarih çizgisi, rehber, piyasa yenileme, Drive durumu, gizlilik ve `+ Ekle` yer alır. Tablet (`768px–1023px`) aralığında yatay üst gezinme korunur.
+- **Mobil (`< 768px`):** Sabit koyu çam alt sekme çubuğu (`Özet`, `Varlıklarım`, ortada `+`, `Bütçe & Hedef`, `Ayarlar`) alt kenara oturur ve `env(safe-area-inset-bottom, 0px)` ile çentik/hareket çubuğu koruması sağlar.
+- **Özet Ekranı (KR03-A Dilimi):** Sıcak kâğıt yüzeyi (`#F2EDE2` / `#FBF8F0` açık; `#0B1612` / `#12231D` koyu), serif başlık/tutar tipografisi (sistem serif yığını, dış font yok), koyu çam Net Varlık hero kartı ve yanında gerçek FIRE hedef ilerlemesini gösteren dairesel pusula kartı ile 4 ana Özet kartı (`Net Varlık`, `Portföy Değer Eğrisi`, `Gerçek Performans & Enflasyon`, `Varlık Sınıfı Dağılımı`) korunur.
 - Tüm sekme düğmeleri en az `48x48px` dokunma hedefine ve `aria-current="page"` / `data-active` durumuna sahiptir.
 
 ### 6.2 Drawer & Bottom Sheet Kuralı

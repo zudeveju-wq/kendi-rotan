@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { THEME_BOOT_SCRIPT, THEME_TOKENS } from "@/components/theme/themeTokens";
 import { AppErrorBoundary } from "@/components/ui/AppErrorBoundary";
 import "./globals.css";
+import "./kr03-theme.css";
+import "./kr03-overview.css";
 
 export const metadata: Metadata = {
   title: "Kendi Rotan — Portföy Takibi & Nakit Akışı",
