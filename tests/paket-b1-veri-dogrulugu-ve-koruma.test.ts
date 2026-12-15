@@ -307,7 +307,7 @@ describe("Paket B1 — 6. Koruma Zirhlari, Drive Yaris ve Konsolidasyon", () => 
       return { id: "f1", name: "backup.json", modifiedTime: "2026-12-10T12:00:00.000Z" };
     });
 
-    const pushRes = await runDriveAutoPush(state);
+    const pushRes = await runDriveAutoPush(state, undefined, { passphrase: "BaglantiKesParola2026!" });
     expect(pushRes.pushed).toBe(false);
     expect(readLastDriveBackupAt()).toBeNull();
     expect(readDriveSyncMeta().lastAutoSyncAt).toBeNull();

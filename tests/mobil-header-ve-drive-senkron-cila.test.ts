@@ -28,6 +28,7 @@ import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 const mockedDrive = vi.hoisted(() => ({
   trySilentAccessToken: vi.fn(),
   getDriveBackupMetadata: vi.fn(),
+  inspectRemoteDriveBackupState: vi.fn(),
   isGoogleDriveConfigured: vi.fn(() => true),
   isEmbeddedWebView: vi.fn(() => false),
 }));
@@ -40,6 +41,7 @@ vi.mock("@/lib/backup/googleDriveBackup", async () => {
     ...actual,
     trySilentAccessToken: mockedDrive.trySilentAccessToken,
     getDriveBackupMetadata: mockedDrive.getDriveBackupMetadata,
+    inspectRemoteDriveBackupState: mockedDrive.inspectRemoteDriveBackupState,
     isGoogleDriveConfigured: mockedDrive.isGoogleDriveConfigured,
     isEmbeddedWebView: mockedDrive.isEmbeddedWebView,
   };
@@ -178,6 +180,7 @@ describe("Paket 8 sonrası — mobil üst bar, özel kategori fallback ve Drive 
     const exportedAt = "2026-12-12T18:25:55.000Z";
     recordDriveRestoreSynced({
       exportedAt,
+      remoteFileId: "drive-file-1",
       remoteModifiedTime,
       checksumSha256: "a".repeat(64),
     });
@@ -190,9 +193,12 @@ describe("Paket 8 sonrası — mobil üst bar, özel kategori fallback ve Drive 
     expect(meta.sessionNeedsRefresh).toBe(false);
 
     mockedDrive.trySilentAccessToken.mockResolvedValue("token-1");
-    mockedDrive.getDriveBackupMetadata.mockResolvedValue({
-      id: "drive-file-1",
-      modifiedTime: remoteModifiedTime,
+    mockedDrive.inspectRemoteDriveBackupState.mockResolvedValue({
+      kind: "standard_plain",
+      metadata: { id: "drive-file-1", modifiedTime: remoteModifiedTime },
+      deviceId: "dev-test",
+      exportedAt,
+      checksumSha256: "a".repeat(64),
     });
 
     const outcome = await runDriveSmartPullCheck(buildRealState());

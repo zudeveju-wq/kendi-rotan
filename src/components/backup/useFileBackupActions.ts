@@ -1,0 +1,85 @@
+"use client";
+
+import type { MutableRefObject } from "react";
+import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { createBackupEnvelope } from "@/lib/backup/backupEnvelope";
+import { exportBackupToFile, readBackupFromFile } from "@/lib/backup/fileBackup";
+import {
+  formatBackupErrorMessage,
+  resolveFileExportFeedback,
+  type DrivePendingIntent,
+  type PendingRestorePreview,
+} from "./backupUiHelpers";
+import type { BackupBusyAction } from "./useDriveAndFileBackup";
+
+export interface UseFileBackupActionsParams {
+  stateRef: MutableRefObject<StoredAppState>;
+  runFileGuarded: (task: () => Promise<void>) => unknown;
+  setBusyAction: (action: BackupBusyAction) => void;
+  setErrorMsg: (msg: string | null) => void;
+  setLastFailedIntent: (intent: DrivePendingIntent | null) => void;
+  setPendingRestore: (preview: PendingRestorePreview | null) => void;
+  showToast: (message: string, variant: "success" | "info" | "warning") => void;
+}
+
+export function createFileBackupActions({
+  stateRef,
+  runFileGuarded,
+  setBusyAction,
+  setErrorMsg,
+  setLastFailedIntent,
+  setPendingRestore,
+  showToast,
+}: UseFileBackupActionsParams) {
+  const handleFileExport = () => {
+    void runFileGuarded(async () => {
+      setBusyAction("file_export");
+      setErrorMsg(null);
+      setLastFailedIntent(null);
+      try {
+        const envelope = await createBackupEnvelope(stateRef.current);
+        const feedback = resolveFileExportFeedback(await exportBackupToFile(envelope));
+        if (feedback.toast) showToast(feedback.toast, "success");
+        if (feedback.error) setErrorMsg(feedback.error);
+      } catch (error) {
+        setErrorMsg(
+          formatBackupErrorMessage(
+            error,
+            "Yedek dosyası hazırlanamadı. Lütfen tekrar deneyin.",
+          ),
+        );
+      } finally {
+        setBusyAction(null);
+      }
+    });
+  };
+
+  const handleFileSelected = (file: File) => {
+    void runFileGuarded(async () => {
+      setBusyAction("file_import");
+      setErrorMsg(null);
+      setLastFailedIntent(null);
+      setPendingRestore(null);
+      try {
+        const result = await readBackupFromFile(file);
+        setPendingRestore({
+          source: "file",
+          envelope: result.envelope,
+          summary: result.summary,
+          fileName: file.name,
+        });
+      } catch (error) {
+        setErrorMsg(
+          formatBackupErrorMessage(
+            error,
+            "Yedek dosyası okunamadı. Mevcut verileriniz korundu.",
+          ),
+        );
+      } finally {
+        setBusyAction(null);
+      }
+    });
+  };
+
+  return { handleFileExport, handleFileSelected };
+}

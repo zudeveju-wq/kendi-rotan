@@ -357,11 +357,16 @@ export type {
 } from "./recurringCashflowEngine";
 
 export {
+  validateRecurringTemplateLinks,
+  type RecurringTemplateLinkValidationResult,
+} from "./recurringTemplateLinkValidation";
+export {
   applyRecurringTemplateRevision,
   buildCategoryBreakdown,
   createRecurringTemplate,
   enumerateYearMonths,
   getDaysInMonth,
+  isValidFirstOccurrenceCashflowId,
   isValidYearMonth,
   materializeRecurringForMonth,
   mergeManualAndRecurringCashflows,

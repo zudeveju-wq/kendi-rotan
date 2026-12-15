@@ -1,7 +1,13 @@
 "use client";
 
 import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
-import { migrateHoldingsToCustomPortfolios, sanitizeCorporateActions, sanitizeDebts, sanitizeTermDeposits } from "@/core/finance";
+import {
+  migrateHoldingsToCustomPortfolios,
+  sanitizeCorporateActions,
+  sanitizeDebts,
+  sanitizeTermDeposits,
+  validateRecurringTemplateLinks,
+} from "@/core/finance";
 import { sanitizeCustomCashflowCategories } from "@/components/fire/customCashflowCategories";
 import { stripLegacyVaultFields } from "@/lib/backup/backupEnvelope";
 import { repairBesStateContributionPortfolios } from "./besStateContributionWrites";
@@ -83,6 +89,9 @@ export function parseStoredAppState(
       !Array.isArray(parsed.holdings) ||
       !Array.isArray(parsed.cashflows)
     ) {
+      return null;
+    }
+    if (!validateRecurringTemplateLinks(parsed.recurringTemplates, parsed.cashflows).ok) {
       return null;
     }
     const validId =

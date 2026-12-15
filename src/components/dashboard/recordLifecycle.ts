@@ -8,6 +8,7 @@ import {
   sanitizeDebts,
   sanitizeTermDeposits,
   toDecimal,
+  validateRecurringTemplateLinks,
 } from "@/core/finance";
 import { normalizeVaultVersion, sanitizeSnapshots } from "./recordSnapshotSanitizers";
 export { normalizeVaultVersion, sanitizeSnapshots };
@@ -338,6 +339,10 @@ export function restoreStoredRecords(
       ? (incoming.deviceId as string)
       : prev.deviceId;
   const besContracts = sanitizeBesContracts(incoming.besContracts);
+  const recurringLinkCheck = validateRecurringTemplateLinks(incoming.recurringTemplates, rawCashflows);
+  if (!recurringLinkCheck.ok) {
+    throw new Error(recurringLinkCheck.reason);
+  }
   const holdings = repairBesStateContributionPortfolios(migrated.holdings, besContracts, migrated.portfolios);
   return {
     version: 1,

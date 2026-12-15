@@ -43,6 +43,7 @@ CSS yüzey token'ları OKLCH (`oklch(L C H)`) ile boyanır; tablodaki hex değer
 - **WCAG AA / AAA Kontrast:** Normal metinlerde minimum **4.5:1**, büyük metin ve UI bileşenlerinde minimum **3:1** kontrast oranı zorunludur. Açık temada küçük metin rozetleri ve uyarı yazıları `--positive-text` (`#047857`) ve `--warning-text` (`#B45309`) ile `>= 4.5:1` kontrastını korur.
 - **Klavye Odağı (`focus-visible`):** Tüm etkileşimli elemanlarda görünür, yüksek kontrastlı `2px solid var(--accent-primary)` odak halkası bulunur. `--kr-accent`, `--accent-primary` takma adıdır.
 - **Viewport Koruması:** Mobil (`390x844`) ve masaüstü (`1440x900`) çözünürlüklerde yatay taşma (`overflow-x`) olmamalıdır.
+- **Aylık işlemde tarih hatası** [PROJE İÇ KANITI] 14.12.2026 kullanıcı kararı, PRD.md §4. İlk bağlı kayıt başka aya taşınmak istendiğinde form açık kalır, girilen değerler korunur. Tarih alanıyla ilişkili erişilebilir uyarı izin verilen ay ve yılı belirtir. “Bu işlem aylık tekrarın ilk kaydı. Lütfen Aralık 2026 içinde bir tarih seçin.” örneğindeki ay ve yıl şablondan gelir. Tarih düzeltilince ilgili uyarı kalkar. Hatalı kayıtta başarı mesajı gösterilmez.
 
 ---
 

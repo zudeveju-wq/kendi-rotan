@@ -1,5 +1,14 @@
 import type { BackupPayload } from "../backupEnvelope";
 
+/** Drive multipart POST gövdesindeki medya bölümünü olduğu gibi döndürür. */
+export function uploadedMedia(init: RequestInit): string {
+  const body = String(init.body);
+  const boundary = body.split("\r\n", 1)[0];
+  const media = body.split(boundary)[2];
+  if (!boundary.startsWith("--") || !media?.endsWith("\r\n")) throw new Error("Geçersiz test yüklemesi");
+  return media.slice(media.indexOf("\r\n\r\n") + 4, -2);
+}
+
 /** Test icin tam ve gecerli bir uygulama durumu (tutarlar string). */
 export function makePayload(): BackupPayload {
   return {

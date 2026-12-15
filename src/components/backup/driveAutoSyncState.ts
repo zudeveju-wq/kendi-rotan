@@ -1,5 +1,18 @@
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { clearAllPendingLogicalSubmissions } from "@/lib/backup/driveUploadRecovery";
 import { DRIVE_LAST_BACKUP_STORAGE_KEY } from "./backupUiHelpers";
+import {
+  evaluateDriveSyncFreshness,
+  findLatestStateRecordTimestamp,
+  isLocalDataNewerThanBackup as evalLocalNewer,
+  parseValidIsoMs,
+} from "./driveSyncFreshness";
+
+export {
+  evaluateDriveSyncFreshness,
+  findLatestStateRecordTimestamp,
+  parseValidIsoMs,
+};
 
 export const DRIVE_AUTO_SYNC_ENABLED_KEY = "kendi_rotan_drive_auto_sync_enabled";
 export const DRIVE_DISCONNECTED_FLAG_KEY = "kendi_rotan_drive_disconnected";
@@ -14,11 +27,17 @@ export interface DriveSyncMeta {
   dirtyAt: string | null;
   localUpdatedAt: string | null;
   lastAutoSyncAt: string | null;
+  lastKnownRemoteFileId?: string | null;
   lastKnownRemoteModifiedAt: string | null;
   lastSyncedRemoteChecksum?: string | null;
+  lastSyncErrorAt?: string | null;
+  accountSwitchInProgress?: boolean;
+  syncSessionEpoch?: number;
+  pendingChangeSeq?: number;
   sessionNeedsRefresh: boolean;
   e2eeEnabled?: boolean;
   e2eeSyncPaused?: boolean;
+  hasRemoteConflict?: boolean;
 }
 
 export type DriveFreshnessStatus = "remote_newer" | "local_newer" | "in_sync";
@@ -27,11 +46,17 @@ export const DEFAULT_DRIVE_SYNC_META: DriveSyncMeta = {
   dirtyAt: null,
   localUpdatedAt: null,
   lastAutoSyncAt: null,
+  lastKnownRemoteFileId: null,
   lastKnownRemoteModifiedAt: null,
   lastSyncedRemoteChecksum: null,
+  lastSyncErrorAt: null,
+  accountSwitchInProgress: false,
+  syncSessionEpoch: 0,
+  pendingChangeSeq: 0,
   sessionNeedsRefresh: false,
   e2eeEnabled: false,
   e2eeSyncPaused: false,
+  hasRemoteConflict: false,
 };
 
 const DEFAULT_META: DriveSyncMeta = DEFAULT_DRIVE_SYNC_META;
@@ -49,12 +74,6 @@ function normalizeIso(raw: unknown): string | null {
   const trimmed = raw.trim();
   if (!trimmed || Number.isNaN(Date.parse(trimmed))) return null;
   return trimmed;
-}
-
-export function parseValidIsoMs(raw: string | null | undefined): number | null {
-  if (!raw) return null;
-  const ms = Date.parse(raw);
-  return Number.isNaN(ms) ? null : ms;
 }
 
 export function dispatchDriveSyncMetaEvent(): void {
@@ -134,11 +153,17 @@ export function readDriveSyncMeta(): DriveSyncMeta {
       dirtyAt: normalizeIso(parsed.dirtyAt),
       localUpdatedAt: normalizeIso(parsed.localUpdatedAt),
       lastAutoSyncAt: normalizeIso(parsed.lastAutoSyncAt),
+      lastKnownRemoteFileId: typeof parsed.lastKnownRemoteFileId === "string" && parsed.lastKnownRemoteFileId.trim() ? parsed.lastKnownRemoteFileId.trim() : null,
       lastKnownRemoteModifiedAt: normalizeIso(parsed.lastKnownRemoteModifiedAt),
       lastSyncedRemoteChecksum: typeof parsed.lastSyncedRemoteChecksum === "string" && parsed.lastSyncedRemoteChecksum.trim() ? parsed.lastSyncedRemoteChecksum.trim() : null,
+      lastSyncErrorAt: normalizeIso(parsed.lastSyncErrorAt),
+      accountSwitchInProgress: parsed.accountSwitchInProgress === true,
+      syncSessionEpoch: typeof parsed.syncSessionEpoch === "number" && Number.isInteger(parsed.syncSessionEpoch) && parsed.syncSessionEpoch >= 0 ? parsed.syncSessionEpoch : 0,
+      pendingChangeSeq: typeof parsed.pendingChangeSeq === "number" && Number.isInteger(parsed.pendingChangeSeq) && parsed.pendingChangeSeq >= 0 ? parsed.pendingChangeSeq : 0,
       sessionNeedsRefresh: parsed.sessionNeedsRefresh === true,
       e2eeEnabled: parsed.e2eeEnabled === true,
       e2eeSyncPaused: parsed.e2eeSyncPaused === true,
+      hasRemoteConflict: parsed.hasRemoteConflict === true,
     };
   } catch {
     return { ...DEFAULT_META };
@@ -157,8 +182,13 @@ export function updateDriveSyncMeta(patch: Partial<DriveSyncMeta>): DriveSyncMet
       patch.lastAutoSyncAt !== undefined
         ? normalizeIso(patch.lastAutoSyncAt)
         : current.lastAutoSyncAt,
+    lastKnownRemoteFileId: patch.lastKnownRemoteFileId !== undefined ? (typeof patch.lastKnownRemoteFileId === "string" && patch.lastKnownRemoteFileId.trim() ? patch.lastKnownRemoteFileId.trim() : null) : (current.lastKnownRemoteFileId ?? null),
     lastKnownRemoteModifiedAt: patch.lastKnownRemoteModifiedAt !== undefined ? normalizeIso(patch.lastKnownRemoteModifiedAt) : current.lastKnownRemoteModifiedAt,
     lastSyncedRemoteChecksum: patch.lastSyncedRemoteChecksum !== undefined ? (typeof patch.lastSyncedRemoteChecksum === "string" && patch.lastSyncedRemoteChecksum.trim() ? patch.lastSyncedRemoteChecksum.trim() : null) : (current.lastSyncedRemoteChecksum ?? null),
+    lastSyncErrorAt: patch.lastSyncErrorAt !== undefined ? normalizeIso(patch.lastSyncErrorAt) : (current.lastSyncErrorAt ?? null),
+    accountSwitchInProgress: patch.accountSwitchInProgress !== undefined ? Boolean(patch.accountSwitchInProgress) : current.accountSwitchInProgress === true,
+    syncSessionEpoch: patch.syncSessionEpoch !== undefined && Number.isInteger(patch.syncSessionEpoch) && patch.syncSessionEpoch >= 0 ? patch.syncSessionEpoch : (current.syncSessionEpoch ?? 0),
+    pendingChangeSeq: patch.pendingChangeSeq !== undefined && Number.isInteger(patch.pendingChangeSeq) && patch.pendingChangeSeq >= 0 ? patch.pendingChangeSeq : (current.pendingChangeSeq ?? 0),
     sessionNeedsRefresh: patch.sessionNeedsRefresh !== undefined ? Boolean(patch.sessionNeedsRefresh) : current.sessionNeedsRefresh,
     e2eeEnabled:
       patch.e2eeEnabled !== undefined ? Boolean(patch.e2eeEnabled) : current.e2eeEnabled === true,
@@ -166,6 +196,10 @@ export function updateDriveSyncMeta(patch: Partial<DriveSyncMeta>): DriveSyncMet
       patch.e2eeSyncPaused !== undefined
         ? Boolean(patch.e2eeSyncPaused)
         : current.e2eeSyncPaused === true,
+    hasRemoteConflict:
+      patch.hasRemoteConflict !== undefined
+        ? Boolean(patch.hasRemoteConflict)
+        : current.hasRemoteConflict === true,
   };
   const storage = safeLocalStorage();
   if (storage) {
@@ -188,12 +222,15 @@ export function markLocalDataUpdatedAt(
   const shouldMarkDirty = options?.markDriveDirty ?? readDriveAutoSyncEnabled();
   return updateDriveSyncMeta({
     localUpdatedAt: validIso,
+    pendingChangeSeq: (current.pendingChangeSeq ?? 0) + 1,
     ...(shouldMarkDirty ? { dirtyAt: current.dirtyAt ?? validIso } : {}),
   });
 }
 
-/** Cihazdaki portfoy/islem verilerine dokunmadan yalnizca Drive oturum meta verilerini sifirlar. */
+/** Cihazdaki portfoy/islem verilerine dokunmadan yalnizca Drive oturum meta verilerini sifirlar ve donemi ilerletir. */
 export function resetDriveAccountSessionMeta(): DriveSyncMeta {
+  clearAllPendingLogicalSubmissions();
+  const current = readDriveSyncMeta();
   const storage = safeLocalStorage();
   if (storage) {
     try {
@@ -204,16 +241,22 @@ export function resetDriveAccountSessionMeta(): DriveSyncMeta {
   }
   return updateDriveSyncMeta({
     dirtyAt: null,
+    lastKnownRemoteFileId: null,
     lastKnownRemoteModifiedAt: null,
     lastAutoSyncAt: null,
     lastSyncedRemoteChecksum: null,
+    lastSyncErrorAt: null,
+    accountSwitchInProgress: false,
+    syncSessionEpoch: (current.syncSessionEpoch ?? 0) + 1,
     sessionNeedsRefresh: false,
     e2eeEnabled: false,
     e2eeSyncPaused: false,
+    hasRemoteConflict: false,
   });
 }
 
 export function clearDriveSyncTracking(): void {
+  clearAllPendingLogicalSubmissions();
   const storage = safeLocalStorage();
   if (!storage) return;
   try {
@@ -275,113 +318,14 @@ export function clearDriveWriteBrake(): void {
   }
 }
 
-export function findLatestStateRecordTimestamp(state: StoredAppState): string | null {
-  let maxMs = -1;
-  let maxIso: string | null = null;
-  const consider = (raw?: string | null) => {
-    const ms = parseValidIsoMs(raw);
-    if (ms !== null && ms > maxMs) {
-      maxMs = ms;
-      maxIso = raw!.trim();
-    }
-  };
-
-  for (const h of state.holdings) {
-    consider(h.updatedAt);
-    if (Array.isArray(h.trades)) {
-      for (const t of h.trades) consider(t.updatedAt);
-    }
-  }
-  for (const c of state.cashflows) consider(c.updatedAt);
-  for (const p of state.portfolios ?? []) {
-    consider(p.updatedAt);
-    consider(p.createdAt);
-  }
-  for (const q of state.quickEntries ?? []) consider(q.updatedAt);
-  if (state.deletedRecords) {
-    for (const ts of Object.values(state.deletedRecords)) consider(ts);
-  }
-  return maxIso;
-}
-
-export function evaluateDriveSyncFreshness(input: {
-  remoteModifiedAt?: string | null;
-  remoteExportedAt?: string | null;
-  localUpdatedAt?: string | null;
-  lastDriveBackupAt?: string | null;
-  lastKnownRemoteModifiedAt?: string | null;
-  lastSyncedRemoteChecksum?: string | null;
-  remoteChecksum?: string | null;
-  dirtyAt?: string | null;
-  isDemoData: boolean;
-  hasPersonalData: boolean;
-}): DriveFreshnessStatus {
-  const remoteMs = Math.max(
-    parseValidIsoMs(input.remoteModifiedAt) ?? -1,
-    parseValidIsoMs(input.remoteExportedAt) ?? -1,
-  );
-  if (remoteMs < 0) return "in_sync";
-
-  if (input.isDemoData || !input.hasPersonalData) {
-    return "remote_newer";
-  }
-
-  const localUpdatedMs = parseValidIsoMs(input.localUpdatedAt);
-  const lastBackupMs = parseValidIsoMs(input.lastDriveBackupAt);
-  const lastKnownRemoteMs = parseValidIsoMs(input.lastKnownRemoteModifiedAt);
-
-  if (input.dirtyAt) {
-    return "local_newer";
-  }
-
-  if (
-    input.remoteChecksum &&
-    input.lastSyncedRemoteChecksum &&
-    input.remoteChecksum === input.lastSyncedRemoteChecksum
-  ) {
-    return "in_sync";
-  }
-
-  const baselineMs = Math.max(lastBackupMs ?? -1, lastKnownRemoteMs ?? -1, localUpdatedMs ?? -1);
-  if (baselineMs < 0) {
-    return "remote_newer";
-  }
-  if (remoteMs > baselineMs + 2000) {
-    return "remote_newer";
-  }
-  if (localUpdatedMs !== null && localUpdatedMs > remoteMs + 2000) {
-    return "local_newer";
-  }
-  return "in_sync";
-}
-
 export function isLocalDataNewerThanBackup(input: {
   backupExportedAt: string;
   state: StoredAppState;
   meta?: DriveSyncMeta;
 }): { isLocalNewer: boolean; localTimestamp: string | null } {
-  if (input.state.isDemoData === true) {
-    return { isLocalNewer: false, localTimestamp: null };
-  }
-  const meta = input.meta ?? readDriveSyncMeta();
-  const backupMs = parseValidIsoMs(input.backupExportedAt);
-  const recordLatest = findLatestStateRecordTimestamp(input.state);
-
-  let maxLocalMs = -1;
-  let maxLocalIso: string | null = null;
-  for (const candidate of [meta.localUpdatedAt, meta.dirtyAt, recordLatest]) {
-    const ms = parseValidIsoMs(candidate);
-    if (ms !== null && ms > maxLocalMs) {
-      maxLocalMs = ms;
-      maxLocalIso = candidate!;
-    }
-  }
-
-  if (meta.dirtyAt) {
-    return { isLocalNewer: true, localTimestamp: maxLocalIso ?? meta.dirtyAt };
-  }
-  if (backupMs !== null && maxLocalMs > backupMs + 1000) {
-    return { isLocalNewer: true, localTimestamp: maxLocalIso };
-  }
-  return { isLocalNewer: false, localTimestamp: maxLocalIso };
+  return evalLocalNewer({
+    backupExportedAt: input.backupExportedAt,
+    state: input.state,
+    meta: input.meta ?? readDriveSyncMeta(),
+  });
 }

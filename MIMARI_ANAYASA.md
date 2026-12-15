@@ -11,6 +11,8 @@ Bu belge projedeki tüm geliştirme kararlarını bağlayan teknik anayasadır. 
   - Zaman/rastgelelik yan etkileri (`Math.random()`, doğrudan `Date.now()` ile finansal hesaplama — tarih parametre olarak geçilmelidir)
 
 ## 2. Parasal Hassasiyet (`decimal.js` ve `NUMERIC`)
+- **Aylık kayıt bütünlüğü** [PROJE İÇ KANITI] 14.12.2026 A3 kararı. Yeni bir aylık işlem ve şablonu birlikte doğrulanıp tek durum geçişinde kaydedilir. Şablondaki `firstOccurrenceCashflowId` ilk manuel kaydı tanımlar. Bağlı şablon `startMonth` ayında ikinci kayıt üretmez. İlk kaydın silinmesi bağı kaldırmaz. Eski bağsız veriye tutar, tarih veya açıklama benzerliğinden bağ atanmaz.
+- Bağlı ilk kaydın ayı şablonun başlangıç ayıyla tutarlı kalır. Düzenleme, yerel yükleme ve yedekten dönüş aynı kuralı uygular. Çelişkili güncelleme mevcut veriyi değiştirmeden reddedilir. Ürün davranışı PRD.md §4 kapsamındadır.
 - JavaScript `number` (IEEE-754 kayan nokta) ile para, lot, kur, oran veya yüzde hesabı **yapılamaz**.
 - Uygulama katmanındaki tüm finansal hesaplar **`decimal.js`** (`Decimal`, varsayılan **`ROUND_HALF_UP`**) ile yapılır; yuvarlama modu ve ondalık basamak sayısı açıkça belirtilir.
 - Matematik açık ve doğrulanabilirdir: FIFO/WAC maliyet, TWR/MWR getiri ve stopaj/vergi etkisi deterministik `Decimal` fonksiyonlarıyla hesaplanır.
@@ -26,9 +28,10 @@ Bu belge projedeki tüm geliştirme kararlarını bağlayan teknik anayasadır. 
 - **Veri Doğrulama:** Tüm API girdileri ve idempotent CSV/Excel/ekstre içe aktarımları sunucu sınırında şema doğrulamasından geçirilir; SQL sorguları yalnızca parametreli çalıştırılır.
 
 ## 4. Kuantum Dayanıklı Zero-Knowledge E2EE ve Veri Mahremiyeti
-- **İstemci Tarafı Şifreleme ve Parola Politikası:** Kullanıcının portföy, işlem, gelir-gider ve FIRE verileri cihazdan çıkmadan istemci tarafında `AES-256-GCM` + `Argon2id` anahtar türetme ile şifrelenir (minimum **10–12+ karakter** güçlü parola önerisi/doğrulaması). Neon veritabanında yalnızca şifreli metin (`ciphertext`) ve şifresiz metadata tutulur; şifrelendikten sonra düz metin kişisel finans verisi asla yazılmaz.
+- **İstemci Tarafı Şifreleme ve Parola Politikası:** Kullanıcının portföy, işlem, gelir-gider ve FIRE verileri Neon veritabanına veya Gelişmiş Gizlilik (E2EE) yedeğine çıkmadan önce istemci tarafında `AES-256-GCM` + `Argon2id` anahtar türetme ile şifrelenir (minimum **10–12+ karakter** güçlü parola önerisi/doğrulaması). Neon veritabanında yalnızca şifreli metin (`ciphertext`) ve şifresiz metadata tutulur; Neon'a düz metin kişisel finans verisi asla yazılmaz.
+- **Google Drive `appDataFolder` İki Modlu İstisnası (`[PROJE İÇ KANITI]` 13 Aralık 2026):** Yalnızca kullanıcının kendi izin verdiği Google Drive gizli uygulama klasörü (`drive.appdata`) yedeğinde, kolay kurtarma için Google sağlayıcı korumalı **Standart Yedekleme** (`kendi-rotan/backup/v2`, ek kasa parolası gerekmez) varsayılandır; istemci taraflı **Gelişmiş Gizlilik** (E2EE) isteğe bağlıdır. Bu istisna Neon, diğer uzak hedefler, sıfır-PII ve izin sınırları için genişletilemez.
 - **Bütünlük ve Kurtarma / Post-Kuantum Genişleme:** Yedek ve kasa paketleri **`SHA-256`** paket bütünlüğü doğrulamasından geçer. Kurtarma akışı `kendi-rotan/recovery/v1` şemasıyla uyumlu kalır ve mimari olarak post-kuantum `ML-KEM-768` (FIPS 203) hibrit anahtar sarmalama genişleme noktasına (envelope/versioned header) hazır tasarlanır.
-- **Senkron Ezme Koruması:** Şifreli uzak yedeğin (bulut/Neon/Drive) üzerine düz metin veya doğrulanmamış/boş içerik yazmayı engelleyen senkron koruması zorunludur.
+- **Senkron Ezme Koruması:** Şifreli uzak yedeğin (bulut/Neon/Drive) üzerine düz metin (Standart), doğrulanmamış veya boş içerik yazmayı engelleyen fail-closed senkron koruması zorunludur; şifreli yedeğin koruması otomatik düşürülemez.
 - **Banka Şifresi ve Screen Scraping Yasağı:** Banka şifresi istemek veya kırılgan ekran kazıma (screen scraping) kesinlikle yasaktır. Veri girişi 2 dokunuşla manuel giriş, idempotent CSV/Excel/ekstre içe aktarımı ve düşük sürtünmeli aylık net varlık anlık fotoğraf (snapshot) moduna dayanır.
 - **Taşınabilirlik (Lock-in Yasağı):** Kullanıcıyı kilitlemeyen tek tıkla şifreli dışa aktarım ve geri yükleme zorunludur.
 

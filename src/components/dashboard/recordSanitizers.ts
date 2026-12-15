@@ -131,6 +131,9 @@ export function sanitizeRecurringTemplates(raw: unknown): RecurringCashflowTempl
         Array.isArray(rec.revisions) && rec.revisions.length > 0
           ? rec.revisions[0]?.amount
           : undefined;
+      const hasFirstLink =
+        Object.hasOwn(item, "firstOccurrenceCashflowId") &&
+        (item as { firstOccurrenceCashflowId?: unknown }).firstOccurrenceCashflowId !== undefined;
       out.push(
         createRecurringTemplate({
           id: String(rec.id ?? ""),
@@ -145,6 +148,12 @@ export function sanitizeRecurringTemplates(raw: unknown): RecurringCashflowTempl
           note: typeof rec.note === "string" ? rec.note : "",
           revisions: Array.isArray(rec.revisions) ? rec.revisions : undefined,
           active: rec.active ?? true,
+          ...(hasFirstLink
+            ? {
+                firstOccurrenceCashflowId: (item as { firstOccurrenceCashflowId?: unknown })
+                  .firstOccurrenceCashflowId as string,
+              }
+            : {}),
         }),
       );
     } catch {

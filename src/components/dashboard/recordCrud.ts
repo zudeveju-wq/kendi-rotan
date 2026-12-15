@@ -14,6 +14,8 @@ import type { StoredAppState } from "./portfolioStoreDefaults";
 import { assertPositive, assertTradeDate, resolveHoldingCost, suggestUnitPrice } from "./recordCost";
 import { insertAt } from "./recordList";
 import { parseLocaleDecimal } from "./recordSanitizers";
+import { assertLinkedCashflowDateWithinStartMonth } from "./linkedCashflowDateGuard";
+import { buildSafeCashflowPatch } from "./tryAmountInput";
 import type {
   CashflowEditPatch,
   HoldingEditPatch,
@@ -210,10 +212,9 @@ export function applyCashflowUpdate(state: StoredAppState, id: string, patch: Ca
     throw new Error("Gelir-gider kaydı bulunamadı.");
   }
   const current = state.cashflows[index];
-  if (patch.amount !== undefined) {
-    assertPositive(patch.amount, "Tutar", 2);
-  }
-  const model = createCashflowEntry({ ...current, ...patch, id });
+  const safePatch = buildSafeCashflowPatch(patch);
+  const model = createCashflowEntry({ ...current, ...safePatch, id: current.id });
+  assertLinkedCashflowDateWithinStartMonth(state.recurringTemplates, current.id, model.flowDate);
   const cashflows = state.cashflows.slice();
   cashflows[index] = {
     id: model.id,

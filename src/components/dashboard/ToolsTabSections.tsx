@@ -15,6 +15,7 @@ import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { tr } from "@/content/tr";
 import { trLegal } from "@/content/trLegal";
 import { buildMaskedDiagnosticSummary } from "@/core/observability/blackBox";
+import { lockDriveSessionPassphrase } from "@/components/backup/driveSessionMemory";
 import { disconnectGoogleDrive } from "@/lib/backup/googleDriveAuth";
 import { SupportFooter } from "./SupportFooter";
 
@@ -236,6 +237,7 @@ export function ToolsDataImportGroup({
             label={tr.tools.dataControls.clearAllBtn}
             confirmLabel={tr.tools.dataControls.clearAllConfirm}
             onConfirm={() => {
+              lockDriveSessionPassphrase();
               void disconnectGoogleDrive().catch(() => undefined);
               onClearAll();
             }}

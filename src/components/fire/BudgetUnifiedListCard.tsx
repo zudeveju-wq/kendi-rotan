@@ -134,6 +134,7 @@ export function BudgetUnifiedListCard({
           selectedMonth={selectedMonth}
           allManualCashflows={allManualCashflows}
           selectedMonthEntries={selectedMonthEntries}
+          recurringTemplates={recurringTemplates}
           customCategories={customCategories}
           onAddCustomCategory={onAddCustomCategory}
           onRemoveCashflow={onRemoveCashflow}

@@ -18,16 +18,26 @@ import {
 } from "@/components/fire/cashflowLabels";
 import type { CustomCashflowCategory, CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
 import { QuickCategoryTagRow } from "@/components/fire/QuickCategoryTagRow";
-import { PrivateNumberInput, RecordEditSheet, pickDraft } from "./recordUi";
+import { PrivateNumberInput, RecordEditSheet } from "./recordUi";
+import {
+  formatLinkedFirstOccurrenceDateError,
+  isFlowDateWithinStartMonth,
+  isLinkedCashflowDateError,
+} from "@/components/dashboard/linkedCashflowDateGuard";
+import { parseStrictTryAmount } from "@/components/dashboard/tryAmountInput";
+
+const DATE_ERROR_ID = "cashflow-edit-date-error";
 
 export function CashflowEditSheet({
   entry,
+  linkedStartMonth,
   customCategories = [],
   onAddCustomCategory,
   onClose,
   onSave,
 }: {
   entry: CashflowEntry;
+  linkedStartMonth?: string;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
   onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onClose: () => void;
@@ -40,6 +50,7 @@ export function CashflowEditSheet({
   const [amount, setAmount] = useState(isPrivacyMode ? "" : entry.amount);
   const [note, setNote] = useState(entry.note ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
   const isIncome = isIncomeFlowType(flowType);
   const activeFlow: CustomCategoryFlow = isIncome ? "INCOME" : "EXPENSE";
   const categories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
@@ -50,18 +61,30 @@ export function CashflowEditSheet({
   const save = (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    setDateError(null);
     try {
+      const preserveMaskedAmount = isPrivacyMode && amount.trim() === "";
+      const validatedAmount = preserveMaskedAmount ? undefined : parseStrictTryAmount(amount, "Tutar");
+      if (linkedStartMonth !== undefined && !isFlowDateWithinStartMonth(flowDate, linkedStartMonth)) {
+        setDateError(formatLinkedFirstOccurrenceDateError(linkedStartMonth));
+        return;
+      }
       onSave({
         flowType,
         category: category as CashflowCategory,
         flowDate,
-        amount: pickDraft(amount, entry.amount, isPrivacyMode),
+        ...(validatedAmount !== undefined ? { amount: validatedAmount } : {}),
         currency: "TRY",
         note: note.trim(),
       });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Kayıt güncellenemedi.");
+      const message = err instanceof Error ? err.message : "Kayıt güncellenemedi.";
+      if (isLinkedCashflowDateError(err)) {
+        setDateError(message);
+      } else {
+        setError(message);
+      }
     }
   };
 
@@ -111,15 +134,32 @@ export function CashflowEditSheet({
             ))}
           </select>
         </label>
-        <PrivateNumberInput label="Tutar (TL)" value={amount} masked={isPrivacyMode} testId="cashflow-edit-amount" onChange={setAmount} />
+        <PrivateNumberInput
+          label="Tutar (TL)"
+          value={amount}
+          masked={isPrivacyMode}
+          testId="cashflow-edit-amount"
+          onChange={(next) => {
+            setAmount(next);
+            if (error) setError(null);
+          }}
+        />
         <label className="block text-xs text-slate-600">
           Tarih
           <input
             className="input-field kr-tabular mt-1 w-full"
             type="date"
             data-testid="cashflow-edit-date"
+            aria-invalid={dateError ? "true" : "false"}
+            aria-describedby={dateError ? DATE_ERROR_ID : undefined}
             value={flowDate}
-            onChange={(event) => setFlowDate(event.target.value)}
+            onChange={(event) => {
+              const nextDate = event.target.value;
+              setFlowDate(nextDate);
+              if (dateError && (linkedStartMonth === undefined || isFlowDateWithinStartMonth(nextDate, linkedStartMonth))) {
+                setDateError(null);
+              }
+            }}
           />
         </label>
         <label className="block text-xs text-slate-600 sm:col-span-2">
@@ -132,7 +172,12 @@ export function CashflowEditSheet({
             onChange={(event) => setNote(event.target.value)}
           />
         </label>
-        {error ? <p className="kr-alert-error sm:col-span-2">{error}</p> : null}
+        {dateError ? (
+          <p id={DATE_ERROR_ID} role="alert" data-testid="cashflow-edit-date-error" className="kr-alert-error sm:col-span-2">
+            {dateError}
+          </p>
+        ) : null}
+        {error ? <p role="alert" className="kr-alert-error sm:col-span-2">{error}</p> : null}
         <button type="submit" className="kr-btn-primary" data-testid="cashflow-edit-save">
           Kaydet
         </button>

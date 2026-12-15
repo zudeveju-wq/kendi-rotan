@@ -2,6 +2,16 @@
 
 Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve kalıcı önlemleri kaydetmek için kullanılır.
 
+### [2026-12-15] Playwright Windows `webServer` kapanış takılması ve portal yarışı [PROJE İÇ KANITI]
+- **Bağlam** — `npx playwright test` (4/4 geçtiği halde) Windows kısıtlı ortamda 120s'de takılıyordu; ayrıca `BottomSheetShell` açılırken ilk render ile portal geçişi arasında `scrollIntoViewIfNeeded` DOM'dan kopuyordu.
+- **Kök neden** — Playwright `webServer` Windows'ta `gracefulShutdown` desteklemez ve `taskkill /pid <PID> /T /F` çağırır; kısıtlı Windows oturumunda `taskkill` `exit 1` verince sunucu açık kalır. `BottomSheetShell` ilk renderda `<main>` içinde, `useEffect` sonrasında `document.body` portalında çizilir.
+- **Kalıcı önlem** — `e2e/playwrightServerLifecycle.ts` (`globalSetup` + teardown) `next start` sürecini doğrudan `child.kill("SIGTERM")` ile temiz kapatır (`exit 0`, ~20s). E2E testleri portala yerleşmiş `body > div > [data-testid="..."]` seçicisini bekler.
+
+### [2026-12-14] Aylık giderin iki kez sayılması [PROJE İÇ KANITI]
+- **Bağlam** — R1 Playwright kayıtlarında tek 123,45 TL gider için Bütçe 246,90 TL gösterdi. Mobil test geçti.
+- **Kök neden** — Manuel kayıt ve şablon farklı kimlikler üretti. Depodaki kayıt sayısı görünür toplamın doğruluğunu göstermedi.
+- **Kalıcı önlem** — PRD.md §4 ve MIMARI_ANAYASA.md §2 uyarınca ilk oluşum bağını koru. Gider ve net tutarın tamamını işareti ve kuruşuyla doğrula. Alt dize kontrolünde 10,00 değeri de 0,00 beklentisini karşılayabilir. Düzenleme, silme, geri alma, yenileme ve sonraki ayı ayrı sına.
+
 ## Kayıt Şablonu
 ```markdown
 ### [YYYY-AA-GG] Kısa Başlık

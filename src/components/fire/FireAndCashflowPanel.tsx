@@ -49,6 +49,10 @@ export interface FireAndCashflowPanelProps {
     expectedRealReturn?: string;
   }) => void;
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
+  onAddCashflowWithRecurringTemplate?: (
+    cashflow: Omit<CashflowEntryInput, "id">,
+    template: Omit<RecurringCashflowTemplateInput, "id">,
+  ) => void;
   onRemoveCashflow: (id: string) => void;
   onUpdateCashflow: (id: string, patch: CashflowEditPatch) => void;
   onAddRecurringTemplate?: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
@@ -80,6 +84,7 @@ export function FireAndCashflowPanel({
   initialSubTab = "budget",
   onUpdateFireSettings,
   onAddCashflow,
+  onAddCashflowWithRecurringTemplate,
   onRemoveCashflow,
   onUpdateCashflow,
   onAddRecurringTemplate,
@@ -361,7 +366,7 @@ export function FireAndCashflowPanel({
           onAddCustomCategory={onAddCustomCategory}
           onClose={() => setIsCashflowSheetOpen(false)}
           onAddCashflow={onAddCashflow}
-          onAddRecurringTemplate={onAddRecurringTemplate}
+          onAddCashflowWithRecurringTemplate={onAddCashflowWithRecurringTemplate}
           onAddedMonth={setSelectedMonth}
         />
       ) : null}

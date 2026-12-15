@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBackupEnvelope, serializeBackupEnvelope, type BackupEnvelope } from "../backupEnvelope";
+import { createEncryptedDriveBackup, type EncryptedDriveBackupPackage } from "../encryptedDriveBackup";
 import {
   DRIVE_APPDATA_SCOPE,
   authorizeGoogleDrive,
@@ -17,7 +18,7 @@ import {
   startRedirectAuth,
   uploadBackupToDrive,
 } from "../googleDriveBackup";
-import { makePayload } from "./backupFixtures";
+import { makePayload, uploadedMedia } from "./backupFixtures";
 
 const NOW = new Date("2026-12-08T15:00:00.000Z");
 const TOKEN = "ya29.test-token-secret";
@@ -27,6 +28,7 @@ type Call = { url: string; init: RequestInit };
 let calls: Call[];
 let fetchMock: ReturnType<typeof vi.fn>;
 let envelope: BackupEnvelope;
+let encryptedPkg: EncryptedDriveBackupPackage;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -46,6 +48,10 @@ beforeEach(async () => {
   clearGoogleDriveToken();
   vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "client-id.apps.googleusercontent.com");
   envelope = await createBackupEnvelope(makePayload(), { now: NOW });
+  encryptedPkg = await createEncryptedDriveBackup(makePayload(), "DriveTestParola10!", {
+    now: NOW,
+    kdfParams: { memoryKiB: 16_384, iterations: 2, parallelism: 1, hashLength: 32 },
+  });
 });
 
 afterEach(() => {
@@ -245,6 +251,23 @@ describe("redirect akisi (OAuth 2.1 Code + PKCE S256) ve CSRF state korumasi", (
 });
 
 describe("Drive API v3 islemleri", () => {
+  it.each(["different", "short", "offline", "partial"])("geri okuma başarısızsa yüklemeyi onaylamaz: %s", async (reason) => {
+    const original = serializeBackupEnvelope(envelope);
+    const other = await createBackupEnvelope({ ...makePayload(), usdTryRate: "41.72" });
+    mockFetch(({ url, init }) => {
+      if (init.method === "POST") return json({ id: FILE_ID, modifiedTime: NOW.toISOString() });
+      if (!url.includes("alt=media")) return json({ files: [] });
+      if (reason === "offline") throw new TypeError("offline");
+      if (reason === "partial") return new Response(original, { status: 206 });
+      return new Response(reason === "short" ? original.slice(0, -1) : serializeBackupEnvelope(other));
+    });
+    await expect(uploadBackupToDrive(TOKEN, envelope)).rejects.toMatchObject({
+      code: reason === "offline" ? "NETWORK" : "CHECKSUM_MISMATCH",
+    });
+    expect(calls[2].init.cache).toBe("no-store");
+    expect(calls).toHaveLength(3);
+  });
+
   it("yedek yoksa metadata null doner ve yalnizca appDataFolder'da arar", async () => {
     mockFetch(() => json({ files: [] }));
     await expect(getDriveBackupMetadata(TOKEN)).resolves.toBeNull();
@@ -255,13 +278,21 @@ describe("Drive API v3 islemleri", () => {
     expect((calls[0].init.headers as Record<string, string>).Authorization).toBe(`Bearer ${TOKEN}`);
   });
 
-  it("dosya yoksa multipart POST ile appDataFolder altina olusturur", async () => {
-    mockFetch(({ init }) =>
-      init.method === "POST"
+  it("bos hedefte Standart veya E2EE paketi POST ile olusturur; uzakta E2EE varken Standart yuklemeyi reddeder", async () => {
+    mockFetch(({ url, init }) => {
+      if (url.endsWith(`/${FILE_ID}?alt=media`)) return new Response(uploadedMedia(calls[1].init));
+      return init.method === "POST"
         ? json({ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" })
-        : json({ files: [] }),
-    );
-    const meta = await uploadBackupToDrive(TOKEN, envelope);
+        : json({ files: [] });
+    });
+    const stdMeta = await uploadBackupToDrive(TOKEN, envelope);
+    expect(stdMeta).toEqual({ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" });
+    const stdPost = calls[1];
+    expect(stdPost.init.method).toBe("POST");
+    expect(String(stdPost.init.body)).toContain(serializeBackupEnvelope(envelope));
+
+    calls = [];
+    const meta = await uploadBackupToDrive(TOKEN, encryptedPkg);
     expect(meta).toEqual({ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" });
     const post = calls[1];
     const url = new URL(post.url);
@@ -271,27 +302,40 @@ describe("Drive API v3 islemleri", () => {
     const body = String(post.init.body);
     expect(body).toContain('"parents":["appDataFolder"]');
     expect(body).toContain('"name":"kendi-rotan-yedek.json"');
-    expect(body).toContain(serializeBackupEnvelope(envelope));
+    expect(body).toContain(JSON.stringify(encryptedPkg));
+
+    // Uzakta mevcut dosya varken tek dosya uzerine kosulsuz PATCH durdurulur (REMOTE_OVERWRITE_BLOCKED)
+    let patchOrPostCount = 0;
+    mockFetch(({ url: reqUrl, init }) => {
+      if (reqUrl.includes("/upload/drive/v3/files") && (init.method === "POST" || init.method === "PATCH")) {
+        patchOrPostCount += 1;
+      }
+      if (reqUrl.includes("alt=media")) {
+        return new Response(JSON.stringify(encryptedPkg), { status: 200 });
+      }
+      return json({ files: [{ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" }] });
+    });
+    await expect(uploadBackupToDrive(TOKEN, envelope)).rejects.toMatchObject({ code: "REMOTE_OVERWRITE_BLOCKED" });
+    await expect(uploadBackupToDrive(TOKEN, encryptedPkg)).rejects.toMatchObject({ code: "REMOTE_OVERWRITE_BLOCKED" });
+    expect(patchOrPostCount).toBe(0);
   });
 
-  it("dosya varsa PATCH uploadType=media ile gunceller", async () => {
-    mockFetch(({ init }) =>
-      init.method === "PATCH"
-        ? json({ id: FILE_ID, modifiedTime: "2026-12-09T10:00:00.000Z" })
-        : json({ files: [{ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" }] }),
-    );
-    await uploadBackupToDrive(TOKEN, envelope);
-    const patch = calls[1];
-    const url = new URL(patch.url);
-    expect(patch.init.method).toBe("PATCH");
-    expect(url.pathname).toBe(`/upload/drive/v3/files/${FILE_ID}`);
-    expect(url.searchParams.get("uploadType")).toBe("media");
-    expect(patch.init.body).toBe(serializeBackupEnvelope(envelope));
+  it("mevcut dosya varken kosulsuz PATCH gondermez ve REMOTE_OVERWRITE_BLOCKED ile korur", async () => {
+    let patchCalls = 0;
+    mockFetch(({ init }) => {
+      if (init.method === "PATCH") {
+        patchCalls += 1;
+        return json({ id: FILE_ID, modifiedTime: "2026-12-09T10:00:00.000Z" });
+      }
+      return json({ files: [{ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" }] });
+    });
+    await expect(uploadBackupToDrive(TOKEN, encryptedPkg)).rejects.toMatchObject({ code: "REMOTE_OVERWRITE_BLOCKED" });
+    expect(patchCalls).toBe(0);
   });
 
   it("bozulmus zarfi Drive'a yuklemeden once reddeder", async () => {
     mockFetch(() => json({ files: [] }));
-    const broken = { ...envelope, checksumSha256: "0".repeat(64) };
+    const broken = { ...encryptedPkg, integritySha256: "0".repeat(64) };
     await expect(uploadBackupToDrive(TOKEN, broken)).rejects.toMatchObject({ code: "CHECKSUM_MISMATCH" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
