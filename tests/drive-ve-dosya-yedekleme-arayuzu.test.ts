@@ -1,27 +1,20 @@
 // @vitest-environment happy-dom
+import { uploadedMedia } from "@/lib/backup/__tests__/backupFixtures";
 import fs from "node:fs";
 import path from "node:path";
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DriveAndFileBackupCard } from "@/components/backup/DriveAndFileBackupCard";
-import {
-  DRIVE_LAST_BACKUP_STORAGE_KEY,
-  DRIVE_PENDING_INTENT_STORAGE_KEY,
-  savePendingDriveIntent,
-} from "@/components/backup/backupUiHelpers";
+import { DRIVE_LAST_BACKUP_STORAGE_KEY, DRIVE_PENDING_INTENT_STORAGE_KEY, savePendingDriveIntent } from "@/components/backup/backupUiHelpers";
+import { lockDriveSessionPassphrase, unlockDriveSessionPassphrase } from "@/components/backup/driveSessionMemory";
 import { ToolsTab } from "@/components/dashboard/ToolsTab";
 import { buildDashboardInsights } from "@/components/dashboard/dashboardInsights";
 import { createDefaultState, type StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { ActionToastProvider } from "@/components/ui/ActionToastProvider";
 import { createBackupEnvelope, serializeBackupEnvelope } from "@/lib/backup/backupEnvelope";
-import {
-  DRIVE_APPDATA_SCOPE,
-  clearGoogleDriveToken,
-  getCachedAccessToken,
-  requestAccessTokenWithPopup,
-} from "@/lib/backup/googleDriveAuth";
+import { DRIVE_APPDATA_SCOPE, clearGoogleDriveToken, getCachedAccessToken, requestAccessTokenWithPopup } from "@/lib/backup/googleDriveAuth";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -94,6 +87,7 @@ async function selectBackupFile(host: HTMLDivElement, file: File) {
 
 beforeEach(() => {
   clearGoogleDriveToken();
+  lockDriveSessionPassphrase();
   window.localStorage.clear();
   window.sessionStorage.clear();
   window.history.replaceState(null, "", "/ayarlar");
@@ -109,6 +103,7 @@ afterEach(() => {
     entry.host.remove();
   }
   clearGoogleDriveToken();
+  lockDriveSessionPassphrase();
   vi.restoreAllMocks();
   if (ORIGINAL_CLIENT_ID === undefined) delete process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   else process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID = ORIGINAL_CLIENT_ID;
@@ -122,13 +117,18 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
       now: new Date("2026-12-08T10:30:00.000Z"),
     });
     const remoteJson = serializeBackupEnvelope(remoteEnvelope);
+    let uploaded = "";
 
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
       if (url === "/api/auth/drive/exchange" || url === "/api/auth/drive/refresh") {
         return new Response(JSON.stringify({ accessToken: "drive-token-1", expiresIn: 3600, hasRefreshCookie: true }), { status: 200 });
       }
+      if (url.includes("/drive/v3/files/generateIds")) {
+        return new Response(JSON.stringify({ ids: ["drive_file_001"] }), { status: 200 });
+      }
       if (url.includes("/upload/drive/v3/files") && init?.method === "POST") {
+        uploaded = uploadedMedia(init);
         return new Response(JSON.stringify({ id: "drive_file_001", modifiedTime: "2026-12-08T11:00:00.000Z" }), { status: 200 });
       }
       if (url.includes("spaces=appDataFolder")) {
@@ -136,7 +136,7 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
         return new Response(JSON.stringify({ files: hasBackup ? [{ id: "drive_file_001", modifiedTime: "2026-12-08T11:00:00.000Z" }] : [] }), { status: 200 });
       }
       if (url.includes("alt=media")) {
-        return new Response(remoteJson, { status: 200 });
+        return new Response(window.localStorage.getItem(DRIVE_LAST_BACKUP_STORAGE_KEY) ? remoteJson : uploaded);
       }
       return new Response("not found", { status: 404 });
     });
@@ -146,12 +146,12 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
       "Henüz Google Drive yedeği alınmadı",
     );
 
+    unlockDriveSessionPassphrase("DriveUiParola2026!");
     await act(async () => {
       host.querySelector<HTMLButtonElement>('[data-testid="drive-backup-btn"]')!.click();
     });
-    await waitMs();
+    await vi.waitFor(() => expect(host.querySelector('[data-testid="drive-last-backup-status"]')?.textContent).toContain("Son yedek:"), { timeout: 3000 });
     expect(fetchSpy).toHaveBeenCalled();
-    expect(host.querySelector('[data-testid="drive-last-backup-status"]')?.textContent).toContain("Son yedek:");
     expect(host.querySelector('[data-testid="action-toast-message"]')?.textContent).toContain("Google Drive");
 
     await waitMs(480);
@@ -185,7 +185,7 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     expect(host.querySelector('[data-testid="action-toast-message"]')?.textContent).toContain(
       "Drive yedeği geri yüklendi (1 varlık, 1 işlem).",
     );
-  });
+  }, 15_000);
 
   it("dosya yedeği indirir, geçerli dosyayı onaylı geri yükler ve bozuk SHA-256 dosyasında veriyi korur", async () => {
     const createUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:yedek-test");
@@ -300,6 +300,7 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     };
     const assignSpy = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
     const { host } = mountBackupCard(makeUserState());
+    unlockDriveSessionPassphrase("DriveUiParola2026!");
 
     const refreshSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 401 }));
     await act(async () => {

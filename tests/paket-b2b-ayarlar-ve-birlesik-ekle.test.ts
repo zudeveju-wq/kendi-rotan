@@ -149,7 +149,7 @@ describe("Paket B2-B — 2. Birleşik + Ekleme Menüsü (TradeEntrySheet 3 Sekme
 describe("Paket B2-B — 3. CashflowAddSheet 2500 Yok + Her Ay Tekrarla", () => {
   it("varsayılan tutar 2500 içermez ve Her ay tekrarla varsayılan kapalıdır", () => {
     const onAddCashflow = vi.fn();
-    const onAddRecurringTemplate = vi.fn();
+    const onAddCashflowWithRecurringTemplate = vi.fn();
 
     mountElement(
       createElement(CashflowAddSheet, {
@@ -157,7 +157,7 @@ describe("Paket B2-B — 3. CashflowAddSheet 2500 Yok + Her Ay Tekrarla", () => 
         initialFlowType: "VARIABLE_EXPENSE",
         onClose: vi.fn(),
         onAddCashflow,
-        onAddRecurringTemplate,
+        onAddCashflowWithRecurringTemplate,
       }),
     );
 
@@ -192,16 +192,14 @@ describe("Paket B2-B — 3. CashflowAddSheet 2500 Yok + Her Ay Tekrarla", () => 
       submitBtn.click();
     });
 
-    expect(onAddCashflow).toHaveBeenCalledTimes(1);
-    expect(onAddCashflow).toHaveBeenCalledWith(
+    expect(onAddCashflow).toHaveBeenCalledTimes(0);
+    expect(onAddCashflowWithRecurringTemplate).toHaveBeenCalledTimes(1);
+    expect(onAddCashflowWithRecurringTemplate).toHaveBeenCalledWith(
       expect.objectContaining({
         amount: "1200",
         flowDate: "2026-12-15",
         isRecurring: true,
       }),
-    );
-    expect(onAddRecurringTemplate).toHaveBeenCalledTimes(1);
-    expect(onAddRecurringTemplate).toHaveBeenCalledWith(
       expect.objectContaining({
         amount: "1200",
         dayOfMonth: 18,

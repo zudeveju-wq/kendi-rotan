@@ -16,6 +16,8 @@ import { tr } from "@/content/tr";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import { formatHistoricalFxRefreshToast } from "./historicalFxReprice";
 import type { RenewTermDepositPayload } from "./termDepositWrites";
+import { validateLinkedCashflowAndTemplatePreflight } from "./recurringCashflowCommit";
+import { validateCashflowPreflight, validateRecurringTemplatePreflight } from "./tryAmountInput";
 import type { StoredAppState, usePortfolioStore } from "./usePortfolioStore";
 import type {
   CashflowEditPatch,
@@ -42,14 +44,22 @@ export function useDashboardFeedbackActions(
   const confirmCleanStart = useCallback(() => {
     const commit = pendingDemoCommit;
     setPendingDemoCommit(null);
-    commit?.(true);
-  }, [pendingDemoCommit]);
+    try {
+      commit?.(true);
+    } catch (err) {
+      showToast((err as Error).message, "warning");
+    }
+  }, [pendingDemoCommit, showToast]);
 
   const confirmKeepDemo = useCallback(() => {
     const commit = pendingDemoCommit;
     setPendingDemoCommit(null);
-    commit?.(false);
-  }, [pendingDemoCommit]);
+    try {
+      commit?.(false);
+    } catch (err) {
+      showToast((err as Error).message, "warning");
+    }
+  }, [pendingDemoCommit, showToast]);
 
   const cancelDemoConfirm = useCallback(() => {
     setPendingDemoCommit(null);
@@ -195,14 +205,36 @@ export function useDashboardFeedbackActions(
         showToast("Varlık seçili portföye taşındı.", "success");
       },
       addCashflow: (input: Omit<CashflowEntryInput, "id">) => {
+        const validated = validateCashflowPreflight(input);
         runOrAskDemo((clearDemoFirst) => {
           prepareDemoChoice(clearDemoFirst);
-          store.addCashflow(input);
+          store.addCashflow(validated);
           showToast(
-            isIncomeFlowType(input.flowType) ? "Gelir kaydı eklendi." : "Gider kaydı eklendi.",
+            isIncomeFlowType(validated.flowType) ? "Gelir kaydı eklendi." : "Gider kaydı eklendi.",
             "success",
           );
         });
+      },
+      addCashflowWithRecurringTemplate: (
+        cashflowInput: Omit<CashflowEntryInput, "id">,
+        templateInput: Omit<RecurringCashflowTemplateInput, "id">,
+      ) => {
+        const validated = validateLinkedCashflowAndTemplatePreflight(cashflowInput, templateInput);
+        const message = isIncomeFlowType(validated.cashflow.flowType)
+          ? "Düzenli gelir kaydı ve şablonu eklendi."
+          : "Düzenli gider kaydı ve şablonu eklendi.";
+        if (store.isDemoData) {
+          setPendingDemoCommit(() => (clearDemoFirst: boolean) => {
+            store.addCashflowWithRecurringTemplate(validated.cashflow, validated.template, {
+              clearDemoFirst,
+            });
+            showToast(message, "success");
+          });
+          return undefined;
+        }
+        const created = store.addCashflowWithRecurringTemplate(validated.cashflow, validated.template);
+        showToast(message, "success");
+        return created;
       },
       removeCashflow: (id: string) => {
         store.removeCashflow(id);
@@ -213,15 +245,16 @@ export function useDashboardFeedbackActions(
         showToast("Gelir/gider kaydı güncellendi.", "success");
       },
       addRecurringTemplate: (input: Omit<RecurringCashflowTemplateInput, "id">) => {
+        const validated = validateRecurringTemplatePreflight(input);
         if (store.isDemoData) {
           setPendingDemoCommit(() => (clearDemoFirst: boolean) => {
             prepareDemoChoice(clearDemoFirst);
-            store.addRecurringTemplate(input);
+            store.addRecurringTemplate(validated);
             showToast("Düzenli nakit akışı şablonu eklendi.", "success");
           });
           return undefined;
         }
-        const created = store.addRecurringTemplate(input);
+        const created = store.addRecurringTemplate(validated);
         showToast("Düzenli nakit akışı şablonu eklendi.", "success");
         return created;
       },

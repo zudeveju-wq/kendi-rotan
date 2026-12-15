@@ -17,12 +17,25 @@ const PENDING_INTENT_TTL_MS = 10 * 60 * 1000;
 
 export type DrivePendingIntent = "backup" | "restore" | "refresh" | "switch";
 
+export interface VerifiedDriveWriteBaseline {
+  fileId: string;
+  modifiedTime: string;
+  checksum: string;
+  hasEncryptedHistory?: boolean;
+}
+
 export interface PendingRestorePreview {
   source: "drive" | "file";
   envelope: BackupEnvelope;
   summary: BackupSummary;
   fileName?: string;
+  remoteFileId?: string | null;
   remoteModifiedTime?: string | null;
+  remoteChecksum?: string | null;
+  writeBaseline?: VerifiedDriveWriteBaseline | null;
+  startedEpoch?: number;
+  isHistoricalRollback?: boolean;
+  keepConflictFlag?: boolean;
   localNewerWarning?: boolean;
   localUpdatedAt?: string | null;
 }

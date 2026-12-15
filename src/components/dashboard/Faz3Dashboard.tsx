@@ -26,6 +26,7 @@ import {
 } from "@/core/finance";
 import { DashboardChrome } from "./DashboardChrome";
 import { DashboardSyncBadge } from "./DashboardSyncBadge";
+import { DriveSyncAttentionBar, openBackupSettingsSection } from "./DriveSyncAttentionBar";
 import { MarketRefreshBadge } from "./MarketRefreshBadge";
 import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays";
 import { DemoDataBanner } from "./DemoDataBanner";
@@ -68,14 +69,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
     state, hydrated, userMutationSeq: store.userMutationSeq, onRestoreState: feedback.restoreState,
   });
 
-  const openSyncPanel = () => {
-    setActiveTab("araclar");
-    if (typeof window !== "undefined") {
-      window.setTimeout(() => {
-        document.querySelector<HTMLElement>('[data-testid="drive-file-backup-card"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 80);
-    }
-  };
+  const openSyncPanel = () => openBackupSettingsSection(setActiveTab);
 
   const openTradeSheet = () => setOverviewSheet("trade");
   const openQuickAddDrawer = () => setQuickAddOpen(true);
@@ -220,13 +214,23 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
             <DashboardSyncBadge
               autoSyncEnabled={driveAutoSync.autoSyncEnabled}
               isAutoSyncing={driveAutoSync.isAutoSyncing}
+              e2eeSyncPaused={driveAutoSync.syncMeta.e2eeSyncPaused}
+              hasConflict={Boolean(driveAutoSync.syncMeta.hasRemoteConflict || (driveAutoSync.conflictBranches?.length ?? 0) > 0 || driveAutoSync.newerRemoteBackup || driveAutoSync.pendingRemotePreview)}
               sessionNeedsRefresh={driveAutoSync.syncMeta.sessionNeedsRefresh}
+              lastSyncErrorAt={driveAutoSync.syncMeta.lastSyncErrorAt}
+              lastSuccessAt={driveAutoSync.syncMeta.lastAutoSyncAt}
               dirtyAt={driveAutoSync.syncMeta.dirtyAt}
               onClick={openSyncPanel}
             />
           }
         />
 
+        <DriveSyncAttentionBar
+          autoSyncEnabled={driveAutoSync.autoSyncEnabled}
+          isAutoSyncing={driveAutoSync.isAutoSyncing}
+          syncMeta={driveAutoSync.syncMeta}
+          onOpenBackupSettings={openSyncPanel}
+        />
         <DriveNewerBackupBanner driveAutoSync={driveAutoSync} />
         {hydrated && store.isDemoData ? <DemoDataBanner onClearDemoAndStart={feedback.clearDemoAndStart} /> : null}
 
@@ -311,6 +315,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                   onAddCustomCategory={store.addCustomCashflowCategory}
                   onUpdateFireSettings={store.updateFireSettings}
                   onAddCashflow={feedback.addCashflow}
+                  onAddCashflowWithRecurringTemplate={feedback.addCashflowWithRecurringTemplate}
                   onRemoveCashflow={feedback.removeCashflow}
                   onUpdateCashflow={feedback.updateCashflow}
                   onAddRecurringTemplate={feedback.addRecurringTemplate}
@@ -358,10 +363,10 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
         snapshots={state.netWorthSnapshots} quickEntries={state.quickEntries}
         lastUndo={store.lastUndo} onUndoDelete={store.undoLastDelete} onDismissUndo={store.dismissUndo}
         onSubmitTrade={feedback.recordTrade} onAddCashflow={feedback.addCashflow}
+        onAddCashflowWithRecurringTemplate={feedback.addCashflowWithRecurringTemplate}
         onAddTermDeposit={feedback.addTermDeposit}
         onAddDebt={feedback.addDebt}
         onOpenDebtSheet={() => setOverviewSheet("debt")}
-        onAddRecurringTemplate={feedback.addRecurringTemplate}
         customCategories={state.customCashflowCategories ?? []}
         onAddCustomCategory={store.addCustomCashflowCategory}
         onAddSnapshot={feedback.addNetWorthSnapshot}

@@ -15,6 +15,12 @@ import {
   type BackupPayload,
   type CreateBackupOptions,
 } from "./backupEnvelope";
+import {
+  computeDriveChainIntegrity,
+  isSameDriveChainMeta,
+  verifyOptionalDriveChain,
+  type DriveBackupChainMeta,
+} from "./driveVersionChain";
 
 export const ENCRYPTED_DRIVE_BACKUP_FORMAT = "kendi-rotan/backup-e2ee/v1" as const;
 export const ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION = 1 as const;
@@ -26,6 +32,8 @@ export interface EncryptedDriveBackupPackage {
   exportedAt: string;
   appVersion: string;
   integritySha256: string;
+  driveChain?: DriveBackupChainMeta;
+  chainIntegritySha256?: string;
   encryptedEnvelope: EncryptedEnvelopeV2;
 }
 
@@ -83,6 +91,10 @@ export async function createEncryptedDriveBackup(
     ...(options.kdfParams ? { kdfParams: options.kdfParams } : {}),
   });
   const integritySha256 = await computePayloadChecksum(encryptedEnvelope);
+  const validatedChain = innerEnvelope.driveChain;
+  const chainIntegritySha256 = validatedChain
+    ? await computeDriveChainIntegrity(integritySha256, validatedChain)
+    : undefined;
 
   return {
     schemaVersion: ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION,
@@ -90,6 +102,7 @@ export async function createEncryptedDriveBackup(
     exportedAt: innerEnvelope.exportedAt,
     appVersion: innerEnvelope.appVersion,
     integritySha256,
+    ...(validatedChain && chainIntegritySha256 ? { driveChain: validatedChain, chainIntegritySha256 } : {}),
     encryptedEnvelope,
   };
 }
@@ -133,12 +146,15 @@ export async function validateEncryptedDriveBackupPackage(
     );
   }
 
+  const verifiedChain = await verifyOptionalDriveChain(parsed, parsed.integritySha256);
+
   return {
     schemaVersion: ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION,
     format: ENCRYPTED_DRIVE_BACKUP_FORMAT,
     exportedAt: parsed.exportedAt,
     appVersion: parsed.appVersion,
     integritySha256: parsed.integritySha256,
+    ...(verifiedChain ?? {}),
     encryptedEnvelope: validatedEnvelope,
   };
 }
@@ -171,5 +187,12 @@ export async function decryptEncryptedDriveBackup(
     );
   }
 
-  return parseAndValidateBackupEnvelope(decrypted);
+  const innerEnvelope = await parseAndValidateBackupEnvelope(decrypted);
+  if (!isSameDriveChainMeta(pkg.driveChain, innerEnvelope.driveChain)) {
+    throw new BackupError(
+      "CHECKSUM_MISMATCH",
+      "Şifreli yedek sürüm bağı iç zarfla eşleşmiyor. Mevcut verileriniz korundu.",
+    );
+  }
+  return innerEnvelope;
 }

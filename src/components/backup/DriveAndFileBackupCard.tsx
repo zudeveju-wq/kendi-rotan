@@ -8,6 +8,8 @@ import {
   formatBackupDateTimeTr,
 } from "./backupUiHelpers";
 import { DriveNewerBackupBanner } from "./DriveNewerBackupBanner";
+import { DrivePassphraseSection } from "./DrivePassphraseSection";
+import { DriveVersionHistoryPanel } from "./DriveVersionHistoryPanel";
 import { RestorePreviewConfirmCard } from "./RestorePreviewConfirmCard";
 import type { DriveAutoSyncController } from "./useDriveAutoSync";
 import { useDriveAndFileBackup } from "./useDriveAndFileBackup";
@@ -57,8 +59,8 @@ export function DriveAndFileBackupCard({
       <div className="space-y-1">
         <h2 className="text-base font-semibold text-slate-900">Yedekleme ve Geri Yükleme</h2>
         <p className="text-xs text-slate-600">
-          Verilerinizi şifre veya kod ezberlemeden kendi Google Drive hesabınıza ya da cihazınıza
-          (.json) tek dokunuşla yedekleyin.
+          Verilerinizi kendi Google Drive hesabınıza Standart modda (ek parola olmadan) ya da
+          isteğe bağlı Gelişmiş Gizlilik ile şifreli olarak yedekleyin.
         </p>
       </div>
 
@@ -66,7 +68,7 @@ export function DriveAndFileBackupCard({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-slate-900">
-              Google Drive Yedeği (Tek Tık, Sıfır Kod)
+              Google Drive Yedeği (Standart / Gelişmiş Gizlilik)
             </h3>
             <span
               data-testid="drive-last-backup-status"
@@ -78,9 +80,10 @@ export function DriveAndFileBackupCard({
             </span>
           </div>
           <p className="text-xs text-slate-600">
-            Yedeğiniz yalnızca kendi Google hesabındaki gizli uygulama klasörüne (
-            <code className="font-mono text-[11px]">drive.appdata</code>) kaydedilir. Diğer Drive
-            dosyalarınıza asla erişilmez ve verileriniz Kendi Rotan sunucularından geçmez.
+            Standart yedekleme ek kasa parolası gerektirmez; yedeğiniz Google Drive&apos;ın
+            sağlayıcı koruması altında kendi hesabınızdaki gizli uygulama klasörüne (
+            <code className="font-mono text-[11px]">drive.appdata</code>) doğrudan cihazınızdan
+            aktarılır. Gmail&apos;e ve diğer Drive dosyalarınıza erişilmez.
           </p>
         </div>
 
@@ -169,6 +172,18 @@ export function DriveAndFileBackupCard({
 
         {!backup.hasExternalAutoSync ? <DriveNewerBackupBanner driveAutoSync={autoSync} /> : null}
 
+        <DriveVersionHistoryPanel
+          conflictBranches={backup.conflictBranches}
+          previousVersions={backup.previousVersions}
+          disabled={backup.driveDisabled}
+          onPreviewBranch={(fileId) =>
+            backup.handlePreviewDriveVersion(fileId, { fromConflict: true })
+          }
+          onPreviewPrevious={(fileId) =>
+            backup.handlePreviewDriveVersion(fileId, { isHistoricalRollback: true })
+          }
+        />
+
         {!backup.driveConfigured ? (
           <p
             role="status"
@@ -203,50 +218,15 @@ export function DriveAndFileBackupCard({
           </div>
         ) : null}
 
-        <div className="rounded-md border border-slate-200 bg-white p-3.5 sm:p-4 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <span className="text-xs font-medium leading-relaxed text-slate-800">
-              İsteğe Bağlı E2EE Yedek Parolası (AES-256-GCM + Argon2id)
-            </span>
-            <button
-              type="button"
-              onClick={() => backup.setPassphraseOpen((prev) => !prev)}
-              aria-expanded={backup.passphraseOpen}
-              data-testid="drive-e2ee-passphrase-toggle"
-              className="shrink-0 py-1 text-xs font-semibold text-slate-700 underline underline-offset-2"
-            >
-              {backup.passphraseOpen ? "Gizle" : "Parola Ekle / Çöz"}
-            </button>
-          </div>
-          {backup.passphraseOpen ? (
-            <div className="space-y-2 pt-0.5">
-              <input
-                type="password"
-                autoComplete="new-password"
-                minLength={MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH}
-                value={backup.drivePassphrase}
-                onChange={(e) => backup.setDrivePassphrase(e.target.value)}
-                placeholder={`Boş bırakırsanız tek tıkla şifresiz Drive yedeği alınır (en az ${MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakter)`}
-                data-testid="drive-e2ee-passphrase-input"
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900"
-              />
-              {isPassphraseTooShort ? (
-                <p
-                  role="status"
-                  data-testid="drive-e2ee-passphrase-validation"
-                  className="text-[11px] font-medium text-amber-800"
-                >
-                  Yedek parolası en az {MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakter olmalıdır.
-                </p>
-              ) : null}
-              <p className="text-[11px] text-slate-600">
-                En az {MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakterlik parola girerseniz yedeğiniz
-                cihazınızdan çıkmadan AES-256-GCM + Argon2id ile şifrelenir. Parola sunucuya
-                gönderilmez; geri yüklerken aynı parolayı girmeniz gerekir.
-              </p>
-            </div>
-          ) : null}
-        </div>
+        <DrivePassphraseSection
+          drivePassphrase={backup.drivePassphrase}
+          onChangePassphrase={backup.setDrivePassphrase}
+          passphraseOpen={backup.passphraseOpen}
+          onTogglePassphraseOpen={() => backup.setPassphraseOpen((prev) => !prev)}
+          e2eeEnabled={autoSync.syncMeta.e2eeEnabled === true}
+          sessionUnlocked={backup.sessionUnlocked}
+          onLockSession={backup.handleLockDriveSession}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <button

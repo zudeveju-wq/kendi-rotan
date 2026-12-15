@@ -3,12 +3,17 @@
 import React, { useState } from "react";
 import { tr } from "@/content/tr";
 import { isDebtPaymentCashflowId } from "@/components/dashboard/debtWrites";
+import { findLinkedRecurringTemplate } from "@/components/dashboard/linkedCashflowDateGuard";
 import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { CashflowEditSheet } from "@/components/records/CashflowEditSheet";
 import { RecordActions } from "@/components/records/recordUi";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
-import { normalizeCashflowType, type CashflowEntry } from "@/core/finance";
+import {
+  normalizeCashflowType,
+  type CashflowEntry,
+  type RecurringCashflowTemplate,
+} from "@/core/finance";
 import { CASHFLOW_TYPE_OPTIONS, cashflowCategoryLabel, formatYearMonthTr } from "./cashflowLabels";
 import type { CustomCashflowCategory, CustomCategoryFlow } from "./customCashflowCategories";
 
@@ -25,6 +30,7 @@ export interface ManualCashflowSectionProps {
   selectedMonth: string;
   allManualCashflows: CashflowEntry[];
   selectedMonthEntries: CashflowEntry[];
+  recurringTemplates?: ReadonlyArray<RecurringCashflowTemplate>;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
   onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onRemoveCashflow: (id: string) => void;
@@ -40,6 +46,7 @@ export function ManualCashflowSection({
   selectedMonth,
   allManualCashflows,
   selectedMonthEntries,
+  recurringTemplates = [],
   customCategories = [],
   onAddCustomCategory,
   onRemoveCashflow,
@@ -49,6 +56,9 @@ export function ManualCashflowSection({
 }: ManualCashflowSectionProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = allManualCashflows.find((item) => item.id === editingId) ?? null;
+  const editingLinkedTemplate = editing
+    ? findLinkedRecurringTemplate(recurringTemplates, editing.id)
+    : null;
 
   const content = (
     <>
@@ -146,6 +156,7 @@ export function ManualCashflowSection({
       {editing ? (
         <CashflowEditSheet
           entry={editing}
+          linkedStartMonth={editingLinkedTemplate?.startMonth}
           customCategories={customCategories}
           onAddCustomCategory={onAddCustomCategory}
           onClose={() => setEditingId(null)}

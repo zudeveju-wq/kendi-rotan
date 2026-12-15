@@ -94,10 +94,13 @@ export interface DashboardOverlaysProps {
   onDismissUndo: () => void;
   onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
+  onAddCashflowWithRecurringTemplate?: (
+    cashflow: Omit<CashflowEntryInput, "id">,
+    template: Omit<RecurringCashflowTemplateInput, "id">,
+  ) => void;
   onAddTermDeposit?: (input: Omit<TermDepositInput, "id">) => void;
   onAddDebt?: (input: Omit<DebtInput, "id">) => void;
   onOpenDebtSheet?: () => void;
-  onAddRecurringTemplate: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
   onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onAddSnapshot: (snapshot: NetWorthSnapshot) => { skipped: boolean };
@@ -135,10 +138,10 @@ export function DashboardOverlays({
   onDismissUndo,
   onSubmitTrade,
   onAddCashflow,
+  onAddCashflowWithRecurringTemplate,
   onAddTermDeposit,
   onAddDebt,
   onOpenDebtSheet,
-  onAddRecurringTemplate,
   customCategories = [],
   onAddCustomCategory,
   onAddSnapshot,
@@ -225,7 +228,7 @@ export function DashboardOverlays({
           onAddCustomCategory={onAddCustomCategory}
           onClose={onCloseSheet}
           onAddCashflow={onAddCashflow}
-          onAddRecurringTemplate={onAddRecurringTemplate}
+          onAddCashflowWithRecurringTemplate={onAddCashflowWithRecurringTemplate}
           modeSwitch={intentTabs("Bütçe ekleme türü", BUDGET_TABS, "cashflow", pickIntent)}
         />
       ) : null}

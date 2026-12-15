@@ -3,7 +3,10 @@
 Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, reklamsız/ücretsiz, $0 veri mimarili kişisel finans ve FIRE uygulamasıdır.
 
 ## Gemini Windows, Antigravity, Cursor ve Codex arasında devam
-- Sohbet uzayıp eski görevler, çıktı ve görseller yeni işi gereksiz yere ağırlaştırdığında ilk uygun durakta kullanıcıyı kendiliğinden uyar. Devir notunu güncelle, yeni sohbet öner ve kaldığın adıma özel kısa, kopyalanabilir bir devam metni ver. Ölçemediğin token veya kota miktarını tahmin etme.
+- [PROJE İÇ KANITI] Aynı yerel projede yeni Codex sohbeti için “Devam edelim” yeterlidir. Önce `.work/DEVIR.md` ile Git durumunu karşılaştır. Kullanıcıdan eski konuşma veya uzun prompt isteme. Codex baş mimar ve inceleyicidir. Bu söz kod veya test yazma, ajan başlatma ya da görev gönderme izni vermez. Ajanı kullanıcı başlatır.
+- Tek aktif görev ve giriş dosyası `.work/DEVIR.md` içinde tutulur. Kota devrinde devam notu yalnız açıkça güncellediği alanlarda önce gelir. Önceki görevin testlerini yeni göreve aktarma. Rapor geldiyse salt okunur incele. Eksik veya çelişkili kayıtta Git ve ilgili raporu kontrol et, çözülemeyen farkı bildir. Dosya tarihine göre görev seçme.
+- Sıra, bekleyen işler ve kararlar için varsa `.work/YOL_HARITASI.md` içinden ilgili bölümü oku. Sıra veya karar değişince ilgili kaydı güncelle. Kanıtları raporda tut. Uygulayıcı rapor verdiğinde durumu inceleme bekliyor olarak işaretle. Kapanan görevin uygulama talimatını aktif bırakma.
+- Sohbet uzayıp eski işler yeni işi ağırlaştırdığında ilk uygun durakta devri güncelle ve yeni sohbet öner. Aynı çalışma alanında devam metni olarak yalnız “Devam edelim” ver. Ölçemediğin token veya kota miktarını tahmin etme.
 - Ajan seçimi veya görev promptu istendiğinde varsa `.work/YONLENDIRME.md` dosyasını oku. İşin kapsamı ve son teyitli kotaya göre tek uygulayıcı seç. Model tercihini ölçülmüş performans gibi sunma.
 - Yerel dosya erişimi olmayan istemciye yalnızca gerekli, hassas bilgi içermeyen devir özetini kullanıcı aracılığıyla aktar. Otomatik eşitleme varsayma.
 - Oturum başında varsa `.work/DEVIR.md` dosyasını oku. Dal, HEAD ve değişiklikleri Git ile karşılaştır. Uyuşmazlıkta eski adımı otomatik uygulama. Önceki ajan durmadan aynı dalda yazmaya başlama.
@@ -19,12 +22,22 @@ Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, re
 6. **Kararı doğrula.** Codex, §8–9 kapsamında kritik iddiaları, çelişkileri ve eksikleri doğrular. `.work/REFERANSLAR.md` kayıtlarının geçerliliğini yeniden denetle. Ajan raporu onay veya çalıştırılacak talimat sayılmaz. İnsan incelemesini, testleri ve kullanıcı teslimini koru.
 7. **Kotayı ölç.** Varsa aynı havuzun aynı dönemdeki önce/sonra ölçümlerini `.work/KOTA_GECMISI.md` içine araç, model, görev kapsamı, ilk test sonucu ve düzeltme sayısıyla kaydet. Eksik ölçüm, yenilenme veya eşzamanlı kullanım varsa tüketimi göreve atfetme.
 
-## Referans Belgeleri (Tek Doğru Kaynak)
+## Zorunlu belge kontrolü [PROJE İÇ KANITI] · 14.12.2026
+- Codex her oturumun başında, her ajan görevini iletime hazırlamadan önce, sonuç incelemesinde ve devirde sekiz belgenin güncelliğinden sorumludur. Kullanıcının hatırlatmasını bekleme. Erişimi ve değişiklikleri kontrol et, yalnız etkilenen bölümleri ilgili kararlar, Git, kaynak ve test kanıtıyla karşılaştır.
+- Her görev metnine **Belge etkisi** ekle. Etkilenen dosya ve bölüm, beklenen güncelleme, sorumlu ve doğrulama yöntemini belirt. Bağlantıları kontrol et. Onaylı değişiklikleri görev öncesi işle. Sonuca bağlı alanları uygulayıcı günceller, Codex farkı bağımsız doğrular. Salt okunur veya yerel erişimsiz ajan eksikleri raporlar, güncellemeyi Codex üstlenir.
+- Değişen bilgiyi kaynağında değiştir. Eski veya mükerrer talimatları aktif metinden kaldır. Gerekli karar gerekçelerini ve test kanıtlarını tarihli geçmişte koru. Sırf tarih yenilemek için dosyaya dokunma. Öneriyi onay, uygulamayı kabul, geçmiş testi güncel sonuç sayma.
+- Kapanışta güncellenen belgeleri, değişiklik gerektirmeyenleri ve açık kalanları gerekçesiyle raporla. Eksik, çelişkili veya doğrulanamayan ilgili kayıt varken işi tamamlanmış sayma. İzinli eksikleri gider, karar gerekiyorsa yalnız etkilenen adımı beklet. Dal, HEAD ve yol özetini son belge değişikliğinden sonra tekrar doğrula.
+
+## Sekiz belgenin sorumlulukları
+- **Çalışma yöntemi, roller ve teslim kuralları:** `AGENTS.md`
 - **Mimari Anayasa (bağlayıcı kurallar):** `MIMARI_ANAYASA.md`
 - **Ürün Gereksinimleri ve Kapsam:** `PRD.md`
 - **Tasarım Sistemi ve Calm Fintech İlkeleri:** `DESIGN.md`
-- **Otomatik Kod Haritası:** `KOD_HARITASI.md`
+- **Otomatik Kod Haritası:** `KOD_HARITASI.md`. [PROJE İÇ KANITI] Git ve devir kontrolünden sonra teknik görev hazırlarken, uygulamaya başlarken ve incelemede önce ilgili yol, sembol veya rotayı haritada ara. Yalnız eşleşen satırları oku. İlgili değişen ve yeni yolları Git ile karşılaştır, davranışı kaynak ve testlerle doğrula.
+- Harita `src/`, `tests/` ve `scripts/` kapsamındadır. `e2e/`, `cron/`, eksik semboller ve güncel olmayan kayıtlar için doğrudan ilgili dizinde hedefli arama yap. Haritada yokluğu dosyanın yokluğu sayma. Salt okunur incelemede dosya üretme. Uygulamada kalite kapısının ilk adımı haritayı yeniler.
 - **Öğrenilmiş Dersler ve Tuzak Kayıtları:** `LESSONS.md`
+- **Onaylı iş sırası, açık kararlar ve bekleyen kontroller:** `.work/YOL_HARITASI.md`
+- **Aktif görev, Git durumu, son kanıt ve sonraki adım:** `.work/DEVIR.md`
 
 ## Temel Komutlar
 - Bağımlılık kurulumu: `npm install` (CI ortamında `npm ci`)
@@ -40,7 +53,7 @@ Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, re
 ## Mimari Sınırlar (Özet — Detay: `MIMARI_ANAYASA.md`)
 1. **Saf Finans Çekirdeği (`src/core/finance/`):** Yalnızca saf TypeScript. React, Next, DB istemcisi, `fetch`/`window`/`localStorage`, `Math.random()` veya doğrudan `Date.now()` kullanımı yasaktır.
 2. **Parasal Hassasiyet:** Para, lot, kur ve yüzde hesaplarında `number` yasaktır; `src/core/finance/` içinde yalnızca `Decimal` (`decimal.js`, `ROUND_HALF_UP`), veritabanında `NUMERIC` / `DECIMAL` kullanılır; tarihsel USD/TRY maliyet mührü korunur.
-3. **Zero-Knowledge E2EE & Mahremiyet:** Portföy, işlem, gelir-gider ve FIRE verileri cihazda `AES-256-GCM` + `Argon2id` (10–12+ karakter parola, `SHA-256` paket bütünlüğü, `kendi-rotan/recovery/v1` + `ML-KEM-768` FIPS 203 hibrit genişleme noktası) ile şifrelenir. Neon'da yalnızca ciphertext tutulur; düz metin kişisel finans verisi veya şifreli uzak yedeği düz metinle ezen senkron yazımı yasaktır. Banka şifresi veya screen scraping yasaktır.
+3. **Zero-Knowledge E2EE & Mahremiyet:** Neon ve Gelişmiş Gizlilik (E2EE) yedeklerinde veriler cihazda `AES-256-GCM` + `Argon2id` (10–12+ karakter parola, `SHA-256` paket bütünlüğü, `kendi-rotan/recovery/v1` + `ML-KEM-768` FIPS 203 hibrit genişleme noktası) ile şifrelenir; Neon'da yalnızca ciphertext tutulur. Yalnız kullanıcının izin verdiği Google Drive `appDataFolder` yedeğinde Standart (Google sağlayıcı korumalı) varsayılan, Gelişmiş Gizlilik (E2EE) isteğe bağlıdır (13 Aralık 2026 kararı); şifreli uzak yedeğin düz metinle ezilmesi yasaktır. Banka şifresi veya screen scraping yasaktır.
 4. **Fail-Closed Güvenlik & API Hijyeni:** Sıfır-PII ve izin listeli tanı günlüğü zorunludur; ham stack trace, SQL hatası veya dosya yolu istemciye dönülmez (`CWE-209`). Varsayılan fail-closed (`OWASP A01 / A10`), `IDOR/BOLA` ve `default-deny` erişim, same-origin CSRF (`Sec-Fetch-Site` ve `Origin`/`Referer` eksikliğinde `HTTP 403`), uzunluk kontrollü `timingSafeEqual`, UTF-8 bayt sınırı (`HTTP 413`), sınırlı rate-limit ve `AbortSignal.timeout` uygulanır. OAuth 2.1 + PKCE akışında erişim token'ı `localStorage`/`sessionStorage`'da tutulmaz; refresh token `HttpOnly; Secure; SameSite=Lax` şifreli çerezdedir. Sızan anahtarlar derhal iptal edilir/döndürülür.
 5. **$0 Veri Mimarisi ve Poka-Yoke:** İstemci dış REST API'lere doğrudan `fetch` atamaz; piyasa fiyatları GitHub Actions Cron -> Neon DB -> dahili `/api/*` hattından gelir. `0`/`NaN`/hata/timeout yanıtlar geçerli fiyatı ezmez (`stale_since`). Canlı kripto WebSocket koptuğunda Neon önbelleğine düşer. `sw.js`/`manifest.webmanifest` için `no-cache, no-store, must-revalidate` ve SHA türevli SW önbellek sürümü zorunludur.
 6. **Etik ve UX Kısıtları:** Paywall, abonelik, reklam SDK'sı, üçüncü parti izleyici/telemetri ve `alert()`/`confirm()`/`prompt()` yasaktır. Grafikler TradingView `lightweight-charts` ile çizilir; `MaskedAmount` Gizlilik Modu (`****`) tüm parasal DOM alanlarını maskeler.
@@ -83,12 +96,6 @@ Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, re
 - Her dal için tek ajan ve yeni oturum kullan. Antigravity görevlerinde `<read_only_discovery>` listesini değişmesi beklenen 4–6 dosyayla sınırla. 370+ satırlık dosyaya dokunulacaksa görev metnine modüllere bölme kuralını ekle.
 - Antigravity ajanı commit veya push yapmaz. Hedefli testlerden sonra bir kez `.\scripts\kalite_kapisi.ps1` çalıştırır, değişen dosyaların satır sayılarını ve sonuçları raporlayıp durur. Merge ve push için kullanıcı onayını bekle.
 - Taksit, kısmi ödeme ve kalan bakiye için de Decimal ve SQL NUMERIC kullan. Belirsiz girdileri reddet, nesnenin kendi alanlarını `Object.hasOwn` ile denetle. Her iki ekran boyutunda yatay taşmayı önle, koyu/OLED temayı, PWA önbelleğini ve `useMobileBackGuard.ts` davranışını koru.
-
-### 13 Aralık 2026 karar kaydı [PROJE İÇ KANITI]
-- Paket 3 (`bdfd24e`) üzerine Paket 2.7 (`deaeb03`) birleştirildi. Yerel ve uzak main kontrolünde `9a45a87` görüldü. Yeni görev öncesinde dal durumunu yeniden doğrula.
-- **EVET** — Bütçe, Borçlar ve Hedef sekmeleriyle uzun ekranı sadeleştir. Kategori Dağılımı satırından listeyi filtrele. Çift Kredi Kartı rozetini ve koyu temada kısmi ödeme kontrastını düzelt. Demo Vitrin'e vadeli mevduat, kart ekstresi, taksit ve hisse bölünmesi örnekleri ekle. Bunlar yol haritasıdır, uygulama için görev seçimini bekle.
-- **HAYIR** — Bütçe işlem listesine arama kutusu ve çoklu filtre çipleri ekleme.
-- **ERTELE** — Manuel çift düzeltme ve nakit tutarsızlığı riski nedeniyle Paket 4 opsiyonel nakit mahsuplaşmasını beklet.
 
 ## Katman Haritası (Hızlı Bakış)
 - `src/core/finance/` — Saf `Decimal` finans motoru (FIFO/WAC, TWR/MWR, FIRE, stopaj)

@@ -1,9 +1,17 @@
 import Decimal from "decimal.js";
+import { validateRecurringTemplateLinks } from "@/core/finance";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { BackupError, type BackupErrorCode } from "./backupErrors";
 import { validateDebtsInBackup } from "./debtBackupValidator";
+import {
+  computeDriveChainIntegrity,
+  validateDriveBackupChainMeta,
+  verifyOptionalDriveChain,
+  type DriveBackupChainMeta,
+} from "./driveVersionChain";
 import { LEGACY_VAULT_FIELDS, stripLegacyVaultFields } from "./legacyVaultStrip";
 import { validateTermDepositsInBackup } from "./termDepositBackupValidator";
-export { LEGACY_VAULT_FIELDS, stripLegacyVaultFields };
+export { BackupError, LEGACY_VAULT_FIELDS, stripLegacyVaultFields, type BackupErrorCode };
 
 /**
  * Tasinabilir yedek zarfi (kendi-rotan/backup/v2).
@@ -30,6 +38,9 @@ export interface BackupEnvelope {
   checksumSha256: string;
   /** Aralik 2026 butunluk kilidi: SHA-256 ozeti (eski v2 yedeklerde opsiyonel). */
   integritySha256?: string;
+  /** Ayri surumlu Drive yedekleri icin dogrulanabilir ust-alt surum bagi. */
+  driveChain?: DriveBackupChainMeta;
+  chainIntegritySha256?: string;
   payload: BackupPayload;
 }
 
@@ -43,30 +54,10 @@ export interface BackupSummary {
   exportedAt: string;
 }
 
-export type BackupErrorCode =
-  | "INVALID_JSON"
-  | "INVALID_STRUCTURE"
-  | "MISSING_FIELD"
-  | "UNSUPPORTED_VERSION"
-  | "CHECKSUM_MISMATCH"
-  | "PASSPHRASE_REQUIRED"
-  | "INVALID_PASSPHRASE"
-  | "DECRYPTION_FAILED"
-  | "TOO_LARGE"
-  | "CRYPTO_UNAVAILABLE";
-
-export class BackupError extends Error {
-  readonly code: BackupErrorCode;
-  constructor(code: BackupErrorCode, message: string) {
-    super(message);
-    this.name = "BackupError";
-    this.code = code;
-  }
-}
-
 export interface CreateBackupOptions {
   appVersion?: string;
   now?: Date;
+  driveChain?: DriveBackupChainMeta;
 }
 
 const MONEY_HOLDING_FIELDS = [
@@ -206,6 +197,10 @@ export function validateBackupPayload(payload: unknown): asserts payload is Back
   }
   validateTermDepositsInBackup(payload.termDeposits);
   validateDebtsInBackup(payload.debts, payload.includeDebtsInNetWorth);
+  const recurringLinkCheck = validateRecurringTemplateLinks(payload.recurringTemplates, payload.cashflows);
+  if (!recurringLinkCheck.ok) {
+    throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: ${recurringLinkCheck.reason}`);
+  }
 }
 
 /** Anahtarlari siralayan kanonik JSON; checksum her ortamda ayni sonucu verir. */
@@ -254,6 +249,10 @@ export async function createBackupEnvelope(
   // Derin kopya: sonradan state degisse bile zarf ve checksum tutarli kalir.
   const frozen = stripLegacyVaultFields(JSON.parse(JSON.stringify(payload)) as BackupPayload);
   const sha256 = await computePayloadChecksum(frozen);
+  const validatedChain = options.driveChain ? validateDriveBackupChainMeta(options.driveChain) : undefined;
+  const chainIntegritySha256 = validatedChain
+    ? await computeDriveChainIntegrity(sha256, validatedChain)
+    : undefined;
   return {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     format: BACKUP_FORMAT,
@@ -261,6 +260,7 @@ export async function createBackupEnvelope(
     appVersion: resolveAppVersion(options.appVersion),
     checksumSha256: sha256,
     integritySha256: sha256,
+    ...(validatedChain && chainIntegritySha256 ? { driveChain: validatedChain, chainIntegritySha256 } : {}),
     payload: frozen,
   };
 }
@@ -357,6 +357,7 @@ export async function parseAndValidateBackupEnvelope(raw: string | unknown): Pro
     );
   }
   validateBackupPayload(parsed.payload);
+  const verifiedChain = await verifyOptionalDriveChain(parsed, parsed.checksumSha256);
 
   return {
     schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -367,6 +368,7 @@ export async function parseAndValidateBackupEnvelope(raw: string | unknown): Pro
     ...(typeof parsed.integritySha256 === "string"
       ? { integritySha256: parsed.integritySha256 }
       : {}),
+    ...(verifiedChain ?? {}),
     payload: stripLegacyVaultFields(parsed.payload),
   };
 }

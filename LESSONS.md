@@ -2,6 +2,21 @@
 
 Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve kalıcı önlemleri kaydetmek için kullanılır.
 
+### [2026-12-15] GitHub Actions'ta çoklu gerçek Argon2id Drive/Kasa testleri 5000ms sınırını aştı [PROJE İÇ KANITI]
+- **Bağlam** — GitHub Actions CI (`Run 49561972151` ve `Run 49563875184`, `ubuntu-latest`) koşularında `tests/drive-geri-alma-ve-yeniden-yedekleme.test.ts:147` (`şifreli × otomatik/elle`) ve `tests/drive-geri-alma-otomatik-gonderim.test.ts:214` (`şifreli`, 5262 ms) senaryoları `Test timed out in 5000ms` ile kırıldı.
+- **Kök neden** — Çoklu gerçek Argon2id türetimleri (4–8 türetim) + 420–960 ms beklemeler yerelde paralel yükte 1,0–3,8 s sürerken paylaşımlı Linux CI worker paralelliğinde (~2–2,5×) 5000 ms varsayılan Vitest sınırını aşıyor (`localhost:3000 ECONNREFUSED` ilgisiz diğer `happy-dom` testlerinden geliyor).
+- **Kalıcı önlem** — Global timeout artırılmadan ve gerçek kripto zayıflatılmadan yalnızca ölçümle kanıtlanan yüksek maliyetli çoklu-Argon2id testlerine (`drive-geri-alma-ve-yeniden-yedekleme`, `drive-geri-alma-otomatik-gonderim`, `drive-ve-dosya-yedekleme-arayuzu`, `zk-e2ee-cekirdek`, `kasa-zarfi-v2-kripto`) `15_000` ms test-özel timeout uygulandı; standart senaryolar 5000 ms'de kaldı.
+
+### [2026-12-15] Playwright Windows `webServer` kapanış takılması ve portal yarışı [PROJE İÇ KANITI]
+- **Bağlam** — `npx playwright test` (4/4 geçtiği halde) Windows kısıtlı ortamda 120s'de takılıyordu; ayrıca `BottomSheetShell` açılırken ilk render ile portal geçişi arasında `scrollIntoViewIfNeeded` DOM'dan kopuyordu.
+- **Kök neden** — Playwright `webServer` Windows'ta `gracefulShutdown` desteklemez ve `taskkill /pid <PID> /T /F` çağırır; kısıtlı Windows oturumunda `taskkill` `exit 1` verince sunucu açık kalır. `BottomSheetShell` ilk renderda `<main>` içinde, `useEffect` sonrasında `document.body` portalında çizilir.
+- **Kalıcı önlem** — `e2e/playwrightServerLifecycle.ts` (`globalSetup` + teardown) `next start` sürecini doğrudan `child.kill("SIGTERM")` ile temiz kapatır (`exit 0`, ~20s). E2E testleri portala yerleşmiş `body > div > [data-testid="..."]` seçicisini bekler.
+
+### [2026-12-14] Aylık giderin iki kez sayılması [PROJE İÇ KANITI]
+- **Bağlam** — R1 Playwright kayıtlarında tek 123,45 TL gider için Bütçe 246,90 TL gösterdi. Mobil test geçti.
+- **Kök neden** — Manuel kayıt ve şablon farklı kimlikler üretti. Depodaki kayıt sayısı görünür toplamın doğruluğunu göstermedi.
+- **Kalıcı önlem** — PRD.md §4 ve MIMARI_ANAYASA.md §2 uyarınca ilk oluşum bağını koru. Gider ve net tutarın tamamını işareti ve kuruşuyla doğrula. Alt dize kontrolünde 10,00 değeri de 0,00 beklentisini karşılayabilir. Düzenleme, silme, geri alma, yenileme ve sonraki ayı ayrı sına.
+
 ## Kayıt Şablonu
 ```markdown
 ### [YYYY-AA-GG] Kısa Başlık

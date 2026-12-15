@@ -1,0 +1,167 @@
+"use client";
+
+import { useEffect, type MutableRefObject } from "react";
+import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { buildStateChangeSignature, canAutoPushState, recordDriveRestoreSynced } from "./driveAutoSyncEngine";
+import {
+  enableDriveAutoSyncOnFirstConnect,
+  markLocalDataUpdatedAt,
+  readDriveAutoSyncEnabled,
+  readDriveSyncMeta,
+  updateDriveSyncMeta,
+} from "./driveAutoSyncState";
+
+export interface ManualSyncCompleteOptions {
+  clearDirty?: boolean;
+  isRestore?: boolean;
+  isHistoricalRollback?: boolean;
+  keepConflictFlag?: boolean;
+  preserveEncryptedMode?: boolean;
+  remoteFileId?: string | null;
+  remoteModifiedTime?: string | null;
+  checksumSha256?: string | null;
+  startedEpoch?: number;
+  startedChangeSeq?: number;
+}
+
+/**
+ * Manuel yedekleme/geri yukleme sonrasinda gecikmis veya eski oturum yanitlarini
+ * ayiklayarak driveSyncMeta kaydini guvenle gunceller.
+ */
+export function applyManualDriveSyncComplete(
+  savedAt: string,
+  opts: ManualSyncCompleteOptions | undefined,
+  cancelPendingPush: () => void,
+): boolean {
+  const currentMeta = readDriveSyncMeta();
+  if (opts?.startedEpoch !== undefined && (currentMeta.syncSessionEpoch ?? 0) !== opts.startedEpoch) {
+    return false;
+  }
+  cancelPendingPush();
+  enableDriveAutoSyncOnFirstConnect();
+  if (opts?.isRestore) {
+    recordDriveRestoreSynced({
+      exportedAt: savedAt,
+      remoteFileId: opts.remoteFileId,
+      remoteModifiedTime: opts.remoteModifiedTime ?? savedAt,
+      checksumSha256: opts.checksumSha256,
+      isHistoricalRollback: opts.isHistoricalRollback,
+      keepConflictFlag: opts.keepConflictFlag,
+      preserveEncryptedMode: opts.preserveEncryptedMode,
+    });
+    return true;
+  }
+  const hasNewerLocalMutation =
+    opts?.startedChangeSeq !== undefined &&
+    (currentMeta.pendingChangeSeq ?? 0) > opts.startedChangeSeq;
+  updateDriveSyncMeta({
+    ...(opts?.clearDirty !== false && !hasNewerLocalMutation
+      ? { dirtyAt: null }
+      : hasNewerLocalMutation
+        ? { dirtyAt: currentMeta.dirtyAt ?? new Date().toISOString() }
+        : {}),
+    lastAutoSyncAt: savedAt,
+    ...(opts?.remoteFileId ? { lastKnownRemoteFileId: opts.remoteFileId } : {}),
+    lastKnownRemoteModifiedAt: savedAt,
+    ...(opts?.checksumSha256 ? { lastSyncedRemoteChecksum: opts.checksumSha256 } : {}),
+    lastSyncErrorAt: null,
+    hasRemoteConflict: false,
+    sessionNeedsRefresh: false,
+  });
+  return true;
+}
+
+export interface UseDriveAutoSyncLifecycleParams {
+  active: boolean;
+  hydrated: boolean;
+  state: StoredAppState;
+  stateRef: MutableRefObject<StoredAppState>;
+  userMutationSeq?: number;
+  lastHandledMutationSeqRef: MutableRefObject<number | undefined>;
+  lastSignatureRef: MutableRefObject<string | null>;
+  initialPullDoneRef: MutableRefObject<boolean>;
+  scheduleDebouncedPush: () => void;
+  flushPendingPushNow: (accessTokenOverride?: string) => Promise<boolean>;
+  triggerSmartPullCheck: (force?: boolean) => Promise<void>;
+}
+
+export function useDriveAutoSyncLifecycle({
+  active,
+  hydrated,
+  state,
+  stateRef,
+  userMutationSeq,
+  lastHandledMutationSeqRef,
+  lastSignatureRef,
+  initialPullDoneRef,
+  scheduleDebouncedPush,
+  flushPendingPushNow,
+  triggerSmartPullCheck,
+}: UseDriveAutoSyncLifecycleParams): void {
+  useEffect(() => {
+    if (!active || !hydrated) return;
+    if (userMutationSeq !== undefined) {
+      if (lastHandledMutationSeqRef.current === undefined) {
+        lastHandledMutationSeqRef.current = userMutationSeq;
+        return;
+      }
+      if (userMutationSeq <= lastHandledMutationSeqRef.current) return;
+      lastHandledMutationSeqRef.current = userMutationSeq;
+      if (canAutoPushState(state)) {
+        markLocalDataUpdatedAt(new Date().toISOString(), {
+          markDriveDirty: readDriveAutoSyncEnabled(),
+        });
+        if (readDriveAutoSyncEnabled()) {
+          scheduleDebouncedPush();
+        }
+      }
+      return;
+    }
+
+    const sig = buildStateChangeSignature(state);
+    if (lastSignatureRef.current === null) {
+      lastSignatureRef.current = sig;
+      return;
+    }
+    if (sig === lastSignatureRef.current) return;
+    lastSignatureRef.current = sig;
+    if (canAutoPushState(state)) {
+      markLocalDataUpdatedAt(new Date().toISOString(), {
+        markDriveDirty: readDriveAutoSyncEnabled(),
+      });
+      if (readDriveAutoSyncEnabled()) scheduleDebouncedPush();
+    }
+  }, [active, hydrated, lastHandledMutationSeqRef, lastSignatureRef, scheduleDebouncedPush, state, userMutationSeq]);
+
+  useEffect(() => {
+    if (!active || !hydrated || typeof window === "undefined") return;
+    if (!initialPullDoneRef.current) {
+      initialPullDoneRef.current = true;
+      if (readDriveAutoSyncEnabled()) void triggerSmartPullCheck(true);
+    }
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        if (readDriveAutoSyncEnabled()) void triggerSmartPullCheck(false);
+      }
+    };
+    const onOnline = () => {
+      if (!readDriveAutoSyncEnabled()) return;
+      const meta = readDriveSyncMeta();
+      if (meta.dirtyAt && canAutoPushState(stateRef.current)) {
+        void flushPendingPushNow();
+      } else {
+        void triggerSmartPullCheck(false);
+      }
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    window.addEventListener("online", onOnline);
+    return () => {
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
+      window.removeEventListener("online", onOnline);
+    };
+  }, [active, flushPendingPushNow, hydrated, initialPullDoneRef, stateRef, triggerSmartPullCheck]);
+}

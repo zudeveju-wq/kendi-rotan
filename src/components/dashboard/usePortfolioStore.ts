@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 import {
-  createAssetHolding, createCashflowEntry, mergeNetWorthSnapshot,
+  createAssetHolding, mergeNetWorthSnapshot,
   resolveFallbackPortfolioId, sanitizeCustomPortfolios, toDecimal,
-  type AssetHoldingInput, type CashflowEntryInput, type NetWorthSnapshot,
+  type AssetHoldingInput, type CashflowEntryInput, type NetWorthSnapshot, type RecurringCashflowTemplateInput,
 } from "@/core/finance";
 import { isValidDeviceId } from "@/core/finance/anonymousSession";
 import { markLocalDataUpdatedAt } from "@/components/backup/driveAutoSyncState";
@@ -36,6 +36,11 @@ import { useRecordActions } from "./useRecordActions";
 import { useTermDepositActions } from "./useTermDepositActions";
 import { useTradeActions } from "./useTradeActions";
 import { mergeVaultStatesDeterministically } from "./vaultConflictMerge";
+import {
+  applyLinkedCashflowCommitToState,
+  buildNewCashflowEntry,
+  prepareLinkedCashflowAndTemplate,
+} from "./recurringCashflowCommit";
 
 export { convertTryToDisplay };
 export type { BesBasketTemplate, BesSettings, DisplayCurrency, MarketSyncInfo, StoredAppState };
@@ -238,15 +243,11 @@ export function usePortfolioStore() {
     const updatedAt = new Date().toISOString();
     const apply = (prev: StoredAppState) => {
       const safe = sanitizeCustomPortfolios(prev.portfolios);
-      const portfolioId =
-        input.portfolioId && safe.some((p) => p.id === input.portfolioId)
-          ? input.portfolioId
-          : resolveFallbackPortfolioId(safe);
+      const portfolioId = input.portfolioId && safe.some((p) => p.id === input.portfolioId) ? input.portfolioId : resolveFallbackPortfolioId(safe);
       const nextRecord: HoldingRecord = {
-        id: validated.id, symbol: validated.symbol, name: validated.name,
-        assetClass: validated.assetClass, subType: validated.subType, currency: validated.currency,
-        quantity: validated.quantity, marketValueTry: validated.marketValueTry, costTry: validated.costTry,
-        portfolioId, updatedAt,
+        id: validated.id, symbol: validated.symbol, name: validated.name, assetClass: validated.assetClass,
+        subType: validated.subType, currency: validated.currency, quantity: validated.quantity,
+        marketValueTry: validated.marketValueTry, costTry: validated.costTry, portfolioId, updatedAt,
       };
       return { state: { ...prev, isDemoData: false, holdings: [...prev.holdings, nextRecord] }, nextRecord };
     };
@@ -257,19 +258,28 @@ export function usePortfolioStore() {
   }, [refreshMarketPrices, setUserState]);
 
   const addCashflow = useCallback((input: Omit<CashflowEntryInput, "id">) => {
-    const id = `cf-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
-    const v = createCashflowEntry({ ...input, id, updatedAt: new Date().toISOString() });
-    const nextEntry = {
-      id: v.id, flowType: v.flowType, category: v.category, amount: v.amount,
-      currency: v.currency, flowDate: v.flowDate, isRecurring: v.isRecurring, note: v.note,
-      ...(v.updatedAt ? { updatedAt: v.updatedAt } : {}),
-    };
-    latestStateRef.current = {
-      ...latestStateRef.current, isDemoData: false,
-      cashflows: [...latestStateRef.current.cashflows, nextEntry],
-    };
+    const nextEntry = buildNewCashflowEntry(input);
+    latestStateRef.current = { ...latestStateRef.current, isDemoData: false, cashflows: [...latestStateRef.current.cashflows, nextEntry] };
     setUserState((prev) => ({ ...prev, isDemoData: false, cashflows: [...prev.cashflows, nextEntry] }));
   }, [setUserState]);
+
+  const addCashflowWithRecurringTemplate = useCallback(
+    (cfInput: Omit<CashflowEntryInput, "id">, tplInput: Omit<RecurringCashflowTemplateInput, "id">, options?: { clearDemoFirst?: boolean }) => {
+      const prepared = prepareLinkedCashflowAndTemplate(cfInput, tplInput);
+      const prevSnapshot = latestStateRef.current;
+      const persisted = persistSynchronously(applyLinkedCashflowCommitToState(prevSnapshot, prepared, options), false);
+      if (!persisted.written) {
+        latestStateRef.current = prevSnapshot;
+        latestHoldingsRef.current = prevSnapshot.holdings;
+        latestUsdTryRef.current = prevSnapshot.usdTryRate;
+        throw new Error("Kayıt cihaz depolamasına yazılamadı. Depolama alanı dolu veya kapalı olabilir.");
+      }
+      setUserState((prev) => applyLinkedCashflowCommitToState(prev, prepared, options));
+      if (options?.clearDemoFirst) records.dismissUndo();
+      return prepared;
+    },
+    [persistSynchronously, records, setUserState],
+  );
 
   const addNetWorthSnapshot = useCallback((snapshot: NetWorthSnapshot): { skipped: boolean } => {
     const preview = mergeNetWorthSnapshot(latestStateRef.current.netWorthSnapshots, snapshot);
@@ -333,19 +343,16 @@ export function usePortfolioStore() {
 
   const saveBesBasketTemplate = useBesBasketBridge(state.besBasketTemplate, latestStateRef, setUserState);
 
-  const restoreState = useCallback(
-    (incoming: Partial<StoredAppState>): boolean => {
-      hasMutatedBeforeHydrateRef.current = true;
-      savePreRestoreEmergencySnapshot(latestStateRef.current);
-      const durable = buildDurableRestoredState(latestStateRef.current, incoming);
-      const persisted = persistSynchronously(durable, false);
-      if (!persisted.written) return false;
-      setStateAtomic((prev) => buildDurableRestoredState(prev, incoming));
-      records.dismissUndo();
-      return true;
-    },
-    [persistSynchronously, records, setStateAtomic],
-  );
+  const restoreState = useCallback((incoming: Partial<StoredAppState>): boolean => {
+    let durable: StoredAppState;
+    try { durable = buildDurableRestoredState(latestStateRef.current, incoming); } catch { return false; }
+    hasMutatedBeforeHydrateRef.current = true;
+    savePreRestoreEmergencySnapshot(latestStateRef.current);
+    if (!persistSynchronously(durable, false).written) return false;
+    setStateAtomic((prev) => buildDurableRestoredState(prev, incoming));
+    records.dismissUndo();
+    return true;
+  }, [persistSynchronously, records, setStateAtomic]);
 
   const mergeRemoteVaultState = useCallback(
     (remote: StoredAppState, isLocalDirty = true, options?: { keepDirty?: boolean }) => {
@@ -373,7 +380,7 @@ export function usePortfolioStore() {
     refreshHistoricalFx: trades.refreshHistoricalFx,
     applyCorporateAction: trades.applyCorporateAction,
     removeHolding: records.deleteHolding, deleteHolding: records.deleteHolding, updateHolding: records.updateHolding,
-    addCashflow, removeCashflow: records.deleteCashflow, deleteCashflow: records.deleteCashflow, updateCashflow: records.updateCashflow,
+    addCashflow, addCashflowWithRecurringTemplate, removeCashflow: records.deleteCashflow, deleteCashflow: records.deleteCashflow, updateCashflow: records.updateCashflow,
     ...budgetTr, ...besContractsActions, ...termDepositActions, ...debtActions, ...customPortfolios,
     besExistingPositions: listBesExistingPositions(state.holdings),
     addNetWorthSnapshot, updateNetWorthSnapshot: records.updateNetWorthSnapshot, deleteNetWorthSnapshot: records.deleteNetWorthSnapshot,

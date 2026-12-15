@@ -14,6 +14,21 @@ import type { CurrencyCode, NumericString } from "./types";
 
 const ZERO = new Decimal(0);
 const VALID_CURRENCIES = new Set<CurrencyCode>(["TRY", "USD", "EUR"]);
+const FIRST_LINK_ID_RE = /^cf-[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+
+export function isValidFirstOccurrenceCashflowId(value: unknown): value is string {
+  return typeof value === "string" && FIRST_LINK_ID_RE.test(value);
+}
+
+function readOptionalFirstLinkId(obj: object): string | undefined {
+  if (!Object.hasOwn(obj, "firstOccurrenceCashflowId")) return undefined;
+  const raw = (obj as { firstOccurrenceCashflowId?: unknown }).firstOccurrenceCashflowId;
+  if (raw === undefined) return undefined;
+  if (!isValidFirstOccurrenceCashflowId(raw)) {
+    throw new Error("İlk oluşum nakit akışı kimliği geçersiz.");
+  }
+  return raw;
+}
 
 export interface RecurringAmountRevisionInput {
   effectiveFromMonth: string;
@@ -38,6 +53,7 @@ export interface RecurringCashflowTemplateInput {
   note?: string;
   revisions?: ReadonlyArray<RecurringAmountRevisionInput>;
   active?: boolean;
+  firstOccurrenceCashflowId?: string;
 }
 
 export interface RecurringCashflowTemplate {
@@ -52,6 +68,7 @@ export interface RecurringCashflowTemplate {
   note: string;
   revisions: RecurringAmountRevision[];
   active: boolean;
+  firstOccurrenceCashflowId?: string;
 }
 
 export interface CategoryBreakdownItem {
@@ -196,6 +213,7 @@ export function createRecurringTemplate(
   const flowType = normalizeCashflowType(input.flowType);
   const category = resolveCashflowCategory(flowType, input.category);
   const revisions = normalizeRevisions(input.startMonth, input.amount, input.revisions);
+  const firstOccurrenceCashflowId = readOptionalFirstLinkId(input);
 
   return {
     id,
@@ -209,6 +227,7 @@ export function createRecurringTemplate(
     note: typeof input.note === "string" ? input.note.trim() : "",
     revisions,
     active: input.active ?? true,
+    ...(firstOccurrenceCashflowId ? { firstOccurrenceCashflowId } : {}),
   };
 }
 
@@ -227,6 +246,7 @@ export function applyRecurringTemplateRevision(
   if (effectiveFromMonth < template.startMonth) {
     throw new Error("Yeni tutar ayi sablon baslangic ayindan once olamaz.");
   }
+  readOptionalFirstLinkId(template);
   const normalized = normalizePositiveMoney(newAmount, "Yeni tutar");
   const nextMap = new Map<string, NumericString>();
   for (const rev of template.revisions) {
@@ -282,6 +302,10 @@ export function materializeRecurringForMonth(
   const results: CashflowEntry[] = [];
 
   for (const tpl of templates) {
+    const firstLinkId = readOptionalFirstLinkId(tpl);
+    if (firstLinkId && month === tpl.startMonth) {
+      continue;
+    }
     const amount = resolveTemplateAmountForMonth(tpl, month);
     if (amount === null) {
       continue;

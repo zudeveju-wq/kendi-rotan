@@ -164,13 +164,13 @@ describe("Faz 15G — backdrop sürükleme ve sabit gelir", () => {
   it("sabit türde işaretli her ay tekrarla şablon oluşturur, işaretsiz tekil kayıt ekler", async () => {
     const onClose = vi.fn();
     const onAddCashflow = vi.fn();
-    const onAddRecurringTemplate = vi.fn();
+    const onAddCashflowWithRecurringTemplate = vi.fn();
     const { root } = await render(
       createElement(CashflowAddSheet, {
         defaultDate: "2026-12-05",
         onClose,
         onAddCashflow,
-        onAddRecurringTemplate,
+        onAddCashflowWithRecurringTemplate,
       }),
     );
 
@@ -194,9 +194,16 @@ describe("Faz 15G — backdrop sürükleme ve sabit gelir", () => {
       document.querySelector<HTMLButtonElement>('[data-testid="cashflow-submit-btn"]')!.click();
     });
 
-    expect(onAddCashflow).toHaveBeenCalledTimes(1);
-    expect(onAddRecurringTemplate).toHaveBeenCalledTimes(1);
-    expect(onAddRecurringTemplate.mock.calls[0]?.[0]).toMatchObject({
+    expect(onAddCashflow).toHaveBeenCalledTimes(0);
+    expect(onAddCashflowWithRecurringTemplate).toHaveBeenCalledTimes(1);
+    expect(onAddCashflowWithRecurringTemplate.mock.calls[0]?.[0]).toMatchObject({
+      flowType: "FIXED_INCOME",
+      category: "SALARY",
+      amount: "3500",
+      flowDate: "2026-12-05",
+      isRecurring: true,
+    });
+    expect(onAddCashflowWithRecurringTemplate.mock.calls[0]?.[1]).toMatchObject({
       flowType: "FIXED_INCOME",
       category: "SALARY",
       amount: "3500",

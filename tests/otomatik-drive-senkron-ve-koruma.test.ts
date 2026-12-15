@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { uploadedMedia } from "@/lib/backup/__tests__/backupFixtures";
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,10 @@ import {
   DRIVE_AUTO_SYNC_ENABLED_KEY, readDriveAutoSyncEnabled, readDriveSyncMeta,
   updateDriveSyncMeta, writeDriveAutoSyncEnabled,
 } from "@/components/backup/driveAutoSyncState";
+import {
+  lockDriveSessionPassphrase,
+  unlockDriveSessionPassphrase,
+} from "@/components/backup/driveSessionMemory";
 import {
   useDriveAutoSync, type DriveAutoSyncController, type UseDriveAutoSyncOptions,
 } from "@/components/backup/useDriveAutoSync";
@@ -94,6 +99,7 @@ async function waitUntil(predicate: () => boolean, maxWaitMs = 3000) {
 
 beforeEach(() => {
   clearGoogleDriveToken();
+  lockDriveSessionPassphrase();
   window.localStorage.clear();
   window.sessionStorage.clear();
   process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID = "test-google-client-id.apps.googleusercontent.com";
@@ -110,6 +116,7 @@ afterEach(async () => {
   await flushAsyncIo(4);
   vi.useRealTimers();
   clearGoogleDriveToken();
+  lockDriveSessionPassphrase();
   vi.restoreAllMocks();
   if (ORIGINAL_CLIENT_ID === undefined) delete process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   else process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID = ORIGINAL_CLIENT_ID;
@@ -121,8 +128,9 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     installFakeGis();
     writeDriveAutoSyncEnabled(true);
-
+    unlockDriveSessionPassphrase("OtoSenkronParola2026!");
     let uploadCalls = 0;
+    let stored = "";
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
       if (url === "/api/auth/drive/refresh") {
@@ -131,12 +139,12 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
+      if (url.includes("/drive/v3/files/generateIds")) return Response.json({ ids: ["drive_auto_1"] });
+      if (url.includes("alt=media")) return new Response(stored);
       if (url.includes("/upload/drive/v3/files") && (init?.method === "POST" || init?.method === "PATCH")) {
+        stored = uploadedMedia(init);
         uploadCalls += 1;
-        return new Response(
-          JSON.stringify({ id: "drive_auto_1", modifiedTime: "2026-12-09T12:00:05.000Z" }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
+        return Response.json({ id: "drive_auto_1", modifiedTime: "2026-12-09T12:00:05.000Z" });
       }
       return new Response(JSON.stringify({ files: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
     });
@@ -162,11 +170,9 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
         state: currentState, hydrated: true, userMutationSeq: 1, onRestoreState: onRestore,
       })));
     });
-
     await act(async () => { await vi.advanceTimersByTimeAsync(2500); });
     expect(uploadCalls).toBe(0);
     expect(readDriveSyncMeta().dirtyAt).not.toBeNull();
-
     await act(async () => { await vi.advanceTimersByTimeAsync(600); });
     await waitUntil(
       () =>
@@ -194,9 +200,10 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
     let popupCalls = 0;
     installFakeGis({ onCodeClient: () => { popupCalls += 1; } });
     writeDriveAutoSyncEnabled(true);
+    unlockDriveSessionPassphrase("OtoSenkronParola2026!");
     setOnline(false);
-
     let uploadCalls = 0;
+    let stored = "";
     let refreshCalls = 0;
     let failRefresh = false;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -214,12 +221,12 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
+      if (url.includes("/drive/v3/files/generateIds")) return Response.json({ ids: ["drive_auto_2"] });
+      if (url.includes("alt=media")) return new Response(stored);
       if (url.includes("/upload/drive/v3/files") && (init?.method === "POST" || init?.method === "PATCH")) {
+        stored = uploadedMedia(init);
         uploadCalls += 1;
-        return new Response(
-          JSON.stringify({ id: "drive_auto_2", modifiedTime: "2026-12-09T13:15:00.000Z" }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
+        return Response.json({ id: "drive_auto_2", modifiedTime: "2026-12-09T13:15:00.000Z" });
       }
       return new Response(JSON.stringify({ files: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
     });
@@ -247,7 +254,6 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
         state: updated, onRestoreState: vi.fn(),
       })));
     });
-
     await act(async () => { await vi.advanceTimersByTimeAsync(3200); });
     await waitUntil(() => host.querySelector('[data-testid="drive-pending-changes-badge"]') !== null);
     expect(uploadCalls).toBe(0);
@@ -330,7 +336,6 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
     const banner = mountA.host.querySelector('[data-testid="drive-newer-backup-banner"]');
     expect(banner?.textContent).toContain("Diğer cihazdan daha yeni bir yedek bulundu");
     expect(banner?.textContent).toContain("Tek Tıkla Yükle");
-
     await act(async () => {
       mountA.host.querySelector<HTMLButtonElement>('[data-testid="drive-newer-backup-load-btn"]')!.click();
       await new Promise((r) => setTimeout(r, 40));

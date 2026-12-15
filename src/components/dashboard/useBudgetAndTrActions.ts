@@ -18,6 +18,7 @@ import type { BesMonthlyContributionPlan, BesRebalancePlan, BesSuggestedTrade } 
 import { applyBesContributionToState, applyBesRebalanceToState } from "./besPortfolioWrites";
 import { DEFAULT_BES_SETTINGS, type BesSettings, type StoredAppState } from "./portfolioStoreDefaults";
 import { sanitizeBesSettings } from "./recordSanitizers";
+import { parseStrictTryAmount } from "./tryAmountInput";
 
 function createLocalId(prefix: string): string {
   const time = Date.now().toString(36);
@@ -32,7 +33,8 @@ export function useBudgetAndTrActions(
   const addRecurringTemplate = useCallback(
     (input: Omit<RecurringCashflowTemplateInput, "id">) => {
       const id = createLocalId("tpl");
-      const validated = createRecurringTemplate({ ...input, id });
+      const validatedAmount = parseStrictTryAmount(input.amount, "Tutar");
+      const validated = createRecurringTemplate({ ...input, amount: validatedAmount, id });
       setState((prev) => ({
         ...prev,
         isDemoData: false,

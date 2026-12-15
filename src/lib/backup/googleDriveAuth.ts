@@ -28,6 +28,7 @@ export type GoogleDriveErrorCode =
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "NOT_FOUND"
+  | "CONFLICT"
   | "RATE_LIMITED"
   | "NETWORK"
   | "API_ERROR"

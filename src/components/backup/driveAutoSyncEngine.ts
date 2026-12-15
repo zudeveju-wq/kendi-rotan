@@ -2,29 +2,26 @@ import { recordBlackBoxEvent } from "@/core/observability/blackBox";
 import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { hasPersonalVaultData } from "@/components/dashboard/vaultConflictMerge";
-import { createBackupEnvelope } from "@/lib/backup/backupEnvelope";
+import { clearPendingLogicalSubmission } from "@/lib/backup/driveUploadRecovery";
+import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
+import { MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH } from "@/lib/backup/encryptedDriveBackup";
 import {
-  MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH,
-  createEncryptedDriveBackup,
-} from "@/lib/backup/encryptedDriveBackup";
-import {
-  getDriveBackupMetadata,
   GoogleDriveError,
+  inspectRemoteDriveBackupState,
   isEmbeddedWebView,
   isGoogleDriveConfigured,
-  isRemoteDriveBackupEncrypted,
   trySilentAccessToken,
   uploadBackupToDrive,
 } from "@/lib/backup/googleDriveBackup";
-import { readLastDriveBackupAt, writeLastDriveBackupAt } from "./backupUiHelpers";
+import { writeLastDriveBackupAt } from "./backupUiHelpers";
 import {
-  evaluateDriveSyncFreshness,
   isDriveWriteBrakeActive,
   parseValidIsoMs,
   readDriveAutoSyncEnabled,
   readDriveSyncMeta,
   updateDriveSyncMeta,
 } from "./driveAutoSyncState";
+import { prepareVersionedDriveUpload } from "./driveVersionedWriteHelper";
 
 export function isBrowserOnline(): boolean {
   const nav =
@@ -77,7 +74,16 @@ export function buildStateChangeSignature(state: StoredAppState): string {
 export interface DriveAutoPushResult {
   pushed: boolean;
   savedAt: string | null;
-  pausedReason?: "e2ee_passphrase_required";
+  needsFollowUpPush?: boolean;
+  staleIgnored?: boolean;
+  pausedReason?:
+    | "e2ee_passphrase_required"
+    | "account_uncertain"
+    | "mode_conflict"
+    | "remote_overwrite_blocked"
+    | "remote_conflict_branches"
+    | "quota_or_rate_limited"
+    | "remote_protected_or_conflict";
 }
 
 function pauseForMissingE2eePassphrase(): DriveAutoPushResult {
@@ -104,9 +110,18 @@ export async function runDriveAutoPush(
   if (!canAutoPushState(state)) {
     return { pushed: false, savedAt: null };
   }
+  const metaBeforePush = readDriveSyncMeta();
+  const startedEpoch = metaBeforePush.syncSessionEpoch ?? 0;
+  const startedChangeSeq = metaBeforePush.pendingChangeSeq ?? 0;
+  const isStaleSession = (): boolean =>
+    !readDriveAutoSyncEnabled() ||
+    (readDriveSyncMeta().syncSessionEpoch ?? 0) !== startedEpoch;
+
+  if (metaBeforePush.accountSwitchInProgress) {
+    return { pushed: false, savedAt: null, pausedReason: "account_uncertain" };
+  }
   const trimmedPassphrase = options.passphrase?.trim() ?? "";
   const hasValidPassphrase = trimmedPassphrase.length >= MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH;
-  const metaBeforePush = readDriveSyncMeta();
   if (metaBeforePush.e2eeEnabled && !hasValidPassphrase) {
     return pauseForMissingE2eePassphrase();
   }
@@ -117,8 +132,8 @@ export async function runDriveAutoPush(
   }
   try {
     const token = accessTokenOverride ?? (await trySilentAccessToken());
-    if (!readDriveAutoSyncEnabled() || isDriveWriteBrakeActive()) {
-      return { pushed: false, savedAt: null };
+    if (isStaleSession() || isDriveWriteBrakeActive() || readDriveSyncMeta().accountSwitchInProgress) {
+      return { pushed: false, savedAt: null, staleIgnored: true };
     }
     if (!token) {
       const current = readDriveSyncMeta();
@@ -129,50 +144,90 @@ export async function runDriveAutoPush(
       return { pushed: false, savedAt: null };
     }
 
-    const remoteIsEncrypted = metaBeforePush.e2eeEnabled
-      ? true
-      : await isRemoteDriveBackupEncrypted(token);
-    if (!readDriveAutoSyncEnabled() || isDriveWriteBrakeActive()) {
-      return { pushed: false, savedAt: null };
-    }
-    const mustEncrypt = metaBeforePush.e2eeEnabled === true || remoteIsEncrypted || trimmedPassphrase.length > 0;
-    if (mustEncrypt && !hasValidPassphrase) {
-      return pauseForMissingE2eePassphrase();
+    const prepared = await prepareVersionedDriveUpload({
+      accessToken: token,
+      state,
+      passphrase: trimmedPassphrase,
+      localMeta: readDriveSyncMeta(),
+      hasLocalData: canAutoPushState(state),
+      explicitManual: false,
+    });
+    const currentMeta = readDriveSyncMeta();
+    if (isStaleSession() || isDriveWriteBrakeActive() || currentMeta.accountSwitchInProgress) {
+      return { pushed: false, savedAt: null, staleIgnored: true };
     }
 
-    const pkg = mustEncrypt
-      ? await createEncryptedDriveBackup(state, trimmedPassphrase)
-      : await createBackupEnvelope(state);
-    if (!readDriveAutoSyncEnabled() || isDriveWriteBrakeActive()) {
-      return { pushed: false, savedAt: null };
+    if (!prepared.ok) {
+      const { decision } = prepared;
+      if (decision.markE2eePaused || decision.reason === "e2ee_passphrase_required") {
+        return pauseForMissingE2eePassphrase();
+      }
+      const isConflictBranches = decision.reason === "remote_conflict_branches";
+      updateDriveSyncMeta({
+        dirtyAt: currentMeta.dirtyAt ?? new Date().toISOString(),
+        lastSyncErrorAt: isConflictBranches ? null : new Date().toISOString(),
+        ...(isConflictBranches ? { hasRemoteConflict: true } : {}),
+      });
+      return {
+        pushed: false,
+        savedAt: null,
+        pausedReason:
+          decision.reason === "mode_conflict"
+            ? "mode_conflict"
+            : decision.reason === "account_uncertain"
+              ? "account_uncertain"
+              : decision.reason === "remote_overwrite_blocked"
+                ? "remote_overwrite_blocked"
+                : isConflictBranches
+                  ? "remote_conflict_branches"
+                  : "remote_protected_or_conflict",
+      };
     }
-    const meta = await uploadBackupToDrive(token, pkg);
-    if (!readDriveAutoSyncEnabled()) {
-      return { pushed: false, savedAt: null };
+
+    const meta = await uploadBackupToDrive(token, prepared.pkg, {
+      expectedRemoteModifiedTime: prepared.expectedRemoteModifiedTime,
+      pregeneratedFileId: prepared.pregeneratedFileId,
+      parentFileId: prepared.parentFileId,
+      parentChecksumSha256: prepared.parentChecksumSha256,
+      fileName: prepared.fileName,
+    });
+    clearPendingLogicalSubmission(prepared.pregeneratedFileId);
+    if (isStaleSession()) {
+      return { pushed: false, savedAt: null, staleIgnored: true };
     }
-    const savedAt = meta.modifiedTime || pkg.exportedAt;
-    const syncedChecksum = "checksumSha256" in pkg && typeof pkg.checksumSha256 === "string"
-      ? pkg.checksumSha256
-      : null;
+    const latestMeta = readDriveSyncMeta();
+    const hasNewerLocalMutation = (latestMeta.pendingChangeSeq ?? 0) > startedChangeSeq;
+    const savedAt = meta.modifiedTime || prepared.pkg.exportedAt;
+    const syncedChecksum =
+      "checksumSha256" in prepared.pkg && typeof prepared.pkg.checksumSha256 === "string"
+        ? prepared.pkg.checksumSha256
+        : prepared.pkg.integritySha256;
     writeLastDriveBackupAt(savedAt);
     updateDriveSyncMeta({
-      dirtyAt: null,
+      dirtyAt: hasNewerLocalMutation ? (latestMeta.dirtyAt ?? new Date().toISOString()) : null,
       lastAutoSyncAt: savedAt,
+      lastKnownRemoteFileId: meta.id,
       lastKnownRemoteModifiedAt: savedAt,
       lastSyncedRemoteChecksum: syncedChecksum,
+      lastSyncErrorAt: null,
+      accountSwitchInProgress: false,
       sessionNeedsRefresh: false,
-      ...(mustEncrypt ? { e2eeEnabled: true } : {}),
+      hasRemoteConflict: false,
+      e2eeEnabled: prepared.mode === "encrypted_v1",
       e2eeSyncPaused: false,
     });
-    return { pushed: true, savedAt };
+    return { pushed: true, savedAt, needsFollowUpPush: hasNewerLocalMutation };
   } catch (error) {
-    if (!readDriveAutoSyncEnabled()) {
-      return { pushed: false, savedAt: null };
+    if (isStaleSession()) {
+      return { pushed: false, savedAt: null, staleIgnored: true };
     }
     const current = readDriveSyncMeta();
     const isAuthErr =
       error instanceof GoogleDriveError &&
       (error.code === "UNAUTHORIZED" || error.code === "AUTH_FAILED");
+    const isQuotaOrRate =
+      error instanceof GoogleDriveError &&
+      (error.code === "FORBIDDEN" || error.code === "RATE_LIMITED");
     recordBlackBoxEvent({
       code: isAuthErr ? "KR-DRV-01" : "KR-DRV-02",
       module: "drive",
@@ -180,34 +235,52 @@ export async function runDriveAutoPush(
     });
     updateDriveSyncMeta({
       dirtyAt: current.dirtyAt ?? new Date().toISOString(),
+      lastSyncErrorAt: new Date().toISOString(),
       ...(isAuthErr ? { sessionNeedsRefresh: true } : {}),
     });
-    return { pushed: false, savedAt: null };
+    return {
+      pushed: false,
+      savedAt: null,
+      ...(isQuotaOrRate ? { pausedReason: "quota_or_rate_limited" as const } : {}),
+    };
   }
 }
 
 /**
  * Drive'dan geri yükleme başarıyla tamamlandığında uzak sürüm takip alanlarını
- * indirilen dosyanın modifiedTime (ve varsa checksum) değeriyle senkronize eder.
+ * indirilen dosyanın kimliği, modifiedTime ve checksum değeriyle senkronize eder.
  */
 export function recordDriveRestoreSynced(input: {
   exportedAt: string;
+  remoteFileId?: string | null;
   remoteModifiedTime?: string | null;
   checksumSha256?: string | null;
+  isHistoricalRollback?: boolean;
+  keepConflictFlag?: boolean;
+  preserveEncryptedMode?: boolean;
 }): string {
+  const current = readDriveSyncMeta();
   const remoteMs = parseValidIsoMs(input.remoteModifiedTime);
   const exportedMs = parseValidIsoMs(input.exportedAt);
   const syncedAt =
-    remoteMs !== null && (exportedMs === null || remoteMs >= exportedMs)
-      ? input.remoteModifiedTime!.trim()
-      : input.exportedAt;
+    input.isHistoricalRollback && input.remoteModifiedTime
+      ? input.remoteModifiedTime.trim()
+      : remoteMs !== null && (exportedMs === null || remoteMs >= exportedMs)
+        ? input.remoteModifiedTime!.trim()
+        : input.exportedAt;
   writeLastDriveBackupAt(syncedAt);
   updateDriveSyncMeta({
-    dirtyAt: null,
-    localUpdatedAt: syncedAt,
+    dirtyAt: input.isHistoricalRollback || input.keepConflictFlag ? new Date().toISOString() : null,
+    localUpdatedAt: input.isHistoricalRollback ? new Date().toISOString() : syncedAt,
+    pendingChangeSeq: input.isHistoricalRollback ? (current.pendingChangeSeq ?? 0) + 1 : current.pendingChangeSeq,
     lastAutoSyncAt: syncedAt,
+    ...(input.remoteFileId ? { lastKnownRemoteFileId: input.remoteFileId } : {}),
     lastKnownRemoteModifiedAt: syncedAt,
+    lastSyncErrorAt: null,
+    accountSwitchInProgress: false,
     ...(input.checksumSha256 ? { lastSyncedRemoteChecksum: input.checksumSha256 } : {}),
+    ...(input.preserveEncryptedMode ? { e2eeEnabled: true } : {}),
+    hasRemoteConflict: input.keepConflictFlag === true,
     sessionNeedsRefresh: false,
   });
   return syncedAt;
@@ -216,9 +289,20 @@ export function recordDriveRestoreSynced(input: {
 export type DriveSmartPullOutcome =
   | { status: "skipped" }
   | { status: "session_refresh_required" }
-  | { status: "remote_newer"; modifiedTime: string; isDeviceDemoOrEmpty: boolean }
+  | {
+      status: "conflict_branches";
+      branches: DriveVersionSummary[];
+      hasEncryptedHistory: boolean;
+    }
+  | {
+      status: "remote_newer";
+      modifiedTime: string;
+      fileId: string;
+      isDeviceDemoOrEmpty: boolean;
+      previousVersions: DriveVersionSummary[];
+    }
   | { status: "should_push_local"; accessToken: string }
-  | { status: "in_sync" };
+  | { status: "in_sync"; previousVersions?: DriveVersionSummary[] };
 
 export async function runDriveSmartPullCheck(
   currentState: StoredAppState,
@@ -228,55 +312,70 @@ export async function runDriveSmartPullCheck(
   }
   try {
     const token = await trySilentAccessToken();
-    if (!readDriveAutoSyncEnabled()) {
-      return { status: "skipped" };
-    }
+    if (!readDriveAutoSyncEnabled()) return { status: "skipped" };
     if (!token) {
       updateDriveSyncMeta({ sessionNeedsRefresh: true });
       return { status: "session_refresh_required" };
     }
-    const meta = await getDriveBackupMetadata(token);
-    if (!readDriveAutoSyncEnabled()) {
+    const remote = await inspectRemoteDriveBackupState(token);
+    if (!readDriveAutoSyncEnabled()) return { status: "skipped" };
+
+    updateDriveSyncMeta({
+      sessionNeedsRefresh: false,
+      accountSwitchInProgress: false,
+      lastSyncErrorAt: null,
+      hasRemoteConflict: remote.kind === "conflict_branches",
+    });
+
+    if (remote.kind === "conflict_branches") {
+      return {
+        status: "conflict_branches",
+        branches: remote.heads,
+        hasEncryptedHistory: remote.hasEncryptedHistory,
+      };
+    }
+    if (
+      remote.kind === "ambiguous_remote" ||
+      remote.kind === "corrupted_or_unknown" ||
+      remote.kind === "unsupported_v2"
+    ) {
       return { status: "skipped" };
     }
-    updateDriveSyncMeta({ sessionNeedsRefresh: false });
+
     const currentMeta = readDriveSyncMeta();
-    if (!meta) {
+    if (remote.kind === "empty") {
       return currentMeta.dirtyAt && canAutoPushState(currentState) && !isDriveWriteBrakeActive()
         ? { status: "should_push_local", accessToken: token }
         : { status: "in_sync" };
     }
+
+    const headChecksum =
+      remote.kind === "encrypted_v1" ? remote.integritySha256 : remote.checksumSha256;
+    const sameHead =
+      Boolean(currentMeta.lastKnownRemoteFileId) &&
+      currentMeta.lastKnownRemoteFileId === remote.metadata.id &&
+      currentMeta.lastSyncedRemoteChecksum === headChecksum &&
+      currentMeta.lastKnownRemoteModifiedAt === remote.metadata.modifiedTime;
+
+    if (sameHead) {
+      if (currentMeta.dirtyAt && canAutoPushState(currentState) && !isDriveWriteBrakeActive()) {
+        return { status: "should_push_local", accessToken: token };
+      }
+      return (remote.previousVersions?.length ?? 0) > 0
+        ? { status: "in_sync", previousVersions: remote.previousVersions }
+        : { status: "in_sync" };
+    }
+
     const isDemoOrEmpty = isDemoDataActive(currentState) || !hasPersonalVaultData(currentState);
-    const freshness = evaluateDriveSyncFreshness({
-      remoteModifiedAt: meta.modifiedTime,
-      localUpdatedAt: currentMeta.localUpdatedAt,
-      lastDriveBackupAt: readLastDriveBackupAt(),
-      lastKnownRemoteModifiedAt: currentMeta.lastKnownRemoteModifiedAt,
-      lastSyncedRemoteChecksum: currentMeta.lastSyncedRemoteChecksum,
-      dirtyAt: currentMeta.dirtyAt,
-      isDemoData: isDemoDataActive(currentState),
-      hasPersonalData: hasPersonalVaultData(currentState),
-    });
-    if (freshness === "remote_newer") {
-      return {
-        status: "remote_newer",
-        modifiedTime: meta.modifiedTime,
-        isDeviceDemoOrEmpty: isDemoOrEmpty,
-      };
-    }
-    if (
-      freshness === "local_newer" &&
-      currentMeta.dirtyAt &&
-      canAutoPushState(currentState) &&
-      !isDriveWriteBrakeActive()
-    ) {
-      return { status: "should_push_local", accessToken: token };
-    }
-    return { status: "in_sync" };
+    return {
+      status: "remote_newer",
+      modifiedTime: remote.metadata.modifiedTime,
+      fileId: remote.metadata.id,
+      isDeviceDemoOrEmpty: isDemoOrEmpty,
+      previousVersions: remote.previousVersions ?? [],
+    };
   } catch (error) {
-    if (!readDriveAutoSyncEnabled()) {
-      return { status: "skipped" };
-    }
+    if (!readDriveAutoSyncEnabled()) return { status: "skipped" };
     if (error instanceof GoogleDriveError && error.code === "UNAUTHORIZED") {
       recordBlackBoxEvent({ code: "KR-DRV-01", module: "drive", severity: "warn" });
       updateDriveSyncMeta({ sessionNeedsRefresh: true });

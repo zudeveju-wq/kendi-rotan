@@ -23,6 +23,7 @@ import {
 } from "./cashflowLabels";
 import type { CustomCashflowCategory, CustomCategoryFlow } from "./customCashflowCategories";
 import { QuickCategoryTagRow } from "./QuickCategoryTagRow";
+import { validateLinkedCashflowAndTemplatePreflight } from "@/components/dashboard/recurringCashflowCommit";
 
 export interface CashflowAddSheetProps {
   defaultDate: string;
@@ -31,7 +32,10 @@ export interface CashflowAddSheetProps {
   onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
   onClose: () => void;
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
-  onAddRecurringTemplate?: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
+  onAddCashflowWithRecurringTemplate?: (
+    cashflow: Omit<CashflowEntryInput, "id">,
+    template: Omit<RecurringCashflowTemplateInput, "id">,
+  ) => void;
   onAddedMonth?: (month: string) => void;
   onSwitchToDebt?: () => void;
   modeSwitch?: React.ReactNode;
@@ -55,7 +59,7 @@ export function CashflowAddSheet({
   onAddCustomCategory,
   onClose,
   onAddCashflow,
-  onAddRecurringTemplate,
+  onAddCashflowWithRecurringTemplate,
   onAddedMonth,
   onSwitchToDebt,
   modeSwitch,
@@ -81,7 +85,7 @@ export function CashflowAddSheet({
   const { isSubmitting, runGuarded } = useSubmitGuard();
   const isIncome = isIncomeFlowType(flowType);
   const isFixedType = flowType === "FIXED_INCOME" || flowType === "FIXED_EXPENSE";
-  const showRepeat = Boolean(onAddRecurringTemplate);
+  const showRepeat = Boolean(onAddCashflowWithRecurringTemplate);
 
   const availableCategories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
   const activeFlow: CustomCategoryFlow = isIncome ? "INCOME" : "EXPENSE";
@@ -148,7 +152,7 @@ export function CashflowAddSheet({
       runGuarded(() => {
         const autoPreset = resolveCategoryAutoFixedType(category as CashflowCategory);
         const recurring = (showRepeat && repeatMonthly) || isFixedType || Boolean(autoPreset?.isRecurring);
-        onAddCashflow({
+        const cashflowInput: Omit<CashflowEntryInput, "id"> = {
           flowType,
           category,
           amount,
@@ -156,8 +160,8 @@ export function CashflowAddSheet({
           flowDate: effectiveDate,
           ...(recurring ? { isRecurring: true } : {}),
           note: resolvedNote,
-        });
-        if (showRepeat && repeatMonthly && onAddRecurringTemplate) {
+        };
+        if (showRepeat && repeatMonthly && onAddCashflowWithRecurringTemplate) {
           const rawDay = Number(repeatDay);
           const fallbackDay = Number(effectiveDate.slice(8, 10));
           const resolvedDay =
@@ -166,7 +170,7 @@ export function CashflowAddSheet({
               : Number.isInteger(fallbackDay) && fallbackDay >= 1 && fallbackDay <= 31
                 ? fallbackDay
                 : 1;
-          onAddRecurringTemplate({
+          const templateInput: Omit<RecurringCashflowTemplateInput, "id"> = {
             title: resolvedNote,
             flowType,
             category,
@@ -175,7 +179,11 @@ export function CashflowAddSheet({
             dayOfMonth: resolvedDay,
             startMonth: effectiveDate.slice(0, 7),
             note: resolvedNote,
-          });
+          };
+          validateLinkedCashflowAndTemplatePreflight(cashflowInput, templateInput);
+          onAddCashflowWithRecurringTemplate(cashflowInput, templateInput);
+        } else {
+          onAddCashflow(cashflowInput);
         }
         if (effectiveDate.length >= 7) {
           onAddedMonth?.(effectiveDate.slice(0, 7));
@@ -245,10 +253,13 @@ export function CashflowAddSheet({
           <input
             type="text"
             inputMode="decimal"
-            placeholder="Örn: 1.500"
+            placeholder="Örn: 1500,00"
             data-testid="cashflow-amount-input"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => {
+              setAmount(e.target.value);
+              if (error) setError(null);
+            }}
             className="input-field kr-tabular mt-1 text-base font-semibold"
           />
         </label>
@@ -366,7 +377,7 @@ export function CashflowAddSheet({
           </div>
         ) : null}
 
-        {error ? <p className="kr-alert-error sm:col-span-2">{error}</p> : null}
+        {error ? <p role="alert" className="kr-alert-error sm:col-span-2">{error}</p> : null}
 
         <div className="pt-1 sm:col-span-2">
           <button type="submit" disabled={isSubmitting} data-testid="cashflow-submit-btn" className="kr-btn-primary w-full">
