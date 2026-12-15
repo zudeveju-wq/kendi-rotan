@@ -351,7 +351,7 @@ describe("Paket 3.2.1-1 — Birlesik Kasa Zarfi v2 Kriptografi Kabul Testleri (1
       created.recoveryCode,
     );
     expect(opened.payload.secret).toBe("prf-hazir");
-  });
+  }, 15_000);
 
   it("10: ayni DEK ile 96-bit IV tekrari aninda reddedilir ve farkli revizyonlarda benzersiz IV uretilir", async () => {
     const registry = new NonceRegistry();

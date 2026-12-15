@@ -211,9 +211,7 @@ afterEach(() => {
 });
 
 describe("KR-DRIVE-02-R3 — Gerçek usePortfolioStore, POST sonrası alt=media doğrulama beklemesi ve gerçek rozet", () => {
-  it.each(["standart", "şifreli"] as const)(
-    "%s: gerçek store + restoreState ile F0 onayı tek POST (F2=40,50, parent=F1) başlatır; alt=media beklerken gerçek rozet yeşil olmaz, serbest kalınca yeşil olur ve ikinci POST çıkmaz",
-    async (mode) => {
+  async function runAutoPushRollbackScenario(mode: "standart" | "şifreli") {
       const drive = createDriveSim();
       const passphrase = mode === "şifreli" ? PASS : undefined;
       const { f0Id, f1Id } = await seedF0F1(passphrase);
@@ -288,8 +286,16 @@ describe("KR-DRIVE-02-R3 — Gerçek usePortfolioStore, POST sonrası alt=media 
         act(() => { root.unmount(); });
         host.remove();
       }
-    },
-  );
+  }
+
+  it("standart: gerçek store + restoreState ile F0 onayı tek POST (F2=40,50, parent=F1) başlatır; alt=media beklerken gerçek rozet yeşil olmaz, serbest kalınca yeşil olur ve ikinci POST çıkmaz", async () => {
+    await runAutoPushRollbackScenario("standart");
+  });
+
+  // 7 gerçek Argon2id (3 encrypt + 4 decrypt) + 420ms bekleme: yerel paralel ~3.36s, CI'da 5000ms sınırını aşıyor.
+  it("şifreli: gerçek store + restoreState ile F0 onayı tek POST (F2=40,50, parent=F1) başlatır; alt=media beklerken gerçek rozet yeşil olmaz, serbest kalınca yeşil olur ve ikinci POST çıkmaz", async () => {
+    await runAutoPushRollbackScenario("şifreli");
+  }, 15_000);
 
   it("POST 200 sonrası alt=media bozuk dönerse gerçek rozet yeşil olmaz, hata ve bekleyen kayıt korunur", async () => {
     const drive = createDriveSim();

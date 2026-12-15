@@ -439,7 +439,7 @@
 - `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (315 satir): _sembol yok_
 - `tests/drive-ardisik-surum-zinciri.test.ts` (391 satir): _sembol yok_
 - `tests/drive-geri-alma-ek-kanitlar.test.ts` (343 satir): _sembol yok_
-- `tests/drive-geri-alma-otomatik-gonderim.test.ts` (340 satir): _sembol yok_
+- `tests/drive-geri-alma-otomatik-gonderim.test.ts` (346 satir): _sembol yok_
 - `tests/drive-geri-alma-ve-yeniden-yedekleme.test.ts` (361 satir): _sembol yok_
 - `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (385 satir): _sembol yok_
 - `tests/drive-oauth-code-flow-ve-cerez.test.ts` (380 satir): _sembol yok_

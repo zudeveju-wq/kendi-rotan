@@ -185,7 +185,7 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     expect(host.querySelector('[data-testid="action-toast-message"]')?.textContent).toContain(
       "Drive yedeği geri yüklendi (1 varlık, 1 işlem).",
     );
-  });
+  }, 15_000);
 
   it("dosya yedeği indirir, geçerli dosyayı onaylı geri yükler ve bozuk SHA-256 dosyasında veriyi korur", async () => {
     const createUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:yedek-test");

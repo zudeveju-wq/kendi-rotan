@@ -177,7 +177,7 @@ describe("Faz 6 — AES-256-GCM Zarf, ML-KEM-768 Hazirligi ve Saldiri Testleri",
       name: "VaultCryptoError",
       code: "DECRYPTION_FAILED",
     });
-  });
+  }, 15_000);
 
   it("tekrar kullanilan 96-bit IV (nonce reuse) girisimini aninda reddeder", async () => {
     const registry = new NonceRegistry();
@@ -353,5 +353,5 @@ describe("Faz 6 — Tek Tikla Sifreli Disa Aktarim ve Geri Yukleme (kendi-rotan/
       name: "VaultCryptoError",
       code: "DECRYPTION_FAILED",
     });
-  });
+  }, 15_000);
 });
