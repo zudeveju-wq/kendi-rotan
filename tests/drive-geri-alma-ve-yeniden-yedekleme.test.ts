@@ -139,12 +139,7 @@ afterEach(() => {
 });
 
 describe("KR-DRIVE-02-R1 — Önceki sürüme dönüşten sonra yeniden yedekleme", () => {
-  it.each([
-    { mode: "standart" as const, flow: "otomatik" as const },
-    { mode: "şifreli" as const, flow: "otomatik" as const },
-    { mode: "standart" as const, flow: "elle" as const },
-    { mode: "şifreli" as const, flow: "elle" as const },
-  ])("$mode × $flow: gerçek geçmiş panelinden F0 iptal/onay sonrası 42,00 yedeklenir, temiz istemci 42,00 okur, F0 ve F1 korunur", async ({ mode, flow }) => {
+  async function runRollbackReuploadScenario(mode: "standart" | "şifreli", flow: "otomatik" | "elle") {
     const drive = createDriveSim();
     const passphrase = mode === "şifreli" ? PASS : undefined;
     writeDriveAutoSyncEnabled(true);
@@ -247,7 +242,23 @@ describe("KR-DRIVE-02-R1 — Önceki sürüme dönüşten sonra yeniden yedeklem
     expect(cleanRead.payload.usdTryRate).toBe("42.00");
     expect((await downloadBackupFromDrive("ya29.r1", { passphrase, fileId: f0Id })).payload.usdTryRate).toBe("40.50");
     expect((await downloadBackupFromDrive("ya29.r1", { passphrase, fileId: f1Id })).payload.usdTryRate).toBe("41.00");
+  }
+
+  it.each([
+    { mode: "standart" as const, flow: "otomatik" as const },
+    { mode: "standart" as const, flow: "elle" as const },
+  ])("$mode × $flow: gerçek geçmiş panelinden F0 iptal/onay sonrası 42,00 yedeklenir, temiz istemci 42,00 okur, F0 ve F1 korunur", async ({ mode, flow }) => {
+    await runRollbackReuploadScenario(mode, flow);
   });
+
+  // Her şifreli senaryo 8 gerçek Argon2id (3 encrypt + 5 decrypt) + 480ms bekleme çalıştırır
+  // (yerel tekil ölçüm ~3.45–3.48s; paralel CI worker yükünde 5000ms sınırını aşar).
+  it.each([
+    { mode: "şifreli" as const, flow: "otomatik" as const },
+    { mode: "şifreli" as const, flow: "elle" as const },
+  ])("$mode × $flow: gerçek geçmiş panelinden F0 iptal/onay sonrası 42,00 yedeklenir, temiz istemci 42,00 okur, F0 ve F1 korunur", async ({ mode, flow }) => {
+    await runRollbackReuploadScenario(mode, flow);
+  }, 15_000);
 
   it("geri alma sonrasi yeni degisiklik olmadan otomatik gonderim 40,50'yi F2 olarak yazar; onizleme sirasinda baska cihaz F2 yazarsa eski onay reddedilir", async () => {
     const drive = createDriveSim();

@@ -2,6 +2,11 @@
 
 Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve kalıcı önlemleri kaydetmek için kullanılır.
 
+### [2026-12-15] GitHub Actions'ta çoklu gerçek Argon2id Drive testi 5000ms sınırını aştı [PROJE İÇ KANITI]
+- **Bağlam** — GitHub Actions CI (`Run 49561972151`, `ubuntu-latest`) koşusunda `tests/drive-geri-alma-ve-yeniden-yedekleme.test.ts:147` içindeki `şifreli × otomatik` ve `şifreli × elle` senaryoları `Test timed out in 5000ms` ile kırıldı (yerel tekil koşuda 3477 ms ve 3446 ms).
+- **Kök neden** — Her şifreli senaryo 8 gerçek Argon2id türetimi (3 şifreleme + 5 çözme) + 480 ms `useSubmitGuard` beklemesi çalıştırıyor. Yerelde ~3,45 s süren bu yük, paylaşımlı Linux CI worker paralelliğinde 5000 ms varsayılan Vitest sınırını aşıyor (`localhost:3000 ECONNREFUSED` ilgisiz diğer `happy-dom` testlerinden geliyor).
+- **Kalıcı önlem** — Global timeout artırılmadan ve gerçek kripto zayıflatılmadan yalnızca ilgili iki `şifreli` senaryoya `15_000` ms test-özel timeout tanımlandı (`standart` senaryolar 5000 ms'de kaldı).
+
 ### [2026-12-15] Playwright Windows `webServer` kapanış takılması ve portal yarışı [PROJE İÇ KANITI]
 - **Bağlam** — `npx playwright test` (4/4 geçtiği halde) Windows kısıtlı ortamda 120s'de takılıyordu; ayrıca `BottomSheetShell` açılırken ilk render ile portal geçişi arasında `scrollIntoViewIfNeeded` DOM'dan kopuyordu.
 - **Kök neden** — Playwright `webServer` Windows'ta `gracefulShutdown` desteklemez ve `taskkill /pid <PID> /T /F` çağırır; kısıtlı Windows oturumunda `taskkill` `exit 1` verince sunucu açık kalır. `BottomSheetShell` ilk renderda `<main>` içinde, `useEffect` sonrasında `document.body` portalında çizilir.
