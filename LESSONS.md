@@ -2,6 +2,16 @@
 
 Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve kalıcı önlemleri kaydetmek için kullanılır.
 
+### [2026-12-15] Playwright `page.route` aktif Service Worker (`sw.js`) sonrası `/api/market-prices` isteğini kaçırıyor [PROJE İÇ KANITI]
+- **Bağlam** — `e2e/kr03-ozet-ve-gezinme.spec.ts` Test 2'de `refresh-market-prices-button` tıklandığında `page.route("**/api/market-prices**")` yeni katalog isteğini yakalayamadı (`callsBeforeClick: 2, afterCalls: 2`).
+- **Kök neden** — İlk yükleme sonrasında `public/sw.js` etkinleşir; Playwright'ta varsayılan bağlamda `page.route` Service Worker arkasından geçen `fetch` çağrılarını kesmez.
+- **Kalıcı önlem** — Sentetik API yanıtlarıyla kullanıcı sonucunu doğrulayan izole E2E test bloğunda `test.use({ serviceWorkers: "block" })` kullanılarak tüm `GET /api/market-prices` katalog isteklerinin deterministik yakalanması sağlandı (`callsBeforeClick: 3 -> afterCalls: 5`, `1.250.000,00 TL -> 1.290.000,00 TL`).
+
+### [2026-12-15] Playwright `addInitScript` ile F5 kalıcılık testinin yanıltıcı yeşil vermesi [PROJE İÇ KANITI]
+- **Bağlam** — `e2e/kr03-ozet-ve-gezinme.spec.ts` Test 3 ilk sürümde `page.addInitScript(() => localStorage.setItem("kendi_rotan_privacy", "1"))` ile gizlilik F5 kalıcılığını denetledi.
+- **Kök neden** — `addInitScript` her navigasyon ve `page.reload()` öncesinde tekrar çalışarak `localStorage` anahtarını yeniden enjekte eder; bu nedenle uygulama yazma kodu bozulsa bile test yanlış pozitif (yeşil) verir.
+- **Kalıcı önlem** — F5 kalıcılık testleri temiz profilde başlar, gerçek UI düğmesiyle (`privacy-toggle-button`) durumu değiştirir, hiçbir ayarı yeniden enjekte etmeden F5 yapar, ardından kapatıp tekrar F5 ile doğrular. Bellekte `kendi_rotan_privacy` yazması no-op yapılarak testin bu hatada kaldığı (`attr: null`, `persisted: false`) kanıtlandı.
+
 ### [2026-12-15] GitHub Actions'ta çoklu gerçek Argon2id Drive/Kasa testleri 5000ms sınırını aştı [PROJE İÇ KANITI]
 - **Bağlam** — GitHub Actions CI (`Run 49561972151` ve `Run 49563875184`, `ubuntu-latest`) koşularında `tests/drive-geri-alma-ve-yeniden-yedekleme.test.ts:147` (`şifreli × otomatik/elle`) ve `tests/drive-geri-alma-otomatik-gonderim.test.ts:214` (`şifreli`, 5262 ms) senaryoları `Test timed out in 5000ms` ile kırıldı.
 - **Kök neden** — Çoklu gerçek Argon2id türetimleri (4–8 türetim) + 420–960 ms beklemeler yerelde paralel yükte 1,0–3,8 s sürerken paylaşımlı Linux CI worker paralelliğinde (~2–2,5×) 5000 ms varsayılan Vitest sınırını aşıyor (`localhost:3000 ECONNREFUSED` ilgisiz diğer `happy-dom` testlerinden geliyor).

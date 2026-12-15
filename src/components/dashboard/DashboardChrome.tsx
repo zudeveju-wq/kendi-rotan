@@ -6,57 +6,24 @@ import { PrivacyToggleButton } from "@/components/privacy/PrivacyProvider";
 import { PwaInstallBar } from "@/components/pwa/PwaInstallBar";
 import { OfflineStatusBanner } from "@/components/pwa/OfflineStatusBanner";
 import { tr } from "@/content/tr";
+import { BrandCompassMark, CompassTabIcon } from "./BrandCompassMark";
 import type { AppTab } from "./dashboardTab";
 import type { DisplayCurrency } from "./portfolioStoreDefaults";
 
 const LEFT_TAB_IDS = ["ozet", "portfoy"] as const;
 const RIGHT_TAB_IDS = ["fire", "araclar"] as const;
 
-function TabIcon({ tabId }: { tabId: AppTab }) {
-  const common = {
-    width: 18,
-    height: 18,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true as const,
-    className: "shrink-0",
-  };
-  if (tabId === "ozet") {
-    return (
-      <svg {...common}>
-        <rect x="3" y="3" width="7" height="9" rx="1.5" />
-        <rect x="14" y="3" width="7" height="5" rx="1.5" />
-        <rect x="14" y="12" width="7" height="9" rx="1.5" />
-        <rect x="3" y="16" width="7" height="5" rx="1.5" />
-      </svg>
-    );
+function formatTodayHeaderTr(): string {
+  try {
+    return new Intl.DateTimeFormat("tr-TR", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      weekday: "long",
+    }).format(new Date());
+  } catch {
+    return "";
   }
-  if (tabId === "portfoy") {
-    return (
-      <svg {...common}>
-        <path d="M3 17l6-6 4 4 8-8" />
-        <path d="M17 7h4v4" />
-      </svg>
-    );
-  }
-  if (tabId === "fire") {
-    return (
-      <svg {...common}>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...common}>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-  );
 }
 
 interface QuickAddTriggerProps {
@@ -124,6 +91,8 @@ export interface DashboardChromeProps {
   onToggleCurrency: () => void;
   syncBadge: React.ReactNode;
   marketBadge?: React.ReactNode;
+  onOpenSyncPanel?: () => void;
+  children?: React.ReactNode;
 }
 
 export function DashboardChrome({
@@ -134,8 +103,12 @@ export function DashboardChrome({
   tradeEntryBlocked,
   syncBadge,
   marketBadge,
+  onOpenSyncPanel,
+  children,
 }: DashboardChromeProps) {
   const handleOpenQuickAdd = onOpenQuickAdd ?? onAddTrade ?? (() => {});
+  const todayLabel = formatTodayHeaderTr();
+
   const renderTabButton = (tabId: AppTab) => (
     <button
       key={tabId}
@@ -145,37 +118,91 @@ export function DashboardChrome({
       onClick={() => onSelectTab(tabId)}
       className="kr-nav-item text-[10.5px] px-0.5 leading-tight sm:text-xs"
     >
-      <TabIcon tabId={tabId} />
+      <CompassTabIcon tabId={tabId} />
       <span className="max-w-full whitespace-nowrap leading-tight">{tr.nav.tabs[tabId].label}</span>
     </button>
   );
 
   return (
     <>
-      <header className="flex h-12 min-h-12 items-center justify-between gap-1.5 overflow-hidden border-b border-slate-200">
-        <div className="flex shrink-0 items-center gap-1">
-          <h1 className="whitespace-nowrap text-base font-bold text-slate-900">{tr.brand.name}</h1>
-          <HowToUseLauncher />
-        </div>
-        <div className="flex min-w-0 items-center gap-1.5">
-          {marketBadge ? <div className="min-w-0">{marketBadge}</div> : null}
-          <div className="shrink-0">{syncBadge}</div>
-          <PrivacyToggleButton className="kr-btn-secondary inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2 text-xs font-semibold" />
-          <PwaInstallBar />
-          <DesktopQuickAddButton blocked={tradeEntryBlocked} onOpenQuickAdd={handleOpenQuickAdd} />
-        </div>
-      </header>
+      <aside className="kr-sidebar-shell" aria-label="Yan gezinme">
+        <div className="kr-sidebar-art" aria-hidden="true" />
+        <div className="kr-sidebar-inner">
+          <div className="kr-sidebar-brand">
+            <BrandCompassMark size={36} />
+            <div className="min-w-0">
+              <h1 className="kr-sidebar-brand-name">{tr.brand.name}</h1>
+              <span className="kr-sidebar-brand-sub">Finansal pusula</span>
+            </div>
+          </div>
 
-      <OfflineStatusBanner />
+          <span className="kr-sidebar-heading" aria-hidden="true">
+            Rota
+          </span>
+          <nav aria-label={tr.nav.ariaLabel} className="kr-bottom-nav">
+            {LEFT_TAB_IDS.map(renderTabButton)}
+            <MobileQuickAddButton
+              blocked={tradeEntryBlocked}
+              onOpenQuickAdd={handleOpenQuickAdd}
+            />
+            {RIGHT_TAB_IDS.map(renderTabButton)}
+          </nav>
 
-      <nav aria-label={tr.nav.ariaLabel} className="kr-bottom-nav">
-        {LEFT_TAB_IDS.map(renderTabButton)}
-        <MobileQuickAddButton
-          blocked={tradeEntryBlocked}
-          onOpenQuickAdd={handleOpenQuickAdd}
-        />
-        {RIGHT_TAB_IDS.map(renderTabButton)}
-      </nav>
+          <div className="kr-sidebar-bottom">
+            {onOpenSyncPanel ? (
+              <button
+                type="button"
+                data-testid="sidebar-backup-settings-button"
+                onClick={onOpenSyncPanel}
+                className="kr-sidebar-note kr-touch-target w-full justify-start rounded-xl border-0 bg-transparent text-left hover:bg-white/10"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="shrink-0">
+                  <rect x="5" y="11" width="14" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 1 1 8 0v4" />
+                </svg>
+                <span>Yedekleme ayarları</span>
+              </button>
+            ) : (
+              <p className="kr-sidebar-note">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="shrink-0">
+                  <rect x="5" y="11" width="14" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 1 1 8 0v4" />
+                </svg>
+                <span>Yedekleme tercihleri Ayarlar&apos;da yönetilir.</span>
+              </p>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      <div className="kr-shell-workspace">
+        <header className="kr-topbar min-h-12">
+          <div className="kr-topbar-brand">
+            <BrandCompassMark size={28} />
+            <h1 className="kr-topbar-brand-title">{tr.brand.name}</h1>
+          </div>
+
+          {todayLabel ? (
+            <div className="kr-topbar-context" aria-label="Bugünün tarihi">
+              <span className="kr-topbar-rule" aria-hidden="true" />
+              <span>{todayLabel}</span>
+            </div>
+          ) : null}
+
+          <div className="kr-topbar-actions">
+            <HowToUseLauncher />
+            {marketBadge ? <div className="min-w-0">{marketBadge}</div> : null}
+            <div className="shrink-0">{syncBadge}</div>
+            <PrivacyToggleButton className="kr-btn-secondary inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2.5 text-xs font-semibold" />
+            <PwaInstallBar />
+            <DesktopQuickAddButton blocked={tradeEntryBlocked} onOpenQuickAdd={handleOpenQuickAdd} />
+          </div>
+        </header>
+
+        <OfflineStatusBanner />
+
+        {children ? <main className="kr-shell-main space-y-4">{children}</main> : null}
+      </div>
     </>
   );
 }

@@ -48,7 +48,7 @@
 - `src/app/error.tsx` (72 satir): `AppRouteErrorProps`
 - `src/app/gizlilik/page.tsx` (132 satir): `metadata`
 - `src/app/kullanim-kosullari/page.tsx` (82 satir): `metadata`
-- `src/app/layout.tsx` (63 satir): `metadata`, `viewport`
+- `src/app/layout.tsx` (65 satir): `metadata`, `viewport`
 - `src/app/manifest.ts` (68 satir): _sembol yok_
 - `src/app/page.tsx` (10 satir): _sembol yok_
 - `src/app/veri-silme/page.tsx` (112 satir): `metadata`
@@ -82,17 +82,19 @@
 - `src/components/charts/useCryptoLiveFeed.ts` (341 satir): `CryptoStreamSymbol`, `CryptoFeedStatus`, `cryptoFeedStatusLabel`, `CryptoAssetFallback`, `NEON_CRYPTO_FALLBACK_CACHE`, `normalizeCryptoStreamPair`, `UseCryptoLiveFeedResult`, `tickerChangePct`, `useCryptoLiveFeed`
 - `src/components/charts/usePortfolioChartFeed.ts` (398 satir): `PortfolioWatchlistItem`, `buildPortfolioWatchlist`, `changePctFromDailyCloses`, `changePctFromCandles`, `portfolioChartStatusBadge`, `usePortfolioChartFeed`
 - `src/components/charts/useRealPortfolioHistory.ts` (244 satir): `clearPortfolioHistoryCache`, `filterPortfolioHistoryHoldings`, `UseRealPortfolioHistoryInput`, `UseRealPortfolioHistoryResult`, `useRealPortfolioHistory`
-- `src/components/dashboard/DashboardChrome.tsx` (181 satir): `DashboardChromeProps`, `DashboardChrome`
-- `src/components/dashboard/DashboardHydratingSkeleton.tsx` (60 satir): `DashboardHydratingSkeleton`
+- `src/components/dashboard/BrandCompassMark.tsx` (70 satir): `BrandCompassMark`, `CompassTabIcon`
+- `src/components/dashboard/DashboardChrome.tsx` (208 satir): `DashboardChromeProps`, `DashboardChrome`
+- `src/components/dashboard/DashboardHydratingSkeleton.tsx` (70 satir): `DashboardHydratingSkeleton`
 - `src/components/dashboard/DashboardOverlays.tsx` (274 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DashboardSyncBadge.tsx` (159 satir): `DashboardSyncBadgeProps`, `SyncBadgeTone`, `resolveSyncBadgePresentation`, `DashboardSyncBadge`
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
 - `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
 - `src/components/dashboard/DriveSyncAttentionBar.tsx` (90 satir): `openBackupSettingsSection`, `DriveSyncAttentionBarProps`, `DriveSyncAttentionBar`
-- `src/components/dashboard/Faz3Dashboard.tsx` (397 satir): `Faz3Dashboard`
-- `src/components/dashboard/FinancialXRayCard.tsx` (235 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
-- `src/components/dashboard/MarketRefreshBadge.tsx` (56 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
-- `src/components/dashboard/OverviewTab.tsx` (342 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
+- `src/components/dashboard/Faz3Dashboard.tsx` (310 satir): `Faz3Dashboard`
+- `src/components/dashboard/FinancialXRayCard.tsx` (239 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
+- `src/components/dashboard/MarketRefreshBadge.tsx` (57 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
+- `src/components/dashboard/OverviewCompassCard.tsx` (167 satir): `OverviewCompassCardProps`, `OverviewCompassCard`
+- `src/components/dashboard/OverviewTab.tsx` (372 satir): `OverviewTabProps`, `CategoryValuationSummaryStrip`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (164 satir): `QuickAddOptionKind`, `QuickAddContextTab`, `QuickAddActiveTab`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (334 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/SupportFooter.tsx` (62 satir): `SupportFooterProps`, `SupportFooter`
@@ -140,6 +142,7 @@
 - `src/components/dashboard/useBesContractActions.ts` (289 satir): `useBesContractActions`
 - `src/components/dashboard/useBudgetAndTrActions.ts` (201 satir): `useBudgetAndTrActions`
 - `src/components/dashboard/useCustomPortfolioActions.ts` (289 satir): `useCustomPortfolioActions`
+- `src/components/dashboard/useDashboardDerivedData.ts` (194 satir): `useDashboardDerivedData`
 - `src/components/dashboard/useDashboardFeedbackActions.ts` (382 satir): `useDashboardFeedbackActions`
 - `src/components/dashboard/useDebtActions.ts` (99 satir): `useDebtActions`
 - `src/components/dashboard/useMacroCpiData.ts` (74 satir): `buildDefaultMacroCpiPayload`, `clearMacroCpiClientCache`, `useMacroCpiData`
@@ -502,6 +505,7 @@
 - `tests/kategori-ici-portfoy-kz-ve-buton-kontrast.test.ts` (344 satir): _sembol yok_
 - `tests/kategori-ici-urun-agirlik-bari.test.ts` (228 satir): _sembol yok_
 - `tests/konsol-temizligi-ve-mobil-geri-tusu.test.ts` (392 satir): _sembol yok_
+- `tests/kr03-ozet-ve-gezinme-regresyon.test.ts` (139 satir): _sembol yok_
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_
 - `tests/main-bug-taramasi-regresyon.test.ts` (338 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (196 satir): _sembol yok_

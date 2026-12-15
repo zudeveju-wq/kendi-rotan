@@ -7,6 +7,7 @@ import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveF
 import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
 import { buildHumanOverviewSummary } from "@/components/dashboard/dashboardInsights";
 import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
+import { OverviewCompassCard } from "@/components/dashboard/OverviewCompassCard";
 import { RealPerformanceInflationCard } from "@/components/dashboard/RealPerformanceInflationCard";
 import { OnboardingGuideCard } from "@/components/help/OnboardingGuideCard";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
@@ -70,6 +71,16 @@ export interface OverviewTabProps {
 const curveChipClass = (active: boolean) =>
   `kr-filter-chip kr-touch-target shrink-0 whitespace-nowrap ${active ? "is-selected" : ""}`;
 
+function formatMonthYearUpperTr(): string {
+  try {
+    return new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric" })
+      .format(new Date())
+      .toLocaleUpperCase("tr-TR");
+  } catch {
+    return "GENEL BAKIŞ";
+  }
+}
+
 export function CategoryValuationSummaryStrip({
   valueTry,
   costTry,
@@ -101,10 +112,9 @@ export function CategoryValuationSummaryStrip({
 }
 
 /**
- * Özet sekmesi ("ilk 3 saniye" Calm Fintech):
- * Tam 4 ana kart:
- * 1) Net Varlık
- * 2) Portföy Değer Eğrisi (yalnızca Alan / Çizgi)
+ * Özet sekmesi (KR03-A görsel kimliği — 4 ana kart korunur):
+ * 1) Net Varlık Hero + Finansal Özgürlük Pusulası
+ * 2) Portföy Değer Eğrisi
  * 3) Gerçek Performans & Enflasyon
  * 4) Varlık Sınıfı Dağılımı
  */
@@ -179,26 +189,46 @@ export function OverviewTab({
     [allocation, financialXRay.netWorthTry, financialXRay.ownContributionTry],
   );
 
+  const monthEyebrow = `${formatMonthYearUpperTr()} · GENEL BAKIŞ`;
+
   return (
-    <div className="min-w-0 space-y-3" data-testid="overview-tab-root">
-      {/* 1. Net Varlık */}
-      <FinancialXRayCard
-        xray={financialXRay}
-        besBreakdown={besBreakdown}
-        displayCurrency={displayCurrency}
-        usdTryRate={usdTryRate}
-        netCashflowDisplay={displayNetCashflow}
-        savingsRatePct={savingsRatePct}
-        dailySummary={dailySummary}
-        humanSummary={humanSummary}
-      />
+    <div className="kr-overview-surface min-w-0" data-testid="overview-tab-root">
+      <div className="kr-page-head">
+        <div className="min-w-0">
+          <p className="kr-eyebrow">{monthEyebrow}</p>
+          <h2 className="kr-page-title">Bugünkü rotan</h2>
+          <p className="kr-page-lead">{tr.nav.tabs.ozet.scope}</p>
+        </div>
+      </div>
+
+      {/* 1. Net Varlık Hero + Pusula Kartı */}
+      <div className="kr-hero-grid">
+        <FinancialXRayCard
+          xray={financialXRay}
+          besBreakdown={besBreakdown}
+          displayCurrency={displayCurrency}
+          usdTryRate={usdTryRate}
+          netCashflowDisplay={displayNetCashflow}
+          savingsRatePct={savingsRatePct}
+          dailySummary={dailySummary}
+          humanSummary={humanSummary}
+          onOpenTradeSheet={onOpenTradeSheet}
+          onOpenPortfolioTab={onOpenPortfolioTab}
+        />
+        <OverviewCompassCard
+          xray={financialXRay}
+          displayCurrency={displayCurrency}
+          usdTryRate={usdTryRate}
+          onOpenFireTab={onOpenFireTab}
+        />
+      </div>
 
       {/* 2. Portföy Değer Eğrisi */}
       <section
         aria-label={tr.overview.portfolioCurveAria}
         data-testid="overview-primary-visuals"
         data-overview-card="true"
-        className="min-w-0"
+        className="min-w-0 space-y-4"
       >
         <LightweightMarketChart
           title={tr.overview.portfolioCurveTitle}
@@ -210,7 +240,7 @@ export function OverviewTab({
           points={curvePoints}
           loading={curveLoading}
           currency={displayCurrency}
-          height={168}
+          height={180}
           timeframe={portfolioTimeframe}
           onTimeframeChange={onPortfolioTimeframeChange}
           defaultViewMode="area"
