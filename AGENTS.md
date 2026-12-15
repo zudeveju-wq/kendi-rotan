@@ -68,6 +68,14 @@ Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, re
 - Görev metnine kısa karar kaydını, ilgili sürümleri, güvenlik duyurularını ve kabul testlerini ekle. Yapay zekâ çıktısını da aynı denetimden geçir. Geliştirme ve testte sentetik veri kullan. Proje sahibi tasarımı ve son kararı onaylar. Codex son değişikliği inceler, gerektiğinde farklı bir AI ikinci inceleme yapar.
 - Devirde kaynak bağlantılarını, kontrol tarihini, onay kaydını ve açık soruları koru. Hassas içeriği kopyalama. Geliştirmede bağımsız mühendis şartı yoktur. MIMARI_ANAYASA.md §8.2 uyarınca gerçek finans verileriyle ilk kullanım ve kritik canlı yayın için bağımsız insan uzman onayı zorunludur. AI ve CI bu onayı veremez. Kritik yayını otomatik tetikleyen merge de onayı bekler.
 
+## Test güvenilirliği ve bağımsız inceleme · 15.12.2026 [PROJE İÇ KANITI]
+- Her uygulama görevinde ve raporunda üç soruyu kanıtla yanıtla. Test hangi yanlış davranışı yakalıyor? Değişiklik hangi komşu işlevleri bozabilir ve bunlar nasıl sınandı? Beklenti, kapsam veya test koşulları değişti mi, gerekçesi ne? Çalıştırılmayan ve uygulanamayan kontrolleri gerekçesiyle ayır.
+- Beklenen sonucu onaylı davranıştan türet. Finansal örneklerde bağımsız elle hesap veya doğrulanmış sentetik örnek kullan. Üretim fonksiyonunu çağırarak kendi beklenen değerini üretme. Hata testinde doğru ret nedenini ve verinin korunmasını doğrula.
+- Hata düzeltmesinde aynı regresyon testinin önce ilgili hata nedeniyle kaldığını, sonra geçtiğini göster. Ortam hatası kanıt sayılmaz. Eski sürüm çalıştırılamıyorsa eksik kanıtı ve alternatif doğrulamayı yaz, doğrulanmamış sonucu geçti sayma.
+- Beklenti, snapshot, mock, tolerans, süre, atlama veya silme değişikliklerinde önceki ve yeni davranışı, bağımsız gerekçeyi ve kaybolan kapsamı raporla. Sırf CI geçsin diye testi gevşetme. Ürün davranışı değişiyorsa onaylı karar göster. Gerekçesiz zayıflatma kabulü engeller.
+- Kritik mantıkta izole kopyada veya bellekte kontrollü hata dene. Önce sağlam sürüm geçmeli, kasıtlı yanlışta ilgili kontrol kalmalı, geri dönüşte geçmeli. Yakalanmayan hatayı kaydet, regresyon testiyle kapat veya riski açık bırak. Küçük örneklemi genelleme. Gerçek veriye ve çalışan dala hata enjekte etme.
+- Codex uygulayıcıdan bağımsız olarak kaynak ve test farkını, beklenen sonucu ve gerileme kanıtını inceler. Uygulayıcı kendi işini onaylayamaz. Yeşil CI tek başına kabul sağlamaz. Tekrar, kullanılmayan kod ve gereksiz karmaşıklığı etki ve dosya kanıtıyla kaydet. İlgisiz temizliği ayrı tut.
+
 ## Test ve Adlandırma Standardı
 - Yeni açılan tüm test dosyaları faz numarasıyla (`faz*`) değil, alan/özellik adıyla adlandırılır (ör. `tests/piyasa-gunluk-degisim.test.ts`). Mevcut eski `faz*` test dosyaları v1.1+ sonrasına kadar olduğu gibi korunur.
 - Mimari kısıtlar `tests/mimari-kurallar.test.ts`, `tests/v2-anayasa-kilidi.test.ts` ve `tests/ci-ve-guvenlik-kapisi.test.ts` ile otomatik kilitlenir.
