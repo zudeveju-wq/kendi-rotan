@@ -39,6 +39,8 @@ Bu belge projedeki tüm geliştirme kararlarını bağlayan teknik anayasadır. 
 - Hiçbir kaynak, test veya betik dosyası **400 satırı aşamaz** (otomatik üretilen `KOD_HARITASI.md` hariç).
 - 400 satıra yaklaşan modüller tek sorumluluk ilkesiyle alt modüllere bölünür.
 
+- **Sadelik [PROJE İÇ KANITI] · 16.12.2026** Yeni bağımlılık, soyutlama veya kalıcı durum eklemeden önce mevcut çözümü ve daha basit seçeneği değerlendir. Gerekçesiz karmaşıklığı kabul etme. Dosyaları sorumluluk ve bağımlılık sınırlarında böl. Aynı finansal kuralın tek yetkili uygulamasını koru. Ekrandaki tutarı kaynak kayda kadar izle. Eski, bilinmeyen ve sıfır değerleri ayır. Gerektiğinde sınırlamayı kullanıcıya bildir.
+
 ## 6. Kullanıcı Deneyimi, Calm Fintech ve Etik Kısıtlar
 - **%100 Ücretsiz, Reklamsız ve Aboneliksiz Model:** Paywall, abonelik katmanı, reklam ağı, sponsorlu kart, affiliate SDK, üçüncü taraf takipçi/telemetri (Google Analytics, Mixpanel, Sentry oturum kaydı vb.) veya kullanıcı verisi satışı kesinlikle yasaktır. Tek gelir/destek modeli, uygulama deneyimini bozmayan gönüllü bağıştır ("Projeyi Yaşat / Destekle").
 - **TradingView `lightweight-charts`:** Portföy değer eğrisi ve enstrüman fiyat grafikleri için açık kaynak TradingView `lightweight-charts` (`1G/1H/1A/1Y/TÜMÜ`, mum/çizgi/alan, crosshair ve Gizlilik Modu `****` uyumlu) standarttır.
