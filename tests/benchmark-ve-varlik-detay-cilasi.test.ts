@@ -219,7 +219,8 @@ describe("Varlık detay çekmecesi başlık, 24s değişim ve TR sayı", () => {
     expect(openHtml).not.toContain("ARBUSDT");
     expect(openHtml).not.toContain("ARB · ARBUSDT");
     expect(openHtml).toContain("24s Değişim");
-    expect(openHtml).toContain("0,4521");
+    expect(openHtml).toContain("16,00");
+    expect(openHtml).toContain("0,4000");
     expect(openHtml).toContain("0,00842");
     expect(openHtml).toContain("12,5");
     expect(openHtml).toContain("+%1,25");
@@ -244,7 +245,7 @@ describe("Varlık detay çekmecesi başlık, 24s değişim ve TR sayı", () => {
     expect(bistHtml).toContain(">THYAO</h3>");
     expect(bistHtml).toContain("Günlük Değişim");
     expect(bistHtml).not.toContain("24s Değişim");
-    expect(bistHtml).toContain("1.245,80");
+    expect(bistHtml).toContain("1,20");
     expect(bistHtml).not.toContain("1245.80");
 
     const privateHtml = renderToStaticMarkup(
@@ -257,7 +258,8 @@ describe("Varlık detay çekmecesi başlık, 24s değişim ve TR sayı", () => {
     );
     expect(privateHtml).toContain(`data-testid="detail-quantity">${PRIVACY_MASK}<`);
     expect(privateHtml).toContain(PRIVACY_MASK);
-    expect(privateHtml).not.toContain("0,4521");
+    expect(privateHtml).not.toContain("16,00");
+    expect(privateHtml).not.toContain("0,4000");
     expect(privateHtml).not.toContain("0,00842");
     expect(privateHtml).not.toContain("12,5");
   });
