@@ -13,6 +13,8 @@
 - **Reklam ve İzleyici Yasağı:** Reklam ağı, sponsorlu kart, üçüncü taraf takipçi/telemetri veya kullanıcı verisi satışı kesinlikle yasaktır.
 - **Tek Destek Modeli:** Uygulama deneyimini bozmayan gönüllü bağış ("Projeyi Yaşat / Destekle").
 
+- **Kullanıcı yararı [PROJE İÇ KANITI] · 16.12.2026** Her yeni özellik için kimin hangi işini kolaylaştırdığını ve bunun nasıl doğrulanacağını belirt. Varsayımı kullanıcı kanıtı sayma. Finansal kaygıyı veya dikkati gelir elde etmek için kullanma. Maliyet sürdürülemezse ücretsiz erişimi koruyarak kapsamı küçült.
+
 ## 3. Anonim Cihaz, Zero-Knowledge E2EE ve Kurtarma Kodu İlkesi
 - E-posta, telefon numarası, şifre veya zorunlu OAuth girişi **yoktur**.
 - İlk kullanımda cihazda kriptografik rastgele bir cihaz kimliği (`deviceId`) ve kullanıcıya bir kez gösterilen **Kurtarma Kodu** (`kendi-rotan/recovery/v1` şeması) üretilir.
