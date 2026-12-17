@@ -21,10 +21,8 @@ import {
   installStorageForegroundGuard, parseStoredAppState, savePreRestoreEmergencySnapshot,
   writeStoredAppState,
 } from "./portfolioStoreStorage";
-import {
-  formatMarketBadge, installVisibleMarketRefresh, MARKET_RESUME_COOLDOWN_MS,
-} from "./clientLiveMarketSync";
-import { mergePricedHolding, syncMarketPricesFromApi, type MarketSyncInfo } from "./marketPriceSync";
+import type { MarketSyncInfo } from "./marketPriceSync";
+import { useMarketPriceRefresh } from "./useMarketPriceRefresh";
 import type { HoldingRecord } from "./recordTypes";
 import { listBesExistingPositions } from "./besPortfolioWrites";
 import { commitBulkAssetsToState, type BulkHoldingCommitInput } from "./bulkAssetCommit";
@@ -48,14 +46,7 @@ export type { BesBasketTemplate, BesSettings, DisplayCurrency, MarketSyncInfo, S
 export function usePortfolioStore() {
   const [state, setState] = useState<StoredAppState>(createDefaultState);
   const [hydrated, setHydrated] = useState(false);
-  const [pricesReady, setPricesReady] = useState(false);
   const [userMutationSeq, setUserMutationSeq] = useState(0);
-  const [marketSyncInfo, setMarketSyncInfo] = useState<MarketSyncInfo>({
-    lastUpdatedAt: null, updatedCount: 0, loading: false, statusMessage: null,
-  });
-  const initialSyncTriggeredRef = useRef(false);
-  const refreshLockRef = useRef(false);
-  const lastSuccessfulSyncAtRef = useRef<number | null>(null);
   const skipNextPersistRef = useRef(false);
   const allowDemoOverwriteRef = useRef(false);
   const hasMutatedBeforeHydrateRef = useRef(false);
@@ -155,50 +146,11 @@ export function usePortfolioStore() {
     });
   }, [hydrated, persistSynchronously, setStateAtomic]);
 
-  const refreshMarketPrices = useCallback(async (targetHoldings?: HoldingRecord[]) => {
-    if (refreshLockRef.current) return;
-    refreshLockRef.current = true;
-    const sourceHoldings = targetHoldings ?? latestHoldingsRef.current;
-    setMarketSyncInfo((prev) => ({ ...prev, loading: true }));
-
-    try {
-      const result = await syncMarketPricesFromApi(sourceHoldings, latestUsdTryRef.current);
-      setStateAtomic((prev) => ({
-        ...prev,
-        usdTryRate: result.usdTryRate ?? prev.usdTryRate,
-        holdings: prev.holdings.map((h) => {
-          const priced = result.updatedHoldingsById.get(h.id);
-          return priced ? mergePricedHolding(h, priced) : h;
-        }),
-      }));
-      setMarketSyncInfo({
-        lastUpdatedAt: result.updatedAt, updatedCount: result.updatedCount,
-        loading: false, statusMessage: result.statusMessage, eurTryRate: result.eurTryRate,
-      });
-      if (!result.statusMessage.startsWith("Çevrimdışı")) {
-        lastSuccessfulSyncAtRef.current = Date.now();
-      }
-    } catch {
-      setMarketSyncInfo((prev) => ({
-        ...prev, loading: false, statusMessage: formatMarketBadge("offline", new Date()),
-      }));
-    } finally {
-      refreshLockRef.current = false;
-      setPricesReady(true);
-    }
-  }, [setStateAtomic]);
-
-  useEffect(() => {
-    if (!hydrated || typeof window === "undefined") return;
-    if (!initialSyncTriggeredRef.current) {
-      initialSyncTriggeredRef.current = true;
-      void refreshMarketPrices();
-    }
-    return installVisibleMarketRefresh(() => { void refreshMarketPrices(); }, {
-      cooldownMs: MARKET_RESUME_COOLDOWN_MS,
-      getLastSuccessAtMs: () => lastSuccessfulSyncAtRef.current,
-    });
-  }, [hydrated, refreshMarketPrices]);
+  const { pricesReady, marketSyncInfo, refreshMarketPrices } = useMarketPriceRefresh({
+    hydrated,
+    latestStateRef,
+    setStateAtomic,
+  });
 
   const setUserState = useCallback(
     (updater: SetStateAction<StoredAppState>) => {

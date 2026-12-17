@@ -98,6 +98,8 @@ export function applyUnpricedBucket(params: {
       holding: {
         ...existing,
         quantity: new Decimal(existing.quantity).plus(buyQty).toFixed(8),
+        priceAsOf: null,
+        staleSince: null,
         importFingerprints: mergeFingerprints(existing.importFingerprints, allBatchFps),
         updatedAt: nowIso,
       },
@@ -231,6 +233,8 @@ export function applyPricedBucket(params: {
         ...existing,
         quantity: finalOpenQty,
         marketValueTry: nextMarketValueTry,
+        priceAsOf: null,
+        staleSince: null,
         costTry: replay.openCostTry,
         costUsdHistorical: replay.openCostUsdHistorical,
         averageCostTry: replay.averageCostTry,
@@ -262,6 +266,8 @@ export function applyPricedBucket(params: {
         currency: bucket.meta.currency,
         quantity: finalOpenQty,
         marketValueTry: nextMarketValueTry,
+        priceAsOf: null,
+        staleSince: null,
         costTry: replay.openCostTry,
       })
     : null;
@@ -276,6 +282,7 @@ export function applyPricedBucket(params: {
       currency: validated?.currency ?? bucket.meta.currency,
       quantity: validated?.quantity ?? "0.00000000",
       marketValueTry: validated?.marketValueTry ?? "0.00",
+      priceAsOf: null,
       costTry: validated?.costTry ?? "0.00",
       costUsdHistorical: replay.openCostUsdHistorical,
       averageCostTry: replay.averageCostTry,

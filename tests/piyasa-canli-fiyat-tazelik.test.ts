@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { syncMarketPricesFromApi } from "@/components/dashboard/marketPriceSync";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { SqlExecutor } from "@/core/db";
@@ -14,6 +14,16 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 describe("Piyasa canlı fiyat tazeliği ve günlük değişim doğruluğu", () => {
+  beforeEach(() => {
+    // 07.12.2026 Pazartesi 14:30 İstanbul (11:30Z): test senaryosundaki BIST açık seans ve TEFAS yayın penceresi anı
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-07T11:30:00.000Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("Yahoo float gürültüsünde (7.47 vs 7.46999979) bugünün mumunu önceki kapanış sanmaz ve chartPreviousClose kullanmaz", async () => {
     const day1 = Math.floor(new Date("2026-12-04T15:00:00Z").getTime() / 1000);
     const day2 = Math.floor(new Date("2026-12-07T13:00:00Z").getTime() / 1000);

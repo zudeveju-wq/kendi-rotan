@@ -43,9 +43,7 @@ function estimateMarketValueTry(
   },
 ): string {
   const openQtyDec = toDecimal(openQuantity);
-  if (openQtyDec.lte(0)) {
-    return "0.00";
-  }
+  if (openQtyDec.lte(0)) return "0.00";
 
   if (options.liveUnitPrice) {
     try {
@@ -175,6 +173,7 @@ export function applyPortfolioTrade(
       },
     );
 
+    const hasConfirmedLivePrice = Boolean(input.liveUnitPrice?.trim());
     const updated: HoldingRecord = {
       ...existing,
       quantity: replay.openQuantity,
@@ -185,6 +184,8 @@ export function applyPortfolioTrade(
       realizedPnlTry: replay.totalRealizedPnlTry,
       realizedPnlUsd: replay.totalRealizedPnlUsd,
       marketValueTry: nextMarketValueTry,
+      priceAsOf: hasConfirmedLivePrice ? existing.priceAsOf ?? null : null,
+      staleSince: hasConfirmedLivePrice ? existing.staleSince ?? null : null,
       tradeDate: replay.lastTradeDate ?? existing.tradeDate,
       unitPrice: replay.lastUnitPrice ?? existing.unitPrice,
       fxAtTradeDate: replay.lastFxAtTradeDate ?? existing.fxAtTradeDate,
@@ -229,6 +230,7 @@ export function applyPortfolioTrade(
     currency: validated.currency,
     quantity: validated.quantity,
     marketValueTry: validated.marketValueTry,
+    priceAsOf: input.liveUnitPrice?.trim() ? undefined : null,
     costTry: validated.costTry,
     costUsdHistorical: replay.openCostUsdHistorical,
     averageCostTry: replay.averageCostTry,
@@ -299,6 +301,8 @@ export function deleteTradeFromHolding(
     realizedPnlTry: replay.totalRealizedPnlTry,
     realizedPnlUsd: replay.totalRealizedPnlUsd,
     marketValueTry: nextMarketValueTry,
+    priceAsOf: null,
+    staleSince: null,
     tradeDate: replay.lastTradeDate,
     unitPrice: replay.lastUnitPrice,
     fxAtTradeDate: replay.lastFxAtTradeDate,
@@ -379,6 +383,8 @@ export function updateTradeInHolding(
     realizedPnlTry: replay.totalRealizedPnlTry,
     realizedPnlUsd: replay.totalRealizedPnlUsd,
     marketValueTry: nextMarketValueTry,
+    priceAsOf: null,
+    staleSince: null,
     tradeDate: replay.lastTradeDate ?? existing.tradeDate,
     unitPrice: replay.lastUnitPrice ?? existing.unitPrice,
     fxAtTradeDate: replay.lastFxAtTradeDate ?? existing.fxAtTradeDate,
