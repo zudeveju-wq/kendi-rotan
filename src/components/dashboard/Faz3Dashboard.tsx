@@ -3,15 +3,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
 import { DashboardHydratingSkeleton } from "@/components/dashboard/DashboardHydratingSkeleton";
-import {
-  convertTryToDisplay,
-  usePortfolioStore,
-} from "@/components/dashboard/usePortfolioStore";
+import { usePortfolioStore } from "@/components/dashboard/usePortfolioStore";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
-import { useDailyMarketChanges } from "@/components/portfolio/useDailyMarketChanges";
 import { pickBesActions } from "@/components/portfolio/besUiHelpers";
-import { appendTermDepositToAllocation, type TermDepositActions } from "@/components/portfolio/termDepositAllocation";
+import type { TermDepositActions } from "@/components/portfolio/termDepositAllocation";
 import { DriveNewerBackupBanner } from "@/components/backup/DriveNewerBackupBanner";
 import { useDriveAutoSync } from "@/components/backup/useDriveAutoSync";
 import { ToolsTab } from "@/components/dashboard/ToolsTab";
@@ -19,10 +15,10 @@ import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { ActionToastProvider, useActionToast } from "@/components/ui/ActionToastProvider";
 import {
-  buildFireProgressSeries, calculateFinancialXRay, calculateFireProjection,
-  calculatePortfolioDailyPerformance, PORTFOLIO_FILTER_ALL, resolveFallbackPortfolioId,
-  sanitizeSeriesPoints, summarizeActiveTermDeposits, summarizeAssetAllocation, toDecimal,
-  type ChartTimeframe, type PortfolioFilterId,
+  PORTFOLIO_FILTER_ALL,
+  resolveFallbackPortfolioId,
+  type ChartTimeframe,
+  type PortfolioFilterId,
 } from "@/core/finance";
 import { DashboardChrome } from "./DashboardChrome";
 import { DashboardSyncBadge } from "./DashboardSyncBadge";
@@ -32,9 +28,8 @@ import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays"
 import { DemoDataBanner } from "./DemoDataBanner";
 import type { QuickAddOptionKind } from "./QuickAddDrawer";
 import { useAndroidCashflowWidgetBridge } from "./androidCashflowBridge";
-import { buildLiveDashboardInsights } from "./dashboardInsights";
 import { cleanSettingsUrlForTab, scrollWindowToTop, writeSavedTab, type AppTab } from "./dashboardTab";
-import { getTodayIsoDate } from "./portfolioStoreDefaults";
+import { useDashboardDerivedData } from "./useDashboardDerivedData";
 import { useDashboardFeedbackActions } from "./useDashboardFeedbackActions";
 import { useMobileBackGuard } from "./useMobileBackGuard";
 import { useWidgetUrlNavigation } from "./useWidgetUrlNavigation";
@@ -57,9 +52,10 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
   const store = usePortfolioStore();
   const feedback = useDashboardFeedbackActions(store, showToast);
   const {
-    state, hydrated, pricesReady, holdingModels, reconciledHoldings, cashflowModels,
-    recurringTemplates, besSettings, netVestedPortfolioTry, fireInput, marketSyncInfo, portfolios,
+    state, hydrated, pricesReady, reconciledHoldings, cashflowModels,
+    recurringTemplates, besSettings, fireInput, marketSyncInfo, portfolios,
   } = store;
+
   const defaultPortfolioId =
     activePortfolioId !== PORTFOLIO_FILTER_ALL && portfolios.some((p) => p.id === activePortfolioId)
       ? activePortfolioId
@@ -70,7 +66,6 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
   });
 
   const openSyncPanel = () => openBackupSettingsSection(setActiveTab);
-
   const openTradeSheet = () => setOverviewSheet("trade");
   const openQuickAddDrawer = () => setQuickAddOpen(true);
   const handleSelectQuickAdd = (option: QuickAddOptionKind) => setOverviewSheet(option);
@@ -105,126 +100,44 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
     close: feedback.closeTermDeposit, remove: feedback.deleteTermDeposit, renew: feedback.renewTermDeposit,
   }), [feedback]);
 
-  const displayCurrency = state.displayCurrency;
+  const {
+    displayCurrency, insights, vestedPortfolioTry, monthFlow, fireInputForMonth,
+    allocation, fireSeries, dailyChanges, dailyPerformance, financialXRay, displayNetCashflow,
+  } = useDashboardDerivedData(store);
 
-  const insights = useMemo(
-    () =>
-      buildLiveDashboardInsights({
-        annualExpense: state.fireSettings.annualExpense,
-        holdings: holdingModels.map((h) => {
-          const raw = state.holdings.find((item) => item.id === h.id);
-          return {
-            ...h,
-            isBesStateContribution: raw?.isBesStateContribution,
-            tradeDate: raw?.tradeDate,
-            besContractId: raw?.besContractId,
-          };
-        }),
-        cashflows: cashflowModels,
-        recurringTemplates,
-        dividends: state.dividends,
-        besSettings,
-        besContracts: state.besContracts ?? [],
-        asOfDate: getTodayIsoDate(),
-      }),
-    [state.fireSettings.annualExpense, state.holdings, state.dividends, state.besContracts, holdingModels, cashflowModels, recurringTemplates, besSettings],
-  );
-
-  const vestedPortfolioTry = insights.besBreakdown?.netVestedPortfolioTry ?? netVestedPortfolioTry;
-  const monthFlow = insights.activeMonthCashflow;
   useAndroidCashflowWidgetBridge({ hydrated, isVaultLocked: false, monthFlow, displayCurrency, usdTryRate: state.usdTryRate });
-  const fireInputForMonth = useMemo(
-    () => ({ ...fireInput, currentPortfolio: vestedPortfolioTry, monthlyContribution: monthFlow.monthlySavingsTry, monthlyIncome: monthFlow.totalIncome }),
-    [fireInput, vestedPortfolioTry, monthFlow],
-  );
-
-  const fire = useMemo(() => {
-    try { return calculateFireProjection(fireInputForMonth); } catch {
-      return calculateFireProjection({ annualExpense: "420000", currentPortfolio: vestedPortfolioTry, monthlyContribution: "0", monthlyIncome: "0", withdrawalRate: "0.04", expectedRealReturn: "0.05" });
-    }
-  }, [fireInputForMonth, vestedPortfolioTry]);
-
-  const baseAllocation = useMemo(() => summarizeAssetAllocation(holdingModels), [holdingModels]);
-  const tdSummary = useMemo(() => summarizeActiveTermDeposits(state.termDeposits ?? [], getTodayIsoDate(), { TRY: "1", USD: state.usdTryRate, ...(marketSyncInfo?.eurTryRate ? { EUR: marketSyncInfo.eurTryRate } : {}) }, state.usdTryRate), [state.termDeposits, state.usdTryRate, marketSyncInfo?.eurTryRate]);
-  const allocation = useMemo(() => appendTermDepositToAllocation(baseAllocation, tdSummary), [baseAllocation, tdSummary]);
-  const fireSeries = useMemo(() => {
-    try { return buildFireProgressSeries(fireInputForMonth); } catch { return sanitizeSeriesPoints([]); }
-  }, [fireInputForMonth]);
-
-  const totalCostTry = useMemo(
-    () => holdingModels.reduce((acc, item) => acc.plus(toDecimal(item.costTry)), toDecimal("0")).toFixed(2),
-    [holdingModels],
-  );
-
-  const totalCostUsdHistorical = useMemo(() => {
-    const sum = reconciledHoldings
-      .filter((h) => toDecimal(h.quantity).gt(0) && h.costUsdHistorical && toDecimal(h.costUsdHistorical).gt(0))
-      .reduce((acc, h) => acc.plus(toDecimal(h.costUsdHistorical!)), toDecimal("0"));
-    return sum.gt(0) ? sum.toFixed(2) : undefined;
-  }, [reconciledHoldings]);
-
-  const dailyChanges = useDailyMarketChanges(reconciledHoldings, marketSyncInfo?.lastUpdatedAt ?? marketSyncInfo?.statusMessage ?? null);
-  const dailyPerformance = useMemo(
-    () => calculatePortfolioDailyPerformance(reconciledHoldings, dailyChanges, { displayCurrency, usdTryRate: state.usdTryRate }),
-    [reconciledHoldings, dailyChanges, displayCurrency, state.usdTryRate],
-  );
-
-  const financialXRay = useMemo(
-    () =>
-      calculateFinancialXRay({
-        totalPortfolioTry: vestedPortfolioTry,
-        totalCostTry,
-        totalCostUsdHistorical,
-        usdTryRate: state.usdTryRate,
-        annualInflationPct: "44.00",
-        fireTargetTry: fire.fireTarget,
-        fireProgressPct: fire.progressPct,
-        fireYearsPart: fire.yearsPart,
-        fireMonthsPart: fire.monthsPart,
-        dailyPerformance: dailyPerformance.summary,
-        termDeposits: state.termDeposits,
-        debts: state.debts,
-        includeDebtsInNetWorth: state.includeDebtsInNetWorth,
-        asOfDate: getTodayIsoDate(),
-        fxRates: { TRY: "1", USD: state.usdTryRate, ...(marketSyncInfo?.eurTryRate ? { EUR: marketSyncInfo.eurTryRate } : {}) },
-      }),
-    [vestedPortfolioTry, totalCostTry, totalCostUsdHistorical, state.usdTryRate, state.termDeposits, state.debts, state.includeDebtsInNetWorth, marketSyncInfo?.eurTryRate, fire, dailyPerformance.summary],
-  );
-
-  const displayNetCashflow = convertTryToDisplay(monthFlow.netCashflow, displayCurrency, state.usdTryRate);
 
   return (
     <div className="kr-app-shell">
-      <main className="mx-auto max-w-5xl space-y-4 p-4 md:pb-6">
-        <DashboardChrome
-          activeTab={activeTab}
-          onSelectTab={selectTab}
-          onOpenQuickAdd={openQuickAddDrawer}
-          tradeEntryBlocked={false}
-          displayCurrency={displayCurrency}
-          onToggleCurrency={store.toggleCurrency}
-          marketBadge={
-            <MarketRefreshBadge
-              statusMessage={marketSyncInfo?.statusMessage ?? null}
-              loading={Boolean(marketSyncInfo?.loading)}
-              onRefresh={() => store.refreshMarketPrices()}
-            />
-          }
-          syncBadge={
-            <DashboardSyncBadge
-              autoSyncEnabled={driveAutoSync.autoSyncEnabled}
-              isAutoSyncing={driveAutoSync.isAutoSyncing}
-              e2eeSyncPaused={driveAutoSync.syncMeta.e2eeSyncPaused}
-              hasConflict={Boolean(driveAutoSync.syncMeta.hasRemoteConflict || (driveAutoSync.conflictBranches?.length ?? 0) > 0 || driveAutoSync.newerRemoteBackup || driveAutoSync.pendingRemotePreview)}
-              sessionNeedsRefresh={driveAutoSync.syncMeta.sessionNeedsRefresh}
-              lastSyncErrorAt={driveAutoSync.syncMeta.lastSyncErrorAt}
-              lastSuccessAt={driveAutoSync.syncMeta.lastAutoSyncAt}
-              dirtyAt={driveAutoSync.syncMeta.dirtyAt}
-              onClick={openSyncPanel}
-            />
-          }
-        />
-
+      <DashboardChrome
+        activeTab={activeTab}
+        onSelectTab={selectTab}
+        onOpenQuickAdd={openQuickAddDrawer}
+        tradeEntryBlocked={false}
+        displayCurrency={displayCurrency}
+        onToggleCurrency={store.toggleCurrency}
+        onOpenSyncPanel={openSyncPanel}
+        marketBadge={
+          <MarketRefreshBadge
+            statusMessage={marketSyncInfo?.statusMessage ?? null}
+            loading={Boolean(marketSyncInfo?.loading)}
+            onRefresh={() => store.refreshMarketPrices()}
+          />
+        }
+        syncBadge={
+          <DashboardSyncBadge
+            autoSyncEnabled={driveAutoSync.autoSyncEnabled}
+            isAutoSyncing={driveAutoSync.isAutoSyncing}
+            e2eeSyncPaused={driveAutoSync.syncMeta.e2eeSyncPaused}
+            hasConflict={Boolean(driveAutoSync.syncMeta.hasRemoteConflict || (driveAutoSync.conflictBranches?.length ?? 0) > 0 || driveAutoSync.newerRemoteBackup || driveAutoSync.pendingRemotePreview)}
+            sessionNeedsRefresh={driveAutoSync.syncMeta.sessionNeedsRefresh}
+            lastSyncErrorAt={driveAutoSync.syncMeta.lastSyncErrorAt}
+            lastSuccessAt={driveAutoSync.syncMeta.lastAutoSyncAt}
+            dirtyAt={driveAutoSync.syncMeta.dirtyAt}
+            onClick={openSyncPanel}
+          />
+        }
+      >
         <DriveSyncAttentionBar
           autoSyncEnabled={driveAutoSync.autoSyncEnabled}
           isAutoSyncing={driveAutoSync.isAutoSyncing}
@@ -352,7 +265,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
             ) : null}
           </>
         )}
-      </main>
+      </DashboardChrome>
 
       <DashboardOverlays
         quickAddOpen={quickAddOpen} onCloseQuickAdd={() => setQuickAddOpen(false)}

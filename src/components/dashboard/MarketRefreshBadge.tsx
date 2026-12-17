@@ -23,6 +23,7 @@ export function MarketRefreshBadge({ statusMessage, loading, onRefresh }: Market
   return (
     <div className="flex min-w-0 items-center gap-1.5">
       <span
+        role="status"
         data-testid="market-sync-status"
         data-badge-tone={tone}
         aria-label={statusMessage ?? "Piyasa durumu"}
