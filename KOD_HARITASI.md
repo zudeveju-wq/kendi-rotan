@@ -510,6 +510,7 @@
 - `tests/kategori-ici-urun-agirlik-bari.test.ts` (228 satir): _sembol yok_
 - `tests/konsol-temizligi-ve-mobil-geri-tusu.test.ts` (392 satir): _sembol yok_
 - `tests/kr03-ozet-ve-gezinme-regresyon.test.ts` (139 satir): _sembol yok_
+- `tests/kr03-tasima-esdegerligi.test.ts` (307 satir): _sembol yok_
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (332 satir): _sembol yok_
 - `tests/main-bug-taramasi-regresyon.test.ts` (338 satir): _sembol yok_
 - `tests/mimari-kurallar.test.ts` (196 satir): _sembol yok_

@@ -50,7 +50,34 @@ async function setThemeAndReload(page: Page, theme: "light" | "dark") {
   await expect(page.getByTestId("financial-xray-card")).toBeVisible();
 }
 
+const EMPTY_MARKET_EXTRAS_JSON = JSON.stringify({ found: false, points: [], changes: {} });
+
+async function installDefaultMarketRoutes(page: Page) {
+  await page.route("**/api/market-prices**", async (route) => {
+    const req = route.request();
+    const u = new URL(req.url());
+    if (req.method() === "GET" && u.pathname === "/api/market-prices" && u.search === "") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(makeMarketCatalog("420.00")),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: EMPTY_MARKET_EXTRAS_JSON,
+    });
+  });
+}
+
 test.describe("KR03-A-01-R2-EK — Ortak Gezinme ve Özet Tasarımı", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test.beforeEach(async ({ page }) => {
+    await installDefaultMarketRoutes(page);
+  });
   test("1) Açık/koyu tema, 48x48 hedef, tabular-nums, WCAG AA kontrast ve 320px/768px taşmasızlık geçer", async ({
     page,
   }) => {
@@ -114,8 +141,6 @@ test.describe("KR03-A-01-R2-EK — Ortak Gezinme ve Özet Tasarımı", () => {
   });
 
   test.describe("2) Fiyat yenileme gerçek kullanıcı sonucu, yedekleme yolları, klavye ve mobil geri", () => {
-    test.use({ serviceWorkers: "block" });
-
     test("MarketPricesPayload ile 1.250.000 -> 1.290.000 -> gecikmeli bozuk/0 koruma, yan+üst yedekleme ve gezinme", async ({
       page,
     }) => {
@@ -149,7 +174,7 @@ test.describe("KR03-A-01-R2-EK — Ortak Gezinme ve Özet Tasarımı", () => {
         await route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify({ found: false, points: [], changes: {} }),
+          body: EMPTY_MARKET_EXTRAS_JSON,
         });
       });
 
