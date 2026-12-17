@@ -326,6 +326,7 @@ export type {
 
 export {
   applyMarketPricesToHoldings,
+  computeHoldingMarketValueTry,
   displayAssetCode,
   isSyntheticNonMarketSymbol,
   lockedQuoteCurrency,

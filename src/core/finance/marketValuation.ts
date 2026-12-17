@@ -48,6 +48,44 @@ export interface ApplyMarketPricesResult<T extends ValuationHoldingLike> {
   holdings: T[];
   updatedCount: number;
   unmatchedLookups: UnmatchedLookupTarget[];
+  matchedQuotesById: Map<string, MarketPriceQuote>;
+}
+
+/**
+ * Tekil varligin guncel adetini ham piyasa fiyati ve ayni yanitin kuruyla
+ * yalnizca Decimal uzerinden degerler; yuvarlama yalniz en sonda ROUND_HALF_UP ile yapilir.
+ */
+export function computeHoldingMarketValueTry(
+  quantity: Decimal.Value,
+  quote: Pick<MarketPriceQuote, "currency" | "lastPrice">,
+  usdTryRate: Decimal.Value | null | undefined,
+  eurTryRate?: Decimal.Value | null | undefined,
+): NumericString | null {
+  const priceDec = parsePositiveDecimal(quote.lastPrice);
+  const qtyDec = parsePositiveDecimal(quantity);
+  if (!priceDec || !qtyDec) {
+    return null;
+  }
+
+  let nextValueDec: Decimal | null = null;
+  if (quote.currency === "TRY") {
+    nextValueDec = qtyDec.mul(priceDec);
+  } else if (quote.currency === "USD") {
+    const usdTryDec = parsePositiveDecimal(usdTryRate);
+    if (usdTryDec) {
+      nextValueDec = qtyDec.mul(priceDec).mul(usdTryDec);
+    }
+  } else if (quote.currency === "EUR") {
+    const eurTryDec = parsePositiveDecimal(eurTryRate);
+    if (eurTryDec) {
+      nextValueDec = qtyDec.mul(priceDec).mul(eurTryDec);
+    }
+  }
+
+  if (!nextValueDec || !nextValueDec.isFinite() || nextValueDec.lte(0)) {
+    return null;
+  }
+  return nextValueDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
 }
 
 function parsePositiveDecimal(raw: Decimal.Value | null | undefined): Decimal | null {
@@ -278,10 +316,9 @@ export function applyMarketPricesToHoldings<T extends ValuationHoldingLike>(
     }
   }
 
-  const usdTryDec = parsePositiveDecimal(usdTryRate);
-  const eurTryDec = parsePositiveDecimal(eurTryRate);
   const unmatchedSeen = new Set<string>();
   const unmatchedLookups: UnmatchedLookupTarget[] = [];
+  const matchedQuotesById = new Map<string, MarketPriceQuote>();
   let updatedCount = 0;
 
   const nextHoldings = holdings.map((holding) => {
@@ -305,29 +342,21 @@ export function applyMarketPricesToHoldings<T extends ValuationHoldingLike>(
       return holding;
     }
 
-    const priceDec = parsePositiveDecimal(quote.lastPrice);
-    const qtyDec = parsePositiveDecimal(holding.quantity);
-    if (!priceDec || !qtyDec) {
-      return holding;
-    }
-
-    let nextValueDec: Decimal | null = null;
-    if (quote.currency === "TRY") {
-      nextValueDec = qtyDec.mul(priceDec);
-    } else if (quote.currency === "USD" && usdTryDec) {
-      nextValueDec = qtyDec.mul(priceDec).mul(usdTryDec);
-    } else if (quote.currency === "EUR" && eurTryDec) {
-      nextValueDec = qtyDec.mul(priceDec).mul(eurTryDec);
-    }
-
-    if (!nextValueDec || !nextValueDec.isFinite() || nextValueDec.lte(0)) {
+    const nextMarketValueTry = computeHoldingMarketValueTry(
+      holding.quantity,
+      quote,
+      usdTryRate,
+      eurTryRate,
+    );
+    if (!nextMarketValueTry) {
       return holding;
     }
 
     updatedCount += 1;
+    matchedQuotesById.set(holding.id, quote);
     return {
       ...holding,
-      marketValueTry: nextValueDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+      marketValueTry: nextMarketValueTry,
       priceSource: quote.priceSource ?? holding.priceSource,
       priceAsOf: quote.priceAsOf ?? holding.priceAsOf ?? null,
       staleSince: quote.staleSince ?? null,
@@ -338,5 +367,6 @@ export function applyMarketPricesToHoldings<T extends ValuationHoldingLike>(
     holdings: nextHoldings,
     updatedCount,
     unmatchedLookups,
+    matchedQuotesById,
   };
 }

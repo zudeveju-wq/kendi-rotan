@@ -108,7 +108,7 @@
 - `src/components/dashboard/besPortfolioWrites.ts` (252 satir): `listBesExistingPositions`, `applyBesContributionToState`, `applyBesRebalanceToState`
 - `src/components/dashboard/besStateContributionWrites.ts` (335 satir): `resolveBesContractPortfolioId`, `repairBesStateContributionPortfolios`, `applyParticipantPrincipalCostToHoldings`, `patchContractMetadata`, `BesStateContributionUpdateInput`, `applyBesContractStateContributionUpdateToState`
 - `src/components/dashboard/bulkAssetCommit.ts` (281 satir): `BulkHoldingCommitInput`, `BulkCommitResult`, `bulkDraftToCommitInput`, `importedTxToCommitInput`, `commitBulkAssetsToState`
-- `src/components/dashboard/bulkAssetCommitHelpers.ts` (297 satir): `GroupedCommitBucket`, `resolvePositiveFx`, `estimateUpdatedMarketValueTry`, `mergeFingerprints`, `parsePositiveUnitPrice`, `applyUnpricedBucket`, `applyPricedBucket`
+- `src/components/dashboard/bulkAssetCommitHelpers.ts` (304 satir): `GroupedCommitBucket`, `resolvePositiveFx`, `estimateUpdatedMarketValueTry`, `mergeFingerprints`, `parsePositiveUnitPrice`, `applyUnpricedBucket`, `applyPricedBucket`
 - `src/components/dashboard/clientLiveMarketSync.ts` (282 satir): `LIVE_MARKET_INTERVAL_MS`, `LIVE_FETCH_TIMEOUT_MS`, `MARKET_RESUME_COOLDOWN_MS`, `LiveCryptoOverlayResult`, `isBistMarketHours`, `beginRefreshClick`, `endRefreshClick`, `VisibleMarketRefreshOptions`, `installVisibleMarketRefresh`, `computeCryptoPriceTry`, `overlayLiveCryptoPrices`
 - `src/components/dashboard/corporateActionWrites.ts` (65 satir): `ApplyCorporateActionStateResult`, `applyCorporateActionInState`
 - `src/components/dashboard/crossTabSync.ts` (232 satir): `CROSS_TAB_CHANNEL_NAME`, `CROSS_TAB_SIGNAL_STORAGE_KEY`, `CrossTabMessageType`, `CrossTabMessage`, `CrossTabChannelLike`, `CrossTabBridgeOptions`, `CrossTabBridge`, `createCrossTabSyncBridge`, `publishCrossTabMessage`, `subscribeCrossTabMessages`
@@ -120,7 +120,8 @@
 - `src/components/dashboard/historicalFxClient.ts` (202 satir): `MAX_HISTORICAL_FX_CONCURRENCY`, `HistoricalFxFetchOptions`, `HistoricalFxBatchResult`, `parsePositiveFxRate`, `extractHistoricalFxFromPayload`, `clearHistoricalFxCache`, `fetchHistoricalUsdTryRate`, `fetchHistoricalUsdTryRates`
 - `src/components/dashboard/historicalFxReprice.ts` (221 satir): `HistoricalFxRefreshSummary`, `collectUniqueTradeDates`, `applyHistoricalFxRatesToHolding`, `applyHistoricalFxRatesToState`, `formatHistoricalFxRefreshToast`
 - `src/components/dashboard/linkedCashflowDateGuard.ts` (81 satir): `findLinkedRecurringTemplate`, `LINKED_CASHFLOW_DATE_ERROR_CODE`, `LinkedCashflowDateError`, `isLinkedCashflowDateError`, `isFlowDateWithinStartMonth`, `formatLinkedFirstOccurrenceDateError`, `assertLinkedCashflowDateWithinStartMonth`
-- `src/components/dashboard/marketPriceSync.ts` (372 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`, `mergePricedHolding`
+- `src/components/dashboard/marketPriceMerge.ts` (130 satir): `HoldingValuationContext`, `MergePricedHoldingOptions`, `mergePricedHolding`
+- `src/components/dashboard/marketPriceSync.ts` (378 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
 - `src/components/dashboard/portfolioStoreDefaults.ts` (287 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `BesBasketFundTemplate`, `BesBasketTemplate`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`, `derivePortfolioMetrics`
 - `src/components/dashboard/portfolioStoreStorage.ts` (365 satir): `PRE_RESTORE_BACKUP_STORAGE_KEY`, `CORRUPT_STATE_QUARANTINE_KEY`, `PreRestoreEmergencySnapshot`, `PersistStateResult`, `generateDeviceId`, `parseStoredAppState`, `hasRealPersistedState`, `writeStoredAppState`, `savePreRestoreEmergencySnapshot`, `readPreRestoreEmergencySnapshot`, `quarantineCorruptStoredRaw`, `hydrateStoredAppState`, `buildDurableRestoredState`, `installStorageForegroundGuard`
 - `src/components/dashboard/recordCost.ts` (140 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
@@ -130,7 +131,7 @@
 - `src/components/dashboard/recordSanitizers.ts` (301 satir): `normalizeLocaleNumber`, `parseLocaleDecimal`, `canonicalLocaleDecimal`, `sanitizeRecurringTemplates`, `sanitizeDividends`, `sanitizeBesSettings`, `sanitizeBesBasketTemplate`, `sameBesBasketTemplate`
 - `src/components/dashboard/recordSnapshotSanitizers.ts` (35 satir): `normalizeVaultVersion`, `sanitizeSnapshots`
 - `src/components/dashboard/recordTombstones.ts` (136 satir): `TombstoneKind`, `TombstoneEntry`, `MAX_TOMBSTONES`, `TOMBSTONE_RETENTION_DAYS`, `tombstoneKey`, `sanitizeDeletedRecords`, `markDeletedRecords`, `unmarkDeletedRecords`, `mergeDeletedRecords`, `isDeletedRecord`, `holdingTombstoneEntries`
-- `src/components/dashboard/recordTrade.ts` (392 satir): `applyPortfolioTrade`, `deleteTradeFromHolding`, `updateTradeInHolding`
+- `src/components/dashboard/recordTrade.ts` (398 satir): `applyPortfolioTrade`, `deleteTradeFromHolding`, `updateTradeInHolding`
 - `src/components/dashboard/recordTypes.ts` (183 satir): `HoldingRecord`, `PortfolioTradeSubmitInput`, `PortfolioTradeEditPatch`, `QuickEntryRecord`, `HoldingEditPatch`, `CashflowEditPatch`, `SnapshotEditPatch`, `QuickEntryEditPatch`, `UndoEntry`, `undoAmount`
 - `src/components/dashboard/recurringCashflowCommit.ts` (152 satir): `PreparedLinkedCashflowCommit`, `LinkedCashflowIdFactory`, `validateLinkedCashflowAndTemplatePreflight`, `prepareLinkedCashflowAndTemplate`, `applyLinkedCashflowCommitToState`, `buildNewCashflowEntry`
 - `src/components/dashboard/termDepositWrites.ts` (174 satir): `makeTermDepositId`, `addTermDepositToState`, `updateTermDepositInState`, `closeTermDepositInState`, `deleteTermDepositFromState`, `RenewTermDepositPayload`, `renewTermDepositInState`, `mergeTermDepositsDeterministically`
@@ -143,8 +144,9 @@
 - `src/components/dashboard/useDashboardFeedbackActions.ts` (382 satir): `useDashboardFeedbackActions`
 - `src/components/dashboard/useDebtActions.ts` (99 satir): `useDebtActions`
 - `src/components/dashboard/useMacroCpiData.ts` (74 satir): `buildDefaultMacroCpiPayload`, `clearMacroCpiClientCache`, `useMacroCpiData`
+- `src/components/dashboard/useMarketPriceRefresh.ts` (263 satir): `useMarketPriceRefresh`
 - `src/components/dashboard/useMobileBackGuard.ts` (294 satir): `DOUBLE_BACK_EXIT_WINDOW_MS`, `MOBILE_BACK_EXIT_PROMPT`, `MobileBackDecisionInput`, `MobileBackDecision`, `resolveMobileBackAction`, `isStandaloneAppMode`, `MobileBackGuardRuntimeOptions`, `attachMobileBackGuard`, `UseMobileBackGuardOptions`, `useMobileBackGuard`
-- `src/components/dashboard/usePortfolioStore.ts` (392 satir): `usePortfolioStore`
+- `src/components/dashboard/usePortfolioStore.ts` (344 satir): `usePortfolioStore`
 - `src/components/dashboard/useRecordActions.ts` (188 satir): `useRecordActions`
 - `src/components/dashboard/useTermDepositActions.ts` (75 satir): `useTermDepositActions`
 - `src/components/dashboard/useTradeActions.ts` (153 satir): `useTradeActions`
@@ -334,10 +336,10 @@
 - `src/core/finance/importEngine.ts` (318 satir): `ImportTxType`, `ImportMarket`, `ImportPriceStatus`, `ImportedTransaction`, `SkippedDuplicateRow`, `InvalidImportRow`, `ImportBatchOptions`, `ImportBatchResult`, `VaultImportPlan`, `buildImportFingerprint`, `buildImportFileFingerprint`, `buildVaultImportPlan`, `importTransactionsFromRows`, `importTransactionsFromCsv`
 - `src/core/finance/importProvenance.ts` (116 satir): `ProvenanceIssueCode`, `ProvenanceIssue`, `formatProvenanceCoordinate`, `formatProvenanceMessage`, `locateFieldCell`, `makeProvenanceIssue`, `findSuspiciousAmountIssue`
 - `src/core/finance/importRowValidation.ts` (388 satir): `RowValidationFailure`, `RowValidationSuccess`, `validateImportRow`
-- `src/core/finance/index.ts` (386 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
+- `src/core/finance/index.ts` (387 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
 - `src/core/finance/ipoCeilingEngine.ts` (140 satir): `IpoCeilingInput`, `IpoCeilingScenarioRow`, `IpoCeilingResult`, `calculateIpoCeilingScenarios`
 - `src/core/finance/marketChartData.ts` (288 satir): `ChartTimeframe`, `ChartViewMode`, `CHART_TIMEFRAMES`, `CHART_INTERVAL_LABELS`, `quotePeriodChangePct`, `CHART_VIEW_MODES`, `OhlcPoint`, `PortfolioSnapshotSeriesInput`, `buildPortfolioValueHistory`, `buildCryptoHistory`, `chartSeriesPriceFormat`, `updateLatestCandle`
-- `src/core/finance/marketValuation.ts` (342 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `lockedQuoteCurrency`, `stripCryptoUsdtSuffix`, `displayAssetCode`, `isSyntheticNonMarketSymbol`, `applyMarketPricesToHoldings`
+- `src/core/finance/marketValuation.ts` (372 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `computeHoldingMarketValueTry`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `lockedQuoteCurrency`, `stripCryptoUsdtSuffix`, `displayAssetCode`, `isSyntheticNonMarketSymbol`, `applyMarketPricesToHoldings`
 - `src/core/finance/portfolioCurveMetrics.ts` (275 satir): `PortfolioCurveMetrics`, `PortfolioCurveStepSample`, `safeCurveDecimal`, `NormalizedCurvePoint`, `toIsoDateFromMs`, `parseCurvePointTime`, `normalizeCurveHistorySeries`, `findCurvePriceAtOrBefore`, `computeBesStateVestingRatio`, `clampVestingRatio`, `trimLeadingZeroCurveEntries`, `clampCurveEntriesToTimeframe`, `buildOhlcPointsFromSamples`, `computePortfolioCurveMetrics`
 - `src/core/finance/portfolioGrouping.ts` (335 satir): `PortfolioSortKey`, `GroupableHoldingLike`, `ConsolidatedHolding`, `PortfolioHoldingGroup`, `consolidateHoldingsBySymbol`, `groupPortfolioHoldings`, `CategoryValuationSummary`, `listOpenCategoryValuations`
 - `src/core/finance/portfolioHistoryEngine.ts` (344 satir): `HistoricalPortfolioTradeInput`, `HistoricalPortfolioHoldingInput`, `BuildRealPortfolioHistoryInput`, `RealPortfolioHistoryWithMetrics`, `portfolioHistoryAssetKey`, `resolveHoldingHistoryTarget`, `computeHoldingQuantityAtDate`, `buildRealPortfolioHistoryWithMetrics`, `buildRealPortfolioCurveSummary`, `buildRealPortfolioHistory`
@@ -482,6 +484,7 @@
 - `tests/fix-hydrasyon-ve-kripto-fiyat.test.ts` (191 satir): _sembol yok_
 - `tests/fiziki-altin-ve-etf-katalogu.test.ts` (196 satir): _sembol yok_
 - `tests/fon-sozlesme-filtre-cipleri.test.ts` (259 satir): _sembol yok_
+- `tests/geciken-fiyat-degerleme-regresyon.test.ts` (364 satir): _sembol yok_
 - `tests/grafik-para-birimi-ve-sembol.test.ts` (171 satir): _sembol yok_
 - `tests/grafik-ve-gizlilik.test.ts` (121 satir): _sembol yok_
 - `tests/guncelle-bat-guvenlik.test.ts` (71 satir): _sembol yok_
@@ -520,8 +523,15 @@
 - `tests/paket-c-benchmark-ux.test.ts` (328 satir): _sembol yok_
 - `tests/paket-c-enflasyon-ve-benchmark.test.ts` (323 satir): _sembol yok_
 - `tests/pil-dostu-canli-piyasa.test.ts` (195 satir): _sembol yok_
-- `tests/piyasa-canli-fiyat-tazelik.test.ts` (231 satir): _sembol yok_
+- `tests/piyasa-canli-fiyat-tazelik.test.ts` (241 satir): _sembol yok_
+- `tests/piyasa-degerleme-hassasiyet.test.ts` (185 satir): _sembol yok_
+- `tests/piyasa-eksik-regresyon-yollari.test.ts` (293 satir): _sembol yok_
+- `tests/piyasa-eski-fiyat-korumasi.test.ts` (315 satir): _sembol yok_
 - `tests/piyasa-gunluk-degisim-dogrulugu.test.ts` (285 satir): _sembol yok_
+- `tests/piyasa-kripto-ve-eur-regresyon.test.ts` (265 satir): _sembol yok_
+- `tests/piyasa-tefas-bayatlik-lookup.test.ts` (147 satir): _sembol yok_
+- `tests/piyasa-yenileme-kilidi-kuyruk.test.ts` (348 satir): _sembol yok_
+- `tests/piyasa-yenileme-kuyruk-ve-eski-fiyat.test.ts` (312 satir): _sembol yok_
 - `tests/play-store-uyumluluk.test.ts` (131 satir): _sembol yok_
 - `tests/portfoy-bosalt-ve-varlikla-sil.test.ts` (308 satir): _sembol yok_
 - `tests/portfoy-bugun-ve-buton-hiyerarsisi.test.ts` (336 satir): _sembol yok_
@@ -538,6 +548,7 @@
 - `tests/term-deposit-backup-and-xray.test.ts` (229 satir): _sembol yok_
 - `tests/term-deposit-engine.test.ts` (246 satir): _sembol yok_
 - `tests/term-deposit-portfolio-placement.test.ts` (167 satir): _sembol yok_
+- `tests/test-saat-determinizmi.test.ts` (44 satir): `findClockDependentTestsWithoutFixedTime`
 - `tests/tr-piyasa-modulleri.test.ts` (260 satir): _sembol yok_
 - `tests/turkish-navigation-and-jargon.test.ts` (139 satir): _sembol yok_
 - `tests/uygulama-ikonu-ve-ilk-acilis.test.ts` (158 satir): _sembol yok_

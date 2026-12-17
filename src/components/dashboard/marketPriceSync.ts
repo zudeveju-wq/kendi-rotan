@@ -13,7 +13,10 @@ import { recordBlackBoxEvent } from "@/core/observability/blackBox";
 import { isBistSessionOpen, isListedSessionOpen } from "@/core/market/sessionCalendar";
 import { isHoldingSessionOpen, resolvePortfolioBadge } from "@/core/market/marketStatusBadge";
 import { overlayLiveCryptoPrices } from "./clientLiveMarketSync";
+import { mergePricedHolding, type HoldingValuationContext } from "./marketPriceMerge";
 import type { HoldingRecord } from "./recordTypes";
+
+export { mergePricedHolding, type HoldingValuationContext };
 
 export interface MarketSyncInfo {
   lastUpdatedAt: string | null;
@@ -145,6 +148,7 @@ async function loadInternalMarketSnapshot(
   sessionNow: Date,
 ): Promise<{
   updatedHoldingsById: Map<string, HoldingRecord>;
+  valuationContextById: Map<string, HoldingValuationContext>;
   usdTryRate: string | null;
   eurTryRate: string | null;
 }> {
@@ -219,9 +223,18 @@ async function loadInternalMarketSnapshot(
   for (const item of finalPass.holdings) {
     updatedHoldingsById.set(item.id, item);
   }
+  const valuationContextById = new Map<string, HoldingValuationContext>();
+  for (const [holdingId, quote] of finalPass.matchedQuotesById) {
+    valuationContextById.set(holdingId, {
+      quote,
+      usdTryRate: effectiveUsdTry,
+      eurTryRate: effectiveEurTry ?? null,
+    });
+  }
 
   return {
     updatedHoldingsById,
+    valuationContextById,
     usdTryRate: nextUsdTry,
     eurTryRate: effectiveEurTry ?? null,
   };
@@ -237,6 +250,7 @@ function hasPositiveMarketValue(holding: HoldingRecord): boolean {
 
 function includeInPriceFetch(holding: HoldingRecord, sessionNow: Date): boolean {
   if (isSyntheticNonMarketSymbol(holding.symbol)) return false;
+  if (holding.priceAsOf === null) return true;
   if (hasPositiveMarketValue(holding)) {
     if (holding.assetClass === "BIST" && !isBistSessionOpen(sessionNow)) return false;
     if (holding.assetClass === "US_EQUITY" && !isListedSessionOpen(holding.symbol, sessionNow)) return false;
@@ -251,6 +265,7 @@ export async function syncMarketPricesFromApi(
   options?: { online?: boolean; fetchImpl?: typeof fetch },
 ): Promise<{
   updatedHoldingsById: Map<string, HoldingRecord>;
+  valuationContextById: Map<string, HoldingValuationContext>;
   usdTryRate: string | null;
   eurTryRate: string | null;
   updatedCount: number;
@@ -265,6 +280,7 @@ export async function syncMarketPricesFromApi(
   if (!online) {
     return {
       updatedHoldingsById: preserved,
+      valuationContextById: new Map(),
       usdTryRate: null,
       eurTryRate: null,
       updatedCount: 0,
@@ -279,6 +295,7 @@ export async function syncMarketPricesFromApi(
 
   const apiTargets = targetHoldings.filter((holding) => includeInPriceFetch(holding, sessionNow));
   let working: ReadonlyArray<HoldingRecord> = targetHoldings;
+  const valuationContextById = new Map<string, HoldingValuationContext>();
   let nextUsdTry: string | null = null;
   let nextEurTry: string | null = null;
   let apiOk = false;
@@ -287,6 +304,9 @@ export async function syncMarketPricesFromApi(
     const internal = await loadInternalMarketSnapshot(apiTargets, fallbackUsdTryRate, fetchImpl, sessionNow);
     nextUsdTry = internal.usdTryRate;
     nextEurTry = internal.eurTryRate;
+    for (const [holdingId, ctx] of internal.valuationContextById) {
+      valuationContextById.set(holdingId, ctx);
+    }
     working = targetHoldings.map((holding) => internal.updatedHoldingsById.get(holding.id) ?? holding);
     apiOk = true;
   } catch (err) {
@@ -314,16 +334,37 @@ export async function syncMarketPricesFromApi(
   const liveFeedActive = live.badgeKind === "live" || (apiOk && exchangeOpen);
   if (live.badgeKind === "offline") networkError = true;
 
+  const effectiveUsdTry = nextUsdTry ?? fallbackUsdTryRate;
   const updatedHoldingsById = new Map<string, HoldingRecord>();
   let updatedCount = 0;
   for (const item of live.holdings) {
     updatedHoldingsById.set(item.id, item);
+    if (item.assetClass === "CRYPTO") {
+      const pair = normalizeMatchSymbol(item.symbol, "CRYPTO", item.subType);
+      const liveTry = pair ? live.priceTryBySymbol[pair] : undefined;
+      if (pair && liveTry) {
+        valuationContextById.set(item.id, {
+          quote: {
+            symbol: pair,
+            market: "CRYPTO",
+            currency: "TRY",
+            lastPrice: liveTry,
+            priceAsOf: updatedAt,
+            staleSince: null,
+            isDelayed: false,
+          },
+          usdTryRate: effectiveUsdTry,
+          eurTryRate: nextEurTry,
+        });
+      }
+    }
     const previous = targetHoldings.find((holding) => holding.id === item.id);
     if (previous && previous.marketValueTry !== item.marketValueTry) updatedCount += 1;
   }
 
   return {
     updatedHoldingsById,
+    valuationContextById,
     usdTryRate: nextUsdTry,
     eurTryRate: nextEurTry,
     updatedCount,
@@ -333,40 +374,5 @@ export async function syncMarketPricesFromApi(
       liveFeedActive,
     }).statusMessage,
     updatedAt,
-  };
-}
-
-/**
- * Canli piyasa degerlemesini guncel kullanici kaydinin uzerine yalnizca fiyat alanlariyla uygular.
- * Ag istegi havadayken yapilan tarih, maliyet, islem gecmisi veya portfoy degisikliklerini asla ezmez.
- */
-export function mergePricedHolding(current: HoldingRecord, priced: HoldingRecord): HoldingRecord {
-  if (current.symbol !== priced.symbol || current.assetClass !== priced.assetClass) {
-    return current;
-  }
-  let nextMarketValueTry = priced.marketValueTry;
-  if (current.quantity !== priced.quantity) {
-    try {
-      const oldQty = toDecimal(priced.quantity);
-      const curQty = toDecimal(current.quantity);
-      const pricedVal = toDecimal(priced.marketValueTry);
-      if (curQty.lte(0)) {
-        nextMarketValueTry = "0.00";
-      } else if (oldQty.gt(0) && pricedVal.gt(0)) {
-        nextMarketValueTry = pricedVal.div(oldQty).mul(curQty).toFixed(2);
-      } else {
-        nextMarketValueTry = current.marketValueTry;
-      }
-    } catch {
-      nextMarketValueTry = current.marketValueTry;
-    }
-  }
-  return {
-    ...current,
-    marketValueTry: nextMarketValueTry,
-    priceSource: priced.priceSource,
-    priceAsOf: priced.priceAsOf ?? current.priceAsOf ?? null,
-    staleSince: priced.staleSince ?? null,
-    lastError: priced.lastError ?? null,
   };
 }
