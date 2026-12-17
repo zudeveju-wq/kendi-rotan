@@ -2,7 +2,8 @@
 
 Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, reklamsız/ücretsiz, $0 veri mimarili kişisel finans ve FIRE uygulamasıdır.
 
-## Gemini Windows, Antigravity, Cursor ve Codex arasında devam
+## Gemini Windows, Antigravity, Cursor, Codex ve Claude arasında devam
+- [PROJE İÇ KANITI] · 17.12.2026 Ajan önceki sohbeti hatırlamaz; kullanıcıdan tekrar anlatım isteme. “Devam edelim” denince ilk eylem `.work/DEVIR.md` okuyup Git ile karşılaştırmaktır (`CLAUDE.md` ve `GEMINI.md` yalnız buraya yönlendirir; kural yalnız bu dosyada tutulur). Windows klasörü Linux kabuğundan okunursa yalnız CRLF farkları değişiklik sayılmaz; `git diff --ignore-cr-at-eol` ile doğrula, düzenlemede CRLF'yi koru. DEVIR'deki “Tek sonraki adım” ve açık §8.2 kararıyla çelişen merge, squash veya dal temizliği komutu verme. `git switch main` ve `git branch -d` komutlarını yalnız kullanıcı merge'ü teyit ettikten sonra ver.
 - [PROJE İÇ KANITI] Aynı yerel projede yeni Codex sohbeti için “Devam edelim” yeterlidir. Önce `.work/DEVIR.md` ile Git durumunu karşılaştır. Kullanıcıdan eski konuşma veya uzun prompt isteme. Codex baş mimar ve inceleyicidir. Bu söz kod veya test yazma, ajan başlatma ya da görev gönderme izni vermez. Ajanı kullanıcı başlatır.
 - Tek aktif görev ve giriş dosyası `.work/DEVIR.md` içinde tutulur. Kota devrinde devam notu yalnız açıkça güncellediği alanlarda önce gelir. Önceki görevin testlerini yeni göreve aktarma. Rapor geldiyse salt okunur incele. Eksik veya çelişkili kayıtta Git ve ilgili raporu kontrol et, çözülemeyen farkı bildir. Dosya tarihine göre görev seçme.
 - Sıra, bekleyen işler ve kararlar için varsa `.work/YOL_HARITASI.md` içinden ilgili bölümü oku. Sıra veya karar değişince ilgili kaydı güncelle. Kanıtları raporda tut. Uygulayıcı rapor verdiğinde durumu inceleme bekliyor olarak işaretle. Kapanan görevin uygulama talimatını aktif bırakma.
@@ -49,6 +50,7 @@ Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, re
 - Kod haritası güncelleme: `python scripts/kod_haritasi_uret.py`
 - Bağımlılık güvenlik denetimi: `npm audit --omit=dev --audit-level=high` ve `pip-audit`
 - Tam kalite kapısı (iş bitiminde tek komut): `.\scripts\kalite_kapisi.ps1`
+- Playwright E2E: önce açık `npm run dev` kapatılır, `npm run build` çalıştırılır, sonra `npx playwright test` (`globalSetup` `next start` kullanır; ayrıntı `LESSONS.md` 17.12).
 
 ## Mimari Sınırlar (Özet — Detay: `MIMARI_ANAYASA.md`)
 1. **Saf Finans Çekirdeği (`src/core/finance/`):** Yalnızca saf TypeScript. React, Next, DB istemcisi, `fetch`/`window`/`localStorage`, `Math.random()` veya doğrudan `Date.now()` kullanımı yasaktır.

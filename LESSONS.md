@@ -2,6 +2,11 @@
 
 Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve kalıcı önlemleri kaydetmek için kullanılır.
 
+### [2026-12-17] Playwright E2E sunucusu `exit 1` ile kapanıyor: üretim derlemesi yok [PROJE İÇ KANITI]
+- **Bağlam** — Aynı gün kullanıcı doğrulamasında 4/4 geçen `e2e/geciken-fiyat-degerleme.spec.ts`, aynı commit (`fbc054a`) ile yeniden çalıştırılınca `Next.js E2E sunucusu erken kapandı (exit 1)` verdi.
+- **Kök neden** — `e2e/playwrightServerLifecycle.ts` sunucuyu `next start` ile açar ve bu komut üretim derlemesi ister. Arada çalışan `npm run dev` `.next` klasörünü geliştirme çıktısıyla yeniden yazdı; `.next/BUILD_ID` kalmadı. Süreç `stdio: "ignore"` ile açıldığı için Next.js'in derleme bulunamadı mesajı görünmedi. Ürün veya test hatası değildir.
+- **Kalıcı önlem** — E2E öncesi açık `npm run dev` kapatılır, `npm run build` çalıştırılır (`AGENTS.md` Temel Komutlar). Açık teknik borç: `globalSetup` içinde `.next/BUILD_ID` ön kontrolü ve sunucu stderr özetinin hata mesajına eklenmesi (ayrı uygulama görevi).
+
 ### [2026-12-15] GitHub Actions'ta çoklu gerçek Argon2id Drive/Kasa testleri 5000ms sınırını aştı [PROJE İÇ KANITI]
 - **Bağlam** — GitHub Actions CI (`Run 49561972151` ve `Run 49563875184`, `ubuntu-latest`) koşularında `tests/drive-geri-alma-ve-yeniden-yedekleme.test.ts:147` (`şifreli × otomatik/elle`) ve `tests/drive-geri-alma-otomatik-gonderim.test.ts:214` (`şifreli`, 5262 ms) senaryoları `Test timed out in 5000ms` ile kırıldı.
 - **Kök neden** — Çoklu gerçek Argon2id türetimleri (4–8 türetim) + 420–960 ms beklemeler yerelde paralel yükte 1,0–3,8 s sürerken paylaşımlı Linux CI worker paralelliğinde (~2–2,5×) 5000 ms varsayılan Vitest sınırını aşıyor (`localhost:3000 ECONNREFUSED` ilgisiz diğer `happy-dom` testlerinden geliyor).
