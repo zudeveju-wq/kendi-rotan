@@ -218,7 +218,8 @@
 - `src/components/portfolio/FundContractFilterBar.tsx` (173 satir): `FundFilterKey`, `FundFilterBucket`, `calculateBucketTotalTry`, `buildFundFilterBuckets`, `FundContractFilterBarProps`, `FundContractFilterBar`
 - `src/components/portfolio/HoldingDetailBreakdown.tsx` (111 satir): `HoldingDetailBreakdownProps`, `HoldingDetailBreakdown`
 - `src/components/portfolio/HoldingDetailMenu.tsx` (193 satir): `HoldingDetailMenuProps`, `HoldingDetailMenu`
-- `src/components/portfolio/HoldingDetailSheet.tsx` (383 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
+- `src/components/portfolio/HoldingDetailSheet.tsx` (353 satir): `HoldingDetailSheetProps`, `HoldingDetailSheet`
+- `src/components/portfolio/HoldingDetailSummaryGrid.tsx` (107 satir): `HoldingDetailSummaryGridProps`, `HoldingDetailSummaryGrid`
 - `src/components/portfolio/HoldingInlineChart.tsx` (43 satir): `HoldingInlineChartProps`, `HoldingInlineChart`
 - `src/components/portfolio/HoldingListRow.tsx` (343 satir): `HoldingListRowProps`, `HoldingListRow`
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
@@ -413,7 +414,7 @@
 - `tests/aylik-kayit-kalicilik-ve-yedek.test.ts` (363 satir): _sembol yok_
 - `tests/aylik-kayit-tarih-siniri-uc-durumlar.test.ts` (324 satir): _sembol yok_
 - `tests/aylik-kayit-tarih-siniri.test.ts` (379 satir): _sembol yok_
-- `tests/benchmark-ve-varlik-detay-cilasi.test.ts` (329 satir): _sembol yok_
+- `tests/benchmark-ve-varlik-detay-cilasi.test.ts` (331 satir): _sembol yok_
 - `tests/bes-acilis-bakiye-fiyat.test.ts` (225 satir): _sembol yok_
 - `tests/bes-devlet-katkisi-ve-anapara.test.ts` (361 satir): _sembol yok_
 - `tests/bes-dk-mirasi-ve-budama.test.ts` (222 satir): _sembol yok_
@@ -554,6 +555,7 @@
 - `tests/uygulama-ikonu-ve-ilk-acilis.test.ts` (158 satir): _sembol yok_
 - `tests/v1-0-1-redteam-tavanlar.test.ts` (301 satir): _sembol yok_
 - `tests/v2-anayasa-kilidi.test.ts` (134 satir): _sembol yok_
+- `tests/varlik-detay-piyasa-birim-fiyati.test.ts` (150 satir): _sembol yok_
 - `tests/varlik-siniflari.test.ts` (331 satir): _sembol yok_
 - `tests/varliklarim-ve-bes-cilasi.test.ts` (179 satir): _sembol yok_
 - `tests/veri-butunlugu-ve-matematik-degismezleri.test.ts` (376 satir): _sembol yok_

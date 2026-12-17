@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import type { HoldingRecord, PortfolioTradeEditPatch } from "@/components/dashboard/recordTypes";
-import { MaskedAmount, MaskedMetric, MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
+import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { tr } from "@/content/tr";
@@ -29,6 +29,7 @@ import {
 } from "./portfolioPresentation";
 import { HoldingDetailBreakdown } from "./HoldingDetailBreakdown";
 import { HoldingDetailMenu } from "./HoldingDetailMenu";
+import { HoldingDetailSummaryGrid } from "./HoldingDetailSummaryGrid";
 import { HoldingInlineChart } from "./HoldingInlineChart";
 import { HoldingTradeHistorySection } from "./HoldingTradeHistorySection";
 
@@ -59,6 +60,16 @@ export interface HoldingDetailSheetProps {
 function formatDerivedUnit(value: ReturnType<typeof toDecimal>): string {
   const scale = quoteFractionDigits(value);
   return value.toDecimalPlaces(scale).toFixed(scale);
+}
+
+function safeDecimal(raw: string | undefined): ReturnType<typeof toDecimal> {
+  if (!raw || raw.trim().length === 0) return toDecimal("0");
+  try {
+    const parsed = toDecimal(raw);
+    return parsed.isFinite() ? parsed : toDecimal("0");
+  } catch {
+    return toDecimal("0");
+  }
 }
 
 export function HoldingDetailSheet({
@@ -121,7 +132,7 @@ export function HoldingDetailSheet({
     trades.some((t) => t.side === "sell") || !realizedTryDec.isZero() || !realizedUsdDec.isZero();
   const isPositiveRealized = realizedTryDec.gte(0);
 
-  const fxDec = toDecimal(usdTryRate);
+  const fxDec = safeDecimal(usdTryRate);
   const marketUsd = fxDec.gt(0) ? marketDec.div(fxDec).toFixed(2) : "0.00";
   const costUsdHist = holding.costUsdHistorical;
   const avgCostUsdRaw =
@@ -134,10 +145,11 @@ export function HoldingDetailSheet({
           : null;
   const hasAvgCostUsd = Boolean(avgCostUsdRaw && toDecimal(avgCostUsdRaw).gt(0));
   const canShowChart = holding.assetClass !== "TL_CASH";
-  const lastUnit =
-    holding.unitPrice && toDecimal(holding.unitPrice).gt(0)
-      ? holding.unitPrice
-      : unitPriceTry(holding.marketValueTry, holding.quantity);
+  const lastPriceTry = !isClosed ? unitPriceTry(holding.marketValueTry, holding.quantity) : null;
+  const lastPriceUsd =
+    !isClosed && fxDec.gt(0)
+      ? formatDerivedUnit(marketDec.div(qtyDec).div(fxDec))
+      : null;
   const shareLabel =
     !isClosed && totalPortfolioTry && toDecimal(totalPortfolioTry).gt(0)
       ? formatSharePctLabel(holdingPortfolioSharePct(holding.marketValueTry, totalPortfolioTry))
@@ -238,63 +250,21 @@ export function HoldingDetailSheet({
           <HoldingInlineChart holding={holding} usdTryRate={usdTryRate} />
         ) : null}
 
-        {/* 2x2 Özet Grid: Adet, Ortalama Maliyet, Güncel Değer, Toplam K/Z */}
-        <div data-testid="holding-detail-summary-grid" className="grid grid-cols-2 gap-2.5">
-          <div className="rounded-md border border-slate-200 kr-surface-subtle p-3">
-            <p className="text-[11px] uppercase text-slate-500">Adet</p>
-            <p className="kr-tabular text-base font-bold text-slate-900" data-testid="detail-quantity">
-              {isPrivacyMode ? PRIVACY_MASK : formatTrQuantity(holding.quantity)}
-            </p>
-            <p className="kr-tabular text-xs text-slate-500">
-              {shareLabel ? `${tr.portfolio.detailSharePrefix} ${shareLabel}` : ASSET_CLASS_LABELS[holding.assetClass]}
-            </p>
-          </div>
-
-          <div className="rounded-md border border-slate-200 kr-surface-subtle p-3">
-            <p className="text-[11px] uppercase text-slate-500">Ortalama Maliyet</p>
-            <p className="kr-tabular text-base font-bold text-slate-900" data-testid="detail-wac-try">
-              <MaskedUnitPrice amount={avgCostTry} currency="TRY" />
-            </p>
-            {hasAvgCostUsd && avgCostUsdRaw ? (
-              <p className="kr-tabular text-xs font-medium text-slate-600" data-testid="detail-wac-usd">
-                ≈ <MaskedUnitPrice amount={avgCostUsdRaw} currency="USD" />
-              </p>
-            ) : null}
-          </div>
-
-          <div className="rounded-md border border-slate-200 kr-surface-subtle p-3">
-            <p className="text-[11px] uppercase text-slate-500">Güncel Değer</p>
-            <p className="kr-tabular text-base font-bold text-slate-900">
-              <MaskedAmount amount={holding.marketValueTry} currency="TRY" />
-            </p>
-            <p className="kr-tabular text-xs text-slate-500" data-testid="detail-last-price">
-              <MaskedUnitPrice amount={lastUnit} currency={holding.currency} />
-            </p>
-            <p className="kr-tabular text-xs text-slate-500">
-              ≈ <MaskedAmount amount={marketUsd} currency="USD" />
-            </p>
-          </div>
-
-          <div className="rounded-md border border-slate-200 kr-surface-subtle p-3">
-            <p className="text-[11px] uppercase text-slate-500">Toplam K/Z</p>
-            <p
-              className="kr-tabular text-base font-bold"
-              style={{
-                color: isPositiveUnrealized ? "var(--positive-text)" : "var(--negative-text)",
-              }}
-            >
-              <MaskedAmount amount={unrealizedTry.toFixed(2)} currency="TRY" />
-            </p>
-            <p className="kr-tabular text-xs text-slate-500">
-              Getiri:{" "}
-              <MaskedMetric
-                value={unrealizedPct.toFixed(2)}
-                isPercentage
-                maskWhenPrivate={false}
-              />
-            </p>
-          </div>
-        </div>
+        <HoldingDetailSummaryGrid
+          holding={holding}
+          isPrivacyMode={isPrivacyMode}
+          isClosed={isClosed}
+          shareLabel={shareLabel}
+          avgCostTry={avgCostTry}
+          avgCostUsdRaw={avgCostUsdRaw}
+          hasAvgCostUsd={hasAvgCostUsd}
+          lastPriceTry={lastPriceTry}
+          lastPriceUsd={lastPriceUsd}
+          marketUsd={marketUsd}
+          unrealizedTryFixed={unrealizedTry.toFixed(2)}
+          unrealizedPctFixed={unrealizedPct.toFixed(2)}
+          isPositiveUnrealized={isPositiveUnrealized}
+        />
 
         <div
           data-testid="detail-daily-change"
