@@ -141,6 +141,11 @@ describe("Yayın öncesi — işlem sekmeleri, benchmark teyit ve PWA ilk boya",
       BENCHMARK_ZERO_COLOR,
     );
     expect(host.querySelector('[data-testid="benchmark-range-1A"]')?.className).toContain("focus-visible:ring-inset");
+    const toggleBtn = host.querySelector('[data-testid="benchmark-toggle-selectors"]') as HTMLButtonElement | null;
+    expect(toggleBtn?.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => {
+      toggleBtn?.click();
+    });
     expect(host.querySelector('[data-testid="benchmark-chip-GOLD"]')?.className).toContain(
       "focus-visible:outline-none",
     );

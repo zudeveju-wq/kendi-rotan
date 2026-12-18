@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
+import { PortfolioPerformanceSection } from "@/components/portfolio/PortfolioPerformanceSection";
 import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
@@ -179,8 +180,6 @@ describe("Paket 5 — OKLCH, çekmece kabuğu ve özet hiyerarşisi", () => {
           usdTryRate: "36.00",
           displayNetCashflow: "0",
           savingsRatePct: "0",
-          portfolioTimeframe: "1A",
-          onPortfolioTimeframeChange: () => {},
           allocation: summary,
           onOpenPortfolioTab: () => {},
           onOpenFireTab: () => {},
@@ -188,14 +187,46 @@ describe("Paket 5 — OKLCH, çekmece kabuğu ve özet hiyerarşisi", () => {
       ),
     );
     const netAt = html.indexOf('data-testid="financial-xray-card"');
-    const curveAt = html.indexOf('data-testid="overview-primary-visuals"');
-    const allocAt = html.indexOf('data-testid="asset-allocation-card"');
+    const debtAt = html.indexOf('data-testid="overview-debt-card"');
     expect(netAt).toBeGreaterThanOrEqual(0);
-    expect(curveAt).toBeGreaterThan(netAt);
+    expect(debtAt).toBeGreaterThan(netAt);
+
+    const perfHtml = renderToStaticMarkup(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(PortfolioPerformanceSection, {
+          financialXRay: xray,
+          besBreakdown: {
+            grossPortfolioTry: "1000.00",
+            netVestedPortfolioTry: "800.00",
+            besPersonalFundsTry: "0.00",
+            besPersonalCostTry: "0.00",
+            stateContributionGrossTry: "200.00",
+            vestingRate: "0.00",
+            vestingRatePct: "0.00",
+            vestedStateContributionTry: "0.00",
+            unvestedStateContributionTry: "200.00",
+            hasBesHoldings: true,
+            hasStateContributionFunds: true,
+            stateContributionHoldings: [],
+          },
+          displayCurrency: "TRY",
+          usdTryRate: "36.00",
+          portfolioTimeframe: "1A",
+          onPortfolioTimeframeChange: () => {},
+          allocation: summary,
+          onOpenPortfolioTab: () => {},
+        }),
+      ),
+    );
+    const curveAt = perfHtml.indexOf('data-testid="overview-primary-visuals"');
+    const allocAt = perfHtml.indexOf('data-testid="asset-allocation-card"');
+    expect(curveAt).toBeGreaterThanOrEqual(0);
     expect(allocAt).toBeGreaterThan(curveAt);
-    expect(html).toContain('data-net-basis="800.00"');
-    expect(html).toContain("800,00");
-    expect(html).toContain('data-testid="allocation-bes-basis-note"');
+    expect(perfHtml).toContain('data-net-basis="800.00"');
+    expect(perfHtml).toContain("800,00");
+    expect(perfHtml).toContain('data-testid="allocation-bes-basis-note"');
     expect(html).toContain('data-testid="xray-total-pnl"');
 
     const privateHtml = renderToStaticMarkup(

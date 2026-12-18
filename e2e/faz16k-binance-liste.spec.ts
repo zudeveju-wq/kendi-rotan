@@ -47,21 +47,24 @@ test.describe("Faz 16K — Binance liste, üst dağılım, taşma ve kontrast", 
 
         await page.getByRole("button", { name: "Özet", exact: true }).click();
         const xray = await page.getByTestId("financial-xray-card").boundingBox();
-        const allocation = await page.getByTestId("asset-allocation-card").boundingBox();
-        const primaryVisuals = await page.getByTestId("overview-primary-visuals").boundingBox();
-        expect(xray && allocation && primaryVisuals).toBeTruthy();
-        expect(allocation!.y).toBeGreaterThan(xray!.y);
-        expect(primaryVisuals!.y).toBeGreaterThan(allocation!.y);
+        const debtCard = await page.getByTestId("overview-debt-card").boundingBox();
+        const allocationStrip = await page.getByTestId("overview-allocation-card").boundingBox();
+        expect(xray && debtCard && allocationStrip).toBeTruthy();
+        expect(debtCard!.y).toBeGreaterThan(xray!.y);
+        expect(allocationStrip!.y).toBeGreaterThan(xray!.y);
         await expect(page.getByTestId("holdings-market-list")).toHaveCount(0);
         await expect(page.getByTestId("overview-holdings")).toHaveCount(0);
 
-        await page.getByRole("button", { name: "Portföy", exact: true }).click();
+        await page.getByRole("button", { name: "Varlıklarım", exact: true }).click();
+        const perfSection = await page.getByTestId("portfolio-performance-section").boundingBox();
         const portfolioAllocation = await page.getByTestId("asset-allocation-card").boundingBox();
+        const primaryVisuals = await page.getByTestId("overview-primary-visuals").boundingBox();
         const portfolioList = await page.getByTestId("holdings-market-list").boundingBox();
         const group = await page.locator('[data-testid^="category-group-"]').first().boundingBox();
-        expect(portfolioAllocation && portfolioList && group).toBeTruthy();
-        expect(portfolioAllocation!.y).toBeLessThan(portfolioList!.y);
-        expect(portfolioAllocation!.y).toBeLessThan(group!.y);
+        expect(perfSection && portfolioAllocation && primaryVisuals && portfolioList && group).toBeTruthy();
+        expect(portfolioList!.y).toBeLessThan(perfSection!.y);
+        expect(group!.y).toBeLessThan(primaryVisuals!.y);
+        expect(primaryVisuals!.y).toBeLessThan(portfolioAllocation!.y);
         const firstToggle = page.locator('[data-testid^="category-group-toggle-"]').first();
         if ((await firstToggle.getAttribute("aria-expanded")) === "false") {
           await firstToggle.click();

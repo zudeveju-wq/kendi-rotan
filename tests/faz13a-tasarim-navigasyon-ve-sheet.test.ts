@@ -4,12 +4,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
+import { PortfolioPerformanceSection } from "@/components/portfolio/PortfolioPerformanceSection";
 import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import {
-  buildFireProgressSeries,
   buildPortfolioValueHistory,
   calculateFinancialXRay,
   summarizeAssetAllocation,
@@ -150,9 +150,6 @@ describe("Faz 13A — Özet Tek Tıkla Drawer ve Bütçe Drawer Akışı", () =>
           usdTryRate: "36.00",
           displayNetCashflow: "25000",
           savingsRatePct: "35.00",
-          portfolioOhlcPoints: buildPortfolioValueHistory("500000", "420000", "1A"),
-          portfolioTimeframe: "1A",
-          onPortfolioTimeframeChange: () => {},
           hasCryptoHoldings: false,
           cryptoFeed: {
             symbol: "BTCUSDT",
@@ -169,17 +166,6 @@ describe("Faz 13A — Özet Tek Tıkla Drawer ve Bütçe Drawer Akışı", () =>
           cryptoOhlcPoints: [],
           cryptoTimeframe: "1G",
           onCryptoTimeframeChange: () => {},
-          fireSeries: buildFireProgressSeries(
-            {
-              annualExpense: "420000",
-              currentPortfolio: "500000",
-              monthlyContribution: "25000",
-              monthlyIncome: "70000",
-              withdrawalRate: "0.04",
-              expectedRealReturn: "0.05",
-            },
-            12,
-          ),
           allocation: summarizeAssetAllocation([]),
           onOpenPortfolioTab: () => {},
           onOpenFireTab: () => {},
@@ -190,10 +176,30 @@ describe("Faz 13A — Özet Tek Tıkla Drawer ve Bütçe Drawer Akışı", () =>
     );
 
     expect(html).toContain('data-testid="financial-xray-card"');
-    expect(html).toContain('data-testid="overview-primary-visuals"');
-    expect(html).toContain('data-testid="overview-performance-inflation-card"');
-    expect(html).toContain('data-testid="asset-allocation-card"');
+    expect(html).not.toContain('data-testid="overview-month-card"');
+    expect(html).toContain('data-testid="overview-debt-card"');
     expect(html).not.toContain('data-testid="overview-action-strip"');
+
+    const perfHtml = renderToStaticMarkup(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(PortfolioPerformanceSection, {
+          financialXRay: xray,
+          displayCurrency: "TRY",
+          usdTryRate: "36.00",
+          portfolioOhlcPoints: buildPortfolioValueHistory("500000", "420000", "1A"),
+          portfolioTimeframe: "1A",
+          onPortfolioTimeframeChange: () => {},
+          allocation: summarizeAssetAllocation([]),
+          onOpenPortfolioTab: () => {},
+          onOpenTradeSheet: () => {},
+        }),
+      ),
+    );
+    expect(perfHtml).toContain('data-testid="overview-primary-visuals"');
+    expect(perfHtml).toContain('data-testid="overview-performance-inflation-card"');
+    expect(perfHtml).toContain('data-testid="asset-allocation-card"');
   });
 
   it("FireAndCashflowPanel bütçe ekleme düğmesini başlıkta, nakit akış listesini grafiğin üstünde sunar", () => {

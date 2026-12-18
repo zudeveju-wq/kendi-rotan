@@ -6,6 +6,7 @@ import { DashboardHydratingSkeleton } from "@/components/dashboard/DashboardHydr
 import { usePortfolioStore } from "@/components/dashboard/usePortfolioStore";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
+import { PortfolioPerformanceSection } from "@/components/portfolio/PortfolioPerformanceSection";
 import { pickBesActions } from "@/components/portfolio/besUiHelpers";
 import type { TermDepositActions } from "@/components/portfolio/termDepositAllocation";
 import { DriveNewerBackupBanner } from "@/components/backup/DriveNewerBackupBanner";
@@ -102,7 +103,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
 
   const {
     displayCurrency, insights, vestedPortfolioTry, monthFlow, fireInputForMonth,
-    allocation, fireSeries, dailyChanges, dailyPerformance, financialXRay, displayNetCashflow,
+    allocation, dailyChanges, dailyPerformance, financialXRay, displayNetCashflow,
   } = useDashboardDerivedData(store);
 
   useAndroidCashflowWidgetBridge({ hydrated, isVaultLocked: false, monthFlow, displayCurrency, usdTryRate: state.usdTryRate });
@@ -157,13 +158,10 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 besBreakdown={insights.besBreakdown}
                 displayCurrency={displayCurrency}
                 usdTryRate={state.usdTryRate}
+                eurTryRate={marketSyncInfo?.eurTryRate ?? undefined}
                 displayNetCashflow={displayNetCashflow}
                 savingsRatePct={monthFlow.savingsRatePct}
-                currentPortfolioTry={vestedPortfolioTry}
-                portfolioTimeframe={portfolioTimeframe}
-                onPortfolioTimeframeChange={setPortfolioTimeframe}
                 holdings={reconciledHoldings}
-                fireSeries={fireSeries}
                 allocation={allocation}
                 onOpenPortfolioTab={() => selectTab("portfoy")}
                 onOpenFireTab={() => selectTab("fire")}
@@ -171,9 +169,9 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 onOpenCashflowSheet={() => setOverviewSheet("cashflow")}
                 hasCashflows={cashflowModels.length > 0 || recurringTemplates.length > 0}
                 cashflows={cashflowModels}
+                recurringTemplates={recurringTemplates}
+                debts={state.debts ?? []}
                 dailySummary={dailyPerformance.summary}
-                portfolios={portfolios}
-                activePortfolioId={activePortfolioId}
               />
             ) : null}
 
@@ -211,6 +209,21 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                   onDeletePortfolio={feedback.deletePortfolio}
                   onClearPortfolio={feedback.clearPortfolio}
                   onMoveHoldingPortfolio={feedback.moveHoldingPortfolio}
+                />
+                <PortfolioPerformanceSection
+                  financialXRay={financialXRay}
+                  besBreakdown={insights.besBreakdown}
+                  displayCurrency={displayCurrency}
+                  usdTryRate={state.usdTryRate}
+                  currentPortfolioTry={vestedPortfolioTry}
+                  portfolioTimeframe={portfolioTimeframe}
+                  onPortfolioTimeframeChange={setPortfolioTimeframe}
+                  holdings={reconciledHoldings}
+                  allocation={allocation}
+                  onOpenPortfolioTab={() => selectTab("portfoy")}
+                  onOpenTradeSheet={openTradeSheet}
+                  portfolios={portfolios}
+                  activePortfolioId={activePortfolioId}
                 />
               </div>
             ) : null}

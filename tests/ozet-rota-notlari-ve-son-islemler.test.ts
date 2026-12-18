@@ -9,7 +9,7 @@ import {
 } from "@/components/dashboard/OverviewRecentRecordsCard";
 import { OverviewRouteNotes } from "@/components/dashboard/OverviewRouteNotes";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
-import type { CashflowEntry } from "@/core/finance";
+import type { CashflowEntry, RecurringCashflowTemplate } from "@/core/finance";
 
 function mount(element: React.ReactElement) {
   const host = document.createElement("div");
@@ -158,6 +158,177 @@ describe("KR03-A-02 — Rota Notları ve Son İşlemler", () => {
       expect(filled.host.querySelector('[data-testid="overview-human-summary"]')?.textContent).toContain("İlk rota notu.");
     } finally {
       filled.cleanup();
+    }
+  });
+
+  it("OverviewRecentRecordsCard bugünün ayı ve önceki aydaki aktif tekrarlayan şablonları birleştirir, ileri tarihi dışlar", () => {
+    const manualRecords: CashflowEntry[] = [
+      { id: "cf-m1", flowType: "VARIABLE_EXPENSE", category: "FOOD", amount: "350.00", currency: "TRY", flowDate: "2026-12-03", isRecurring: false, note: "Market" },
+      { id: "cf-m2", flowType: "VARIABLE_EXPENSE", category: "TRANSPORT", amount: "220.00", currency: "TRY", flowDate: "2026-12-10", isRecurring: false, note: "Ulaşım" },
+    ];
+    const templates: RecurringCashflowTemplate[] = [
+      {
+        id: "tpl-before",
+        title: "Ev Kirası",
+        flowType: "FIXED_EXPENSE",
+        category: "HOUSING",
+        currency: "TRY",
+        dayOfMonth: 5,
+        startMonth: "2026-10",
+        endMonth: null,
+        note: "",
+        revisions: [{ effectiveFromMonth: "2026-10", amount: "18000.00" }],
+        active: true,
+      },
+      {
+        id: "tpl-after",
+        title: "Aidat",
+        flowType: "FIXED_EXPENSE",
+        category: "UTILITIES",
+        currency: "TRY",
+        dayOfMonth: 25,
+        startMonth: "2026-10",
+        endMonth: null,
+        note: "",
+        revisions: [{ effectiveFromMonth: "2026-10", amount: "1200.00" }],
+        active: true,
+      },
+    ];
+
+    const { host, cleanup } = mount(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(OverviewRecentRecordsCard, {
+          cashflows: manualRecords,
+          recurringTemplates: templates,
+          onOpenBudgetTab: vi.fn(),
+          todayIso: "2026-12-18",
+        }),
+      ),
+    );
+    try {
+      const items = Array.from(host.querySelectorAll('[data-testid^="recent-record-item-"]'));
+      expect(items.map((el) => el.getAttribute("data-testid"))).toEqual([
+        "recent-record-item-cf-m2",
+        "recent-record-item-rec:tpl-before:2026-12",
+        "recent-record-item-cf-m1",
+        "recent-record-item-rec:tpl-after:2026-11",
+        "recent-record-item-rec:tpl-before:2026-11",
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("2 ay önceki bağsız şablon kaydını da 6 aylık Özet penceresiyle yakalar", () => {
+    const manualRecords: CashflowEntry[] = [
+      {
+        id: "cf-1",
+        flowDate: "2026-12-10",
+        flowType: "INCOME",
+        category: "SALARY",
+        amount: "45000.00",
+        currency: "TRY",
+        note: "Maaş",
+        isRecurring: false,
+        updatedAt: "2026-12-10T09:00:00Z",
+      },
+    ];
+
+    const templates: RecurringCashflowTemplate[] = [
+      {
+        id: "tpl-two-months-ago",
+        title: "Eski Kira",
+        flowType: "FIXED_EXPENSE",
+        category: "HOUSING",
+        currency: "TRY",
+        dayOfMonth: 15,
+        startMonth: "2026-09",
+        endMonth: "2026-10",
+        note: "",
+        revisions: [{ effectiveFromMonth: "2026-09", amount: "15000.00" }],
+        active: true,
+      },
+    ];
+
+    const { host, cleanup } = mount(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(OverviewRecentRecordsCard, {
+          cashflows: manualRecords,
+          recurringTemplates: templates,
+          onOpenBudgetTab: vi.fn(),
+          todayIso: "2026-12-18",
+        }),
+      ),
+    );
+    try {
+      const items = Array.from(host.querySelectorAll('[data-testid^="recent-record-item-"]'));
+      expect(items.map((el) => el.getAttribute("data-testid"))).toEqual([
+        "recent-record-item-cf-1",
+        "recent-record-item-rec:tpl-two-months-ago:2026-10",
+        "recent-record-item-rec:tpl-two-months-ago:2026-09",
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("bağlı şablonda (firstOccurrenceCashflowId) başlangıç ayını tekrarlamaz, sonraki ayları gösterir", () => {
+    const manualRecords: CashflowEntry[] = [
+      {
+        id: "cf-first",
+        flowDate: "2026-09-15",
+        flowType: "FIXED_EXPENSE",
+        category: "HOUSING",
+        amount: "15000.00",
+        currency: "TRY",
+        note: "İlk Kira",
+        isRecurring: false,
+        updatedAt: "2026-09-15T09:00:00Z",
+      },
+    ];
+
+    const templates: RecurringCashflowTemplate[] = [
+      {
+        id: "tpl-linked",
+        title: "Kira",
+        flowType: "FIXED_EXPENSE",
+        category: "HOUSING",
+        currency: "TRY",
+        dayOfMonth: 15,
+        startMonth: "2026-09",
+        endMonth: "2026-11",
+        note: "",
+        revisions: [{ effectiveFromMonth: "2026-09", amount: "15000.00" }],
+        active: true,
+        firstOccurrenceCashflowId: "cf-first",
+      },
+    ];
+
+    const { host, cleanup } = mount(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(OverviewRecentRecordsCard, {
+          cashflows: manualRecords,
+          recurringTemplates: templates,
+          onOpenBudgetTab: vi.fn(),
+          todayIso: "2026-12-18",
+        }),
+      ),
+    );
+    try {
+      const items = Array.from(host.querySelectorAll('[data-testid^="recent-record-item-"]'));
+      expect(items.map((el) => el.getAttribute("data-testid"))).toEqual([
+        "recent-record-item-rec:tpl-linked:2026-11",
+        "recent-record-item-rec:tpl-linked:2026-10",
+        "recent-record-item-cf-first",
+      ]);
+    } finally {
+      cleanup();
     }
   });
 });

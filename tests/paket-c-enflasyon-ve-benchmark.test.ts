@@ -313,6 +313,7 @@ describe("Paket C — %0 Başlangıç Bazlı Benchmark Kıyaslama Motoru ve UI",
     expect(host.querySelector('[data-testid="benchmark-zero-baseline"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="benchmark-portfolio-line"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="benchmark-target-line"]')).not.toBeNull();
+    await click(host.querySelector('[data-testid="benchmark-toggle-selectors"]'));
     expect(host.querySelectorAll('button[data-testid^="benchmark-chip-"]')).toHaveLength(5);
     expect(host.querySelector('[data-testid="benchmark-alpha-pct"]')?.textContent).toContain("+%7,00");
 

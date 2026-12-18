@@ -96,6 +96,7 @@ export function PortfolioBenchmarkCompareCard({
   const [fetchedPoints, setFetchedPoints] = useState<OhlcPoint[]>([]);
   const [loadingBench, setLoadingBench] = useState<boolean>(false);
   const [hoverReadout, setHoverReadout] = useState<BenchmarkHoverReadout | null>(null);
+  const [showSelectors, setShowSelectors] = useState<boolean>(false);
 
   const scopeOptions = useMemo(
     () => buildBenchmarkScopeOptions(holdings, customPortfolios),
@@ -243,6 +244,7 @@ export function PortfolioBenchmarkCompareCard({
   return (
     <div
       data-testid="portfolio-benchmark-compare-card"
+      data-kr-card="true"
       className="kr-card mt-3 min-w-0 space-y-2.5 p-4 sm:p-5"
     >
       <div className="kr-card-head-divider flex min-w-0 items-end justify-between gap-2 pb-2.5">
@@ -251,7 +253,7 @@ export function PortfolioBenchmarkCompareCard({
           <h3 className="kr-card-serif-title min-w-0 truncate">{trMacro.benchmark.title}</h3>
         </div>
         <p data-testid="benchmark-active-meta" className="shrink-0 text-xs text-slate-600">
-          {resolvedScopeLabel} · {selectedRange}
+          {resolvedScopeLabel} · {trMacro.benchmark.chips[selectedId]} · {selectedRange}
         </p>
       </div>
 
@@ -260,28 +262,6 @@ export function PortfolioBenchmarkCompareCard({
         hover={hoverReadout}
         scopeLabel={resolvedScopeLabel}
       />
-
-      {scopeOptions.length > 1 ? (
-        <div
-          role="group"
-          aria-label={trMacro.benchmark.scopeSelectorAria}
-          data-testid="benchmark-scope-group"
-          className="flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {scopeOptions.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              data-testid={`benchmark-scope-${opt.id}`}
-              aria-pressed={selectedScopeId === opt.id}
-              onClick={() => setSelectedScopeId(opt.id)}
-              className={chipClass(selectedScopeId === opt.id)}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
 
       <div
         role="group"
@@ -303,25 +283,63 @@ export function PortfolioBenchmarkCompareCard({
         ))}
       </div>
 
-      <div
-        role="group"
-        aria-label={trMacro.benchmark.selectorAria}
-        data-testid="benchmark-chip-group"
-        className="flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-0.5"
-      >
-        {BENCHMARK_DEFINITIONS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            data-testid={`benchmark-chip-${item.id}`}
-            aria-pressed={selectedId === item.id}
-            onClick={() => setSelectedId(item.id)}
-            className={chipClass(selectedId === item.id)}
-          >
-            {trMacro.benchmark.chips[item.id]}
-          </button>
-        ))}
+      <div>
+        <button
+          type="button"
+          data-testid="benchmark-toggle-selectors"
+          aria-expanded={showSelectors}
+          onClick={() => setShowSelectors((prev) => !prev)}
+          className="kr-filter-chip kr-touch-target min-h-[48px]"
+        >
+          {tr.overview.benchmarkToggleLabel}
+        </button>
       </div>
+
+      {showSelectors ? (
+        <div data-testid="benchmark-selectors-panel" className="space-y-2 pt-1">
+          {scopeOptions.length > 1 ? (
+            <div
+              role="group"
+              aria-label={trMacro.benchmark.scopeSelectorAria}
+              data-testid="benchmark-scope-group"
+              className="flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {scopeOptions.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`benchmark-scope-${opt.id}`}
+                  aria-pressed={selectedScopeId === opt.id}
+                  onClick={() => setSelectedScopeId(opt.id)}
+                  className={chipClass(selectedScopeId === opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <div
+            role="group"
+            aria-label={trMacro.benchmark.selectorAria}
+            data-testid="benchmark-chip-group"
+            className="flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-0.5"
+          >
+            {BENCHMARK_DEFINITIONS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`benchmark-chip-${item.id}`}
+                aria-pressed={selectedId === item.id}
+                onClick={() => setSelectedId(item.id)}
+                className={chipClass(selectedId === item.id)}
+              >
+                {trMacro.benchmark.chips[item.id]}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {loading && !comparison.hasEnoughData ? (
         <div

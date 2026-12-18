@@ -20,9 +20,10 @@ async function selectTheme(page: Page, name: (typeof THEME_RADIOS)[number]["name
 }
 
 test.describe("Faz 13E — Donut Portföy Grafiği, Tam Gizlilik Modu ve A11y", () => {
-  test("1) Özet sekmesinde tek dağılım halkası kalır; ikinci pasta kartı yoktur", async ({ page }) => {
+  test("1) Varlıklarım sekmesinde tek dağılım halkası kalır; ikinci pasta kartı yoktur", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+    await page.getByRole("button", { name: "Varlıklarım", exact: true }).first().click();
 
     const allocationCard = page.getByTestId("asset-allocation-card");
     await expect(allocationCard).toBeVisible();
@@ -43,9 +44,11 @@ test.describe("Faz 13E — Donut Portföy Grafiği, Tam Gizlilik Modu ve A11y", 
     }
     await expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
 
-    // Özet sekmesi: Donut merkezi ve FIRE grafiği maskeli
-    await expect(page.getByTestId("allocation-donut-center")).toContainText("****");
-    await expect(page.getByTestId("asset-allocation-card")).toHaveAttribute(
+    // Varlıklarım Performans bölümü: Donut merkezi ve dağılım kartı maskeli
+    await page.getByRole("button", { name: "Varlıklarım", exact: true }).first().click();
+    const perfSection = page.getByTestId("portfolio-performance-section");
+    await expect(perfSection.getByTestId("allocation-donut-center")).toContainText("****");
+    await expect(perfSection.getByTestId("asset-allocation-card")).toHaveAttribute(
       "data-privacy-masked",
       "true",
     );

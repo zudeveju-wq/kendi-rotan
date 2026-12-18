@@ -7,7 +7,8 @@ import { LightweightMarketChart } from "@/components/charts/LightweightMarketCha
 import { cryptoFeedStatusLabel } from "@/components/charts/useCryptoLiveFeed";
 import { portfolioChartStatusBadge } from "@/components/charts/usePortfolioChartFeed";
 import { filterPortfolioHistoryHoldings } from "@/components/charts/useRealPortfolioHistory";
-import { CategoryValuationSummaryStrip, OverviewTab } from "@/components/dashboard/OverviewTab";
+import { CategoryValuationSummaryStrip } from "@/components/dashboard/OverviewTab";
+import { PortfolioPerformanceSection } from "@/components/portfolio/PortfolioPerformanceSection";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { PortfolioCategoryGroup } from "@/components/portfolio/PortfolioCategoryGroup";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
@@ -16,7 +17,6 @@ import {
   buildRealPortfolioHistory,
   calculateFinancialXRay,
   portfolioHistoryAssetKey,
-  sanitizeSeriesPoints,
   summarizeAssetAllocation,
   type OhlcPoint,
 } from "@/core/finance";
@@ -167,20 +167,16 @@ describe("Faz 15H — kategori değerleme ve eğri", () => {
       createElement(
         PrivacyProvider,
         { defaultPrivate: false },
-        createElement(OverviewTab, {
+        createElement(PortfolioPerformanceSection, {
           financialXRay: xray,
           displayCurrency: "TRY",
           usdTryRate: "42.00",
-          displayNetCashflow: "0",
-          savingsRatePct: "0.00",
           currentPortfolioTry: "173200.00",
           portfolioTimeframe: "1A",
           onPortfolioTimeframeChange: () => {},
           holdings: [btc, thyao],
-          fireSeries: sanitizeSeriesPoints([]),
           allocation: summarizeAssetAllocation([]),
           onOpenPortfolioTab: () => {},
-          onOpenFireTab: () => {},
           portfolioOhlcPoints: buildPortfolioValueHistory("173200", "143000", "1A"),
         }),
       ),

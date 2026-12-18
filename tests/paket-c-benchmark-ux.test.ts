@@ -308,10 +308,13 @@ describe("Paket C — Benchmark Aralıkları (1A..TÜMÜ), Kapsam Seçici, Renkl
     expect(host.querySelector('[data-testid="benchmark-y-zero"]')?.textContent).toBe("%0");
     expect(host.querySelector('[data-testid="benchmark-y-min"]')?.textContent).toContain("%");
 
-    // 1A araligina gec
+    // 1A araligina gec (kapali acilir bolum varken de calisir)
     await click(host.querySelector('[data-testid="benchmark-range-1A"]'));
     expect(host.querySelector('[data-testid="benchmark-range-1A"]')?.getAttribute("aria-pressed")).toBe("true");
     expect(host.querySelector('[data-testid="benchmark-date-range"]')?.textContent).toContain("2026-11-15");
+
+    // Kapsam ve kiyas secicileri icin acilir bolumu ac
+    await click(host.querySelector('[data-testid="benchmark-toggle-selectors"]'));
 
     // BIST kapsamina gec
     await click(host.querySelector('[data-testid="benchmark-scope-CLASS:BIST"]'));

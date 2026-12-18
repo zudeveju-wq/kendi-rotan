@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import Decimal from "decimal.js";
 import { computeChartPeriodRange } from "@/components/charts/ChartRangeMinMaxBar";
 import { LightweightMarketChart } from "@/components/charts/LightweightMarketChart";
-import { OverviewTab } from "@/components/dashboard/OverviewTab";
+import { PortfolioPerformanceSection } from "@/components/portfolio/PortfolioPerformanceSection";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
@@ -335,11 +335,11 @@ describe("Portföy Değer Eğrisi Hesaplama Tutarlılığı", () => {
       await act(async () => {
         root.render(createElement(ThemeProvider, null, createElement(
           PrivacyProvider, { defaultPrivate: isPrivate },
-          createElement(OverviewTab, {
+          createElement(PortfolioPerformanceSection, {
             financialXRay: xray, displayCurrency: "TRY", usdTryRate: "36.00",
-            displayNetCashflow: "10000.00", savingsRatePct: "25.00", currentPortfolioTry: "420000.00",
+            currentPortfolioTry: "420000.00",
             portfolioTimeframe: "1A", onPortfolioTimeframeChange: () => {}, holdings, allocation,
-            onOpenPortfolioTab: () => {}, onOpenFireTab: () => {},
+            onOpenPortfolioTab: () => {},
           }),
         )));
       });

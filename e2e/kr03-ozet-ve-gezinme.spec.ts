@@ -366,6 +366,6 @@ test.describe("KR03-A-01-R2-EK — Ortak Gezinme ve Özet Tasarımı", () => {
     await page.getByTestId("demo-clear-start-btn").click();
     await expect(page.getByTestId("financial-xray-card")).toContainText("0,00 TL");
     await expect(page.getByTestId("overview-compass-card")).toContainText("%0,00");
-    await expect(page.getByTestId("asset-allocation-empty")).toBeVisible();
+    await expect(page.getByTestId("overview-allocation-empty")).toBeVisible();
   });
 });

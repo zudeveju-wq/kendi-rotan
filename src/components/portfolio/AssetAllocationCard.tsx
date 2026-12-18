@@ -253,6 +253,7 @@ export function AssetAllocationCard({
       <section
         aria-label="Varlık Sınıfı Dağılımı"
         data-testid="asset-allocation-card"
+        data-kr-card="true"
         data-allocation-state="empty"
         className="kr-card space-y-3 p-4 sm:p-5"
       >
@@ -277,6 +278,7 @@ export function AssetAllocationCard({
     <section
       aria-label="Varlık Sınıfı Dağılımı"
       data-testid="asset-allocation-card"
+      data-kr-card="true"
       data-allocation-state="ready"
       data-privacy-masked={masked ? "true" : "false"}
       data-donut-scope={donutFocus ? "category" : "portfolio"}

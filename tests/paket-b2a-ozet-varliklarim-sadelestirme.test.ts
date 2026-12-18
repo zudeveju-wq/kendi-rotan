@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Faz3Dashboard } from "@/components/dashboard/Faz3Dashboard";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
+import { PortfolioPerformanceSection } from "@/components/portfolio/PortfolioPerformanceSection";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { BesContractsSection } from "@/components/portfolio/BesContractsSection";
 import { HoldingDetailSheet } from "@/components/portfolio/HoldingDetailSheet";
@@ -117,7 +118,7 @@ describe("Paket B2-A — Global Kabuk, Özet (4 Kart), Varlıklarım, Varlık De
     expect(host.querySelector('[data-testid="support-project-card"]')).not.toBeNull();
   });
 
-  it("2. Özet sekmesinde tam 4 ana kart vardır; Mum, boş Tarih: —, Hızlı Ekle, tekil grafik ve projeksiyon yoktur", async () => {
+  it("2. Özet sekmesinde tam 5 ana kart, Performans bölümünde tam 4 ana kart vardır; Mum, boş Tarih: —, Hızlı Ekle, tekil grafik ve projeksiyon yoktur", async () => {
     const xray = calculateFinancialXRay({
       totalPortfolioTry: "250000",
       totalCostTry: "200000",
@@ -135,33 +136,52 @@ describe("Paket B2-A — Global Kabuk, Özet (4 Kart), Varlıklarım, Varlık De
         usdTryRate: "36.00",
         displayNetCashflow: "15000",
         savingsRatePct: "30.00",
-        portfolioOhlcPoints: buildPortfolioValueHistory("250000", "200000", "1A"),
-        portfolioTimeframe: "1A",
-        onPortfolioTimeframeChange: () => {},
         allocation: summarizeAssetAllocation([]),
         onOpenPortfolioTab: () => {},
         onOpenFireTab: () => {},
       }),
     );
 
-    const cards = host.querySelectorAll('[data-overview-card="true"]');
-    expect(cards).toHaveLength(4);
-    expect(host.querySelector('[data-testid="financial-xray-card"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="overview-primary-visuals"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="overview-performance-inflation-card"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="asset-allocation-card"]')).not.toBeNull();
-
-    // Mum ve boş Tarih: — yok; Alan ve Çizgi var
-    expect(host.querySelector('[data-testid="view-mode-area"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="view-mode-line"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="view-mode-candlestick"]')).toBeNull();
-    expect(host.querySelector('[data-testid="chart-hover-time"]')).toBeNull();
-    expect(host.textContent).not.toContain("Tarih: —");
+    const overviewCards = host.querySelectorAll(
+      '[data-testid="overview-tab-root"] [data-kr-card]',
+    );
+    expect(overviewCards).toHaveLength(5);
+    const extraCard = document.createElement("div");
+    extraCard.setAttribute("data-kr-card", "true");
+    host.querySelector('[data-testid="overview-tab-root"]')?.appendChild(extraCard);
+    expect(host.querySelectorAll('[data-testid="overview-tab-root"] [data-kr-card]')).toHaveLength(6);
+    extraCard.remove();
+    expect(host.querySelector('[data-testid="overview-month-card"]')).toBeNull();
 
     // Kaldırılan bloklar yok
     expect(host.querySelector('[data-testid="overview-action-strip"]')).toBeNull();
     expect(host.querySelector('[data-testid="overview-secondary-block"]')).toBeNull();
     expect(host.querySelector('[data-testid="portfolio-watchlist-chart"]')).toBeNull();
+
+    // Taşınan grafik kartları PortfolioPerformanceSection içinde doğrulanır
+    const perf = await mount(
+      createElement(PortfolioPerformanceSection, {
+        financialXRay: xray,
+        displayCurrency: "TRY",
+        usdTryRate: "36.00",
+        portfolioOhlcPoints: buildPortfolioValueHistory("250000", "200000", "1A"),
+        portfolioTimeframe: "1A",
+        onPortfolioTimeframeChange: () => {},
+        allocation: summarizeAssetAllocation([]),
+        onOpenPortfolioTab: () => {},
+      }),
+    );
+    const perfCards = perf.host.querySelectorAll(
+      '[data-testid="portfolio-performance-section"] [data-kr-card]',
+    );
+    expect(perfCards).toHaveLength(4);
+
+    // Mum ve boş Tarih: — yok; Alan ve Çizgi var
+    expect(perf.host.querySelector('[data-testid="view-mode-area"]')).not.toBeNull();
+    expect(perf.host.querySelector('[data-testid="view-mode-line"]')).not.toBeNull();
+    expect(perf.host.querySelector('[data-testid="view-mode-candlestick"]')).toBeNull();
+    expect(perf.host.querySelector('[data-testid="chart-hover-time"]')).toBeNull();
+    expect(perf.host.textContent).not.toContain("Tarih: —");
   });
 
   it("3. Varlıklarım: tek satır seçici + Bottom Sheet sıralama/filtre, ⋮ menüsünde Geçmiş Kurları Güncelle ve satırlarda Portföy: seçicisi korunur", async () => {
