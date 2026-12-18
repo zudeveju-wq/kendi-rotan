@@ -26,9 +26,9 @@ export interface RealPerformanceInflationCardProps {
 }
 
 const modeTabClass = (active: boolean) =>
-  `kr-touch-target flex-1 rounded px-2.5 text-xs font-semibold transition-colors ${
+  `kr-segmented-btn kr-touch-target flex-1 rounded px-2.5 text-xs font-semibold transition-colors ${
     active
-      ? "border text-slate-900"
+      ? "is-active border text-slate-900"
       : "border border-transparent bg-transparent text-slate-500 hover:text-slate-800"
   }`;
 
@@ -130,14 +130,15 @@ export function RealPerformanceInflationCard({
       aria-label="Gerçek Performans & Enflasyon"
       data-testid="overview-performance-inflation-card"
       data-overview-card="true"
-      className="kr-card p-4 space-y-3"
+      className="kr-card p-4 sm:p-5 space-y-3"
     >
-      <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+      <div className="kr-card-head-divider flex items-start justify-between gap-2 pb-2.5">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-slate-900">
+          <p className="kr-eyebrow">{tr.overview.inflationEyebrow}</p>
+          <h2 className="kr-card-serif-title">
             Gerçek Performans &amp; Enflasyon
           </h2>
-          <p className="text-xs text-slate-600">{xray.calmStatusMessage}</p>
+          <p className="mt-1 text-xs text-slate-600">{xray.calmStatusMessage}</p>
         </div>
         <span className={`${beatInflation ? "kr-badge-emerald" : "kr-badge-neutral"} shrink-0`}>
           {beatInflation ? tr.overview.xrayBadgeBeatInflation : tr.overview.xrayBadgeBalanced}
@@ -164,8 +165,7 @@ export function RealPerformanceInflationCard({
           <div
             role="tablist"
             aria-label={trMacro.inflation.modeSwitchAria}
-            className="flex gap-1 rounded-md border p-0.5"
-            style={{ backgroundColor: "var(--bg-surface-1)", borderColor: "var(--border-subtle)" }}
+            className="kr-segmented-group flex gap-1 rounded-md border p-0.5"
           >
             <button
               type="button"
@@ -174,7 +174,6 @@ export function RealPerformanceInflationCard({
               data-testid="inflation-mode-TRY"
               onClick={() => setInflationMode("TRY")}
               className={modeTabClass(inflationMode === "TRY")}
-              style={inflationMode === "TRY" ? { backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-strong)" } : undefined}
             >
               {trMacro.inflation.tabTry}
             </button>
@@ -185,7 +184,6 @@ export function RealPerformanceInflationCard({
               data-testid="inflation-mode-USD"
               onClick={() => setInflationMode("USD")}
               className={modeTabClass(inflationMode === "USD")}
-              style={inflationMode === "USD" ? { backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-strong)" } : undefined}
             >
               {trMacro.inflation.tabUsd}
             </button>
@@ -217,7 +215,7 @@ export function RealPerformanceInflationCard({
 
             <div
               data-testid="xray-inflation-gap"
-              className="flex items-center justify-between gap-2 border-t border-slate-200 pt-1.5"
+              className="kr-row-divider flex items-center justify-between gap-2 pt-1.5"
             >
               <span className="font-medium text-slate-700">
                 {trMacro.inflation.realGapLabel}
@@ -245,7 +243,7 @@ export function RealPerformanceInflationCard({
           {!useTimeWeighted && hasNetWorth ? (
             <div
               data-testid="xray-purchasing-power"
-              className="kr-tabular space-y-0.5 border-t border-slate-200 pt-1.5 text-[11px] text-slate-600"
+              className="kr-row-divider kr-tabular space-y-0.5 pt-1.5 text-[11px] text-slate-600"
             >
               <p className="flex items-center justify-between gap-1">
                 <span>{tr.overviewPolish.purchasingPowerNowLabel}</span>
@@ -265,7 +263,7 @@ export function RealPerformanceInflationCard({
 
           <p
             data-testid="inflation-source-footer"
-            className="kr-tabular border-t border-slate-200/80 pt-1.5 text-[11px] text-slate-500"
+            className="kr-row-divider kr-tabular pt-1.5 text-[11px] text-slate-500"
           >
             {sourceLabel} · {trMacro.inflation.updatedPrefix}: {formatPeriodYmTr(latestPeriodYm)}
             {elapsedLabel ? ` · ${elapsedLabel}` : ""}
@@ -307,7 +305,7 @@ export function RealPerformanceInflationCard({
           <div className="mt-3">
             <div
               aria-label={tr.overview.contributionShareAria}
-              className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200"
+              className="kr-progress-track flex h-2 w-full overflow-hidden rounded-full bg-slate-200"
             >
               <div
                 style={{ width: `${ownShareNum}%`, backgroundColor: "var(--text-secondary)" }}

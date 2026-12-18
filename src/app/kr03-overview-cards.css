@@ -1,0 +1,123 @@
+/* KR03-A Özet Alt Kartları Stilleri (.kr-surface altında, <= 400 satır) */
+.kr-surface .kr-card-head-divider {
+  border-bottom: 1px solid var(--kr-paper-line);
+}
+
+.kr-surface .kr-row-divider {
+  border-top: 1px solid var(--kr-paper-line);
+}
+
+.kr-surface .kr-timeframe-btn {
+  border-radius: 9999px;
+  border-color: var(--kr-paper-line-strong);
+  background-color: var(--kr-paper-raised);
+  color: var(--kr-paper-muted);
+}
+
+.kr-surface .kr-timeframe-btn:hover {
+  border-color: var(--kr-pine);
+  color: var(--kr-paper-ink);
+}
+
+.kr-surface .kr-timeframe-btn.is-active,
+.kr-surface .kr-timeframe-btn[aria-pressed="true"] {
+  border-color: var(--kr-pine);
+  background-color: var(--kr-mint-soft);
+  color: var(--kr-paper-ink);
+  box-shadow: inset 0 0 0 1px var(--kr-pine);
+}
+
+.kr-surface .kr-segmented-group {
+  border-radius: 9999px;
+  border: 1px solid var(--kr-paper-line);
+  background-color: var(--kr-paper-soft);
+  padding: 3px;
+}
+
+.kr-surface .kr-segmented-btn {
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--kr-paper-muted);
+}
+
+.kr-surface .kr-segmented-btn:hover {
+  color: var(--kr-paper-ink);
+}
+
+.kr-surface .kr-segmented-btn.is-active,
+.kr-surface .kr-segmented-btn[aria-pressed="true"],
+.kr-surface .kr-segmented-btn[aria-selected="true"] {
+  border-color: var(--kr-pine);
+  background-color: var(--kr-mint-soft);
+  color: var(--kr-paper-ink);
+  box-shadow: inset 0 0 0 1px var(--kr-pine);
+}
+
+.kr-surface .kr-chart-host {
+  border-radius: 16px;
+  border-color: var(--kr-paper-line);
+  background-color: var(--kr-paper-raised);
+}
+
+.kr-surface .kr-chart-empty {
+  border-radius: 16px;
+  border-color: var(--kr-paper-line-strong);
+  background-color: var(--kr-paper-soft);
+  color: var(--kr-paper-muted);
+}
+
+.kr-surface .kr-benchmark-svg {
+  border-radius: 16px;
+  border: 1px solid var(--kr-paper-line);
+  background-color: var(--kr-paper-soft);
+}
+
+.kr-surface [data-testid="xray-inflation-card"],
+.kr-surface [data-testid="xray-contribution-card"] {
+  background-color: var(--kr-paper-soft) !important;
+  border: 1px solid var(--kr-paper-line);
+  border-radius: 16px;
+}
+
+.kr-surface .kr-progress-track {
+  background-color: var(--kr-paper-line);
+}
+
+.kr-surface .kr-badge-emerald {
+  background-color: var(--kr-mint-soft);
+  border-color: var(--kr-pine);
+  color: var(--kr-pine);
+}
+
+.kr-surface .kr-badge-neutral {
+  background-color: var(--kr-paper-soft);
+  border-color: var(--kr-paper-line-strong);
+  color: var(--kr-paper-muted);
+}
+
+.kr-surface .kr-onboarding-card {
+  border-radius: 22px;
+  border-color: var(--kr-paper-line-strong);
+  background-color: var(--kr-paper-soft);
+  padding: clamp(16px, 2vw, 22px);
+}
+
+.kr-surface .kr-onboarding-step {
+  border-radius: 16px;
+  background-color: var(--kr-paper-surface);
+  border-color: var(--kr-paper-line);
+}
+
+.kr-surface .kr-alloc-legend-row {
+  border-bottom: 1px solid var(--kr-paper-line);
+}
+
+.kr-surface .kr-alloc-legend-row:last-child {
+  border-bottom: 0;
+}
+
+.kr-surface .kr-alloc-legend:hover {
+  background-color: var(--kr-paper-soft);
+  border-radius: 12px;
+}
