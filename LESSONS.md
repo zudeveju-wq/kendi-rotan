@@ -2,6 +2,7 @@
 
 Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve kalıcı önlemleri kaydetmek için kullanılır.
 
+- **[2026-12-18]** Uzun maddeye gömülü, ölçülemez ("uzayan sohbet") süreç kuralları ajanlar tarafından tekrar atlandı; kritik kapanış kuralları olay tetikli ayrı başlık altında yazılmalıdır (`KR-DOC-01`).
 - **[2026-12-18]** Özel kategori etiketi her yerde `cashflowCategoryLabel(category, customCategories)` ile çözülmelidir; doğrudan `CATEGORY_LABELS[category]` kullanımı Son İşlemler gibi kartlarda iç kimliği (`cat_*`) sızdırır (`KR03-A-02C`).
 
 ### [2026-12-17] Playwright E2E sunucusu `exit 1` ile kapanıyor: üretim derlemesi yok [PROJE İÇ KANITI]
