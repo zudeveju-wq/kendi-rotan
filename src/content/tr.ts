@@ -7,6 +7,8 @@ import { trTools } from "./trTools";
  * Merkezi Türkçe UI Sözlüğü (Calm Fintech tonu).
  * Tüm arayüz metinleri tek noktadan ve tam tip güvenliği (`as const`) ile yönetilir.
  */
+import { trOverviewCards } from "./trOverviewCards";
+
 export const tr = {
   brand: {
     name: "Kendi Rotan",
@@ -81,46 +83,7 @@ export const tr = {
     syncUnsavedLocal: "Kaydedilmemiş yerel değişiklik var, yedekleme bekleniyor.",
   },
   overview: {
-    xrayTitle: "Finansal Özet",
-    xrayBadgeBeatInflation: "Enflasyon Üstü Reel Büyüme",
-    xrayBadgeBalanced: "Dengeli Birikim",
-    totalNetWorth: "Toplam Net Varlık",
-    netWorthExcludingUnvestedBes: "Hak edilmemiş BES katkısı hariç",
-    grossTotalIncludingUnvestedBes: "Brüt Toplam (hak edilmemiş BES katkısı dahil)",
-    besGrossNetDiffLabel: "Fark (hak edilmemiş BES):",
-    usdEquivalent: "USD Karşılığı:",
-    grossLabel: "Brüt:",
-    unvestedBesLabel: "Hak Edilmeyen BES:",
-    realReturnTitle: "Enflasyona Karşı Durum",
-    realReturnHint: "Yıllık TÜFE baz alınarak hesaplanan alım gücü etkisi",
-    usdBasedLabel: "USD Bazlı:",
-    contributionVsMarketTitle: "Kendi Katkın ve Piyasa Büyümesi",
-    contributionLabel: "Katkı",
-    growthLabel: "Büyüme",
-    contributionShareAria: "Katkı ve piyasa büyümesi oranı",
-    contributionBarTitle: "Kendi Katkın",
-    growthBarTitle: "Piyasa Büyümesi",
-    fireRunwayTitle: "Hedef Süresi",
-    fireRunwayHint: "Yatırımlarınla harcamalarını karşılama hedefine kalan süre",
-    targetProgressLabel: "Hedef İlerlemesi:",
-    netCashflowLabel: "Net Nakit Akışı:",
-    savingsRateLabel: "Tasarruf Oranı:",
-    portfolioCurveAria: "Portföy değer eğrisi",
-    portfolioCurveTitle: "Portföy Değer Eğrisi",
-    portfolioCurveDefaultSubtitle: "Net varlık zaman serisi",
-    portfolioCurveCategorySuffix: "değer eğrisi",
-    curveCategoryFilterAria: "Değer eğrisi kategori filtresi",
-    quickActionsAria: "Hızlı işlemler",
-    addAssetBtn: "+ Varlık Ekle",
-    addCashflowBtn: "+ Gelir / Gider",
-    addCashflowAria: "Gelir veya gider ekle",
-    quickEntryBtn: "Hızlı Giriş",
-    secondaryBlockAria: "Piyasa grafiği ve hedef projeksiyonu",
-    cryptoWatchToggleTitle: "Canlı Piyasa İzle — Kripto (BTC / ETH / SOL)",
-    fireProjectionTitle: "Hedef Projeksiyonu",
-    valuationSummaryValue: "Değer",
-    valuationSummaryCost: "Maliyet",
-    valuationSummaryPnl: "K/Z",
+    ...trOverviewCards,
   },
   portfolio: {
     titlePrefix: "Portföy Varlıkları",

@@ -8,6 +8,9 @@ import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHis
 import { buildHumanOverviewSummary } from "@/components/dashboard/dashboardInsights";
 import { FinancialXRayCard } from "@/components/dashboard/FinancialXRayCard";
 import { OverviewCompassCard } from "@/components/dashboard/OverviewCompassCard";
+import { CategoryValuationSummaryStrip } from "@/components/dashboard/OverviewCurveSummaryStrip";
+import { OverviewRecentRecordsCard } from "@/components/dashboard/OverviewRecentRecordsCard";
+import { OverviewRouteNotes } from "@/components/dashboard/OverviewRouteNotes";
 import { RealPerformanceInflationCard } from "@/components/dashboard/RealPerformanceInflationCard";
 import { OnboardingGuideCard } from "@/components/help/OnboardingGuideCard";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
@@ -21,6 +24,7 @@ import {
   toDecimal,
   type AssetClass,
   type BesNetWorthBreakdown,
+  type CashflowEntry,
   type ChartTimeframe,
   type CustomPortfolio,
   type FinancialXRayResult,
@@ -33,8 +37,9 @@ import {
 import {
   groupPortfolioHoldings,
   listOpenCategoryValuations,
-  type CategoryValuationSummary,
 } from "@/core/finance/portfolioGrouping";
+
+export { CategoryValuationSummaryStrip };
 
 export interface OverviewTabProps {
   financialXRay: FinancialXRayResult;
@@ -63,6 +68,7 @@ export interface OverviewTabProps {
   onOpenTradeSheet?: () => void;
   onOpenCashflowSheet?: () => void;
   hasCashflows?: boolean;
+  cashflows?: ReadonlyArray<CashflowEntry>;
   dailySummary?: PortfolioDailyPerformanceSummary | null;
   portfolios?: ReadonlyArray<CustomPortfolio>;
   activePortfolioId?: PortfolioFilterId;
@@ -79,36 +85,6 @@ function formatMonthYearUpperTr(): string {
   } catch {
     return "GENEL BAKIŞ";
   }
-}
-
-export function CategoryValuationSummaryStrip({
-  valueTry,
-  costTry,
-  pnlTry,
-  pnlPct,
-}: Pick<CategoryValuationSummary, "valueTry" | "costTry" | "pnlTry" | "pnlPct">) {
-  const positive = toDecimal(pnlTry).gte(0);
-  return (
-    <p
-      data-testid="category-valuation-summary"
-      className="kr-tabular mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600"
-    >
-      <span>
-        {tr.overview.valuationSummaryValue} <MaskedAmount amount={valueTry} currency="TRY" />
-      </span>
-      <span>
-        {tr.overview.valuationSummaryCost} <MaskedAmount amount={costTry} currency="TRY" />
-      </span>
-      <span
-        data-testid="category-valuation-pnl"
-        className="font-semibold"
-        style={{ color: positive ? "var(--positive-text)" : "var(--negative-text)" }}
-      >
-        {tr.overview.valuationSummaryPnl} <MaskedAmount amount={pnlTry} currency="TRY" /> (
-        <MaskedMetric value={pnlPct} isPercentage maskWhenPrivate={false} />)
-      </span>
-    </p>
-  );
 }
 
 /**
@@ -137,6 +113,7 @@ export function OverviewTab({
   onOpenTradeSheet,
   onOpenCashflowSheet,
   hasCashflows = false,
+  cashflows = [],
   dailySummary = null,
   portfolios = [],
   activePortfolioId,
@@ -192,7 +169,7 @@ export function OverviewTab({
   const monthEyebrow = `${formatMonthYearUpperTr()} · GENEL BAKIŞ`;
 
   return (
-    <div className="kr-overview-surface min-w-0" data-testid="overview-tab-root">
+    <div className="kr-overview-surface kr-surface min-w-0" data-testid="overview-tab-root">
       <div className="kr-page-head">
         <div className="min-w-0">
           <p className="kr-eyebrow">{monthEyebrow}</p>
@@ -211,7 +188,6 @@ export function OverviewTab({
           netCashflowDisplay={displayNetCashflow}
           savingsRatePct={savingsRatePct}
           dailySummary={dailySummary}
-          humanSummary={humanSummary}
           onOpenTradeSheet={onOpenTradeSheet}
           onOpenPortfolioTab={onOpenPortfolioTab}
         />
@@ -223,7 +199,23 @@ export function OverviewTab({
         />
       </div>
 
-      {/* 2. Portföy Değer Eğrisi */}
+      {/* 1b. Rota Notları */}
+      <OverviewRouteNotes lines={humanSummary} />
+
+      {/* 2. Son İşlemler (salt okuma, Bütçe & Hedef'ten son 5 kayıt) */}
+      <OverviewRecentRecordsCard cashflows={cashflows} onOpenBudgetTab={onOpenFireTab} />
+
+      {/* 3. Başlangıç Rehberi (kapatılmadıysa) */}
+      <OnboardingGuideCard
+        hasHoldings={holdings.length > 0}
+        hasCashflows={hasCashflows}
+        onOpenTradeSheet={onOpenTradeSheet}
+        onOpenCashflowSheet={onOpenCashflowSheet}
+        onOpenPortfolioTab={onOpenPortfolioTab}
+        onOpenFireTab={onOpenFireTab}
+      />
+
+      {/* 4. Portföy Değer Eğrisi + Benchmark */}
       <section
         aria-label={tr.overview.portfolioCurveAria}
         data-testid="overview-primary-visuals"
@@ -231,6 +223,7 @@ export function OverviewTab({
         className="min-w-0 space-y-4"
       >
         <LightweightMarketChart
+          eyebrow={tr.overview.curveEyebrow}
           title={tr.overview.portfolioCurveTitle}
           subtitle={
             selectedCategory
@@ -323,14 +316,6 @@ export function OverviewTab({
             ) : undefined
           }
         />
-        <OnboardingGuideCard
-          hasHoldings={holdings.length > 0}
-          hasCashflows={hasCashflows}
-          onOpenTradeSheet={onOpenTradeSheet}
-          onOpenCashflowSheet={onOpenCashflowSheet}
-          onOpenPortfolioTab={onOpenPortfolioTab}
-          onOpenFireTab={onOpenFireTab}
-        />
         <PortfolioBenchmarkCompareCard
           portfolioPoints={curvePoints}
           timeframe={portfolioTimeframe}
@@ -345,7 +330,7 @@ export function OverviewTab({
         />
       </section>
 
-      {/* 3. Gerçek Performans & Enflasyon */}
+      {/* 5. Gerçek Performans & Enflasyon */}
       <RealPerformanceInflationCard
         xray={financialXRay}
         displayCurrency={displayCurrency}
@@ -353,7 +338,7 @@ export function OverviewTab({
         holdings={holdings}
       />
 
-      {/* 4. Varlık Sınıfı Dağılımı */}
+      {/* 6. Varlık Sınıfı Dağılımı */}
       <div data-overview-card="true" className="min-w-0">
         <AssetAllocationCard
           summary={allocation}

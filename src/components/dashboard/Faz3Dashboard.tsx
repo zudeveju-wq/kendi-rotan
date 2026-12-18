@@ -170,6 +170,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 onOpenTradeSheet={openTradeSheet}
                 onOpenCashflowSheet={() => setOverviewSheet("cashflow")}
                 hasCashflows={cashflowModels.length > 0 || recurringTemplates.length > 0}
+                cashflows={cashflowModels}
                 dailySummary={dailyPerformance.summary}
                 portfolios={portfolios}
                 activePortfolioId={activePortfolioId}

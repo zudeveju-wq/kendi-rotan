@@ -220,13 +220,13 @@ export function BenchmarkCompareChartSvg({
         role="img"
         aria-label={`${scopeLabel} ve ${comparison.benchmarkLabel} %0 bazlı kıyaslama grafiği`}
         data-testid="benchmark-compare-svg"
-        className="block h-48 w-full rounded-lg bg-slate-50/70 sm:h-52"
+        className="kr-benchmark-svg block h-48 w-full rounded-lg bg-slate-50/70 sm:h-52"
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
       >
         {/* Yatay yardımcı çizgiler (üst ve alt sınır) */}
-        <line x1={plotLeft} x2={plotRight} y1={plotTop} y2={plotTop} stroke="#e2e8f0" strokeWidth="1" />
-        <line x1={plotLeft} x2={plotRight} y1={plotBottom} y2={plotBottom} stroke="#e2e8f0" strokeWidth="1" />
+        <line x1={plotLeft} x2={plotRight} y1={plotTop} y2={plotTop} stroke="var(--kr-paper-line, #e2e8f0)" strokeWidth="1" />
+        <line x1={plotLeft} x2={plotRight} y1={plotBottom} y2={plotBottom} stroke="var(--kr-paper-line, #e2e8f0)" strokeWidth="1" />
         <line
           x1={plotLeft}
           x2={plotRight}
@@ -237,24 +237,24 @@ export function BenchmarkCompareChartSvg({
           strokeDasharray="4 4"
           data-testid="benchmark-zero-baseline"
         />
-        <text x={yLabels.labelX} y={yLabels.maxY} textAnchor="end" fontSize="11" fill="#94a3b8" className="kr-tabular" data-testid="benchmark-y-max" visibility={yLabels.maxText === "%0" ? "hidden" : "visible"}>
+        <text x={yLabels.labelX} y={yLabels.maxY} textAnchor="end" fontSize="11" fill="var(--kr-paper-muted, #94a3b8)" className="kr-tabular" data-testid="benchmark-y-max" visibility={yLabels.maxText === "%0" ? "hidden" : "visible"}>
           {yLabels.maxText}
         </text>
         <text x={yLabels.labelX} y={yLabels.zeroY} textAnchor="end" fontSize="11" fontWeight="600" fill={BENCHMARK_ZERO_COLOR} className="kr-tabular" data-testid="benchmark-y-zero">
           %0
         </text>
-        <text x={yLabels.labelX} y={yLabels.minY} textAnchor="end" fontSize="11" fill="#94a3b8" className="kr-tabular" data-testid="benchmark-y-min" visibility={yLabels.minText === "%0" ? "hidden" : "visible"}>
+        <text x={yLabels.labelX} y={yLabels.minY} textAnchor="end" fontSize="11" fill="var(--kr-paper-muted, #94a3b8)" className="kr-tabular" data-testid="benchmark-y-min" visibility={yLabels.minText === "%0" ? "hidden" : "visible"}>
           {yLabels.minText}
         </text>
-        <text x={plotLeft} y={dateY} textAnchor="start" fontSize="11" fill="#64748b" className="kr-tabular" data-testid="benchmark-x-start">
+        <text x={plotLeft} y={dateY} textAnchor="start" fontSize="11" fill="var(--kr-paper-muted, #64748b)" className="kr-tabular" data-testid="benchmark-x-start">
           {shortTrDate(firstIso)}
         </text>
         {midIso ? (
-          <text x={(plotLeft + plotRight) / 2} y={dateY} textAnchor="middle" fontSize="11" fill="#64748b" className="kr-tabular" data-testid="benchmark-x-mid">
+          <text x={(plotLeft + plotRight) / 2} y={dateY} textAnchor="middle" fontSize="11" fill="var(--kr-paper-muted, #64748b)" className="kr-tabular" data-testid="benchmark-x-mid">
             {shortTrDate(midIso)}
           </text>
         ) : null}
-        <text x={plotRight} y={dateY} textAnchor="end" fontSize="11" fill="#64748b" className="kr-tabular" data-testid="benchmark-x-end">
+        <text x={plotRight} y={dateY} textAnchor="end" fontSize="11" fill="var(--kr-paper-muted, #64748b)" className="kr-tabular" data-testid="benchmark-x-end">
           {shortTrDate(lastIso)}
         </text>
         {benchmarkLine ? (

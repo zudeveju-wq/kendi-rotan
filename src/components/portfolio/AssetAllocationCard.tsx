@@ -254,9 +254,12 @@ export function AssetAllocationCard({
         aria-label="Varlık Sınıfı Dağılımı"
         data-testid="asset-allocation-card"
         data-allocation-state="empty"
-        className="kr-card space-y-3 p-4"
+        className="kr-card space-y-3 p-4 sm:p-5"
       >
-        <h2 className="text-base font-semibold text-slate-900">Varlık Sınıfı Dağılımı</h2>
+        <div>
+          <p className="kr-eyebrow">{tr.overview.allocationEyebrow}</p>
+          <h2 className="kr-card-serif-title">Varlık Sınıfı Dağılımı</h2>
+        </div>
         <EmptyStateCard
           testId="asset-allocation-empty"
           title={tr.emptyStates.allocationTitle}
@@ -279,11 +282,12 @@ export function AssetAllocationCard({
       data-donut-scope={donutFocus ? "category" : "portfolio"}
       data-net-basis={centerTotal}
       data-gross-total={summary.totalValueTry}
-      className="kr-card p-3"
+      className="kr-card p-4 sm:p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      <div className="kr-card-head-divider flex flex-wrap items-center justify-between gap-2 pb-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Varlık Sınıfı Dağılımı</h2>
+          <p className="kr-eyebrow">{tr.overview.allocationEyebrow}</p>
+          <h2 className="kr-card-serif-title">Varlık Sınıfı Dağılımı</h2>
           <p className="text-xs text-slate-500">
             {uniqueAssetCount !== undefined && uniqueAssetCount !== summary.holdingCount
               ? `${uniqueAssetCount} varlık · ${summary.holdingCount} pozisyon`

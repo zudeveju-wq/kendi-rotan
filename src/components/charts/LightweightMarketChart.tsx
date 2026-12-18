@@ -25,6 +25,11 @@ import {
   type CurrencyCode,
   type OhlcPoint,
 } from "@/core/finance";
+import {
+  fitChartContent,
+  publishSeriesData,
+  type ChartSeriesHandle,
+} from "./lightweightChartHelpers";
 import { ChartRangeMinMaxBar } from "./ChartRangeMinMaxBar";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { useTheme } from "@/components/theme/ThemeProvider";
@@ -57,6 +62,7 @@ export interface LightweightMarketChartProps {
   headerRightSlot?: React.ReactNode;
   leadingSlot?: React.ReactNode;
   footerSlot?: React.ReactNode;
+  eyebrow?: string;
   showRangeMinMaxBar?: boolean;
   periodChangePctOverride?: string | null;
   periodChangeLabel?: string;
@@ -65,26 +71,6 @@ export interface LightweightMarketChartProps {
 interface CrosshairReadout {
   time: string;
   price: number;
-}
-
-interface ChartSeriesHandle {
-  applyOptions: (options: object) => void;
-  setData: (data: object[]) => void;
-}
-
-function publishSeriesData(series: ChartSeriesHandle, data: object[], signatureRef: { current: string }) {
-  const signature = JSON.stringify(data);
-  if (signature === signatureRef.current) return;
-  try {
-    series.setData(data);
-    signatureRef.current = signature;
-  } catch { /* lightweight-charts setData hatası uygulamayı düşürmesin */ }
-}
-
-function fitChartContent(chart: IChartApi, timeframe: ChartTimeframe, bars = 0) {
-  const scale = chart.timeScale();
-  if (timeframe === "TÜMÜ" && bars > 0) scale.setVisibleLogicalRange({ from: -1, to: bars - 1 + chart.options().timeScale.rightOffset });
-  else scale.fitContent();
 }
 
 export function LightweightMarketChart({
@@ -106,6 +92,7 @@ export function LightweightMarketChart({
   headerRightSlot,
   leadingSlot,
   footerSlot,
+  eyebrow,
   showRangeMinMaxBar = false,
   periodChangePctOverride,
   periodChangeLabel,
@@ -289,8 +276,9 @@ export function LightweightMarketChart({
       {leadingSlot}
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
+          {eyebrow ? <p className="kr-eyebrow">{eyebrow}</p> : null}
           <div className="flex flex-nowrap items-center gap-2">
-            <h3 className="min-w-0 text-base font-semibold text-slate-900">{title}</h3>
+            <h3 className={eyebrow ? "kr-card-serif-title" : "min-w-0 text-base font-semibold text-slate-900"}>{title}</h3>
             {statusBadge ? (
               <span data-testid="chart-feed-status" data-feed-status={statusBadge.tone} className={`${badgeToneClass} whitespace-nowrap shrink-0`}>
                 {statusBadge.label}
@@ -354,14 +342,14 @@ export function LightweightMarketChart({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Zaman aralığı" className="flex flex-wrap gap-1.5">
           {CHART_TIMEFRAMES.map((tf) => (
-            <button key={tf} type="button" onClick={() => onTimeframeChange(tf)} aria-pressed={timeframe === tf} data-testid={`timeframe-${tf}`} className={`kr-touch-target kr-tabular rounded-md border px-3 text-xs font-semibold ${timeframe === tf ? "kr-chip-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"}`}>
+            <button key={tf} type="button" onClick={() => onTimeframeChange(tf)} aria-pressed={timeframe === tf} data-testid={`timeframe-${tf}`} className={`kr-timeframe-btn kr-touch-target kr-tabular rounded-md border px-3 text-xs font-semibold ${timeframe === tf ? "kr-chip-active is-active" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"}`}>
               {tf}
             </button>
           ))}
         </div>
-        <div role="group" aria-label="Grafik görünüm modu" className="inline-flex gap-1 rounded-md border p-0.5" style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}>
+        <div role="group" aria-label="Grafik görünüm modu" className="kr-segmented-group inline-flex gap-1 rounded-md border p-0.5" style={eyebrow ? undefined : { backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}>
           {visibleViewModes.map((mode) => (
-            <button key={mode.id} type="button" onClick={() => setViewMode(mode.id)} aria-pressed={viewMode === mode.id} data-testid={`view-mode-${mode.id}`} className={`kr-touch-target rounded px-3 text-xs font-semibold ${viewMode === mode.id ? "border text-slate-900" : "border border-transparent text-slate-500 hover:text-slate-800"}`} style={viewMode === mode.id ? { backgroundColor: "var(--bg-surface-1)", borderColor: "var(--border-strong)" } : undefined}>
+            <button key={mode.id} type="button" onClick={() => setViewMode(mode.id)} aria-pressed={viewMode === mode.id} data-testid={`view-mode-${mode.id}`} className={`kr-segmented-btn kr-touch-target rounded px-3 text-xs font-semibold ${viewMode === mode.id ? "is-active border text-slate-900" : "border border-transparent text-slate-500 hover:text-slate-800"}`} style={!eyebrow && viewMode === mode.id ? { backgroundColor: "var(--bg-surface-1)", borderColor: "var(--border-strong)" } : undefined}>
               {mode.label}
             </button>
           ))}
@@ -371,7 +359,7 @@ export function LightweightMarketChart({
       {lockedSeries.points.length === 0 ? (
         <div
           data-chart-state={loading && !masked ? "loading" : "empty"}
-          className={`mt-3 flex h-[220px] items-center justify-center rounded-md border border-slate-200 text-sm text-slate-600 ${loading && !masked ? "animate-pulse bg-slate-200" : "bg-slate-50"}`}
+          className={`kr-chart-empty mt-3 flex h-[220px] items-center justify-center rounded-md border border-slate-200 text-sm text-slate-600 ${loading && !masked ? "animate-pulse bg-slate-200" : "bg-slate-50"}`}
         >
           {loading && !masked ? <span className="sr-only">Grafik yükleniyor</span> : "Henüz grafik verisi bulunmuyor."}
         </div>

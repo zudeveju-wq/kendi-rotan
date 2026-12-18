@@ -13,6 +13,7 @@ import {
 } from "@/components/charts/benchmarkHistoryClient";
 import { useRealPortfolioHistory } from "@/components/charts/useRealPortfolioHistory";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
+import { tr } from "@/content/tr";
 import { trMacro } from "@/content/trMacro";
 import {
   BENCHMARK_DEFINITIONS,
@@ -63,7 +64,7 @@ const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400/70";
 
 const chipClass = (active: boolean) =>
-  `kr-filter-chip kr-touch-target shrink-0 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold ${FOCUS_RING} ${
+  `kr-filter-chip kr-touch-target shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-semibold ${FOCUS_RING} ${
     active ? "is-selected" : ""
   }`;
 
@@ -242,10 +243,13 @@ export function PortfolioBenchmarkCompareCard({
   return (
     <div
       data-testid="portfolio-benchmark-compare-card"
-      className="kr-card mt-3 min-w-0 space-y-2 p-3 sm:p-4"
+      className="kr-card mt-3 min-w-0 space-y-2.5 p-4 sm:p-5"
     >
-      <div className="flex min-w-0 items-baseline justify-between gap-2">
-        <h3 className="min-w-0 truncate text-sm font-semibold leading-5 text-slate-900">{trMacro.benchmark.title}</h3>
+      <div className="kr-card-head-divider flex min-w-0 items-end justify-between gap-2 pb-2.5">
+        <div className="min-w-0">
+          <p className="kr-eyebrow">{tr.overview.benchmarkEyebrow}</p>
+          <h3 className="kr-card-serif-title min-w-0 truncate">{trMacro.benchmark.title}</h3>
+        </div>
         <p data-testid="benchmark-active-meta" className="shrink-0 text-xs text-slate-600">
           {resolvedScopeLabel} · {selectedRange}
         </p>
@@ -322,14 +326,14 @@ export function PortfolioBenchmarkCompareCard({
       {loading && !comparison.hasEnoughData ? (
         <div
           data-testid="benchmark-loading-state"
-          className="animate-pulse rounded-lg bg-slate-50 px-3 py-6 text-center text-xs text-slate-500"
+          className="kr-chart-empty animate-pulse rounded-lg bg-slate-50 px-3 py-6 text-center text-xs text-slate-500"
         >
           {trMacro.benchmark.loading}
         </div>
       ) : !comparison.hasEnoughData ? (
         <div
           data-testid="benchmark-empty-state"
-          className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-5 text-center text-xs text-slate-500"
+          className="kr-chart-empty rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-5 text-center text-xs text-slate-500"
         >
           {trMacro.benchmark.emptyInsufficient}
         </div>

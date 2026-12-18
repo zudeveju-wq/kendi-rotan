@@ -117,7 +117,8 @@ export function OnboardingGuideCard({
               className="h-9 w-9 shrink-0 rounded-lg border border-slate-200"
             />
             <div className="min-w-0 space-y-1">
-              <h2 className="text-base font-semibold text-slate-900">{tr.onboarding.title}</h2>
+              <p className="kr-eyebrow">{tr.overview.onboardingEyebrow}</p>
+              <h2 className="kr-card-serif-title">{tr.onboarding.title}</h2>
               <p className="text-xs text-slate-600">{tr.onboarding.subtitle}</p>
             </div>
           </div>
@@ -132,7 +133,7 @@ export function OnboardingGuideCard({
                 setDismissed(true);
                 writeStorageFlag(ONBOARDING_DISMISSED_KEY, "1");
               }}
-              className="kr-touch-target rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="kr-filter-chip kr-touch-target px-3.5 text-xs font-semibold"
             >
               {tr.onboarding.dismiss}
             </button>

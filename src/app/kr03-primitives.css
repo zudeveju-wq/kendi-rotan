@@ -1,0 +1,154 @@
+/* KR03 Ortak Yüzey Katmanı (.kr-surface, <= 400 satır) */
+.kr-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--kr-clay-strong);
+}
+
+.kr-eyebrow::before {
+  content: "";
+  width: 18px;
+  height: 1.5px;
+  flex: 0 0 auto;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+.kr-eyebrow--hero { color: #F1B196; }
+
+.kr-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.kr-page-title {
+  margin: 0;
+  font-family: var(--kr-font-display);
+  font-size: clamp(1.95rem, 3.8vw, 3rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: var(--kr-paper-ink);
+}
+
+.kr-page-lead {
+  max-width: 64ch;
+  margin: 8px 0 0;
+  color: var(--kr-paper-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.kr-paper-card,
+.kr-surface .kr-card {
+  border-radius: 24px;
+  border: 1px solid var(--kr-paper-line);
+  background-color: var(--kr-paper-surface);
+  color: var(--kr-paper-ink);
+  box-shadow: var(--kr-shadow-card);
+}
+
+.kr-card-serif-title {
+  margin: 0;
+  font-family: var(--kr-font-display);
+  font-size: 1.38rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--kr-paper-ink);
+}
+
+.kr-text-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--kr-clay-strong);
+  font-size: 0.82rem;
+  font-weight: 700;
+  align-self: flex-start;
+}
+
+.kr-text-link-btn:hover {
+  color: var(--kr-paper-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.kr-surface .text-slate-900,
+.kr-surface .text-slate-800 {
+  color: var(--kr-paper-ink);
+}
+
+.kr-surface .text-slate-700,
+.kr-surface .text-slate-600,
+.kr-surface .text-slate-500 {
+  color: var(--kr-paper-muted);
+}
+
+.kr-surface .kr-filter-chip {
+  border-radius: 9999px;
+  background-color: var(--kr-paper-raised);
+  border-color: var(--kr-paper-line-strong);
+  color: var(--kr-paper-muted);
+}
+
+.kr-surface .kr-filter-chip.is-selected,
+.kr-surface .kr-filter-chip[aria-pressed="true"] {
+  border-color: var(--kr-pine);
+  background-color: var(--kr-mint-soft);
+  color: var(--kr-paper-ink);
+  box-shadow: inset 0 0 0 1px var(--kr-pine);
+}
+
+.kr-surface .kr-btn-primary,
+.kr-surface .kr-chip-active,
+.kr-app-shell [data-testid="demo-data-banner"] .kr-btn-primary {
+  border-color: var(--kr-cta-bg);
+  background-color: var(--kr-cta-bg);
+  color: var(--kr-cta-ink);
+  border-radius: 9999px;
+}
+
+.kr-surface .kr-btn-secondary {
+  border-radius: 9999px;
+  border-color: var(--kr-paper-line-strong);
+  background-color: var(--kr-paper-raised);
+  color: var(--kr-paper-ink);
+}
+
+.kr-surface .kr-btn-secondary:hover {
+  border-color: var(--kr-pine);
+  background-color: var(--kr-paper-soft);
+}
+
+html[data-theme="light"] .kr-surface {
+  --positive-text: #0F4B3C;
+  --negative-text: #A6462B;
+}
+
+body:has(.kr-app-shell) .kr-action-toast {
+  bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  body:has(.kr-app-shell) .kr-action-toast {
+    top: 5.25rem;
+    bottom: auto;
+  }
+}
