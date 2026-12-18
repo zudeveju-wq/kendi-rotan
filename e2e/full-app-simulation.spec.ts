@@ -149,6 +149,7 @@ test("röntgen, donut, değer eğrisi ve piyasa grafiği", async ({ page }) => {
   await expect(xray).toContainText("Büyüme");
   await expect(xray).toContainText(/\d/);
 
+  await page.getByRole("button", { name: "Varlıklarım", exact: true }).first().click();
   const center = page.getByTestId("allocation-donut-center");
   await expect(center).toContainText("Toplam");
   await page.locator('[data-testid^="allocation-donut-segment-"]').first().dispatchEvent("click");
@@ -180,8 +181,11 @@ test("röntgen, donut, değer eğrisi ve piyasa grafiği", async ({ page }) => {
   }
 
   await addSearchedAsset(page, "BTC", "1", "100");
-  await openTab(page, "Özet");
-  const curveAgain = page.getByTestId("overview-primary-visuals").getByTestId("lightweight-chart-card");
+  await openTab(page, "Varlıklarım");
+  const curveAgain = page
+    .getByTestId("portfolio-performance-section")
+    .getByTestId("overview-primary-visuals")
+    .getByTestId("lightweight-chart-card");
   await curveAgain.getByTestId("portfolio-curve-filter-CRYPTO").click();
   await expect(curveAgain.getByTestId("portfolio-curve-filter-CRYPTO")).toHaveAttribute("aria-pressed", "true");
 

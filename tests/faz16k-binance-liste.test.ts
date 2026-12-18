@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
+import { PortfolioPerformanceSection } from "@/components/portfolio/PortfolioPerformanceSection";
 import { AssetAllocationCard } from "@/components/portfolio/AssetAllocationCard";
 import { PortfolioManagerCard } from "@/components/portfolio/PortfolioManagerCard";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
@@ -11,7 +12,6 @@ import {
   PRIVACY_MASK,
   calculateFinancialXRay,
   createAssetHolding,
-  sanitizeSeriesPoints,
   summarizeAssetAllocation,
 } from "@/core/finance";
 
@@ -62,10 +62,7 @@ function overview(holdings = [BIST, CRYPTO]) {
       usdTryRate: "36.00",
       displayNetCashflow: "1000",
       savingsRatePct: "10.00",
-      portfolioTimeframe: "1A",
-      onPortfolioTimeframeChange: () => {},
       holdings,
-      fireSeries: sanitizeSeriesPoints([]),
       allocation: summarizeAssetAllocation(holdings),
       onOpenPortfolioTab: () => {},
       onOpenFireTab: () => {},
@@ -96,18 +93,43 @@ describe("Faz 16K — üst dağılım ve Binance liste", () => {
     document.body.innerHTML = "";
   });
 
-  it("özette Net Varlık, Portföy Değer Eğrisi, Performans & Enflasyon ve Dağılım 4 kart sırasını korur; tekrar varlık listesi yer almaz", () => {
+  it("özette Net Varlık, Borç, Dağılım şeridi ve Son İşlemler yer alır; Varlıklarım Performans'ta grafikler sırayı korur", () => {
     const html = renderToStaticMarkup(overview());
-    const order = [
+    const overviewOrder = [
       'data-testid="financial-xray-card"',
+      'data-testid="overview-debt-card"',
+      'data-testid="overview-allocation-card"',
+      'data-testid="overview-recent-records-card"',
+    ].map((token) => html.indexOf(token));
+    expect(overviewOrder.every((index) => index >= 0)).toBe(true);
+    expect([...overviewOrder].sort((a, b) => a - b)).toEqual(overviewOrder);
+    expect(html).not.toContain('data-testid="overview-month-card"');
+    expect(html).not.toContain('data-testid="holdings-market-list"');
+    expect(html).not.toContain('data-testid="overview-holdings"');
+
+    const perfHtml = renderToStaticMarkup(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(PortfolioPerformanceSection, {
+          financialXRay: xray(),
+          displayCurrency: "TRY",
+          usdTryRate: "36.00",
+          portfolioTimeframe: "1A",
+          onPortfolioTimeframeChange: () => {},
+          holdings: [BIST, CRYPTO],
+          allocation: summarizeAssetAllocation([BIST, CRYPTO]),
+          onOpenPortfolioTab: () => {},
+        }),
+      ),
+    );
+    const perfOrder = [
       'data-testid="overview-primary-visuals"',
       'data-testid="overview-performance-inflation-card"',
       'data-testid="asset-allocation-card"',
-    ].map((token) => html.indexOf(token));
-    expect(order.every((index) => index >= 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html).not.toContain('data-testid="holdings-market-list"');
-    expect(html).not.toContain('data-testid="overview-holdings"');
+    ].map((token) => perfHtml.indexOf(token));
+    expect(perfOrder.every((index) => index >= 0)).toBe(true);
+    expect([...perfOrder].sort((a, b) => a - b)).toEqual(perfOrder);
   });
 
   it("portföy kartında kompakt dağılım çubuğu, varlık listesi ve kategori gruplarından önce render edilir", () => {

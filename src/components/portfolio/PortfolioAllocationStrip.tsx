@@ -82,15 +82,13 @@ export function PortfolioAllocationStrip({
           const isSelected = selectedKey === item.key;
           const isDimmed = selectedKey !== null && !isSelected;
           return (
-            <button
+            <div
               key={item.key}
-              type="button"
-              aria-label={`${item.label} %${formatCompactPct(item.allocationPct)}`}
+              aria-hidden="true"
               data-testid={`allocation-strip-segment-${item.key}`}
               data-segment-color={item.color}
               data-selected={isSelected ? "true" : "false"}
-              onClick={() => handleToggle(item.key)}
-              className="h-full transition-opacity focus-visible:outline-none"
+              className="h-full transition-opacity"
               style={{
                 width: `${item.visualWidthPct}%`,
                 backgroundColor: item.color,
@@ -104,7 +102,6 @@ export function PortfolioAllocationStrip({
       <div className="flex flex-wrap items-center gap-1.5" data-testid="allocation-strip-chips">
         {effectiveModel.items.map((item) => {
           const isSelected = selectedKey === item.key;
-          const isDimmed = selectedKey !== null && !isSelected;
           return (
             <button
               key={item.key}
@@ -113,8 +110,7 @@ export function PortfolioAllocationStrip({
               data-selected={isSelected ? "true" : "false"}
               aria-pressed={isSelected}
               onClick={() => handleToggle(item.key)}
-              style={{ opacity: isDimmed ? 0.45 : 1 }}
-              className={`kr-filter-chip rounded-md ${isSelected ? "is-selected" : ""}`}
+              className={`kr-filter-chip kr-touch-target rounded-md ${isSelected ? "is-selected" : ""}`}
             >
               <span
                 aria-hidden="true"

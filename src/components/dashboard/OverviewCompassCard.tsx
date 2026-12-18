@@ -49,6 +49,7 @@ export function OverviewCompassCard({
     <aside
       aria-label="Finansal özgürlük hedef ilerlemesi"
       data-testid="overview-compass-card"
+      data-kr-card="true"
       className="kr-paper-card kr-compass-card min-w-0"
     >
       <div>

@@ -269,6 +269,7 @@ export function LightweightMarketChart({
     <section
       aria-label={title}
       data-testid="lightweight-chart-card"
+      data-kr-card="true"
       data-chart-engine="lightweight-charts"
       data-privacy-masked={masked ? "true" : "false"}
       className="kr-card min-w-0 w-full overflow-hidden p-4"

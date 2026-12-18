@@ -75,8 +75,8 @@
 - `src/components/charts/BenchmarkSummaryReadout.tsx` (129 satir): `BenchmarkSummaryReadout`
 - `src/components/charts/ChartRangeMinMaxBar.tsx` (79 satir): `ChartPeriodRange`, `computeChartPeriodRange`, `ChartRangeMinMaxBarProps`, `ChartRangeMinMaxBar`
 - `src/components/charts/FinancialChartCard.tsx` (152 satir): `FinancialChartCardProps`, `FinancialChartCard`
-- `src/components/charts/LightweightMarketChart.tsx` (386 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
-- `src/components/charts/PortfolioBenchmarkCompareCard.tsx` (350 satir): `PortfolioBenchmarkCompareCardProps`, `PortfolioBenchmarkCompareCard`
+- `src/components/charts/LightweightMarketChart.tsx` (387 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
+- `src/components/charts/PortfolioBenchmarkCompareCard.tsx` (368 satir): `PortfolioBenchmarkCompareCardProps`, `PortfolioBenchmarkCompareCard`
 - `src/components/charts/PortfolioWatchlistChart.tsx` (224 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
 - `src/components/charts/benchmarkHistoryClient.ts` (39 satir): `clearBenchmarkHistoryCache`, `fetchBenchmarkHistoryCached`
 - `src/components/charts/lightweightChartHelpers.ts` (34 satir): `ChartSeriesHandle`, `publishSeriesData`, `fitChartContent`
@@ -91,16 +91,18 @@
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
 - `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
 - `src/components/dashboard/DriveSyncAttentionBar.tsx` (90 satir): `openBackupSettingsSection`, `DriveSyncAttentionBarProps`, `DriveSyncAttentionBar`
-- `src/components/dashboard/Faz3Dashboard.tsx` (311 satir): `Faz3Dashboard`
-- `src/components/dashboard/FinancialXRayCard.tsx` (239 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (324 satir): `Faz3Dashboard`
+- `src/components/dashboard/FinancialXRayCard.tsx` (240 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (57 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
-- `src/components/dashboard/OverviewCompassCard.tsx` (167 satir): `OverviewCompassCardProps`, `OverviewCompassCard`
+- `src/components/dashboard/OverviewCompassCard.tsx` (168 satir): `OverviewCompassCardProps`, `OverviewCompassCard`
 - `src/components/dashboard/OverviewCurveSummaryStrip.tsx` (37 satir): `CategoryValuationSummaryStrip`
-- `src/components/dashboard/OverviewRecentRecordsCard.tsx` (125 satir): `RECENT_RECORDS_LIMIT`, `selectRecentCashflows`, `OverviewRecentRecordsCardProps`, `OverviewRecentRecordsCard`
+- `src/components/dashboard/OverviewDebtCard.tsx` (151 satir): `OverviewDebtCardProps`, `OverviewDebtCard`
+- `src/components/dashboard/OverviewMonthCard.tsx` (102 satir): `OverviewMonthCardProps`, `OverviewMonthCard`
+- `src/components/dashboard/OverviewRecentRecordsCard.tsx` (143 satir): `RECENT_RECORDS_LIMIT`, `selectRecentCashflows`, `OverviewRecentRecordsCardProps`, `OverviewRecentRecordsCard`
 - `src/components/dashboard/OverviewRouteNotes.tsx` (42 satir): `OverviewRouteNotesProps`, `OverviewRouteNotes`
-- `src/components/dashboard/OverviewTab.tsx` (357 satir): `OverviewTabProps`, `OverviewTab`
+- `src/components/dashboard/OverviewTab.tsx` (207 satir): `OverviewTabProps`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (164 satir): `QuickAddOptionKind`, `QuickAddContextTab`, `QuickAddActiveTab`, `QuickAddDrawerProps`, `QuickAddDrawer`
-- `src/components/dashboard/RealPerformanceInflationCard.tsx` (332 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
+- `src/components/dashboard/RealPerformanceInflationCard.tsx` (333 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/SupportFooter.tsx` (62 satir): `SupportFooterProps`, `SupportFooter`
 - `src/components/dashboard/ToolsTab.tsx` (94 satir): `ToolsTabProps`, `ToolsTab`
 - `src/components/dashboard/ToolsTabSections.tsx` (261 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsGuideGroup`, `ToolsAppSupportGroup`, `ToolsLegalGroup`, `ToolsDataImportGroup`
@@ -203,7 +205,7 @@
 - `src/components/notifications/androidNotificationBridge.ts` (163 satir): `ANDROID_NOTIFICATION_PERMISSION_EVENT`, `NotificationPermissionState`, `AndroidNotificationPreferencesPayload`, `hasAndroidNotificationBridge`, `buildAndroidNotificationPayload`, `publishAndroidNotificationPreferences`, `normalizePermissionState`, `readPlatformNotificationPermissionStatus`, `requestPlatformNotificationPermission`, `detectAnonymousPlatform`, `reportAnonymousStat`
 - `src/components/notifications/notificationPreferences.ts` (113 satir): `NOTIFICATION_PREFS_STORAGE_KEY`, `NotificationPreferences`, `DEFAULT_NOTIFICATION_PREFERENCES`, `isValidClockTime`, `sanitizeNotificationPreferences`, `loadNotificationPreferences`, `saveNotificationPreferences`
 - `src/components/portfolio/AllocationDonutChart.tsx` (161 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
-- `src/components/portfolio/AssetAllocationCard.tsx` (353 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
+- `src/components/portfolio/AssetAllocationCard.tsx` (355 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
 - `src/components/portfolio/BesAllocationChangeForm.tsx` (217 satir): `BesAllocationChangeFormProps`, `BesAllocationChangeForm`
 - `src/components/portfolio/BesContractCard.tsx` (182 satir): `visibleBesContractFunds`, `BesContractCardProps`, `BesContractCard`
 - `src/components/portfolio/BesContractDetailActions.tsx` (117 satir): `BesContractPendingList`, `BesContractActionGrid`
@@ -233,13 +235,14 @@
 - `src/components/portfolio/HoldingTradeHistorySection.tsx` (222 satir): `HoldingTradeHistorySectionProps`, `HoldingTradeHistorySection`
 - `src/components/portfolio/HoldingsMarketList.tsx` (285 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
 - `src/components/portfolio/PortfolioActionPanels.tsx` (187 satir): `PortfolioActionPanelsProps`, `PortfolioActionPanels`
-- `src/components/portfolio/PortfolioAllocationStrip.tsx` (133 satir): `PortfolioAllocationStripProps`, `PortfolioAllocationStrip`
+- `src/components/portfolio/PortfolioAllocationStrip.tsx` (129 satir): `PortfolioAllocationStripProps`, `PortfolioAllocationStrip`
 - `src/components/portfolio/PortfolioBesGrossBanner.tsx` (41 satir): `PortfolioBesGrossBannerProps`, `PortfolioBesGrossBanner`
 - `src/components/portfolio/PortfolioCategoryGroup.tsx` (373 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
 - `src/components/portfolio/PortfolioCategoryTabs.tsx` (70 satir): `PortfolioSectionTab`, `PortfolioCategoryTabsProps`, `PortfolioCategoryTabs`
 - `src/components/portfolio/PortfolioHeaderMenu.tsx` (135 satir): `PortfolioHeaderMenuProps`, `PortfolioHeaderMenu`
 - `src/components/portfolio/PortfolioManagerCard.tsx` (398 satir): `PortfolioManagerCardProps`, `PortfolioManagerCard`
 - `src/components/portfolio/PortfolioManagerOverlays.tsx` (117 satir): `PortfolioManagerOverlaysProps`, `PortfolioManagerOverlays`
+- `src/components/portfolio/PortfolioPerformanceSection.tsx` (257 satir): `PortfolioPerformanceSectionProps`, `PortfolioPerformanceSection`
 - `src/components/portfolio/PortfolioSelectorSheet.tsx` (327 satir): `PortfolioGroupingMode`, `PORTFOLIO_GROUPING_OPTIONS`, `PortfolioSelectorSheetProps`, `PortfolioSelectorSheet`
 - `src/components/portfolio/PortfolioViewSwitch.tsx` (96 satir): `PortfolioViewSwitch`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
@@ -287,7 +290,7 @@
 - `src/content/trLegal.ts` (46 satir): `trLegal`
 - `src/content/trMacro.ts` (47 satir): `trMacro`
 - `src/content/trOverviewAndPrivacy.ts` (70 satir): `trDemoMode`, `trOverviewPolish`, `trTransparency`
-- `src/content/trOverviewCards.ts` (54 satir): `trOverviewCards`
+- `src/content/trOverviewCards.ts` (76 satir): `trOverviewCards`
 - `src/content/trPortfolios.ts` (95 satir): `trCustomPortfolios`, `trQuickAdd`, `trBulkAsset`, `trSimpleCsv`
 - `src/content/trTools.ts` (50 satir): `trTools`
 - `src/core/crypto/argon2Block.ts` (127 satir): `BLOCK_UINT32`, `fillArgon2Block`
@@ -457,24 +460,24 @@
 - `tests/drive-surum-cakisma-ve-olumsuz.test.ts` (395 satir): _sembol yok_
 - `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (395 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (193 satir): _sembol yok_
-- `tests/faz11a-ui-ux-cilasi.test.ts` (260 satir): _sembol yok_
+- `tests/faz11a-ui-ux-cilasi.test.ts` (256 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
 - `tests/faz12a-tefas-altin-arama.test.ts` (240 satir): _sembol yok_
 - `tests/faz12c-portfoy-islem-kurgusu.test.ts` (357 satir): _sembol yok_
 - `tests/faz12d-butce-nakit-akisi-bes.test.ts` (370 satir): _sembol yok_
-- `tests/faz13a-tasarim-navigasyon-ve-sheet.test.ts` (236 satir): _sembol yok_
+- `tests/faz13a-tasarim-navigasyon-ve-sheet.test.ts` (242 satir): _sembol yok_
 - `tests/faz13b-guvenlik-ve-otomatik-kilit.test.ts` (84 satir): _sembol yok_
 - `tests/faz13d-kategorili-portfoy-ve-gercek-grafik.test.ts` (184 satir): _sembol yok_
 - `tests/faz13e-donut-gizlilik-ve-pwa.test.ts` (307 satir): _sembol yok_
 - `tests/faz14a-kritik-yerlesim-ve-grafik.test.ts` (113 satir): _sembol yok_
 - `tests/faz14b-veri-akis.test.ts` (174 satir): _sembol yok_
 - `tests/faz15a-katki-ve-grafik.test.ts` (279 satir): _sembol yok_
-- `tests/faz15b-ozet-hiyerarsi-ve-kasa.test.ts` (67 satir): _sembol yok_
+- `tests/faz15b-ozet-hiyerarsi-ve-kasa.test.ts` (92 satir): _sembol yok_
 - `tests/faz15c-duzenle-kur.test.ts` (219 satir): _sembol yok_
 - `tests/faz15c-sayi-ayirici.test.ts` (103 satir): _sembol yok_
 - `tests/faz15d-gercek-portfoy-egrisi.test.ts` (389 satir): _sembol yok_
 - `tests/faz15g-sheet-ve-sabit-gelir.test.ts` (219 satir): _sembol yok_
-- `tests/faz15h-kategori-degerleme-ve-rozet.test.ts` (244 satir): _sembol yok_
+- `tests/faz15h-kategori-degerleme-ve-rozet.test.ts` (240 satir): _sembol yok_
 - `tests/faz16b-portfoy-gorunum.test.ts` (195 satir): _sembol yok_
 - `tests/faz16c-fire-kilometre-taslari.test.ts` (186 satir): _sembol yok_
 - `tests/faz16d-bes-rebalance-ve-tutar-girisi.test.ts` (245 satir): _sembol yok_
@@ -483,7 +486,7 @@
 - `tests/faz16g-canli-kripto-ve-seans-ici-bist.test.ts` (218 satir): _sembol yok_
 - `tests/faz16h-dunya-piyasasi.test.ts` (248 satir): _sembol yok_
 - `tests/faz16j-nasil-kullanilir.test.ts` (83 satir): _sembol yok_
-- `tests/faz16k-binance-liste.test.ts` (207 satir): _sembol yok_
+- `tests/faz16k-binance-liste.test.ts` (229 satir): _sembol yok_
 - `tests/faz17a-hizli-ux.test.ts` (144 satir): _sembol yok_
 - `tests/faz2-sozluk-ve-sekme-sinirlari.test.ts` (117 satir): _sembol yok_
 - `tests/faz9c-kayit-yonetimi.test.ts` (205 satir): _sembol yok_
@@ -522,18 +525,19 @@
 - `tests/mobil-header-ve-drive-senkron-cila.test.ts` (233 satir): _sembol yok_
 - `tests/oauth21-pkce-e2ee-guvenlik.test.ts` (383 satir): _sembol yok_
 - `tests/odeme-ilerleme-ve-gizlilik.test.ts` (333 satir): _sembol yok_
-- `tests/oklch-cekmeceler-ve-ozet.test.ts` (224 satir): _sembol yok_
+- `tests/oklch-cekmeceler-ve-ozet.test.ts` (255 satir): _sembol yok_
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
 - `tests/otomatik-drive-senkron-ve-koruma.test.ts` (395 satir): _sembol yok_
 - `tests/overview-and-transparency.test.ts` (280 satir): _sembol yok_
-- `tests/ozet-rota-notlari-ve-son-islemler.test.ts` (163 satir): _sembol yok_
+- `tests/ozet-pano-kartlari.test.ts` (171 satir): _sembol yok_
+- `tests/ozet-rota-notlari-ve-son-islemler.test.ts` (334 satir): _sembol yok_
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (263 satir): _sembol yok_
 - `tests/paket-b1-veri-dogrulugu-ve-koruma.test.ts` (391 satir): _sembol yok_
-- `tests/paket-b2a-ozet-varliklarim-sadelestirme.test.ts` (371 satir): _sembol yok_
+- `tests/paket-b2a-ozet-varliklarim-sadelestirme.test.ts` (391 satir): _sembol yok_
 - `tests/paket-b2b-ayarlar-ve-birlesik-ekle.test.ts` (255 satir): _sembol yok_
 - `tests/paket-b2b-butce-ve-hedef.test.ts` (332 satir): _sembol yok_
-- `tests/paket-c-benchmark-ux.test.ts` (328 satir): _sembol yok_
-- `tests/paket-c-enflasyon-ve-benchmark.test.ts` (323 satir): _sembol yok_
+- `tests/paket-c-benchmark-ux.test.ts` (331 satir): _sembol yok_
+- `tests/paket-c-enflasyon-ve-benchmark.test.ts` (324 satir): _sembol yok_
 - `tests/pil-dostu-canli-piyasa.test.ts` (195 satir): _sembol yok_
 - `tests/piyasa-canli-fiyat-tazelik.test.ts` (241 satir): _sembol yok_
 - `tests/piyasa-degerleme-hassasiyet.test.ts` (185 satir): _sembol yok_
@@ -574,5 +578,5 @@
 - `tests/wac-birim-usd-maliyet.test.ts` (92 satir): _sembol yok_
 - `tests/yahoo-istek-disiplini.test.ts` (118 satir): _sembol yok_
 - `tests/yayin-oncesi-guvenlik-regresyon.test.ts` (367 satir): _sembol yok_
-- `tests/yayin-oncesi-pwa-ui-cilasi.test.ts` (320 satir): _sembol yok_
+- `tests/yayin-oncesi-pwa-ui-cilasi.test.ts` (325 satir): _sembol yok_
 - `tests/zk-e2ee-cekirdek.test.ts` (357 satir): _sembol yok_

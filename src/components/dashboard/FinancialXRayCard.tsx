@@ -66,6 +66,7 @@ export function FinancialXRayCard({
     <section
       aria-label={tr.overview.totalNetWorth}
       data-testid="financial-xray-card"
+      data-kr-card="true"
       data-overview-card="true"
       className="kr-hero-card min-w-0"
     >

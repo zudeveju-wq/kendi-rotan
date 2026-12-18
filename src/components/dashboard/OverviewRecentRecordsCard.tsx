@@ -6,7 +6,13 @@ import { CATEGORY_LABELS } from "@/components/fire/cashflowLabels";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { tr } from "@/content/tr";
-import { isIncomeFlowType, type CashflowEntry } from "@/core/finance";
+import {
+  isIncomeFlowType,
+  mergeManualAndRecurringCashflows,
+  shiftYearMonth,
+  type CashflowEntry,
+  type RecurringCashflowTemplate,
+} from "@/core/finance";
 
 export const RECENT_RECORDS_LIMIT = 5;
 
@@ -41,29 +47,41 @@ function formatShortDateTr(iso: string): string {
 
 export interface OverviewRecentRecordsCardProps {
   cashflows: ReadonlyArray<CashflowEntry>;
+  recurringTemplates?: ReadonlyArray<RecurringCashflowTemplate>;
   onOpenBudgetTab: () => void;
   todayIso?: string;
 }
 
 /**
- * Özet ekranında mevcut bütçe kayıtlarından tarihe göre son 5 kaydı salt okuma olarak gösterir.
+ * Özet ekranında mevcut bütçe kayıtlarından (tekrarlayan şablonlar dahil) tarihe göre son 5 kaydı salt okuma olarak gösterir.
+ * Özet Son işlemler her zaman bugüne çapalıdır; Bütçe ilk açılışta son veri bulunan aya açılabilir (`cashflowLabels.ts:194–201`), bu yüzden pencereler farklı olabilir. Şablon birleştirici Bütçe ile aynıdır; ancak Bütçe seçili ayın ileri tarihli kayıtlarını da gösterir, Özet Son işlemler yalnız bugüne kadar gerçekleşmiş kayıtları gösterir.
  */
 export function OverviewRecentRecordsCard({
   cashflows,
+  recurringTemplates = [],
   onOpenBudgetTab,
   todayIso,
 }: OverviewRecentRecordsCardProps) {
   const { isPrivacyMode } = usePrivacy();
   const resolvedTodayIso = todayIso ?? getTodayIsoDate();
-  const recent = useMemo(
-    () => selectRecentCashflows(cashflows, RECENT_RECORDS_LIMIT, resolvedTodayIso),
-    [cashflows, resolvedTodayIso],
-  );
+  const recent = useMemo(() => {
+    const currentMonth = resolvedTodayIso.slice(0, 7);
+    const months: string[] = [];
+    for (let offset = -5; offset <= 0; offset += 1) {
+      months.push(shiftYearMonth(currentMonth, offset));
+    }
+    const merged =
+      recurringTemplates.length > 0
+        ? mergeManualAndRecurringCashflows(cashflows, recurringTemplates, months)
+        : cashflows;
+    return selectRecentCashflows(merged, RECENT_RECORDS_LIMIT, resolvedTodayIso);
+  }, [cashflows, recurringTemplates, resolvedTodayIso]);
 
   return (
     <section
       aria-label={tr.overview.recentRecordsTitle}
       data-testid="overview-recent-records-card"
+      data-kr-card="true"
       className="kr-card p-4 sm:p-5 space-y-3"
     >
       <div className="kr-card-head-divider flex items-end justify-between gap-2 pb-2.5">
