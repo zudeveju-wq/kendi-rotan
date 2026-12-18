@@ -170,6 +170,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 hasCashflows={cashflowModels.length > 0 || recurringTemplates.length > 0}
                 cashflows={cashflowModels}
                 recurringTemplates={recurringTemplates}
+                customCategories={state.customCashflowCategories ?? []}
                 debts={state.debts ?? []}
                 dailySummary={dailyPerformance.summary}
               />

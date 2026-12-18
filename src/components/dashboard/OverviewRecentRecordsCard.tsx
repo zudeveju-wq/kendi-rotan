@@ -2,7 +2,8 @@
 
 import React, { useMemo } from "react";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
-import { CATEGORY_LABELS } from "@/components/fire/cashflowLabels";
+import { cashflowCategoryLabel } from "@/components/fire/cashflowLabels";
+import type { CustomCashflowCategory } from "@/components/fire/customCashflowCategories";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { tr } from "@/content/tr";
@@ -48,6 +49,7 @@ function formatShortDateTr(iso: string): string {
 export interface OverviewRecentRecordsCardProps {
   cashflows: ReadonlyArray<CashflowEntry>;
   recurringTemplates?: ReadonlyArray<RecurringCashflowTemplate>;
+  customCategories?: ReadonlyArray<CustomCashflowCategory>;
   onOpenBudgetTab: () => void;
   todayIso?: string;
 }
@@ -59,6 +61,7 @@ export interface OverviewRecentRecordsCardProps {
 export function OverviewRecentRecordsCard({
   cashflows,
   recurringTemplates = [],
+  customCategories = [],
   onOpenBudgetTab,
   todayIso,
 }: OverviewRecentRecordsCardProps) {
@@ -107,7 +110,7 @@ export function OverviewRecentRecordsCard({
         <ul data-testid="recent-records-list">
           {recent.map((record, index) => {
             const income = isIncomeFlowType(record.flowType);
-            const categoryLabel = CATEGORY_LABELS[record.category] ?? record.category;
+            const categoryLabel = cashflowCategoryLabel(record.category, customCategories);
             const trimmedNote = record.note.trim();
             const hasNote = trimmedNote.length > 0;
             const title = hasNote ? trimmedNote : categoryLabel;
