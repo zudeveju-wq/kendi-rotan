@@ -9,6 +9,7 @@ import {
 } from "@/components/dashboard/OverviewRecentRecordsCard";
 import { OverviewRouteNotes } from "@/components/dashboard/OverviewRouteNotes";
 import { PrivacyProvider } from "@/components/privacy/PrivacyProvider";
+import type { CustomCashflowCategory } from "@/components/fire/customCashflowCategories";
 import type { CashflowEntry, RecurringCashflowTemplate } from "@/core/finance";
 
 function mount(element: React.ReactElement) {
@@ -327,6 +328,54 @@ describe("KR03-A-02 — Rota Notları ve Son İşlemler", () => {
         "recent-record-item-rec:tpl-linked:2026-10",
         "recent-record-item-cf-first",
       ]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("OverviewRecentRecordsCard özel kategori adını iç kimlik yerine kullanıcı adıyla gösterir", () => {
+    const customCategories: CustomCashflowCategory[] = [
+      {
+        id: "cat_aidat_test",
+        name: "Aidat",
+        flow: "EXPENSE",
+        color: "oklch(0.60 0.16 292)",
+        createdAt: "2026-12-01T00:00:00Z",
+      },
+    ];
+    const customCashflows: CashflowEntry[] = [
+      {
+        id: "cf-custom-aidat",
+        flowType: "FIXED_EXPENSE",
+        category: "cat_aidat_test" as CashflowEntry["category"],
+        amount: "1450.00",
+        currency: "TRY",
+        flowDate: "2026-12-16",
+        isRecurring: true,
+        note: "",
+      },
+    ];
+
+    const { host, cleanup } = mount(
+      createElement(
+        PrivacyProvider,
+        { defaultPrivate: false },
+        createElement(OverviewRecentRecordsCard, {
+          cashflows: customCashflows,
+          customCategories,
+          onOpenBudgetTab: vi.fn(),
+          todayIso: "2026-12-18",
+        }),
+      ),
+    );
+    try {
+      const row = host.querySelector('[data-testid="recent-record-item-cf-custom-aidat"]');
+      const paragraphs = row ? Array.from(row.querySelectorAll("p")) : [];
+      const titleText = paragraphs[0]?.textContent ?? "";
+      const subtitleText = paragraphs[1]?.textContent ?? "";
+      expect(titleText).toBe("Aidat");
+      expect(subtitleText).toBe("16.12.2026");
+      expect(subtitleText).not.toContain("cat_aidat_test");
     } finally {
       cleanup();
     }

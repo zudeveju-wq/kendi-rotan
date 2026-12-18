@@ -13,6 +13,7 @@ import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { PortfolioAllocationStrip } from "@/components/portfolio/PortfolioAllocationStrip";
 import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveFeed";
+import type { CustomCashflowCategory } from "@/components/fire/customCashflowCategories";
 import { tr } from "@/content/tr";
 import { trLegal } from "@/content/trLegal";
 import type {
@@ -53,6 +54,7 @@ export interface OverviewTabProps {
   hasCashflows?: boolean;
   cashflows?: ReadonlyArray<CashflowEntry>;
   recurringTemplates?: ReadonlyArray<RecurringCashflowTemplate>;
+  customCategories?: ReadonlyArray<CustomCashflowCategory>;
   debts?: ReadonlyArray<DebtRecord>;
   dailySummary?: PortfolioDailyPerformanceSummary | null;
 }
@@ -92,6 +94,7 @@ export function OverviewTab({
   hasCashflows = false,
   cashflows = [],
   recurringTemplates = [],
+  customCategories = [],
   debts = [],
   dailySummary = null,
 }: OverviewTabProps) {
@@ -186,6 +189,7 @@ export function OverviewTab({
       <OverviewRecentRecordsCard
         cashflows={cashflows}
         recurringTemplates={recurringTemplates}
+        customCategories={customCategories}
         onOpenBudgetTab={onOpenFireTab}
       />
 

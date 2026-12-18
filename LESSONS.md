@@ -2,6 +2,8 @@
 
 Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve kalıcı önlemleri kaydetmek için kullanılır.
 
+- **[2026-12-18]** Özel kategori etiketi her yerde `cashflowCategoryLabel(category, customCategories)` ile çözülmelidir; doğrudan `CATEGORY_LABELS[category]` kullanımı Son İşlemler gibi kartlarda iç kimliği (`cat_*`) sızdırır (`KR03-A-02C`).
+
 ### [2026-12-17] Playwright E2E sunucusu `exit 1` ile kapanıyor: üretim derlemesi yok [PROJE İÇ KANITI]
 - **Bağlam** — Aynı gün kullanıcı doğrulamasında 4/4 geçen `e2e/geciken-fiyat-degerleme.spec.ts`, aynı commit (`fbc054a`) ile yeniden çalıştırılınca `Next.js E2E sunucusu erken kapandı (exit 1)` verdi.
 - **Kök neden** — `e2e/playwrightServerLifecycle.ts` sunucuyu `next start` ile açar ve bu komut üretim derlemesi ister. Arada çalışan `npm run dev` `.next` klasörünü geliştirme çıktısıyla yeniden yazdı; `.next/BUILD_ID` kalmadı. Süreç `stdio: "ignore"` ile açıldığı için Next.js'in derleme bulunamadı mesajı görünmedi. Ürün veya test hatası değildir.

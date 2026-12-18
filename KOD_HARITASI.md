@@ -91,16 +91,16 @@
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
 - `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
 - `src/components/dashboard/DriveSyncAttentionBar.tsx` (90 satir): `openBackupSettingsSection`, `DriveSyncAttentionBarProps`, `DriveSyncAttentionBar`
-- `src/components/dashboard/Faz3Dashboard.tsx` (324 satir): `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (325 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (240 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (57 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewCompassCard.tsx` (168 satir): `OverviewCompassCardProps`, `OverviewCompassCard`
 - `src/components/dashboard/OverviewCurveSummaryStrip.tsx` (37 satir): `CategoryValuationSummaryStrip`
 - `src/components/dashboard/OverviewDebtCard.tsx` (151 satir): `OverviewDebtCardProps`, `OverviewDebtCard`
 - `src/components/dashboard/OverviewMonthCard.tsx` (102 satir): `OverviewMonthCardProps`, `OverviewMonthCard`
-- `src/components/dashboard/OverviewRecentRecordsCard.tsx` (143 satir): `RECENT_RECORDS_LIMIT`, `selectRecentCashflows`, `OverviewRecentRecordsCardProps`, `OverviewRecentRecordsCard`
+- `src/components/dashboard/OverviewRecentRecordsCard.tsx` (146 satir): `RECENT_RECORDS_LIMIT`, `selectRecentCashflows`, `OverviewRecentRecordsCardProps`, `OverviewRecentRecordsCard`
 - `src/components/dashboard/OverviewRouteNotes.tsx` (42 satir): `OverviewRouteNotesProps`, `OverviewRouteNotes`
-- `src/components/dashboard/OverviewTab.tsx` (207 satir): `OverviewTabProps`, `OverviewTab`
+- `src/components/dashboard/OverviewTab.tsx` (211 satir): `OverviewTabProps`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (164 satir): `QuickAddOptionKind`, `QuickAddContextTab`, `QuickAddActiveTab`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (333 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/SupportFooter.tsx` (62 satir): `SupportFooterProps`, `SupportFooter`
@@ -530,7 +530,7 @@
 - `tests/otomatik-drive-senkron-ve-koruma.test.ts` (395 satir): _sembol yok_
 - `tests/overview-and-transparency.test.ts` (280 satir): _sembol yok_
 - `tests/ozet-pano-kartlari.test.ts` (171 satir): _sembol yok_
-- `tests/ozet-rota-notlari-ve-son-islemler.test.ts` (334 satir): _sembol yok_
+- `tests/ozet-rota-notlari-ve-son-islemler.test.ts` (383 satir): _sembol yok_
 - `tests/paket-b-mobil-ferahlik-ve-portfoy-payi.test.ts` (263 satir): _sembol yok_
 - `tests/paket-b1-veri-dogrulugu-ve-koruma.test.ts` (391 satir): _sembol yok_
 - `tests/paket-b2a-ozet-varliklarim-sadelestirme.test.ts` (391 satir): _sembol yok_
