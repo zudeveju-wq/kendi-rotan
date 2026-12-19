@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import {
   isIncomeFlowType,
   type AssetHoldingInput,
@@ -19,6 +19,7 @@ import type { RenewTermDepositPayload } from "./termDepositWrites";
 import { validateLinkedCashflowAndTemplatePreflight } from "./recurringCashflowCommit";
 import { validateCashflowPreflight, validateRecurringTemplatePreflight } from "./tryAmountInput";
 import type { StoredAppState, usePortfolioStore } from "./usePortfolioStore";
+import { useDemoConfirmGuard, type PendingDemoCommit } from "./useDemoConfirmGuard";
 import type {
   CashflowEditPatch,
   HoldingEditPatch,
@@ -29,7 +30,6 @@ import type {
 } from "./recordTypes";
 
 type PortfolioStore = ReturnType<typeof usePortfolioStore>;
-type PendingDemoCommit = (clearDemoFirst: boolean) => void;
 
 /**
  * Temel kullanıcı aksiyonlarını merkezi onay bandına (ActionToastProvider)
@@ -39,37 +39,26 @@ export function useDashboardFeedbackActions(
   store: PortfolioStore,
   showToast: (message: string, tone?: ActionToastTone) => void,
 ) {
-  const [pendingDemoCommit, setPendingDemoCommit] = useState<PendingDemoCommit | null>(null);
-
-  const confirmCleanStart = useCallback(() => {
-    const commit = pendingDemoCommit;
-    setPendingDemoCommit(null);
-    try {
-      commit?.(true);
-    } catch (err) {
-      showToast((err as Error).message, "warning");
-    }
-  }, [pendingDemoCommit, showToast]);
-
-  const confirmKeepDemo = useCallback(() => {
-    const commit = pendingDemoCommit;
-    setPendingDemoCommit(null);
-    try {
-      commit?.(false);
-    } catch (err) {
-      showToast((err as Error).message, "warning");
-    }
-  }, [pendingDemoCommit, showToast]);
-
-  const cancelDemoConfirm = useCallback(() => {
-    setPendingDemoCommit(null);
-  }, []);
+  const {
+    demoConfirmOpen,
+    setPendingDemoCommit,
+    confirmCleanStart,
+    confirmKeepDemo,
+    cancelDemoConfirm,
+    prepareDemoChoice,
+  } = useDemoConfirmGuard({
+    externalAdoptSeq: store.externalAdoptSeq,
+    isDemoDataNow: store.isDemoDataNow,
+    clearDemoData: store.clearDemoData,
+    exitDemoMode: store.exitDemoMode,
+    showToast,
+  });
 
   const clearDemoAndStart = useCallback(() => {
     setPendingDemoCommit(null);
-    store.clearAllData();
+    store.clearDemoData();
     showToast(tr.demoMode.clearedToast, "info");
-  }, [showToast, store]);
+  }, [setPendingDemoCommit, showToast, store]);
 
   const actions = useMemo(() => {
     const runOrAskDemo = (commit: PendingDemoCommit) => {
@@ -81,18 +70,10 @@ export function useDashboardFeedbackActions(
       return false;
     };
 
-    const prepareDemoChoice = (clearDemoFirst: boolean) => {
-      if (clearDemoFirst) {
-        store.clearAllData();
-      } else if (store.isDemoData) {
-        store.exitDemoMode();
-      }
-    };
-
     return {
       addHolding: (input: Omit<AssetHoldingInput, "id"> & { portfolioId?: string }) => {
         runOrAskDemo((clearDemoFirst) => {
-          prepareDemoChoice(clearDemoFirst);
+          if (!prepareDemoChoice(clearDemoFirst)) return;
           store.addHolding(input);
           showToast(`${input.symbol.trim().toUpperCase()} portföye eklendi.`, "success");
         });
@@ -100,7 +81,7 @@ export function useDashboardFeedbackActions(
       addBulkAssets: (items: readonly BulkHoldingCommitInput[]) => {
         if (items.length === 0) return;
         runOrAskDemo((clearDemoFirst) => {
-          prepareDemoChoice(clearDemoFirst);
+          if (!prepareDemoChoice(clearDemoFirst)) return;
           const result = store.addBulkAssets(items);
           const assetCount = result
             ? result.createdHoldings.length + result.updatedHoldings.length
@@ -207,7 +188,7 @@ export function useDashboardFeedbackActions(
       addCashflow: (input: Omit<CashflowEntryInput, "id">) => {
         const validated = validateCashflowPreflight(input);
         runOrAskDemo((clearDemoFirst) => {
-          prepareDemoChoice(clearDemoFirst);
+          if (!prepareDemoChoice(clearDemoFirst)) return;
           store.addCashflow(validated);
           showToast(
             isIncomeFlowType(validated.flowType) ? "Gelir kaydı eklendi." : "Gider kaydı eklendi.",
@@ -248,7 +229,7 @@ export function useDashboardFeedbackActions(
         const validated = validateRecurringTemplatePreflight(input);
         if (store.isDemoData) {
           setPendingDemoCommit(() => (clearDemoFirst: boolean) => {
-            prepareDemoChoice(clearDemoFirst);
+            if (!prepareDemoChoice(clearDemoFirst)) return;
             store.addRecurringTemplate(validated);
             showToast("Düzenli nakit akışı şablonu eklendi.", "success");
           });
@@ -264,7 +245,7 @@ export function useDashboardFeedbackActions(
       },
       addQuickEntry: (kind: "CASH_ADD" | "ASSET_BUY", amount: string, portfolioId?: string) => {
         runOrAskDemo((clearDemoFirst) => {
-          prepareDemoChoice(clearDemoFirst);
+          if (!prepareDemoChoice(clearDemoFirst)) return;
           store.addQuickEntry(kind, amount, undefined, portfolioId);
           showToast(
             kind === "CASH_ADD" ? "Hızlı nakit girişi kaydedildi." : "Hızlı varlık girişi kaydedildi.",
@@ -283,7 +264,7 @@ export function useDashboardFeedbackActions(
       addNetWorthSnapshot: (snapshot: NetWorthSnapshot) => {
         if (store.isDemoData) {
           setPendingDemoCommit(() => (clearDemoFirst: boolean) => {
-            prepareDemoChoice(clearDemoFirst);
+            if (!prepareDemoChoice(clearDemoFirst)) return;
             const res = store.addNetWorthSnapshot(snapshot);
             if (!res.skipped) {
               showToast("Aylık net varlık özeti kaydedildi.", "success");
@@ -360,7 +341,8 @@ export function useDashboardFeedbackActions(
         const persisted = store.restoreState(nextState);
         if (persisted === false) {
           showToast(
-            "Tarayıcı depolama alanı dolu olduğu için yedek kaydedilemedi. Eski verileri temizleyip tekrar deneyin.",
+            store.getLastRestoreError() ??
+              "Yedek verisi doğrulanamadığı veya depolamaya yazılamadığı için geri yüklenemedi. Mevcut verileriniz korundu.",
             "warning",
           );
           return false;
@@ -369,11 +351,11 @@ export function useDashboardFeedbackActions(
         return true;
       },
     };
-  }, [store, showToast]);
+  }, [prepareDemoChoice, setPendingDemoCommit, store, showToast]);
 
   return {
     ...actions,
-    demoConfirmOpen: pendingDemoCommit !== null,
+    demoConfirmOpen,
     confirmCleanStart,
     confirmKeepDemo,
     cancelDemoConfirm,

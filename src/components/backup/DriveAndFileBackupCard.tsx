@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE } from "@/components/dashboard/storageCorruptionGuard";
 import { MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH } from "@/lib/backup/encryptedDriveBackup";
 import {
   buildSystemBrowserSettingsUrl,
@@ -18,6 +19,7 @@ export interface DriveAndFileBackupCardProps {
   state: StoredAppState;
   onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void;
   driveAutoSync?: DriveAutoSyncController;
+  storageProtectionLocked?: boolean;
 }
 
 /**
@@ -27,10 +29,11 @@ export function DriveAndFileBackupCard({
   state,
   onRestoreState,
   driveAutoSync,
+  storageProtectionLocked = false,
 }: DriveAndFileBackupCardProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const restorePreviewRef = useRef<HTMLDivElement | null>(null);
-  const backup = useDriveAndFileBackup(state, onRestoreState, driveAutoSync);
+  const backup = useDriveAndFileBackup(state, onRestoreState, driveAutoSync, storageProtectionLocked);
   const { autoSync } = backup;
   const trimmedPassphraseLen = backup.drivePassphrase.trim().length;
   const isPassphraseTooShort =
@@ -63,6 +66,11 @@ export function DriveAndFileBackupCard({
           isteğe bağlı Gelişmiş Gizlilik ile şifreli olarak yedekleyin.
         </p>
       </div>
+      {backup.storageBackupBlocked ? (
+        <p role="status" data-testid="backup-storage-locked-notice" className="kr-alert-info text-xs">
+          {STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE}
+        </p>
+      ) : null}
 
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
         <div className="space-y-1">
@@ -231,7 +239,7 @@ export function DriveAndFileBackupCard({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={backup.driveDisabled || isPassphraseTooShort}
+            disabled={backup.driveDisabled || isPassphraseTooShort || backup.storageBackupBlocked}
             onClick={backup.handleDriveBackup}
             data-testid="drive-backup-btn"
             className="kr-btn-primary kr-touch-btn min-h-[48px] px-4 py-2 text-sm font-semibold"
@@ -301,7 +309,7 @@ export function DriveAndFileBackupCard({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={backup.isBusy}
+            disabled={backup.isBusy || backup.storageBackupBlocked}
             onClick={backup.handleFileExport}
             data-testid="file-backup-export-btn"
             className="kr-btn-secondary kr-touch-btn min-h-[48px] px-4 py-2 text-sm font-semibold"

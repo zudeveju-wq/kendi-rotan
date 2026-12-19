@@ -35,9 +35,16 @@ import {
   sanitizeRecurringTemplates,
 } from "./recordSanitizers";
 import { hasPersonalVaultData } from "./vaultConflictMerge";
+import {
+  CORRUPT_STATE_QUARANTINE_KEY,
+  isPersistedStorageUnreadable as checkPersistedStorageUnreadable,
+  isUnreadableStoredRaw,
+  quarantineCorruptStoredRaw as quarantineCorruptRawSafe,
+  shouldBlockCorruptStorageWrite,
+} from "./storageCorruptionGuard";
 
 export const PRE_RESTORE_BACKUP_STORAGE_KEY = "kendi_rotan_pre_restore_backup_v1";
-export const CORRUPT_STATE_QUARANTINE_KEY = "kendi_rotan_corrupt_state_backup_v1";
+export { CORRUPT_STATE_QUARANTINE_KEY };
 
 export interface PreRestoreEmergencySnapshot {
   savedAt: string;
@@ -49,6 +56,8 @@ export interface PersistStateResult {
   written: boolean;
   serialized: string | null;
   blockedDemoOverwrite: boolean;
+  blockedCorruptOverwrite?: boolean;
+  blockedUnreadableWrite?: boolean;
 }
 
 function safeLocalStorage(): Storage | null {
@@ -162,31 +171,34 @@ export function hasRealPersistedState(raw: string | null): boolean {
   return parsed.isDemoData === false || hasPersonalVaultData(parsed);
 }
 
-/**
- * Poka-Yoke yazma zirhi:
- * Gercek kullanici verisi (isDemoData === false) uzerine acikca "Ornek Veriye Sifirla"
- * disinda asla demo/varsayilan state yazilmasina izin vermez.
- */
+export function isPersistedStorageUnreadable(storageOverride?: Storage | null): boolean {
+  return checkPersistedStorageUnreadable(STORAGE_KEY, (raw) => parseStoredAppState(raw, createDefaultState()), storageOverride);
+}
+
+/** Poka-Yoke yazma zirhi: okunamayan yerel kaydi veya gercek veriyi acik karar disinda ezmez. */
 export function writeStoredAppState(
   nextState: StoredAppState,
-  options?: { allowDemoOverwrite?: boolean; storage?: Storage | null },
+  options?: { allowDemoOverwrite?: boolean; allowCorruptOverwrite?: boolean; storage?: Storage | null },
 ): PersistStateResult {
   const storage = options?.storage !== undefined ? options.storage : safeLocalStorage();
-  if (!storage) {
-    return { written: false, serialized: null, blockedDemoOverwrite: false };
-  }
+  if (!storage) return { written: false, serialized: null, blockedDemoOverwrite: false };
   try {
-    if (nextState.isDemoData === true && !options?.allowDemoOverwrite) {
-      const existingRaw = storage.getItem(STORAGE_KEY);
-      if (hasRealPersistedState(existingRaw)) {
-        return { written: false, serialized: null, blockedDemoOverwrite: true };
-      }
+    const existingRaw = storage.getItem(STORAGE_KEY);
+    const existingParsed = existingRaw ? parseStoredAppState(existingRaw, createDefaultState()) : null;
+    if (shouldBlockCorruptStorageWrite({ isExistingUnreadable: isUnreadableStoredRaw(existingRaw, existingParsed), allowCorruptOverwrite: options?.allowCorruptOverwrite })) {
+      return { written: false, serialized: null, blockedDemoOverwrite: false, blockedCorruptOverwrite: true };
+    }
+    if (nextState.isDemoData === true && !options?.allowDemoOverwrite && hasRealPersistedState(existingRaw)) {
+      return { written: false, serialized: null, blockedDemoOverwrite: true };
     }
     const sanitizedState = stripLegacyVaultFields({
       ...nextState,
       deletedRecords: sanitizeDeletedRecords(nextState.deletedRecords),
     });
     const serialized = JSON.stringify(sanitizedState);
+    if (!parseStoredAppState(serialized, createDefaultState())) {
+      return { written: false, serialized: null, blockedDemoOverwrite: false, blockedUnreadableWrite: true };
+    }
     storage.setItem(STORAGE_KEY, serialized);
     return { written: true, serialized, blockedDemoOverwrite: false };
   } catch {
@@ -265,17 +277,9 @@ export function readPreRestoreEmergencySnapshot(
   }
 }
 
-export function quarantineCorruptStoredRaw(raw: string, storageOverride?: Storage | null): void {
+export function quarantineCorruptStoredRaw(raw: string, storageOverride?: Storage | null): boolean {
   const storage = storageOverride !== undefined ? storageOverride : safeLocalStorage();
-  if (!storage || !raw) return;
-  try {
-    storage.setItem(
-      CORRUPT_STATE_QUARANTINE_KEY,
-      JSON.stringify({ quarantinedAt: new Date().toISOString(), raw }),
-    );
-  } catch {
-    // Depolama doluysa sessizce devam et.
-  }
+  return quarantineCorruptRawSafe(raw, storage);
 }
 
 /**
@@ -319,6 +323,8 @@ export function installStorageForegroundGuard(options: {
   getLastPersistedRaw: () => string | null;
   onAdoptExternalRaw: (raw: string) => void;
   onRepairMissingOrDemoStorage: (currentState: StoredAppState) => void;
+  onDetectUnreadableExternalRaw?: (raw: string) => void;
+  isStorageProtectionLocked?: () => boolean;
 }): () => void {
   const syncFromStorage = () => {
     try {
@@ -332,8 +338,12 @@ export function installStorageForegroundGuard(options: {
       }
       if (raw === options.getLastPersistedRaw()) return;
       const parsed = parseStoredAppState(raw, latest);
-      if (!parsed) return;
-      if (latest.isDemoData === false && parsed.isDemoData === true) {
+      if (!parsed) {
+        quarantineCorruptStoredRaw(raw, storage);
+        options.onDetectUnreadableExternalRaw?.(raw);
+        return;
+      }
+      if (!options.isStorageProtectionLocked?.() && latest.isDemoData === false && parsed.isDemoData === true) {
         options.onRepairMissingOrDemoStorage(latest);
         return;
       }

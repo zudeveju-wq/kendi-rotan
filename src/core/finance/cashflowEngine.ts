@@ -238,7 +238,7 @@ export function createCashflowEntry(input: CashflowEntryInput): CashflowEntry {
     amount: amount.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
     currency: input.currency,
     flowDate: input.flowDate,
-    isRecurring: Boolean(input.isRecurring),
+    isRecurring: input.isRecurring === true,
     note: typeof input.note === "string" ? input.note.trim() : "",
     ...(cleanUpdatedAt ? { updatedAt: cleanUpdatedAt } : {}),
   };

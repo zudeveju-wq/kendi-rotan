@@ -2,6 +2,8 @@
 
 import type { MutableRefObject } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
+import { STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE } from "@/components/dashboard/storageCorruptionGuard";
 import { createBackupEnvelope } from "@/lib/backup/backupEnvelope";
 import { exportBackupToFile, readBackupFromFile } from "@/lib/backup/fileBackup";
 import {
@@ -14,6 +16,7 @@ import type { BackupBusyAction } from "./useDriveAndFileBackup";
 
 export interface UseFileBackupActionsParams {
   stateRef: MutableRefObject<StoredAppState>;
+  isStorageProtectionLocked?: () => boolean;
   runFileGuarded: (task: () => Promise<void>) => unknown;
   setBusyAction: (action: BackupBusyAction) => void;
   setErrorMsg: (msg: string | null) => void;
@@ -24,6 +27,7 @@ export interface UseFileBackupActionsParams {
 
 export function createFileBackupActions({
   stateRef,
+  isStorageProtectionLocked,
   runFileGuarded,
   setBusyAction,
   setErrorMsg,
@@ -32,6 +36,11 @@ export function createFileBackupActions({
   showToast,
 }: UseFileBackupActionsParams) {
   const handleFileExport = () => {
+    if (isStorageProtectionLocked?.() || isPersistedStorageUnreadable()) {
+      setErrorMsg(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE);
+      showToast(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE, "warning");
+      return;
+    }
     void runFileGuarded(async () => {
       setBusyAction("file_export");
       setErrorMsg(null);

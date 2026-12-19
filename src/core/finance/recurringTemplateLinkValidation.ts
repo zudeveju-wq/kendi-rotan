@@ -16,26 +16,59 @@ export function validateRecurringTemplateLinks(
   rawTemplates: unknown,
   rawCashflows: unknown,
 ): RecurringTemplateLinkValidationResult {
+  const cashflowMonthById = new Map<string, string>();
+  const rawCashflowIdByNormalized = new Map<string, string>();
+  if (Array.isArray(rawCashflows)) {
+    for (const entry of rawCashflows) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        return { ok: false, reason: "Gelir/gider kaydı yapısı geçersiz." };
+      }
+      const id = Object.hasOwn(entry, "id") ? (entry as { id?: unknown }).id : undefined;
+      if (typeof id === "string") {
+        const normalizedId = id.trim();
+        if (normalizedId.startsWith("rec:")) {
+          return {
+            ok: false,
+            reason: 'Manuel gelir/gider kaydı ayrılmış "rec:" kimlik önekini kullanamaz.',
+          };
+        }
+        if (normalizedId.length > 0) {
+          const prevRawId = rawCashflowIdByNormalized.get(normalizedId);
+          if (prevRawId !== undefined && prevRawId !== id) {
+            return {
+              ok: false,
+              reason: "Gelir/gider kimlikleri çakışıyor.",
+            };
+          }
+          rawCashflowIdByNormalized.set(normalizedId, id);
+        }
+      }
+      if (Object.hasOwn(entry, "isRecurring")) {
+        const rawRecurring = (entry as { isRecurring?: unknown }).isRecurring;
+        if (rawRecurring !== undefined && typeof rawRecurring !== "boolean") {
+          return {
+            ok: false,
+            reason: "Gelir/gider kaydındaki isRecurring alanı yalnızca true veya false olabilir.",
+          };
+        }
+      }
+      const flowDate = Object.hasOwn(entry, "flowDate")
+        ? (entry as { flowDate?: unknown }).flowDate
+        : undefined;
+      if (typeof id === "string" && typeof flowDate === "string") {
+        const normalizedId = id.trim();
+        const normalizedFlowDate = flowDate.trim();
+        if (normalizedId.length > 0 && normalizedFlowDate.length >= 7) {
+          cashflowMonthById.set(normalizedId, normalizedFlowDate.slice(0, 7));
+        }
+      }
+    }
+  }
   if (rawTemplates === undefined) {
     return { ok: true };
   }
   if (!Array.isArray(rawTemplates)) {
     return { ok: false, reason: "Tekrarlayan şablon listesi geçersiz." };
-  }
-
-  const cashflowMonthById = new Map<string, string>();
-  if (Array.isArray(rawCashflows)) {
-    for (const entry of rawCashflows) {
-      if (entry && typeof entry === "object" && !Array.isArray(entry)) {
-        const id = Object.hasOwn(entry, "id") ? (entry as { id?: unknown }).id : undefined;
-        const flowDate = Object.hasOwn(entry, "flowDate")
-          ? (entry as { flowDate?: unknown }).flowDate
-          : undefined;
-        if (typeof id === "string" && typeof flowDate === "string" && flowDate.length >= 7) {
-          cashflowMonthById.set(id, flowDate.slice(0, 7));
-        }
-      }
-    }
   }
 
   const seenFirstIds = new Set<string>();

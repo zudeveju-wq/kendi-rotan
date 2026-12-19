@@ -1,5 +1,7 @@
 import type { MutableRefObject } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
+import { STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE } from "@/components/dashboard/storageCorruptionGuard";
 import { BackupError } from "@/lib/backup/backupEnvelope";
 import { clearPendingLogicalSubmission } from "@/lib/backup/driveUploadRecovery";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
@@ -25,6 +27,7 @@ export interface ManualDriveActionDeps {
   stateRef: MutableRefObject<StoredAppState>;
   onRestoreRef: MutableRefObject<(nextState: Partial<StoredAppState>) => boolean | void>;
   autoSyncRef: MutableRefObject<DriveAutoSyncController>;
+  isStorageProtectionLocked?: () => boolean;
   resolveEffectivePassphrase: () => string;
   setBusyAction: (action: BackupBusyAction) => void;
   setErrorMsg: (msg: string | null) => void;
@@ -40,6 +43,11 @@ export async function runManualDriveBackupWithToken(
   accessToken: string,
   deps: ManualDriveActionDeps,
 ): Promise<void> {
+  if (deps.isStorageProtectionLocked?.() || isPersistedStorageUnreadable()) {
+    deps.setErrorMsg(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE);
+    deps.showToast(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE, "warning");
+    return;
+  }
   deps.setBusyAction("drive_backup");
   deps.setErrorMsg(null);
   const startMeta = readDriveSyncMeta();
@@ -52,6 +60,11 @@ export async function runManualDriveBackupWithToken(
       state: deps.stateRef.current,
       passphrase: effectivePassphrase,
     });
+    if (deps.isStorageProtectionLocked?.() || isPersistedStorageUnreadable()) {
+      deps.setErrorMsg(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE);
+      deps.showToast(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE, "warning");
+      return;
+    }
     const meta = await uploadBackupToDrive(accessToken, prepared.pkg, {
       expectedRemoteModifiedTime: prepared.expectedRemoteModifiedTime,
       pregeneratedFileId: prepared.pregeneratedFileId,

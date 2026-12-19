@@ -301,7 +301,7 @@ describe("P2 — Grafik Min/Max Hassasiyeti, Nakit Akışı Kuruş Eşleşmesi v
     expect(locked2.maxValue).toBe("0.000789");
   });
 
-  it("summarizeActiveMonthCashflow kuruş farkı veya eşleşen notta çift sayım yapmaz; mükerrer uyarı portföy adını gösterir", () => {
+  it("summarizeActiveMonthCashflow sonraki aylarda kuruş farkı veya not eşleşmesiyle bağımsız kaydı yutmaz; mükerrer uyarı portföy adını gösterir", () => {
     const tpl = createRecurringTemplate({
       id: "t-salary", title: "Maaş", flowType: "FIXED_INCOME", category: "SALARY",
       amount: "80000.00", currency: "TRY", dayOfMonth: 5, startMonth: "2026-01",
@@ -309,13 +309,13 @@ describe("P2 — Grafik Min/Max Hassasiyeti, Nakit Akışı Kuruş Eşleşmesi v
 
     const kurusManual = [createCashflowEntry({ id: "m-kurus", flowType: "FIXED_INCOME", category: "SALARY", amount: "80000.45", currency: "TRY", flowDate: "2026-12-05" })];
     const res1 = summarizeActiveMonthCashflow(kurusManual, [tpl], "2026-12");
-    expect(res1.recurringTemplateCount).toBe(0);
-    expect(res1.totalIncome).toBe("80000.45");
+    expect(res1.recurringTemplateCount).toBe(1);
+    expect(res1.totalIncome).toBe("160000.45");
 
     const noteManual = [createCashflowEntry({ id: "m-note", flowType: "FIXED_INCOME", category: "SALARY", amount: "82500.00", currency: "TRY", flowDate: "2026-12-05", note: "Maaş" })];
     const res2 = summarizeActiveMonthCashflow(noteManual, [tpl], "2026-12");
-    expect(res2.recurringTemplateCount).toBe(0);
-    expect(res2.totalIncome).toBe("82500.00");
+    expect(res2.recurringTemplateCount).toBe(1);
+    expect(res2.totalIncome).toBe("162500.00");
 
     const portfolios: CustomPortfolio[] = [{ id: "pf-b", name: "BinanceTR" }];
     const dupHoldings: HoldingRecord[] = [{
