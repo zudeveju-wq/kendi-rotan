@@ -56,6 +56,7 @@ export interface UseDriveAutoSyncOptions {
   state: StoredAppState;
   hydrated: boolean;
   userMutationSeq?: number;
+  storageProtectionLocked?: boolean;
   onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void;
   debounceMs?: number;
   pullThrottleMs?: number;
@@ -89,7 +90,7 @@ export interface DriveAutoSyncController {
 
 export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyncController {
   const {
-    state, hydrated, userMutationSeq, onRestoreState,
+    state, hydrated, userMutationSeq, storageProtectionLocked = false, onRestoreState,
     debounceMs = DRIVE_AUTO_PUSH_DEBOUNCE_MS,
     pullThrottleMs = DRIVE_PULL_THROTTLE_MS,
     active = true,
@@ -108,6 +109,8 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
 
   const stateRef = useRef(state);
   stateRef.current = state;
+  const storageProtectionLockedRef = useRef(storageProtectionLocked);
+  storageProtectionLockedRef.current = storageProtectionLocked;
   const onRestoreRef = useRef(onRestoreState);
   onRestoreRef.current = onRestoreState;
   const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -156,7 +159,8 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
     try {
       const sessionPassphrase = getUnlockedDriveSessionPassphrase() ?? undefined;
       const result = await runDriveAutoPush(stateRef.current, accessTokenOverride, {
-        passphrase: sessionPassphrase,
+        passphrase: sessionPassphrase, storageProtectionLocked: storageProtectionLockedRef.current,
+        isStorageProtectionLocked: () => storageProtectionLockedRef.current,
       });
       if (result.pushed) {
         setNewerRemoteBackup(null);
@@ -181,7 +185,7 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
         readDriveAutoSyncEnabled() &&
         !isDriveWriteBrakeActive() &&
         readDriveSyncMeta().dirtyAt !== null &&
-        canAutoPushState(stateRef.current)
+        canAutoPushState(stateRef.current, { storageProtectionLocked: storageProtectionLockedRef.current })
       ) {
         consecutiveFollowUpCountRef.current += 1;
         cancelPendingPush();
@@ -195,7 +199,7 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
   }, [active, cancelPendingPush, debounceMs]);
 
   const scheduleDebouncedPush = useCallback(() => {
-    if (!active || !readDriveAutoSyncEnabled() || !canAutoPushState(stateRef.current)) return;
+    if (!active || !readDriveAutoSyncEnabled() || !canAutoPushState(stateRef.current, { storageProtectionLocked: storageProtectionLockedRef.current })) return;
     consecutiveFollowUpCountRef.current = 0;
     const current = readDriveSyncMeta();
     if (!current.dirtyAt) {
@@ -219,7 +223,9 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
     inFlightRef.current = true;
     let shouldPushToken: string | null = null;
     try {
-      const outcome = await runDriveSmartPullCheck(stateRef.current);
+      const outcome = await runDriveSmartPullCheck(stateRef.current, {
+        storageProtectionLocked: storageProtectionLockedRef.current,
+      });
       if (outcome.status === "conflict_branches") {
         setNewerRemoteBackup(null);
         setConflictBranches(outcome.branches);
@@ -250,17 +256,9 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
   }, [active, flushPendingPushNow, hydrated, pullThrottleMs]);
 
   useDriveAutoSyncLifecycle({
-    active,
-    hydrated,
-    state,
-    stateRef,
-    userMutationSeq,
-    lastHandledMutationSeqRef,
-    lastSignatureRef,
-    initialPullDoneRef,
-    scheduleDebouncedPush,
-    flushPendingPushNow,
-    triggerSmartPullCheck,
+    active, hydrated, state, stateRef, userMutationSeq, storageProtectionLocked, storageProtectionLockedRef,
+    lastHandledMutationSeqRef, lastSignatureRef, initialPullDoneRef,
+    scheduleDebouncedPush, flushPendingPushNow, triggerSmartPullCheck,
   });
 
   const toggleAutoSync = useCallback((enabled: boolean) => {
@@ -272,7 +270,7 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
       return;
     }
     const meta = readDriveSyncMeta();
-    if (meta.dirtyAt && canAutoPushState(stateRef.current)) {
+    if (meta.dirtyAt && canAutoPushState(stateRef.current, { storageProtectionLocked: storageProtectionLockedRef.current })) {
       void flushPendingPushNow();
     } else {
       void triggerSmartPullCheck(true);
@@ -289,7 +287,7 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
       enableDriveAutoSyncOnFirstConnect();
       updateDriveSyncMeta({ sessionNeedsRefresh: false });
       const meta = readDriveSyncMeta();
-      if (meta.dirtyAt && canAutoPushState(stateRef.current)) {
+      if (meta.dirtyAt && canAutoPushState(stateRef.current, { storageProtectionLocked: storageProtectionLockedRef.current })) {
         const pushed = await flushPendingPushNow(auth.accessToken);
         if (pushed) showToast("Bekleyen değişiklikler Google Drive'a yedeklendi.", "success");
       } else {

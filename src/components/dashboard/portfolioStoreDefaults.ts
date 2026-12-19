@@ -5,9 +5,8 @@ import {
   createCashflowEntry,
   createDefaultPortfolio,
   DEFAULT_PORTFOLIO_ID,
-  isIncomeFlowType,
-  mergeManualAndRecurringCashflows,
   reconcileOpenCost,
+  summarizeMonthCashflow,
   toDecimal,
   type AssetHolding,
   type BesContract,
@@ -246,29 +245,15 @@ export function derivePortfolioMetrics(state: StoredAppState) {
   const totalPortfolioTry = besNetWorth.grossPortfolioTry;
   const netVestedPortfolioTry = besNetWorth.netVestedPortfolioTry;
 
-  const activeMonth =
-    cashflowModels.length > 0
-      ? cashflowModels.map((c) => c.flowDate.slice(0, 7)).sort().slice(-1)[0]!
-      : getTodayIsoDate().slice(0, 7);
-  const latestMonthFlows = mergeManualAndRecurringCashflows(
-    cashflowModels.filter((c) => c.flowDate.startsWith(activeMonth)),
-    recurringTemplates,
-    [activeMonth],
-  );
-
-  const totalIncomeTry = latestMonthFlows
-    .filter((c) => isIncomeFlowType(c.flowType))
-    .reduce((acc, item) => acc.plus(toDecimal(item.amount)), toDecimal("0"));
-  const totalExpenseTry = latestMonthFlows
-    .filter((c) => !isIncomeFlowType(c.flowType))
-    .reduce((acc, item) => acc.plus(toDecimal(item.amount)), toDecimal("0"));
-  const monthlySavingsTry = totalIncomeTry.minus(totalExpenseTry);
+  const activeMonth = getTodayIsoDate().slice(0, 7);
+  const activeMonthSummary = summarizeMonthCashflow(cashflowModels, recurringTemplates, activeMonth);
+  const monthlySavingsTry = toDecimal(activeMonthSummary.netCashflow);
 
   const fireInput: FireProjectionInput = {
     annualExpense: state.fireSettings.annualExpense,
     currentPortfolio: netVestedPortfolioTry,
     monthlyContribution: monthlySavingsTry.gt(0) ? monthlySavingsTry.toFixed(2) : "0",
-    monthlyIncome: totalIncomeTry.toFixed(2),
+    monthlyIncome: activeMonthSummary.totalIncome,
     withdrawalRate: state.fireSettings.withdrawalRate,
     expectedRealReturn: state.fireSettings.expectedRealReturn,
   };

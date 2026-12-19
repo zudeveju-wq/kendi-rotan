@@ -29,6 +29,7 @@ export interface ToolsTabProps {
   onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
   driveAutoSync?: DriveAutoSyncController;
+  storageProtectionLocked?: boolean;
 }
 
 export function ToolsTab({
@@ -41,6 +42,7 @@ export function ToolsTab({
   onRestoreState,
   onCommitBulkAssets,
   driveAutoSync,
+  storageProtectionLocked = false,
 }: ToolsTabProps) {
   return (
     <div className="space-y-3" data-testid="tools-tab-root">
@@ -71,6 +73,7 @@ export function ToolsTab({
             state={state}
             onRestoreState={onRestoreState}
             driveAutoSync={driveAutoSync}
+            storageProtectionLocked={storageProtectionLocked}
           />
         </div>
       </details>

@@ -233,7 +233,7 @@ describe("Paket B1 — 5. Otomatik Sabit Kategori ve Kasa Ozetinde Duzenli Sablo
     }));
   });
 
-  it("aktif ay kasa ozetinde manuel islenmemis duzenli sablonlari cift sayim yapmadan hesaplar", () => {
+  it("aktif ay kasa ozetinde sonraki aydaki bagimsiz kaydi yutmadan duzenli sablonlari hesaplar", () => {
     const manual = [
       createCashflowEntry({ id: "m1", flowType: "FIXED_INCOME", category: "SALARY", amount: "80000", currency: "TRY", flowDate: "2026-12-05", isRecurring: true }),
     ];
@@ -243,11 +243,11 @@ describe("Paket B1 — 5. Otomatik Sabit Kategori ve Kasa Ozetinde Duzenli Sablo
     ];
     const summary = summarizeActiveMonthCashflow(manual, templates, "2026-12");
     expect(summary.manualEntryCount).toBe(1);
-    expect(summary.recurringTemplateCount).toBe(1);
-    expect(summary.totalEntryCount).toBe(2);
-    expect(summary.totalIncome).toBe("80000.00");
-    expect(summary.netCashflow).toBe("55000.00");
-    expect(summary.recurringTemplateNetImpactTry).toBe("-25000.00");
+    expect(summary.recurringTemplateCount).toBe(2);
+    expect(summary.totalEntryCount).toBe(3);
+    expect(summary.totalIncome).toBe("160000.00");
+    expect(summary.netCashflow).toBe("135000.00");
+    expect(summary.recurringTemplateNetImpactTry).toBe("55000.00");
   });
 });
 

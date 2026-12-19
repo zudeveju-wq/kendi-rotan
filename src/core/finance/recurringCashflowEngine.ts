@@ -331,38 +331,6 @@ export function materializeRecurringForMonth(
 }
 
 /**
- * Manuel kayitlarla belirli aylardaki tekrarlayan sablonlari birlestirir.
- */
-export function mergeManualAndRecurringCashflows(
-  manualEntries: ReadonlyArray<CashflowEntry>,
-  templates: ReadonlyArray<RecurringCashflowTemplate>,
-  months: ReadonlyArray<string>,
-): CashflowEntry[] {
-  const seenIds = new Set<string>();
-  const merged: CashflowEntry[] = [];
-
-  for (const entry of manualEntries) {
-    if (!seenIds.has(entry.id)) {
-      seenIds.add(entry.id);
-      merged.push(entry);
-    }
-  }
-
-  const uniqueMonths = Array.from(new Set(months.filter(isValidYearMonth))).sort();
-  for (const month of uniqueMonths) {
-    const generated = materializeRecurringForMonth(templates, month);
-    for (const item of generated) {
-      if (!seenIds.has(item.id)) {
-        seenIds.add(item.id);
-        merged.push(item);
-      }
-    }
-  }
-
-  return merged.sort((a, b) => a.flowDate.localeCompare(b.flowDate));
-}
-
-/**
  * Kategori haritasindan yuzde paylariyla sirali kategori dagilimi uretir.
  */
 export function buildCategoryBreakdown(

@@ -27,6 +27,7 @@ import { DriveSyncAttentionBar, openBackupSettingsSection } from "./DriveSyncAtt
 import { MarketRefreshBadge } from "./MarketRefreshBadge";
 import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays";
 import { DemoDataBanner } from "./DemoDataBanner";
+import { StorageProtectionBanner } from "./StorageProtectionBanner";
 import type { QuickAddOptionKind } from "./QuickAddDrawer";
 import { useAndroidCashflowWidgetBridge } from "./androidCashflowBridge";
 import { cleanSettingsUrlForTab, scrollWindowToTop, writeSavedTab, type AppTab } from "./dashboardTab";
@@ -63,7 +64,9 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
       : resolveFallbackPortfolioId(portfolios);
 
   const driveAutoSync = useDriveAutoSync({
-    state, hydrated, userMutationSeq: store.userMutationSeq, onRestoreState: feedback.restoreState,
+    state, hydrated, userMutationSeq: store.userMutationSeq,
+    storageProtectionLocked: store.storageProtectionLocked,
+    onRestoreState: feedback.restoreState,
   });
 
   const openSyncPanel = () => openBackupSettingsSection(setActiveTab);
@@ -146,7 +149,12 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
           onOpenBackupSettings={openSyncPanel}
         />
         <DriveNewerBackupBanner driveAutoSync={driveAutoSync} />
-        {hydrated && store.isDemoData ? <DemoDataBanner onClearDemoAndStart={feedback.clearDemoAndStart} /> : null}
+        {hydrated && store.storageProtectionLocked ? (
+          <StorageProtectionBanner onOpenBackupSettings={openSyncPanel} />
+        ) : null}
+        {hydrated && store.isDemoData && !store.storageProtectionLocked ? (
+          <DemoDataBanner onClearDemoAndStart={feedback.clearDemoAndStart} />
+        ) : null}
 
         {!hydrated || !pricesReady ? (
           <DashboardHydratingSkeleton />
@@ -236,6 +244,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                   expectedRealReturn={state.fireSettings.expectedRealReturn}
                   currentPortfolio={String(fireInputForMonth.currentPortfolio)}
                   monthlyContribution={String(fireInputForMonth.monthlyContribution)}
+                  monthlyIncome={String(fireInputForMonth.monthlyIncome)}
                   withdrawalRate={fireInput.withdrawalRate !== undefined ? String(fireInput.withdrawalRate) : "0.04"}
                   cashflows={cashflowModels}
                   recurringTemplates={recurringTemplates}
@@ -276,6 +285,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 onResetToDemo={store.resetToDemo} onClearAll={store.clearAllData}
                 onRestoreState={feedback.restoreState}
                 onCommitBulkAssets={feedback.addBulkAssets} driveAutoSync={driveAutoSync}
+                storageProtectionLocked={store.storageProtectionLocked}
               />
             ) : null}
           </>

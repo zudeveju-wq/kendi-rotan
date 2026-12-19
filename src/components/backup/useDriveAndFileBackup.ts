@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
+import { STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE } from "@/components/dashboard/storageCorruptionGuard";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
@@ -61,6 +63,7 @@ export function useDriveAndFileBackup(
   state: StoredAppState,
   onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void,
   externalAutoSync?: DriveAutoSyncController,
+  storageProtectionLocked = false,
 ) {
   const { showToast } = useActionToast();
   const driveGuard = useSubmitGuard(450);
@@ -99,6 +102,10 @@ export function useDriveAndFileBackup(
   onRestoreRef.current = onRestoreState;
   const autoSyncRef = useRef(autoSync);
   autoSyncRef.current = autoSync;
+  const storageLockRef = useRef(storageProtectionLocked);
+  storageLockRef.current = storageProtectionLocked;
+  const isStorageBackupBlocked = () => storageLockRef.current || isPersistedStorageUnreadable();
+  const storageBackupBlocked = storageProtectionLocked || isPersistedStorageUnreadable();
 
   const driveConfigured = isGoogleDriveConfigured();
   const isBusy =
@@ -112,6 +119,7 @@ export function useDriveAndFileBackup(
     stateRef,
     onRestoreRef,
     autoSyncRef,
+    isStorageProtectionLocked: isStorageBackupBlocked,
     resolveEffectivePassphrase,
     setBusyAction,
     setErrorMsg,
@@ -162,6 +170,11 @@ export function useDriveAndFileBackup(
   });
 
   const runDriveIntent = (intent: DrivePendingIntent, preferRedirect = false) => {
+    if (intent === "backup" && isStorageBackupBlocked()) {
+      setErrorMsg(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE);
+      showToast(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE, "warning");
+      return;
+    }
     void driveGuard.runGuarded(async () => {
       autoSyncRef.current.cancelPendingPush?.();
       setErrorMsg(null);
@@ -276,6 +289,7 @@ export function useDriveAndFileBackup(
 
   const { handleFileExport, handleFileSelected } = createFileBackupActions({
     stateRef,
+    isStorageProtectionLocked: isStorageBackupBlocked,
     runFileGuarded: fileGuard.runGuarded,
     setBusyAction,
     setErrorMsg,
@@ -318,6 +332,7 @@ export function useDriveAndFileBackup(
     busyAction,
     isBusy,
     driveDisabled,
+    storageBackupBlocked,
     errorMsg,
     lastFailedIntent,
     pendingRestore,

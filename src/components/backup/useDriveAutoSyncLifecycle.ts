@@ -77,6 +77,8 @@ export interface UseDriveAutoSyncLifecycleParams {
   state: StoredAppState;
   stateRef: MutableRefObject<StoredAppState>;
   userMutationSeq?: number;
+  storageProtectionLocked?: boolean;
+  storageProtectionLockedRef?: MutableRefObject<boolean>;
   lastHandledMutationSeqRef: MutableRefObject<number | undefined>;
   lastSignatureRef: MutableRefObject<string | null>;
   initialPullDoneRef: MutableRefObject<boolean>;
@@ -91,6 +93,8 @@ export function useDriveAutoSyncLifecycle({
   state,
   stateRef,
   userMutationSeq,
+  storageProtectionLocked,
+  storageProtectionLockedRef,
   lastHandledMutationSeqRef,
   lastSignatureRef,
   initialPullDoneRef,
@@ -107,7 +111,7 @@ export function useDriveAutoSyncLifecycle({
       }
       if (userMutationSeq <= lastHandledMutationSeqRef.current) return;
       lastHandledMutationSeqRef.current = userMutationSeq;
-      if (canAutoPushState(state)) {
+      if (canAutoPushState(state, { storageProtectionLocked })) {
         markLocalDataUpdatedAt(new Date().toISOString(), {
           markDriveDirty: readDriveAutoSyncEnabled(),
         });
@@ -125,13 +129,13 @@ export function useDriveAutoSyncLifecycle({
     }
     if (sig === lastSignatureRef.current) return;
     lastSignatureRef.current = sig;
-    if (canAutoPushState(state)) {
+    if (canAutoPushState(state, { storageProtectionLocked })) {
       markLocalDataUpdatedAt(new Date().toISOString(), {
         markDriveDirty: readDriveAutoSyncEnabled(),
       });
       if (readDriveAutoSyncEnabled()) scheduleDebouncedPush();
     }
-  }, [active, hydrated, lastHandledMutationSeqRef, lastSignatureRef, scheduleDebouncedPush, state, userMutationSeq]);
+  }, [active, hydrated, lastHandledMutationSeqRef, lastSignatureRef, scheduleDebouncedPush, state, storageProtectionLocked, userMutationSeq]);
 
   useEffect(() => {
     if (!active || !hydrated || typeof window === "undefined") return;
@@ -147,7 +151,8 @@ export function useDriveAutoSyncLifecycle({
     const onOnline = () => {
       if (!readDriveAutoSyncEnabled()) return;
       const meta = readDriveSyncMeta();
-      if (meta.dirtyAt && canAutoPushState(stateRef.current)) {
+      const locked = storageProtectionLockedRef?.current ?? storageProtectionLocked;
+      if (meta.dirtyAt && canAutoPushState(stateRef.current, { storageProtectionLocked: locked })) {
         void flushPendingPushNow();
       } else {
         void triggerSmartPullCheck(false);
@@ -163,5 +168,5 @@ export function useDriveAutoSyncLifecycle({
       }
       window.removeEventListener("online", onOnline);
     };
-  }, [active, flushPendingPushNow, hydrated, initialPullDoneRef, stateRef, triggerSmartPullCheck]);
+  }, [active, flushPendingPushNow, hydrated, initialPullDoneRef, stateRef, storageProtectionLocked, storageProtectionLockedRef, triggerSmartPullCheck]);
 }

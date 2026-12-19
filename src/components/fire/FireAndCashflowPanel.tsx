@@ -8,7 +8,7 @@ import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { tr } from "@/content/tr";
 import {
   buildFireProgressSeries,
-  groupCashflowsByMonth,
+  buildMonthlyCashflowWindowSummaries,
   mergeManualAndRecurringCashflows,
   sanitizeSeriesPoints,
   shiftYearMonth,
@@ -117,8 +117,8 @@ export function FireAndCashflowPanel({
   );
 
   const monthlySummaries = useMemo(
-    () => groupCashflowsByMonth(mergedAllCashflows, "TRY"),
-    [mergedAllCashflows],
+    () => buildMonthlyCashflowWindowSummaries(cashflows, recurringTemplates, chartMonths, "TRY"),
+    [cashflows, recurringTemplates, chartMonths],
   );
 
   const selectedMonthEntries = useMemo(
