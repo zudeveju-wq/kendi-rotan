@@ -172,14 +172,14 @@ test.describe("KR-FIN-AY-01 T8 — Yüzeyler Arası Aylık Net Tutarlılığı",
   test("Özet hero, Bütçe, Son işlemler, FIRE, Gizlilik ve F5 tutarlı (390×844 ve 1440×900)", async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(30_000);
     await verifyCrossSurfaceParity(page);
   });
 
   test("T10: İki YouTube şablonu + arka arkaya iki Telefon 450,00 gideri uyarısız eklenir ve 1.159,98 TL verir", async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(30_000);
     const now = new Date();
     const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
     const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);

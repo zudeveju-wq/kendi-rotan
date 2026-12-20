@@ -42,7 +42,7 @@ Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, re
 - Gizli anahtar ve tehlikeli Unicode taraması: `python scripts/gizli_anahtar_tara.py`
 - Kod haritası güncelleme: `python scripts/kod_haritasi_uret.py`
 - Bağımlılık güvenlik denetimi: `npm audit --omit=dev --audit-level=high` ve `pip-audit`
-- Tam kalite kapısı (iş bitiminde tek komut): `.\scripts\kalite_kapisi.ps1`
+- Tam kalite kapısı (iş bitiminde tek komut; build sonrası Playwright E2E'yi de koşar): `.\scripts\kalite_kapisi.ps1`
 - Playwright E2E: önce açık `npm run dev` kapatılır, `npm run build` çalıştırılır, sonra `npx playwright test` (`globalSetup` `next start` kullanır; ayrıntı `LESSONS.md` 17.12).
 - PR: `gh pr create --body-file .git/PR_BODY.md`; eskiyen PR: `gh pr close <no>`; Windows PowerShell 5.1'de UTF-8 okuma `Get-Content -Encoding UTF8` (7+ varsayılan UTF-8).
 

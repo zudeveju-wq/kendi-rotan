@@ -244,7 +244,7 @@ async function expectCategoryBarRatio(
 }
 
 test("Paket 3.2: kısmi ödeme çubuğu, kategori oranları ve nakit akışı gizlilik modu", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(30_000);
   const today = new Date();
   const prevYm = prevMonthIso(today).slice(0, 7);
   await page.addInitScript((raw) => {
@@ -259,7 +259,7 @@ test("Paket 3.2: kısmi ödeme çubuğu, kategori oranları ve nakit akışı gi
   }, JSON.stringify(syntheticState(today)));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
   await openBudget(page);
 
   for (const theme of THEMES) {
@@ -335,7 +335,7 @@ test("Paket 3.2: kısmi ödeme çubuğu, kategori oranları ve nakit akışı gi
 
   // F5 sonrası kalıcılık
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
   await expect(page.getByTestId("privacy-toggle-button")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("debt-row-cc-p32").locator('[role="progressbar"]')).toHaveCount(0);
   await expect(page.getByTestId("cashflow-bar-chart-card")).toContainText("Grafik gizlilik modunda gizlendi.");

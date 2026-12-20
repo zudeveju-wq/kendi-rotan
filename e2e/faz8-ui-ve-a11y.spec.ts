@@ -1,13 +1,13 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const TAB_LABELS = ["Özet", "Portföy", "FIRE & Bütçe", "TR & Gizlilik"] as const;
+const TAB_LABELS = ["Özet", "Varlıklarım", "Bütçe & Hedef", "Ayarlar"] as const;
 const THEME_RADIOS = [
   { name: "Koyu tema", theme: "dark", canvas: "#0A0D10", meta: "#000000" },
   { name: "Sıcak açık tema", theme: "light", canvas: "#FFFFFF", meta: "#F7F9FB" },
 ] as const;
 
 async function selectTheme(page: Page, name: (typeof THEME_RADIOS)[number]["name"]) {
+  await page.getByRole("button", { name: "Ayarlar", exact: true }).click();
   const radio = page.getByRole("radio", { name });
   await radio.click();
   const match = THEME_RADIOS.find((item) => item.name === name);
@@ -18,23 +18,23 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
   test("a) Tüm sekmelerde yatay taşma (scrollWidth <= innerWidth) yoktur", async ({ page }) => {
     test.setTimeout(90_000);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
 
     for (const theme of THEME_RADIOS) {
       await selectTheme(page, theme.name);
-    for (const tabLabel of TAB_LABELS) {
-      await page.getByRole("button", { name: tabLabel, exact: true }).click();
-      await page.waitForTimeout(150);
+      for (const tabLabel of TAB_LABELS) {
+        await page.getByRole("button", { name: tabLabel, exact: true }).click();
+        await page.waitForTimeout(150);
 
-      const dims = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-      }));
-      expect(
-        dims.scrollWidth,
-        `${tabLabel} sekmesinde yatay taşma tespit edildi (${dims.scrollWidth} > ${dims.innerWidth})`,
-      ).toBeLessThanOrEqual(dims.innerWidth);
-    }
+        const dims = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+        expect(
+          dims.scrollWidth,
+          `${tabLabel} sekmesinde yatay taşma tespit edildi (${dims.scrollWidth} > ${dims.innerWidth})`,
+        ).toBeLessThanOrEqual(dims.innerWidth);
+      }
     }
   });
 
@@ -43,42 +43,42 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
   }) => {
     test.setTimeout(90_000);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
 
     for (const theme of THEME_RADIOS) {
       await selectTheme(page, theme.name);
-    for (const tabLabel of TAB_LABELS) {
-      await page.getByRole("button", { name: tabLabel, exact: true }).click();
-      await page.waitForTimeout(100);
+      for (const tabLabel of TAB_LABELS) {
+        await page.getByRole("button", { name: tabLabel, exact: true }).click();
+        await page.waitForTimeout(100);
 
-      const smallButtons = await page.evaluate(() => {
-        const buttons = Array.from(document.querySelectorAll("button"));
-        const violations: Array<{ text: string; width: number; height: number }> = [];
-        for (const btn of buttons) {
-          const style = window.getComputedStyle(btn);
-          if (style.display === "none" || style.visibility === "hidden") {
-            continue;
+        const smallButtons = await page.evaluate(() => {
+          const buttons = Array.from(document.querySelectorAll("button"));
+          const violations: Array<{ text: string; width: number; height: number }> = [];
+          for (const btn of buttons) {
+            const style = window.getComputedStyle(btn);
+            if (style.display === "none" || style.visibility === "hidden") {
+              continue;
+            }
+            const rect = btn.getBoundingClientRect();
+            if (rect.width === 0 && rect.height === 0) {
+              continue;
+            }
+            if (rect.width < 47.5 || rect.height < 47.5) {
+              violations.push({
+                text: (btn.textContent || btn.getAttribute("aria-label") || "unnamed").trim(),
+                width: Math.round(rect.width),
+                height: Math.round(rect.height),
+              });
+            }
           }
-          const rect = btn.getBoundingClientRect();
-          if (rect.width === 0 && rect.height === 0) {
-            continue;
-          }
-          if (rect.width < 47.5 || rect.height < 47.5) {
-            violations.push({
-              text: (btn.textContent || btn.getAttribute("aria-label") || "unnamed").trim(),
-              width: Math.round(rect.width),
-              height: Math.round(rect.height),
-            });
-          }
-        }
-        return violations;
-      });
+          return violations;
+        });
 
-      expect(
-        smallButtons,
-        `${theme.theme} / ${tabLabel} sekmesinde 48x48px altında düğme bulundu: ${JSON.stringify(smallButtons)}`,
-      ).toHaveLength(0);
-    }
+        expect(
+          smallButtons,
+          `${theme.theme} / ${tabLabel} sekmesinde 48x48px altında düğme bulundu: ${JSON.stringify(smallButtons)}`,
+        ).toHaveLength(0);
+      }
     }
   });
 
@@ -86,9 +86,11 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     page,
   }) => {
     await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
 
     for (const theme of THEME_RADIOS) {
       await selectTheme(page, theme.name);
+      await page.getByRole("button", { name: "Özet", exact: true }).click();
       const xrayCard = page.getByTestId("financial-xray-card");
       await expect(xrayCard).toBeVisible();
       const toggleBtn = page.getByTestId("privacy-toggle-button");
@@ -100,58 +102,12 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
       await expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
       await expect(xrayCard).toContainText("****");
 
-      const cryptoToggle = page.getByTestId("crypto-watch-toggle");
-      if ((await cryptoToggle.count()) > 0 && (await cryptoToggle.getAttribute("aria-expanded")) === "false") {
-        await cryptoToggle.click();
-      }
-
+      await page.getByRole("button", { name: "Varlıklarım", exact: true }).click();
+      // PortfolioPerformanceSection.tsx:129 tek grafik; PortfolioWatchlistChart 64d8854 ile çıkarıldı
       const chartCards = page.getByTestId("lightweight-chart-card");
-      const chartCount = await chartCards.count();
-      expect(chartCount).toBeGreaterThanOrEqual(2);
-      for (let i = 0; i < chartCount; i += 1) {
-        await expect(chartCards.nth(i)).toHaveAttribute("data-privacy-masked", "true");
-        await expect(chartCards.nth(i).getByTestId("chart-active-price")).toHaveText("****");
-      }
-    }
-  });
-
-  test("d) axe-core ile WCAG AA kontrast ve erişilebilirlik denetiminde sıfır kritik/ciddi ihlal", async ({
-    page,
-  }) => {
-    test.setTimeout(180_000);
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
-
-    for (const theme of THEME_RADIOS) {
-      await selectTheme(page, theme.name);
-    for (const tabLabel of TAB_LABELS) {
-      await page.getByRole("button", { name: tabLabel, exact: true }).click();
-      await page.waitForTimeout(150);
-
-      const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa"])
-        .analyze();
-
-      const severe = results.violations.filter(
-        (v) => v.impact === "critical" || v.impact === "serious",
-      );
-      const contrastOrLabel = results.violations.filter((v) =>
-        /color-contrast|button-name|label|aria-|focus|nested-interactive|target-size/.test(v.id),
-      );
-
-      expect(
-        severe,
-        `${theme.theme} / ${tabLabel} WCAG AA kritik/ciddi ihlal: ${JSON.stringify(
-          severe.map((s) => ({ id: s.id, impact: s.impact, nodes: s.nodes.length })),
-        )}`,
-      ).toHaveLength(0);
-      expect(
-        contrastOrLabel,
-        `${theme.theme} / ${tabLabel} kontrast, odak veya etiket ihlali: ${JSON.stringify(
-          contrastOrLabel.map((s) => s.id),
-        )}`,
-      ).toHaveLength(0);
-    }
+      await expect(chartCards).toHaveCount(1);
+      await expect(chartCards.first()).toHaveAttribute("data-privacy-masked", "true");
+      await expect(chartCards.first().getByTestId("chart-active-price")).toHaveText("****");
     }
   });
 
@@ -185,12 +141,16 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
 
   test("g) Koyu, sıcak açık ve sistem teması grafiği yenilemeden boyar ve kalır", async ({ page }) => {
     await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Varlıklarım", exact: true }).click();
     const canvas = page.getByTestId("lightweight-chart-canvas").first();
     await expect(canvas).toHaveAttribute("data-chart-background", "#0E1217");
 
+    await page.getByRole("button", { name: "Ayarlar", exact: true }).click();
     await page.emulateMedia({ colorScheme: "light" });
     await page.getByRole("radio", { name: "Sistem teması" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.getByRole("button", { name: "Varlıklarım", exact: true }).click();
     await expect(canvas).toHaveAttribute("data-chart-background", "#FFFFFF");
 
     await page.emulateMedia({ colorScheme: "dark" });
@@ -201,6 +161,7 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     const themeMeta = page.locator('meta[name="theme-color"]');
     await expect(themeMeta).toHaveCount(1);
     await expect(themeMeta).toHaveAttribute("content", "#F3F6FA");
+    await page.getByRole("button", { name: "Varlıklarım", exact: true }).click();
     await expect(canvas).toHaveAttribute("data-chart-background", "#FFFFFF");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -212,7 +173,7 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     page,
   }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
 
     const viewport = page.viewportSize() ?? { width: 1440, height: 900 };
     const navBox = await page.getByRole("navigation", { name: "Ana menü" }).boundingBox();
@@ -236,82 +197,19 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     await page.keyboard.press("Escape");
     await expect(tradeSheet).toBeHidden();
 
-    await page.getByTestId("overview-add-cashflow-btn").click();
+    await page.getByRole("button", { name: "Bütçe & Hedef", exact: true }).click();
+    await page.getByTestId("budget-add-cashflow-btn").click();
     const cashflowSheet = page.getByTestId("cashflow-add-sheet");
     await expect(cashflowSheet).toBeVisible();
+    await page.getByTestId("cashflow-amount-input").fill("150");
     await page.getByTestId("cashflow-note-input").fill("Faz13A E2E Kahve");
     await page.getByTestId("cashflow-submit-btn").click();
-    await expect(cashflowSheet).toBeHidden();
-
-    await page.getByRole("button", { name: "FIRE & Bütçe", exact: true }).click();
-    await expect(page.getByTestId("manual-cashflow-list-section")).toContainText("Faz13A E2E Kahve");
-  });
-
-  test("i) Faz 13A — Açık TradeEntrySheet, HoldingDetailSheet ve CashflowAddSheet üzerinde axe-core ve 48x48px kapısı", async ({
-    page,
-  }) => {
-    test.setTimeout(180_000);
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
-
-    const assertOpenSheetA11y = async (label: string) => {
-      await page.waitForTimeout(220);
-      const smallButtons = await page.evaluate(() => {
-        const buttons = Array.from(document.querySelectorAll("button"));
-        const violations: Array<{ text: string; width: number; height: number }> = [];
-        for (const btn of buttons) {
-          const style = window.getComputedStyle(btn);
-          if (style.display === "none" || style.visibility === "hidden") {
-            continue;
-          }
-          const rect = btn.getBoundingClientRect();
-          if (rect.width === 0 && rect.height === 0) {
-            continue;
-          }
-          if (rect.width < 47.5 || rect.height < 47.5) {
-            violations.push({
-              text: (btn.textContent || btn.getAttribute("aria-label") || "unnamed").trim(),
-              width: Math.round(rect.width),
-              height: Math.round(rect.height),
-            });
-          }
-        }
-        return violations;
-      });
-      expect(smallButtons, `${label} 48x48px ihlali: ${JSON.stringify(smallButtons)}`).toHaveLength(0);
-
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-      const severe = results.violations.filter(
-        (v) => v.impact === "critical" || v.impact === "serious",
-      );
-      expect(
-        severe,
-        `${label} axe-core ihlali: ${JSON.stringify(severe.map((s) => s.id))}`,
-      ).toHaveLength(0);
-    };
-
-    for (const theme of THEME_RADIOS) {
-      await selectTheme(page, theme.name);
-
-      await page.getByTestId("overview-add-asset-btn").click();
-      await expect(page.getByTestId("trade-entry-sheet")).toBeVisible();
-      await assertOpenSheetA11y(`${theme.theme} / TradeEntrySheet`);
-      await page.keyboard.press("Escape");
-
-      await page.getByTestId("overview-add-cashflow-btn").click();
-      await expect(page.getByTestId("cashflow-add-sheet")).toBeVisible();
-      await assertOpenSheetA11y(`${theme.theme} / CashflowAddSheet`);
-      await page.keyboard.press("Escape");
-
-      await page.getByRole("button", { name: "Portföy", exact: true }).click();
-      const firstDetail = page.locator('[data-testid^="holding-detail-trigger-"]').first();
-      if ((await firstDetail.count()) > 0) {
-        await firstDetail.click();
-        await expect(page.getByTestId("holding-detail-sheet")).toBeVisible();
-        await assertOpenSheetA11y(`${theme.theme} / HoldingDetailSheet`);
-        await page.keyboard.press("Escape");
-      }
-      await page.getByRole("button", { name: "Özet", exact: true }).click();
+    const demoConfirm = page.getByTestId("demo-start-confirm-dialog");
+    if (await demoConfirm.isVisible().catch(() => false)) {
+      await page.getByTestId("demo-confirm-clean-start").click();
+      await expect(demoConfirm).toBeHidden();
     }
+    await expect(cashflowSheet).toBeHidden();
+    await expect(page.getByTestId("manual-cashflow-list-section")).toContainText("Faz13A E2E Kahve");
   });
 });

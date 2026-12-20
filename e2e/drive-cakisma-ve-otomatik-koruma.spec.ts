@@ -215,7 +215,12 @@ async function openBackupCard(page: Page) {
 }
 
 async function addSynthetic12TlExpense(page: Page, note: string) {
-  await page.getByRole("button", { name: "Bütçe & Hedef", exact: true }).click();
+  const budgetTab = page.getByRole("button", { name: "Bütçe & Hedef", exact: true });
+  await expect(budgetTab).toBeVisible();
+  await expect(budgetTab).toBeEnabled();
+  await expect(page.getByTestId("drive-file-backup-card").or(page.getByTestId("overview-compass-card"))).toBeVisible();
+  await budgetTab.click();
+  await expect(budgetTab).toHaveAttribute("data-active", "true");
   await page.getByTestId("budget-add-cashflow-btn").click();
   const sheet = page.getByTestId("cashflow-add-sheet");
   await expect(sheet).toBeVisible();

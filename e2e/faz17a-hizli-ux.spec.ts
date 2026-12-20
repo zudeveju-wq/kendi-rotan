@@ -38,18 +38,18 @@ async function clickInPage(page: Page, selector: string) {
 
 test.describe("Faz 17A — sekme kaydırma, satır sadeleştirme, taşma ve kontrast", () => {
   test("sekme değişince scrollY 0 olur; çekmece ve rehber konumu korur", async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(30_000);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
     await expect(page.getByTestId("overview-add-asset-btn")).toBeVisible();
 
     await page.evaluate(() => window.scrollTo(0, 640));
-    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(3)');
+    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(2)');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await expect(page.getByRole("heading", { name: /Portföy Varlıkları/ })).toBeVisible();
 
     await page.evaluate(() => window.scrollTo(0, 480));
-    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(2)');
+    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(1)');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
     const preserved = await page.evaluate(() => {
@@ -76,7 +76,7 @@ test.describe("Faz 17A — sekme kaydırma, satır sadeleştirme, taşma ve kont
     await expect(page.getByTestId("trade-entry-sheet")).toBeVisible();
     await page.keyboard.press("Escape");
 
-    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(3)');
+    await clickInPage(page, 'nav[aria-label="Ana menü"] button:nth-child(2)');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await clickInPage(page, '[data-testid^="category-group-toggle-"]');
     const detailScroll = await page.evaluate(() => {
@@ -92,20 +92,21 @@ test.describe("Faz 17A — sekme kaydırma, satır sadeleştirme, taşma ve kont
   });
 
   test("390 ve 1440 görünümünde satır taşmaz, 48px ve WCAG AA korunur", async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(30_000);
     const viewport = page.viewportSize();
     expect([390, 1440]).toContain(viewport?.width);
     await mockHistoryApi(page);
     await page.setViewportSize({ width: viewport!.width, height: viewport!.height });
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
 
     for (const theme of THEME_RADIOS) {
+      await page.getByRole("button", { name: "Ayarlar", exact: true }).click();
       await page.getByRole("radio", { name: theme.name }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme.theme);
       await page.getByRole("button", { name: "Özet", exact: true }).click();
-      await page.getByRole("button", { name: "Portföy", exact: true }).click();
+      await page.getByRole("button", { name: "Varlıklarım", exact: true }).click();
       const firstToggle = page.locator('[data-testid^="category-group-toggle-"]').first();
       if ((await firstToggle.getAttribute("aria-expanded")) === "false") {
         await firstToggle.click();

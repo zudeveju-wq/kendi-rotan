@@ -30,7 +30,7 @@ async function mockHistoryApi(page: Page) {
 
 test.describe("Faz 16K — Binance liste, üst dağılım, taşma ve kontrast", () => {
   test("mobil ve masaüstünde liste taşmaz, dokunma hedefi ve WCAG AA korunur", async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(30_000);
     await mockHistoryApi(page);
 
     for (const vp of [
@@ -39,9 +39,10 @@ test.describe("Faz 16K — Binance liste, üst dağılım, taşma ve kontrast", 
     ]) {
       await page.setViewportSize(vp);
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
 
       for (const theme of THEME_RADIOS) {
+        await page.getByRole("button", { name: "Ayarlar", exact: true }).click();
         await page.getByRole("radio", { name: theme.name }).click();
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme.theme);
 

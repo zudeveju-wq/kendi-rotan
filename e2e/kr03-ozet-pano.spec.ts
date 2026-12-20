@@ -45,7 +45,7 @@ test.describe("KR03-A-02B — Özet Pano, Taşıma ve Çapraz Tutarlılık", () 
   test("T3/T4/T4b/T6: Özet pano sırası, Varlıklarım Performans taşıması, Bütçe/Borç çapraz tutarlılığı ve Benchmark açılır bölümü", async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(30_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("financial-xray-card")).toBeVisible();
@@ -150,7 +150,7 @@ test.describe("KR03-A-02B — Özet Pano, Taşıma ve Çapraz Tutarlılık", () 
   test("T5: Gizlilik maskeleme, gezinme, mobil geri tuşu, F5 kalıcılığı ve boş durum kanıtları", async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(30_000);
     await page.addInitScript(() => {
       Object.defineProperty(window.navigator, "standalone", { value: true, configurable: true });
     });
@@ -158,12 +158,23 @@ test.describe("KR03-A-02B — Özet Pano, Taşıma ve Çapraz Tutarlılık", () 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("overview-debt-card")).toBeVisible();
 
+    await page.getByTestId("overview-debt-go-debts").click();
+    await page.getByTestId("debt-add-btn").click();
+    await page.getByTestId("debt-title-input").fill("Örnek Taksit");
+    await page.getByTestId("debt-kind-select").selectOption("installment");
+    await page.getByTestId("debt-remaining-input").fill("58950");
+    await page.getByTestId("debt-remaining-installments-input").fill("6");
+    await page.getByTestId("debt-save-btn").click();
+    const demoKeep = page.getByTestId("demo-confirm-keep-demo");
+    if (await demoKeep.isVisible().catch(() => false)) {
+      await demoKeep.click();
+    }
+    await openTab(page, "Özet");
+
     // Gizlilik modu
     await page.getByRole("button", { name: /Gizlilik modunu aç/i }).click();
-    if ((await page.getByTestId("overview-debt-total").count()) > 0) {
-      await expect(page.getByTestId("overview-debt-total")).toHaveText("****");
-      await expect(page.getByTestId("overview-debt-monthly")).toHaveText("****");
-    }
+    await expect(page.getByTestId("overview-debt-total")).toHaveText("****");
+    await expect(page.getByTestId("overview-debt-monthly")).toHaveText("****");
     await page.screenshot({ path: path.join(KANIT_DIR, "ozet-1440-gizlilik.png"), fullPage: true });
 
     await page.getByRole("button", { name: /Gizlilik modunu kapat/i }).click();
@@ -188,6 +199,7 @@ test.describe("KR03-A-02B — Özet Pano, Taşıma ve Çapraz Tutarlılık", () 
 
     // Boş veri durumu kanıtı (Özet sekmesine dönüp demo veriyi temizle)
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => window.localStorage.removeItem("kendi_rotan_state_v1"));
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("demo-clear-start-btn")).toBeVisible();
     await page.getByTestId("demo-clear-start-btn").click();

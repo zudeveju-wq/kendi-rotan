@@ -81,7 +81,7 @@ test.describe("KR03-A-01-R2-EK — Ortak Gezinme ve Özet Tasarımı", () => {
   test("1) Açık/koyu tema, 48x48 hedef, tabular-nums, WCAG AA kontrast ve 320px/768px taşmasızlık geçer", async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(30_000);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("financial-xray-card")).toBeVisible();
 

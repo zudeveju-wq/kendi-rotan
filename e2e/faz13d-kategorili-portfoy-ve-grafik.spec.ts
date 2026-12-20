@@ -33,6 +33,7 @@ async function mockHistoryApi(page: Page) {
 }
 
 async function selectTheme(page: Page, name: (typeof THEME_RADIOS)[number]["name"]) {
+  await page.getByRole("button", { name: "Ayarlar", exact: true }).click();
   const radio = page.getByRole("radio", { name });
   await radio.click();
   const match = THEME_RADIOS.find((item) => item.name === name);
@@ -40,15 +41,15 @@ async function selectTheme(page: Page, name: (typeof THEME_RADIOS)[number]["name
 }
 
 test.describe("Faz 13D — Kategorili Portföy, Sparkline ve Gerçek Grafik", () => {
-  test("1) Portföy sekmesinde kategori grupları, filtre çipleri ve sıralama çalışır", async ({
+  test("1) Varlıklarım sekmesinde kategori grupları, filtre çipleri ve sıralama çalışır", async ({
     page,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(30_000);
     await mockHistoryApi(page);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: "Portföy", exact: true }).click();
+    await page.getByRole("button", { name: "Varlıklarım", exact: true }).click();
     await expect(page.getByRole("heading", { name: /Portföy Varlıkları/ })).toBeVisible();
 
     const toggles = page.locator('[data-testid^="category-group-toggle-"]');
@@ -69,41 +70,17 @@ test.describe("Faz 13D — Kategorili Portföy, Sparkline ve Gerçek Grafik", ()
 
     const filterBtns = page.locator('[data-testid^="category-filter-"]');
     const filterCount = await filterBtns.count();
-    if (filterCount > 1) {
-      await filterBtns.nth(1).click();
-      await expect(filterBtns.nth(1)).toHaveAttribute("aria-pressed", "true");
-      await page.getByTestId("category-filter-ALL").click();
-      await expect(page.getByTestId("category-filter-ALL")).toHaveAttribute("aria-pressed", "true");
-    }
-  });
-
-  test("2) Özet sekmesinde portföy grafik izleme listesi görünür ve varlık değişince başlık güncellenir", async ({
-    page,
-  }) => {
-    test.setTimeout(60_000);
-    await mockHistoryApi(page);
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
-
-    const watchlistChart = page.getByTestId("portfolio-watchlist-chart");
-    await expect(watchlistChart).toBeVisible();
-
-    const symbolButtons = watchlistChart.locator('[data-testid^="watchlist-symbol-"]');
-    const count = await symbolButtons.count();
-    expect(count).toBeGreaterThanOrEqual(2);
-
-    const secondBtn = symbolButtons.nth(1);
-    const secondTestId = await secondBtn.getAttribute("data-testid");
-    const expectedSymbol = (secondTestId ?? "").replace("watchlist-symbol-", "");
-    await secondBtn.click();
-    await expect(secondBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(watchlistChart.getByRole("heading")).toContainText(expectedSymbol);
+    expect(filterCount).toBeGreaterThan(1);
+    await filterBtns.nth(1).click();
+    await expect(filterBtns.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await page.getByTestId("category-filter-ALL").click();
+    await expect(page.getByTestId("category-filter-ALL")).toHaveAttribute("aria-pressed", "true");
   });
 
   test("3) Mobil ve masaüstü, koyu ve açık temada a11y, 48x48px ve taşma kapısı", async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(30_000);
     await mockHistoryApi(page);
 
     for (const vp of [
@@ -112,14 +89,22 @@ test.describe("Faz 13D — Kategorili Portföy, Sparkline ve Gerçek Grafik", ()
     ]) {
       await page.setViewportSize(vp);
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
 
       for (const theme of THEME_RADIOS) {
         await selectTheme(page, theme.name);
 
-        for (const tabLabel of ["Özet", "Portföy"] as const) {
-          await page.getByRole("button", { name: tabLabel, exact: true }).click();
-          await page.waitForTimeout(150);
+        for (const tabLabel of ["Özet", "Varlıklarım"] as const) {
+          const tabBtn = page.getByRole("button", { name: tabLabel, exact: true });
+          await tabBtn.click();
+          await expect(tabBtn).toHaveAttribute("data-active", "true");
+          await expect
+            .poll(() =>
+              page.evaluate(
+                () => document.getAnimations().filter((a) => a.playState === "running").length,
+              ),
+            )
+            .toBe(0);
 
           const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth > window.innerWidth,

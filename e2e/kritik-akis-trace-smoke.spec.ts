@@ -11,6 +11,8 @@ import {
 const TAB_LABELS = ["Özet", "Varlıklarım", "Bütçe & Hedef", "Ayarlar"] as const;
 
 test.describe("Kritik Akış Trace Smoke (Mobil + Masaüstü)", () => {
+  test.use({ serviceWorkers: "block" });
+
   test.beforeEach(async ({ page }, info) => {
     watchPage(page, info);
     await installSimulationMocks(page);
@@ -94,7 +96,17 @@ test.describe("Kritik Akış Trace Smoke (Mobil + Masaüstü)", () => {
 
     // 4. Ayarlar sekmesinde Google Drive / Dosya Yedeği kartı ve şeffaflık kutusu görünür
     await openTab(page, "Ayarlar");
+    const backupGroup = page.getByTestId("tools-group-backup");
+    await expect(backupGroup).toBeVisible();
+    if (!(await backupGroup.evaluate((el) => (el as HTMLDetailsElement).open))) {
+      await backupGroup.locator("> summary").click();
+    }
     await expect(page.getByTestId("drive-file-backup-card")).toBeVisible();
+    const guideGroup = page.getByTestId("tools-group-guide");
+    await expect(guideGroup).toBeVisible();
+    if (!(await guideGroup.evaluate((el) => (el as HTMLDetailsElement).open))) {
+      await guideGroup.locator("> summary").click();
+    }
     const transparencyBox = page.getByTestId("data-transparency-box");
     await expect(transparencyBox).toBeVisible();
     await expect(transparencyBox).toContainText("Verin nereye gidiyor?");

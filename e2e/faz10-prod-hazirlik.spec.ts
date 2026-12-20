@@ -45,7 +45,7 @@ test.describe("Faz 10A — Prodüksiyon, iOS PWA, Health, AssetLinks ve Destek G
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Ayarlar" }).click();
+    await page.getByRole("button", { name: "Ayarlar", exact: true }).click();
 
     const supportBtn = page.getByTestId("support-project-button");
     await expect(supportBtn).toBeVisible();
@@ -69,9 +69,17 @@ test.describe("Faz 10A — Prodüksiyon, iOS PWA, Health, AssetLinks ve Destek G
       );
     }
 
-    for (const themeName of ["Koyu tema", "Sıcak açık tema"] as const) {
+    for (const { name: themeName, attr } of [
+      { name: "Koyu tema", attr: "dark" },
+      { name: "Sıcak açık tema", attr: "light" },
+    ] as const) {
       await page.getByRole("radio", { name: themeName }).click();
-      await page.waitForTimeout(200);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", attr);
+      await expect
+        .poll(() =>
+          supportBtn.evaluate((el) => el.getAnimations().filter((a) => a.playState === "running").length),
+        )
+        .toBe(0);
       const results = await new AxeBuilder({ page })
         .include('[data-testid="support-project-card"]')
         .withTags(["wcag2a", "wcag2aa"])

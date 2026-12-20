@@ -30,7 +30,7 @@ export async function installSimulationMocks(page: Page) {
     socket.send(JSON.stringify({ c: "96420.00", P: "1.84", s: "BTCUSDT" }));
   });
 
-  await page.route("**/api/market-prices**", async (route) => {
+  await page.context().route(/\/api\/market-prices/, async (route) => {
     const url = route.request().url();
     if (url.includes("/history")) {
       const symbol = new URL(url).searchParams.get("symbol") ?? "BTCUSDT";
@@ -55,6 +55,14 @@ export async function installSimulationMocks(page: Page) {
     }
     if (url.includes("/fx-rate")) {
       await route.fulfill(json({ found: true, usdTry: "36.00", rate: "36.00", source: "db", rateDate: "2026-12-05" }));
+      return;
+    }
+    if (url.includes("/cpi")) {
+      await route.fulfill(json({ configured: true, entries: [], source: "mock" }));
+      return;
+    }
+    if (url.includes("/daily-changes")) {
+      await route.fulfill(json({ configured: true, changes: {}, source: "mock" }));
       return;
     }
     await route.fulfill(json({
@@ -91,7 +99,7 @@ export async function bootApp(page: Page) {
     window.sessionStorage.clear();
   });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
   await expect(page.getByTestId("financial-xray-card")).toBeVisible();
 }
 
@@ -112,12 +120,17 @@ async function submitTrade(page: Page, qty: string, price: string, preview: stri
   await page.getByTestId("trade-entry-price").fill(price);
   await expect(page.getByTestId("trade-impact-preview")).toContainText(preview);
   await page.getByTestId("trade-entry-submit").click();
+  const demoConfirm = page.getByTestId("demo-start-confirm-dialog");
+  if (await demoConfirm.isVisible().catch(() => false)) {
+    await page.getByTestId("demo-confirm-clean-start").click();
+    await expect(demoConfirm).toBeHidden();
+  }
   await expect(page.getByTestId("trade-entry-sheet")).toBeHidden();
 }
 
 export async function addSearchedAsset(page: Page, query: string, qty: string, price: string) {
-  await openTab(page, "Portföy");
-  await page.getByTestId("open-trade-entry-button").click();
+  await openTab(page, "Özet");
+  await page.getByTestId("overview-add-asset-btn").click();
   const sheet = page.getByTestId("trade-entry-sheet");
   await expect(sheet).toBeVisible();
   await expect(page.getByTestId("trade-entry-fx")).not.toHaveValue("");
@@ -130,8 +143,8 @@ export async function addSearchedAsset(page: Page, query: string, qty: string, p
 }
 
 export async function addManualAsset(page: Page, assetClass: string, symbol: string, name: string) {
-  await openTab(page, "Portföy");
-  await page.getByTestId("open-trade-entry-button").click();
+  await openTab(page, "Özet");
+  await page.getByTestId("overview-add-asset-btn").click();
   const sheet = page.getByTestId("trade-entry-sheet");
   await expect(sheet).toBeVisible();
   await sheet.getByLabel("Varlık Sınıfı").selectOption(assetClass);
