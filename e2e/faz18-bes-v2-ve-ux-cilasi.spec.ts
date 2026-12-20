@@ -13,7 +13,7 @@ const THEMES = [
   { name: "Sıcak açık tema", attr: "light" },
 ] as const;
 
-const TABS = ["Özet", "Portföy", "FIRE & Bütçe", "TR & Gizlilik"] as const;
+const TABS = ["Özet", "Varlıklarım", "Bütçe & Hedef", "Ayarlar"] as const;
 
 async function ensureAccordionExpanded(page: Page, assetClass: string) {
   const toggle = page.getByTestId(`category-group-toggle-${assetClass}`);
@@ -47,6 +47,8 @@ async function assertTouchButtonsInViewport(page: Page, selectors: string[]) {
   expect(result, `Dokunma alanı ihlali: ${JSON.stringify(result)}`).toHaveLength(0);
 }
 
+test.use({ serviceWorkers: "block" });
+
 test.beforeEach(async ({ page }, info) => {
   test.setTimeout(30_000);
   watchPage(page, info);
@@ -61,12 +63,12 @@ test("1) Koyu/açık tema sıfır yatay taşma, sıfır hata ve mobil dokunma al
   await bootApp(page);
 
   for (const theme of THEMES) {
+    await openTab(page, "Ayarlar");
     await page.getByRole("radio", { name: theme.name }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme.attr);
 
     for (const tab of TABS) {
       await openTab(page, tab);
-      await page.waitForTimeout(150);
       await expectNoHorizontalOverflow(page);
     }
   }
@@ -79,7 +81,7 @@ test("1) Koyu/açık tema sıfır yatay taşma, sıfır hata ve mobil dokunma al
       '[data-testid="privacy-toggle-button"]',
       'nav[aria-label="Ana menü"] button',
     ]);
-    await openTab(page, "Portföy");
+    await openTab(page, "Varlıklarım");
     await assertTouchButtonsInViewport(page, [
       '[data-testid="portfolio-view-value"]',
       '[data-testid="portfolio-view-pnl"]',
@@ -91,7 +93,7 @@ test("1) Koyu/açık tema sıfır yatay taşma, sıfır hata ve mobil dokunma al
 
 test("2) Kapalı başlayan akordeonlar, BES V2 tam akış ve Fon sözleşme filtre çipleri", async ({ page }) => {
   await bootApp(page);
-  await openTab(page, "Portföy");
+  await openTab(page, "Varlıklarım");
 
   // Tüm kategori akordeonları varsayılan kapalı başlar
   const toggles = page.locator('[data-testid^="category-group-toggle-"]');
@@ -127,6 +129,7 @@ test("2) Kapalı başlayan akordeonlar, BES V2 tam akış ve Fon sözleşme filt
   await expect(page.getByTestId("bes-section-feedback")).toBeVisible();
 
   // Mevcut Bakiye (devlet katkısı dahil) kaydet
+  await page.locator('[data-testid^="bes-contract-open-"]').first().click();
   const openingBtn = page.locator('[data-testid^="bes-action-opening-"]').first();
   await openingBtn.click();
   await expect(page.getByTestId("bes-modal-opening")).toBeVisible();
@@ -142,6 +145,7 @@ test("2) Kapalı başlayan akordeonlar, BES V2 tam akış ve Fon sözleşme filt
 
   await expect(page.getByTestId("bes-opening-success")).toBeVisible();
   await page.getByTestId("bes-modal-opening-close").click();
+  await page.keyboard.press("Escape");
 
   // Fon akordeonunda sözleşme filtre çipleri çalışır
   await ensureAccordionExpanded(page, "FUND");
@@ -160,7 +164,7 @@ test("2) Kapalı başlayan akordeonlar, BES V2 tam akış ve Fon sözleşme filt
 
 test("3) Değer · Bugün / Kâr/Zarar geçişi, Gizlilik Modu (****) ve 2 adımlı silme onayı", async ({ page }) => {
   await bootApp(page);
-  await openTab(page, "Portföy");
+  await openTab(page, "Varlıklarım");
 
   // Değer · Bugün <-> Kâr/Zarar geçişi
   const firstGroup = page.locator('[data-testid^="category-group-"]').first();
@@ -174,13 +178,14 @@ test("3) Değer · Bugün / Kâr/Zarar geçişi, Gizlilik Modu (****) ve 2 adım
   await privacyBtn.click();
   await expect(privacyBtn).toHaveAttribute("aria-pressed", "true");
   await expect(firstGroup).toContainText("****");
-  await openTab(page, "Özet");
   await expect(page.getByTestId("allocation-donut-center")).toContainText("****");
+  await openTab(page, "Özet");
+  await expect(page.getByTestId("financial-xray-card")).toContainText("****");
   await privacyBtn.click();
   await expect(privacyBtn).toHaveAttribute("aria-pressed", "false");
 
   // 2 adımlı silme onayı: ilk tıkta silmez, onay adımı açılır; ikinci tıkta siler
-  await openTab(page, "Portföy");
+  await openTab(page, "Varlıklarım");
   const firstToggle = page.locator('[data-testid^="category-group-toggle-"]').first();
   if ((await firstToggle.getAttribute("aria-expanded")) === "false") {
     await firstToggle.click();
@@ -190,6 +195,7 @@ test("3) Değer · Bugün / Kâr/Zarar geçişi, Gizlilik Modu (****) ve 2 adım
   await expect(page.getByTestId("holding-detail-sheet")).toBeVisible();
 
   const rowCountBefore = await page.locator('[data-testid^="holding-row-"]').count();
+  await page.getByTestId("holding-detail-more-btn").click();
   await page.getByTestId("holding-delete-btn").click();
   await expect(page.getByTestId("holding-delete-confirm-btn")).toBeVisible();
   await expect(page.getByTestId("holding-delete-cancel-btn")).toBeVisible();

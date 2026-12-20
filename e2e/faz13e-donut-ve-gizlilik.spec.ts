@@ -12,17 +12,24 @@ const VIEWPORTS = [
 ] as const;
 
 async function selectTheme(page: Page, name: (typeof THEME_RADIOS)[number]["name"]) {
+  await page.getByRole("button", { name: "Ayarlar", exact: true }).click();
   const radio = page.getByRole("radio", { name });
   await radio.click();
   const match = THEME_RADIOS.find((item) => item.name === name);
   await expect(page.locator("html")).toHaveAttribute("data-theme", match?.theme ?? "dark");
-  await page.waitForTimeout(250);
+  await page.getByRole("button", { name: "Özet", exact: true }).click();
+  await expect(page.getByTestId("financial-xray-card")).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length),
+    )
+    .toBe(0);
 }
 
 test.describe("Faz 13E — Donut Portföy Grafiği, Tam Gizlilik Modu ve A11y", () => {
   test("1) Varlıklarım sekmesinde tek dağılım halkası kalır; ikinci pasta kartı yoktur", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Varlıklarım", exact: true }).first().click();
 
     const allocationCard = page.getByTestId("asset-allocation-card");
@@ -36,7 +43,7 @@ test.describe("Faz 13E — Donut Portföy Grafiği, Tam Gizlilik Modu ve A11y", 
     page,
   }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
 
     const toggleBtn = page.getByTestId("privacy-toggle-button");
     if ((await toggleBtn.getAttribute("aria-pressed")) !== "true") {
@@ -53,8 +60,7 @@ test.describe("Faz 13E — Donut Portföy Grafiği, Tam Gizlilik Modu ve A11y", 
       "true",
     );
 
-    // Portföy sekmesi: kapalı başlayan akordeonu aç ve varlık adetlerinin **** ile maskelendiğini doğrula
-    await page.getByRole("button", { name: "Portföy", exact: true }).click();
+    // Varlıklarım sekmesi: kapalı başlayan akordeonu aç ve varlık adetlerinin **** ile maskelendiğini doğrula
     await expect(page.getByRole("heading", { name: /Portföy Varlıkları/ })).toBeVisible();
     const firstToggle = page.locator('[data-testid^="category-group-toggle-"]').first();
     if ((await firstToggle.getAttribute("aria-expanded")) === "false") {
@@ -62,25 +68,27 @@ test.describe("Faz 13E — Donut Portföy Grafiği, Tam Gizlilik Modu ve A11y", 
     }
     await expect(page.locator('[data-testid^="holding-row-"]').first()).toContainText("**** adet");
 
-    // FIRE & Bütçe sekmesi: yıllık harcama inputu gizli ve nakit akışı grafiği düzleştirilmiş
-    await page.getByRole("button", { name: "FIRE & Bütçe", exact: true }).click();
-    const expenseInput = page.getByTestId("fire-annual-expense-input");
-    await expect(expenseInput).toHaveValue("");
-    await expect(expenseInput).toHaveAttribute("placeholder", "****");
+    // Bütçe & Hedef sekmesi: nakit akışı grafiği düzleştirilmiş ve Hedef çekmecesinde yıllık harcama inputu gizli
+    await page.getByRole("button", { name: "Bütçe & Hedef", exact: true }).click();
     await expect(page.getByTestId("cashflow-bar-chart-card")).toHaveAttribute(
       "data-privacy-masked",
       "true",
     );
+    await page.getByTestId("goal-subtab-btn").click();
+    await page.getByTestId("goal-settings-edit-btn").click();
+    const expenseInput = page.getByTestId("fire-annual-expense-input");
+    await expect(expenseInput).toHaveValue("");
+    await expect(expenseInput).toHaveAttribute("placeholder", "****");
   });
 
   test("3) Mobil & masaüstü, koyu & sıcak açık temada axe-core (wcag2a/aa) 0 ihlal ve 48x48px dokunma hedefi", async ({
     page,
   }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(30_000);
     for (const vp of VIEWPORTS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
 
       for (const theme of THEME_RADIOS) {
         await selectTheme(page, theme.name);

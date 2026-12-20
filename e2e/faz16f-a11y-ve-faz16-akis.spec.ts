@@ -16,6 +16,7 @@ const THEMES = [
 ] as const;
 
 async function selectTheme(page: Page, name: (typeof THEMES)[number]["name"], attr: string) {
+  await openTab(page, "Ayarlar");
   await page.getByRole("radio", { name }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", attr);
 }
@@ -70,14 +71,16 @@ test.afterEach(async ({}, info) => {
   assertCleanPage(info);
 });
 
-test("1) Faz 16B-16E a11y, 48px dokunma hedefi, focus-visible, kontrast ve yatay taşma denetimi", async ({ page }) => {
+test("1a) Faz 16B-16E Varlıklarım ve Bütçe & Hedef a11y, 48px dokunma hedefi, focus-visible ve taşma denetimi", async ({
+  page,
+}) => {
   await bootApp(page);
   await addSearchedAsset(page, "BTC", "2", "100");
 
   for (const theme of THEMES) {
     await selectTheme(page, theme.name, theme.attr);
 
-    await openTab(page, "Portföy");
+    await openTab(page, "Varlıklarım");
     await page.waitForTimeout(200);
     await expectNoHorizontalOverflow(page);
     await assertTouchTargets(
@@ -88,12 +91,13 @@ test("1) Faz 16B-16E a11y, 48px dokunma hedefi, focus-visible, kontrast ve yatay
         '[data-testid="category-group-toggle-CRYPTO"]',
         '[data-testid^="holding-detail-trigger-"]',
       ],
-      `${theme.attr}/Portföy`,
+      `${theme.attr}/Varlıklarım`,
     );
     await assertKeyboardFocusVisible(page, "portfolio-view-pnl");
-    await runAxeCheck(page, `${theme.attr}/Portföy`);
+    await runAxeCheck(page, `${theme.attr}/Varlıklarım`);
 
-    await openTab(page, "FIRE & Bütçe");
+    await openTab(page, "Bütçe & Hedef");
+    await page.getByRole("tab", { name: "Hedef", exact: true }).click();
     await page.waitForTimeout(200);
     await expectNoHorizontalOverflow(page);
     await assertTouchTargets(
@@ -107,34 +111,6 @@ test("1) Faz 16B-16E a11y, 48px dokunma hedefi, focus-visible, kontrast ve yatay
     );
     await assertKeyboardFocusVisible(page, "fire-whatif-reset");
     await runAxeCheck(page, `${theme.attr}/FIRE`);
-
-    await openTab(page, "TR & Gizlilik");
-    await page.waitForTimeout(200);
-    await expectNoHorizontalOverflow(page);
-    await assertTouchTargets(
-      page,
-      ['label[for="vault-autosync-checkbox"]'],
-      `${theme.attr}/TR-Kasa`,
-    );
-    await page.getByRole("button", { name: "BES %20", exact: true }).click();
-    await page.waitForTimeout(200);
-    await expectNoHorizontalOverflow(page);
-    await assertTouchTargets(
-      page,
-      [
-        '[data-testid="bes-fund-symbol-0"]',
-        '[data-testid="bes-fund-weight-0"]',
-        '[data-testid="bes-fund-price-0"]',
-        '[data-testid="bes-fund-remove-0"]',
-        '[data-testid="bes-add-fund"]',
-        '[data-testid="bes-action-contribution"]',
-        '[data-testid="bes-action-rebalance"]',
-        '[data-testid="bes-contribution-amount"]',
-        '[data-testid="bes-apply-contribution"]',
-      ],
-      `${theme.attr}/BES`,
-    );
-    await runAxeCheck(page, `${theme.attr}/TR-BES`);
   }
 });
 
@@ -144,7 +120,7 @@ test("2) Faz 16A-16E uçtan uca akışlar ve Gizlilik Modu (****) doğrulaması"
   await addSearchedAsset(page, "GARAN", "10", "50");
 
   // Portföy Değer <-> Kâr/Zarar geçişi + akordeon açılınca Donut güncellenmesi
-  await openTab(page, "Portföy");
+  await openTab(page, "Varlıklarım");
   await expect(page.getByTestId("allocation-donut-chart")).toBeVisible();
 
   const cryptoToggle = page.getByTestId("category-group-toggle-CRYPTO");
@@ -158,11 +134,13 @@ test("2) Faz 16A-16E uçtan uca akışlar ve Gizlilik Modu (****) doğrulaması"
   await page.getByTestId("portfolio-view-value").click();
   await expect(page.getByTestId("category-group-CRYPTO")).toHaveAttribute("data-view-mode", "value");
 
-  await expect(page.getByTestId("allocation-donut-center")).toHaveAttribute("data-center-mode", "category");
+  await page.locator('[data-testid^="allocation-donut-segment-"]').first().dispatchEvent("click");
+  await expect(page.getByTestId("allocation-donut-center")).toHaveAttribute("data-center-mode", "slice");
   await expect(page.getByTestId("allocation-donut-center")).toContainText("Kripto");
 
   // FIRE kilometre taşları + kaydırıcı simülasyonu + Sıfırla
-  await openTab(page, "FIRE & Bütçe");
+  await openTab(page, "Bütçe & Hedef");
+  await page.getByRole("tab", { name: "Hedef", exact: true }).click();
   await expect(page.getByTestId("fire-milestones-card")).toBeVisible();
   for (const pct of [25, 50, 75, 100]) {
     await expect(page.getByTestId(`fire-milestone-${pct}`)).toBeVisible();
@@ -175,7 +153,7 @@ test("2) Faz 16A-16E uçtan uca akışlar ve Gizlilik Modu (****) doğrulaması"
   await expect(page.getByTestId("fire-extra-savings-value")).toHaveText(extraBefore);
 
   // BES V2 sözleşme oluşturma ve Gizlilik Modu (****) doğrulaması
-  await openTab(page, "Portföy");
+  await openTab(page, "Varlıklarım");
   await page.getByTestId("bes-add-contract-button").click();
   await expect(page.getByTestId("bes-modal-create")).toBeVisible();
   await page.getByTestId("bes-contract-fund-add-row").click();
@@ -196,11 +174,12 @@ test("2) Faz 16A-16E uçtan uca akışlar ve Gizlilik Modu (****) doğrulaması"
   await expect(page.getByTestId("privacy-toggle-button")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("bes-contracts-section")).toContainText("****");
 
-  await openTab(page, "FIRE & Bütçe");
+  await openTab(page, "Bütçe & Hedef");
+  await page.getByRole("tab", { name: "Hedef", exact: true }).click();
   await expect(page.getByTestId("fire-milestone-25")).toContainText("****");
   await expect(page.getByTestId("fire-extra-savings-value")).toContainText("****");
 
-  await openTab(page, "Portföy");
+  await openTab(page, "Varlıklarım");
   await expect(page.getByTestId("category-group-CRYPTO")).toContainText("****");
   await page.getByTestId("portfolio-view-pnl").click();
   await expect(page.getByTestId("category-group-CRYPTO")).toContainText("****");

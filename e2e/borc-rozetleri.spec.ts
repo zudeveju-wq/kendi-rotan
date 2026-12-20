@@ -220,7 +220,7 @@ async function paintTheme(page: Page, theme: (typeof THEMES)[number]) {
 }
 
 test("sentetik borç kartı rozetleri, kontrast, taşma ve gizlilik", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(30_000);
   const viewport = page.viewportSize();
   expect([390, 1440]).toContain(viewport?.width);
   const today = new Date();
@@ -234,7 +234,7 @@ test("sentetik borç kartı rozetleri, kontrast, taşma ve gizlilik", async ({ p
   }, JSON.stringify(syntheticState(today)));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
   await openBudget(page);
 
   const implicitRow = page.getByTestId("debt-row-cc-implicit");

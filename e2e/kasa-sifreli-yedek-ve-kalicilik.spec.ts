@@ -116,7 +116,7 @@ async function measureContrast(page: Page, testId: string): Promise<number> {
 test("Paket 3.2.1-1: zorunlu E2EE kartı, temalar, kontrast, 48px hedefler, klavye, gizlilik, PWA ve F5 kalıcılığı", async ({
   page,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(30_000);
   await page.addInitScript((raw) => {
     Object.defineProperty(window.navigator, "standalone", { value: true, configurable: true });
     if (window.sessionStorage.getItem("__p3211_init") === "1") return;
@@ -142,7 +142,7 @@ test("Paket 3.2.1-1: zorunlu E2EE kartı, temalar, kontrast, 48px hedefler, klav
   }, JSON.stringify(makeSyntheticState()));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
 
   // Kapali ayarlar disinda ana durum rozeti kilitli (yesil degil), en az 48x48px ve eylem cubugu gorunur
   const headerBadge = page.getByTestId("header-backup-status-button");
@@ -313,7 +313,7 @@ test("Paket 3.2.1-1: zorunlu E2EE kartı, temalar, kontrast, 48px hedefler, klav
 
   // F5 kaliciligi + uygulama kapanip acildiginda kaydedilmis islemlerin korunmasi (Kabul #24 ve #25)
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Kendi Rotan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
   await expect(page.locator("header").getByTestId("privacy-toggle-button")).toHaveAttribute("aria-pressed", "true");
 
   // Kaydedilmis varlik ve islemler uygulama kapanip acildiginda (F5) korunur (Kabul #25)

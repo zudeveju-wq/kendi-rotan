@@ -7,6 +7,8 @@ import {
   watchPage,
 } from "./full-app-simulation.support";
 
+test.use({ serviceWorkers: "block" });
+
 test.beforeEach(async ({ page }, info) => {
   watchPage(page, info);
   await installSimulationMocks(page);

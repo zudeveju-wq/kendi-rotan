@@ -31,6 +31,8 @@ async function expectHelpTarget(page: Page) {
   return trigger;
 }
 
+test.use({ serviceWorkers: "block" });
+
 test.beforeEach(async ({ page }, info) => {
   watchPage(page, info);
   await installSimulationMocks(page);
@@ -44,10 +46,11 @@ test("Nasıl Kullanılır tetikleyicisi, 48px hedef, kontrast ve kapanış", asy
   await bootApp(page);
 
   for (const theme of THEMES) {
+    await openTab(page, "Ayarlar");
     await page.getByRole("radio", { name: theme.name }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme.attr);
 
-    await openTab(page, "Portföy");
+    await openTab(page, "Varlıklarım");
     const trigger = await expectHelpTarget(page);
     await trigger.click();
 

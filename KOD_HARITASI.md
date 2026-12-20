@@ -27,7 +27,7 @@
 
 - `scripts/gizli_anahtar_tara.py` (289 satir): `main`
 - `scripts/istatistik_sorgula.ps1` (128 satir): _sembol yok_
-- `scripts/kalite_kapisi.ps1` (43 satir): _sembol yok_
+- `scripts/kalite_kapisi.ps1` (69 satir): _sembol yok_
 - `scripts/kanca_koruma.py` (153 satir): `main`
 - `scripts/kod_haritasi_uret.py` (97 satir): `harita_uret`, `main`
 - `src/app/.well-known/assetlinks.json/assetLinksService.ts` (46 satir): `DigitalAssetLinkStatement`, `buildAssetLinksPayload`
@@ -602,6 +602,7 @@
 - `tests/surum-algilama-ek3.test.ts` (370 satir): _sembol yok_
 - `tests/surum-algilama-ek4.test.ts` (218 satir): _sembol yok_
 - `tests/surum-algilama.test.ts` (358 satir): _sembol yok_
+- `tests/sw-gezinme-statik-denetim.test.ts` (177 satir): _sembol yok_
 - `tests/sw-gezinme-taze-sayfa.test.ts` (312 satir): _sembol yok_
 - `tests/sw-yenileme-bayragi.test.ts` (106 satir): _sembol yok_
 - `tests/tarihsel-kur-otomatik-ve-toplu-guncelleme.test.ts` (364 satir): _sembol yok_
