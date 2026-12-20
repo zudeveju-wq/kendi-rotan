@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import Decimal from "decimal.js";
+import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { suggestUnitPrice } from "@/components/dashboard/recordCost";
 import { canonicalLocaleDecimal, parseLocaleDecimal } from "@/components/dashboard/recordSanitizers";
@@ -102,6 +103,7 @@ export function HoldingEditSheet({
   const sealedDate = holding.tradeDate ?? "2026-01-15";
   const sealedFx = isPrivacyMode ? "" : trimTrailingZeros(fx);
   const fxRequest = useRef(0);
+  const openedAdoptionSeqRef = useRef(getExternalAdoptionSeq());
   const quantityRef = useRef(quantity);
   const unitPriceRef = useRef(unitPrice);
   const currencyRef = useRef(currency);
@@ -209,6 +211,10 @@ export function HoldingEditSheet({
 
   const save = (event: React.FormEvent) => {
     event.preventDefault();
+    if (getExternalAdoptionSeq() !== openedAdoptionSeqRef.current) {
+      onClose();
+      return;
+    }
     setError(null);
     try {
       onSave({

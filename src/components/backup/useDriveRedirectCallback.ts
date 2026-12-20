@@ -1,25 +1,36 @@
 "use client";
 
 import { useEffect, useRef, type MutableRefObject } from "react";
+import { beginGuardedAction } from "@/components/dashboard/externalAdoptionSignal";
+import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { handleRedirectAuthCallback } from "@/lib/backup/googleDriveBackup";
 import {
   clearPendingDriveIntent,
-  consumePendingDriveIntent,
+  consumePendingDriveIntentRecord,
   formatBackupErrorMessage,
 } from "./backupUiHelpers";
 import { enableDriveAutoSyncOnFirstConnect, updateDriveSyncMeta } from "./driveAutoSyncState";
 import { completeDriveRefresh, completeDriveSwitch } from "./driveBackupFlowHelpers";
+import {
+  EXTERNAL_ADOPT_REDIRECT_RESTORE_CANCEL_MESSAGE,
+  readCurrentPersistedSemanticFingerprint,
+} from "./redirectRestoreFingerprint";
 import type { DriveAutoSyncController } from "./useDriveAutoSync";
 
 export interface UseDriveRedirectCallbackParams {
+  stateRef: MutableRefObject<StoredAppState>;
   autoSyncRef: MutableRefObject<DriveAutoSyncController>;
   executeDriveBackupWithToken: (token: string) => Promise<void>;
-  executeDriveRestoreWithToken: (token: string) => Promise<void>;
+  executeDriveRestoreWithToken: (
+    token: string,
+    options?: { startedAdoptionSeq?: number; forcePreview?: boolean },
+  ) => Promise<void>;
   setErrorMsg: (message: string | null) => void;
   showToast: (message: string, variant: "success" | "info" | "warning") => void;
 }
 
 export function useDriveRedirectCallback({
+  stateRef,
   autoSyncRef,
   executeDriveBackupWithToken,
   executeDriveRestoreWithToken,
@@ -55,11 +66,34 @@ export function useDriveRedirectCallback({
       enableDriveAutoSyncOnFirstConnect();
       updateDriveSyncMeta({ sessionNeedsRefresh: false });
 
-      const pendingIntent = consumePendingDriveIntent();
+      const pending = consumePendingDriveIntentRecord();
+      const pendingIntent = pending?.intent ?? null;
       if (pendingIntent === "backup") {
         void executeDriveBackupWithToken(token);
       } else if (pendingIntent === "restore") {
-        void executeDriveRestoreWithToken(token);
+        const action = beginGuardedAction(stateRef.current);
+        if (pending?.stateFingerprint) {
+          const currentFingerprint = await readCurrentPersistedSemanticFingerprint(action.startState);
+          if (
+            !action.assertNotAdopted(() => {
+              setErrorMsg(EXTERNAL_ADOPT_REDIRECT_RESTORE_CANCEL_MESSAGE);
+              showToast(EXTERNAL_ADOPT_REDIRECT_RESTORE_CANCEL_MESSAGE, "info");
+            })
+          ) {
+            return;
+          }
+          if (!currentFingerprint || currentFingerprint !== pending.stateFingerprint) {
+            setErrorMsg(EXTERNAL_ADOPT_REDIRECT_RESTORE_CANCEL_MESSAGE);
+            showToast(EXTERNAL_ADOPT_REDIRECT_RESTORE_CANCEL_MESSAGE, "info");
+            return;
+          }
+          void executeDriveRestoreWithToken(token, { startedAdoptionSeq: action.startSeq });
+        } else {
+          void executeDriveRestoreWithToken(token, {
+            forcePreview: true,
+            startedAdoptionSeq: action.startSeq,
+          });
+        }
       } else if (pendingIntent === "refresh") {
         void completeDriveRefresh(autoSyncRef.current.flushPendingPushNow, token, showToast).catch(
           (error) => {
@@ -77,5 +111,5 @@ export function useDriveRedirectCallback({
         showToast("Google Drive bağlantısı hazır.", "info");
       }
     })();
-  }, [autoSyncRef, executeDriveBackupWithToken, executeDriveRestoreWithToken, setErrorMsg, showToast]);
+  }, [autoSyncRef, executeDriveBackupWithToken, executeDriveRestoreWithToken, setErrorMsg, showToast, stateRef]);
 }

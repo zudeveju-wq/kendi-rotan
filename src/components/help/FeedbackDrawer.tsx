@@ -116,6 +116,7 @@ export function FeedbackDrawer({
       subtitle={initialErrorCode ? `İlgili kod: ${initialErrorCode}` : undefined}
       ariaLabel="Sorun Bildir ve Geri Bildirim"
       dataTestId="feedback-drawer"
+      closeOnExternalAdopt={false}
       footer={
         <div className="flex flex-wrap items-center gap-2">
           <a

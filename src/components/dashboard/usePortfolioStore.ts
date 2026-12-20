@@ -9,6 +9,7 @@ import {
 import { isValidDeviceId } from "@/core/finance/anonymousSession";
 import { markLocalDataUpdatedAt } from "@/components/backup/driveAutoSyncState";
 import { publishCrossTabMessage } from "./crossTabSync";
+import { bumpExternalAdoptionSeq } from "./externalAdoptionSignal";
 import {
   convertTryToDisplay, createDefaultState, derivePortfolioMetrics,
   SSR_PLACEHOLDER_DEVICE_ID,
@@ -18,8 +19,7 @@ import { useBesBasketBridge } from "./useBesBasketBridge";
 import { useDebtActions } from "./useDebtActions";
 import {
   buildDurableRestoredState, generateDeviceId, hydrateStoredAppState,
-  installStorageForegroundGuard, parseStoredAppState, savePreRestoreEmergencySnapshot,
-  writeStoredAppState,
+  installStorageForegroundGuard, parseStoredAppState, savePreRestoreEmergencySnapshot, writeStoredAppState,
 } from "./portfolioStoreStorage";
 import { shouldBlockCorruptStorageWrite } from "./storageCorruptionGuard";
 import { useStorageProtectionLock } from "./useStorageProtectionLock";
@@ -176,7 +176,7 @@ export function usePortfolioStore() {
       onAdoptExternalRaw: (raw) => {
         lastPersistedRawRef.current = raw; skipNextPersistRef.current = true; storageLock.unlock();
         setStateAtomic((prev) => parseStoredAppState(raw, prev) ?? prev);
-        dismissUndo(); setExternalAdoptSeq((seq) => seq + 1);
+        dismissUndo(); setExternalAdoptSeq(bumpExternalAdoptionSeq());
       },
       onDetectUnreadableExternalRaw: (raw) => {
         lastPersistedRawRef.current = raw; skipNextPersistRef.current = true; storageLock.lock();

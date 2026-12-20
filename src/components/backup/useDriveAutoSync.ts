@@ -1,29 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
-import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
-import { hasPersonalVaultData } from "@/components/dashboard/vaultConflictMerge";
-import { useActionToast } from "@/components/ui/ActionToastProvider";
-import { summarizeBackupEnvelope } from "@/lib/backup/backupEnvelope";
-import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
 import {
-  authorizeGoogleDrive,
-  downloadBackupFromDrive,
-  trySilentAccessToken,
-} from "@/lib/backup/googleDriveBackup";
+  EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE,
+  subscribeExternalAdoption,
+} from "@/components/dashboard/externalAdoptionSignal";
+import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { useActionToast } from "@/components/ui/ActionToastProvider";
+import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
+import { authorizeGoogleDrive } from "@/lib/backup/googleDriveBackup";
 import {
   formatBackupErrorMessage,
   savePendingDriveIntent,
   type PendingRestorePreview,
 } from "./backupUiHelpers";
 import {
-  buildStateChangeSignature,
   canAutoPushState,
-  recordDriveRestoreSynced,
   runDriveAutoPush,
   runDriveSmartPullCheck,
 } from "./driveAutoSyncEngine";
+import {
+  runConfirmRemotePreview,
+  runLoadNewerRemoteBackup,
+} from "./driveAutoSyncRemoteActions";
 import {
   DEFAULT_DRIVE_SYNC_META,
   DRIVE_AUTO_PUSH_DEBOUNCE_MS,
@@ -33,7 +32,6 @@ import {
   enableDriveAutoSyncOnFirstConnect,
   getDriveWriteBrakeRemainingMs,
   isDriveWriteBrakeActive,
-  isLocalDataNewerThanBackup,
   readDriveAutoSyncEnabled,
   readDriveSyncMeta,
   updateDriveSyncMeta,
@@ -104,11 +102,15 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
   const [conflictBranches, setConflictBranches] = useState<DriveVersionSummary[]>([]);
   const [previousVersions, setPreviousVersions] = useState<DriveVersionSummary[]>([]);
   const [pendingRemotePreview, setPendingRemotePreview] = useState<PendingRestorePreview | null>(null);
+  const pendingRemotePreviewRef = useRef<PendingRestorePreview | null>(null);
+  pendingRemotePreviewRef.current = pendingRemotePreview;
   const [remoteActionBusy, setRemoteActionBusy] = useState(false);
   const [remoteActionError, setRemoteActionError] = useState<string | null>(null);
 
   const stateRef = useRef(state);
   stateRef.current = state;
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
   const storageProtectionLockedRef = useRef(storageProtectionLocked);
   storageProtectionLockedRef.current = storageProtectionLocked;
   const onRestoreRef = useRef(onRestoreState);
@@ -139,9 +141,16 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
 
   useEffect(() => {
     syncFromStorage();
-    if (typeof window === "undefined") return;
+    const unsubscribeAdopt = subscribeExternalAdoption(() => {
+      if (!pendingRemotePreviewRef.current) return;
+      setPendingRemotePreview(null);
+      setRemoteActionError(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
+      showToastRef.current(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
+    });
+    if (typeof window === "undefined") return () => unsubscribeAdopt();
     window.addEventListener(DRIVE_SYNC_META_EVENT, syncFromStorage);
     return () => {
+      unsubscribeAdopt();
       window.removeEventListener(DRIVE_SYNC_META_EVENT, syncFromStorage);
       cancelPendingPush();
     };
@@ -303,65 +312,34 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
     }
   }, [flushPendingPushNow, showToast, triggerSmartPullCheck]);
 
-  const loadNewerRemoteBackup = useCallback(async () => {
-    setRemoteActionBusy(true);
-    setRemoteActionError(null);
-    try {
-      let token = await trySilentAccessToken();
-      if (!token) {
-        savePendingDriveIntent("restore");
-        const auth = await authorizeGoogleDrive();
-        if (auth.status === "redirecting") return;
-        token = auth.accessToken;
-      }
-      let capturedFileId: string | null = null;
-      let capturedModifiedTime: string | null = null;
-      let capturedChecksum: string | null = null;
-      const envelope = await downloadBackupFromDrive(token, {
-        passphrase: getUnlockedDriveSessionPassphrase() ?? undefined,
-        onMetadata: (meta) => {
-          capturedFileId = meta.id;
-          capturedModifiedTime = meta.modifiedTime;
-          capturedChecksum = meta.remoteChecksum ?? null;
-        },
-      });
-      const summary = summarizeBackupEnvelope(envelope);
-      const currentState = stateRef.current;
-      const resolvedModifiedTime = capturedModifiedTime ?? newerRemoteBackup?.modifiedTime ?? envelope.exportedAt;
-      const resolvedChecksum = capturedChecksum ?? envelope.checksumSha256;
-      if (isDemoDataActive(currentState) || !hasPersonalVaultData(currentState)) {
-        lastSignatureRef.current = buildStateChangeSignature({ ...currentState, ...envelope.payload });
-        onRestoreRef.current(envelope.payload);
-        recordDriveRestoreSynced({ exportedAt: envelope.exportedAt, remoteFileId: capturedFileId, remoteModifiedTime: resolvedModifiedTime, checksumSha256: resolvedChecksum });
-        setNewerRemoteBackup(null);
-        showToast("Google Drive'daki güncel yedek tek tıkla geri yüklendi.", "success");
-        return;
-      }
-      const check = isLocalDataNewerThanBackup({ backupExportedAt: envelope.exportedAt, state: currentState, meta: readDriveSyncMeta() });
-      setPendingRemotePreview({
-        source: "drive", envelope, summary, remoteFileId: capturedFileId,
-        remoteModifiedTime: resolvedModifiedTime, remoteChecksum: resolvedChecksum,
-        localNewerWarning: check.isLocalNewer, localUpdatedAt: check.localTimestamp,
-      });
-    } catch (error) {
-      setRemoteActionError(
-        formatBackupErrorMessage(error, "Google Drive yedeği yüklenemedi. Mevcut verileriniz korundu."),
-      );
-    } finally {
-      setRemoteActionBusy(false);
-    }
-  }, [newerRemoteBackup, showToast]);
+  const loadNewerRemoteBackup = useCallback(
+    () =>
+      runLoadNewerRemoteBackup({
+        stateRef,
+        onRestoreRef,
+        lastSignatureRef,
+        newerRemoteBackup,
+        setNewerRemoteBackup,
+        setPendingRemotePreview,
+        setRemoteActionBusy,
+        setRemoteActionError,
+        showToast,
+      }),
+    [newerRemoteBackup, showToast],
+  );
 
   const confirmRemotePreview = useCallback(() => {
     if (!pendingRemotePreview) return;
-    const { envelope, remoteFileId, remoteModifiedTime, remoteChecksum } = pendingRemotePreview;
-    setPendingRemotePreview(null);
-    setNewerRemoteBackup(null);
-    setRemoteActionError(null);
-    lastSignatureRef.current = buildStateChangeSignature({ ...stateRef.current, ...envelope.payload });
-    onRestoreRef.current(envelope.payload);
-    recordDriveRestoreSynced({ exportedAt: envelope.exportedAt, remoteFileId, remoteModifiedTime: remoteModifiedTime ?? newerRemoteBackup?.modifiedTime ?? envelope.exportedAt, checksumSha256: remoteChecksum ?? envelope.checksumSha256 });
-    showToast("Google Drive yedeği başarıyla geri yüklendi.", "success");
+    runConfirmRemotePreview(pendingRemotePreview, {
+      stateRef,
+      onRestoreRef,
+      lastSignatureRef,
+      newerRemoteBackup,
+      setNewerRemoteBackup,
+      setPendingRemotePreview,
+      setRemoteActionError,
+      showToast,
+    });
   }, [newerRemoteBackup, pendingRemotePreview, showToast]);
 
   const cancelRemotePreview = useCallback(() => {

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
+import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { tr } from "@/content/tr";
 import {
   calculateBesSettlementDate,
@@ -60,6 +62,7 @@ export function BesExtraContributionForm({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { showToast } = useActionToast();
 
   const selectedContract = contracts.find((c) => c.id === contractId) ?? null;
 
@@ -109,6 +112,7 @@ export function BesExtraContributionForm({
     setSubmitting(true);
     setError(null);
     setFeedback(null);
+    const startSeq = getExternalAdoptionSeq();
     try {
       const unitPricesBySymbol = settleImmediately
         ? await collectUnitPricesForSymbols([
@@ -116,16 +120,23 @@ export function BesExtraContributionForm({
             ...(selectedContract.stateSymbol ? [selectedContract.stateSymbol] : []),
           ])
         : undefined;
-      onSubmitExtra({
-        contractId: selectedContract.id,
-        amountTry: parsedAmount.toFixed(2),
-        paymentDate,
-        paymentMethod,
-        settlementDays: settleImmediately ? 0 : Number(settlementDays),
-        settleImmediately,
-        unitPricesBySymbol,
-        note: note.trim() || undefined,
-      });
+      const committed = runIfNotAdopted(startSeq, () =>
+        onSubmitExtra({
+          contractId: selectedContract.id,
+          amountTry: parsedAmount.toFixed(2),
+          paymentDate,
+          paymentMethod,
+          settlementDays: settleImmediately ? 0 : Number(settlementDays),
+          settleImmediately,
+          unitPricesBySymbol,
+          note: note.trim() || undefined,
+        }),
+      );
+      if (!committed) {
+        showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info");
+        setSubmitting(false);
+        return;
+      }
       setAmountTry("");
       setNote("");
       setFeedback(settleImmediately ? tr.bes.successExtraSettled : tr.bes.successExtraPending);

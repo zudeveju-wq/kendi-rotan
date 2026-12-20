@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
+import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { tr } from "@/content/tr";
 import type { BesContract } from "@/core/finance";
 import { quoteUnitPrice, useBesFundPriceAutofill } from "./besFundPrice";
@@ -38,6 +40,7 @@ export function BesStateContributionUpdateForm({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { showToast } = useActionToast();
 
   const emptyFunds = useMemo(() => [], []);
   useBesFundPriceAutofill({
@@ -68,6 +71,7 @@ export function BesStateContributionUpdateForm({
     setSubmitting(true);
     setError(null);
     setFeedback(null);
+    const startSeq = getExternalAdoptionSeq();
     try {
       const unitPricesBySymbol: Record<string, string> = {};
       const normalizedSymbol =
@@ -87,15 +91,22 @@ export function BesStateContributionUpdateForm({
       const parsedPrincipal = statePrincipalTry.trim()
         ? parseNonNegativeAmount(statePrincipalTry)
         : null;
-      onSaveStateUpdate({
-        asOfDate,
-        stateContributionBalanceTry: parsedStateAmount.toFixed(2),
-        statePrincipalTry:
-          parsedPrincipal && parsedPrincipal.gt(0) ? parsedPrincipal.toFixed(2) : null,
-        trackWithBefas,
-        stateSymbol: normalizedSymbol,
-        unitPricesBySymbol,
-      });
+      const committed = runIfNotAdopted(startSeq, () =>
+        onSaveStateUpdate({
+          asOfDate,
+          stateContributionBalanceTry: parsedStateAmount.toFixed(2),
+          statePrincipalTry:
+            parsedPrincipal && parsedPrincipal.gt(0) ? parsedPrincipal.toFixed(2) : null,
+          trackWithBefas,
+          stateSymbol: normalizedSymbol,
+          unitPricesBySymbol,
+        }),
+      );
+      if (!committed) {
+        showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info");
+        setSubmitting(false);
+        return;
+      }
       setFeedback(tr.besExtra.successStateUpdated);
       window.setTimeout(() => setSubmitting(false), 350);
     } catch (err) {

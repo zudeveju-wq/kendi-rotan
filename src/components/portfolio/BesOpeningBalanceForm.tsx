@@ -3,15 +3,12 @@
 import React, { useMemo, useState } from "react";
 import Decimal from "decimal.js";
 import { tr } from "@/content/tr";
+import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
+import { useActionToast } from "@/components/ui/ActionToastProvider";
 import type { BesContract, BesContractFundInput } from "@/core/finance";
 import { quoteUnitPrice, useBesFundPriceAutofill } from "./besFundPrice";
 import { BesStateContributionFields } from "./BesStateContributionFields";
-import {
-  collectUnitPricesForSymbols,
-  getTodayIso,
-  parseNonNegativeAmount,
-  parsePositiveAmount,
-} from "./besUiHelpers";
+import { collectUnitPricesForSymbols, getTodayIso, parseNonNegativeAmount, parsePositiveAmount } from "./besUiHelpers";
 import { useBesFormGate } from "./useBesFormGate";
 
 type OpeningInputMode = "TOTAL" | "BY_FUND";
@@ -87,6 +84,7 @@ export function BesOpeningBalanceForm({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { showToast } = useActionToast();
   const { showValidation, markTouched, markSubmitted } = useBesFormGate();
 
   useBesFundPriceAutofill({
@@ -134,6 +132,7 @@ export function BesOpeningBalanceForm({
     setSubmitting(true);
     setError(null);
     setFeedback(null);
+    const startSeq = getExternalAdoptionSeq();
     try {
       const unitPricesBySymbol: Record<string, string> = {};
       const missingSymbols: string[] = [];
@@ -160,25 +159,24 @@ export function BesOpeningBalanceForm({
         }
       }
       const updatedFunds = mode === "BY_FUND" ? buildWeightsFromFundRows(fundRows) ?? undefined : undefined;
-      const parsedPartPrincipal = participantPrincipal.trim()
-        ? parseNonNegativeAmount(participantPrincipal)
-        : null;
-      const parsedStatePrincipal = statePrincipalTry.trim()
-        ? parseNonNegativeAmount(statePrincipalTry)
-        : null;
-      onSaveOpening({
+      const parsedPartPrincipal = participantPrincipal.trim() ? parseNonNegativeAmount(participantPrincipal) : null;
+      const parsedStatePrincipal = statePrincipalTry.trim() ? parseNonNegativeAmount(statePrincipalTry) : null;
+      const committed = runIfNotAdopted(startSeq, () => onSaveOpening({
         asOfDate,
         participantBalanceTry: effectiveParticipantTotal.toFixed(2),
-        participantPrincipalTry:
-          parsedPartPrincipal && parsedPartPrincipal.gt(0) ? parsedPartPrincipal.toFixed(2) : null,
+        participantPrincipalTry: parsedPartPrincipal && parsedPartPrincipal.gt(0) ? parsedPartPrincipal.toFixed(2) : null,
         stateContributionBalanceTry: parsedStateAmount.toFixed(2),
-        statePrincipalTry:
-          parsedStatePrincipal && parsedStatePrincipal.gt(0) ? parsedStatePrincipal.toFixed(2) : null,
+        statePrincipalTry: parsedStatePrincipal && parsedStatePrincipal.gt(0) ? parsedStatePrincipal.toFixed(2) : null,
         trackStateWithBefas: includeState,
         stateSymbol: normalizedStateSymbol,
         unitPricesBySymbol,
         updatedFunds,
-      });
+      }));
+      if (!committed) {
+        showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info");
+        setSubmitting(false);
+        return;
+      }
       setParticipantTotal("");
       setStateAmountTry("0");
       setFundRows((prev) => prev.map((row) => ({ ...row, amountTry: "" })));

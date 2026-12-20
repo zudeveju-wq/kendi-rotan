@@ -41,6 +41,7 @@ export function HowToUseModal({ onClose }: { onClose: () => void }) {
       title="Nasıl Kullanılır?"
       ariaLabel="Nasıl Kullanılır?"
       dataTestId="how-to-use-modal"
+      closeOnExternalAdopt={false}
       closeTestId="how-to-use-close"
       dialogId="how-to-use-dialog"
       panelClassName="kr-tabular"
