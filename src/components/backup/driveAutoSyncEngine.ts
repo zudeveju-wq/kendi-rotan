@@ -1,5 +1,7 @@
 import { recordBlackBoxEvent } from "@/core/observability/blackBox";
 import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
+import { beginVersionBusy, endVersionBusy } from "@/components/pwa/versionBusyGuard";
 import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
@@ -33,6 +35,7 @@ import { prepareVersionedDriveUpload } from "./driveVersionedWriteHelper";
 export { buildStateChangeSignature, isBrowserOnline, recordDriveRestoreSynced };
 
 export function canAutoPushState(state: StoredAppState, options?: { storageProtectionLocked?: boolean }): boolean {
+  if (isVersionWriteBlocked()) return false;
   if (shouldBlockDriveAutoPushForStorageLock({ storageProtectionLocked: options?.storageProtectionLocked, isPersistedUnreadable: isPersistedStorageUnreadable() })) {
     return false;
   }
@@ -48,6 +51,7 @@ export interface DriveAutoPushResult {
   needsFollowUpPush?: boolean;
   staleIgnored?: boolean;
   pausedReason?:
+    | "version_stale"
     | "storage_protection_locked"
     | "e2ee_passphrase_required"
     | "account_uncertain"
@@ -89,9 +93,8 @@ export async function runDriveAutoPush(
         options.isStorageProtectionLocked?.() ?? options.storageProtectionLocked,
       isPersistedUnreadable: isPersistedStorageUnreadable(),
     });
-  if (isStorageLockedNow()) {
-    return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
-  }
+  if (isVersionWriteBlocked()) return { pushed: false, savedAt: null, pausedReason: "version_stale" };
+  if (isStorageLockedNow()) return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
   if (!canAutoPushState(state, { storageProtectionLocked: options.isStorageProtectionLocked?.() ?? options.storageProtectionLocked })) {
     return { pushed: false, savedAt: null };
   }
@@ -116,11 +119,11 @@ export async function runDriveAutoPush(
     if (!current.dirtyAt) updateDriveSyncMeta({ dirtyAt: new Date().toISOString() });
     return { pushed: false, savedAt: null };
   }
+  beginVersionBusy();
   try {
     const token = accessTokenOverride ?? (await trySilentAccessToken());
-    if (isStorageLockedNow()) {
-      return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
-    }
+    if (isVersionWriteBlocked()) return { pushed: false, savedAt: null, pausedReason: "version_stale" };
+    if (isStorageLockedNow()) return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
     if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
       return { pushed: false, savedAt: null, needsFollowUpPush: true, staleIgnored: true };
     }
@@ -145,9 +148,8 @@ export async function runDriveAutoPush(
       explicitManual: false,
     });
     const currentMeta = readDriveSyncMeta();
-    if (isStorageLockedNow()) {
-      return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
-    }
+    if (isVersionWriteBlocked()) return { pushed: false, savedAt: null, pausedReason: "version_stale" };
+    if (isStorageLockedNow()) return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
     if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
       return { pushed: false, savedAt: null, needsFollowUpPush: true, staleIgnored: true };
     }
@@ -182,9 +184,8 @@ export async function runDriveAutoPush(
       };
     }
 
-    if (isStorageLockedNow()) {
-      return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
-    }
+    if (isVersionWriteBlocked()) return { pushed: false, savedAt: null, pausedReason: "version_stale" };
+    if (isStorageLockedNow()) return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
     if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
       return { pushed: false, savedAt: null, needsFollowUpPush: true, staleIgnored: true };
     }
@@ -220,8 +221,11 @@ export async function runDriveAutoPush(
       e2eeEnabled: prepared.mode === "encrypted_v1",
       e2eeSyncPaused: false,
     });
-    return { pushed: true, savedAt, needsFollowUpPush: hasNewerLocalMutation };
+    return { pushed: true, savedAt, needsFollowUpPush: hasNewerLocalMutation && !isVersionWriteBlocked() };
   } catch (error) {
+    if (error instanceof GoogleDriveError && error.code === "VERSION_STALE") {
+      return { pushed: false, savedAt: null, pausedReason: "version_stale" };
+    }
     if (isStaleSession()) {
       return { pushed: false, savedAt: null, staleIgnored: true };
     }
@@ -247,6 +251,8 @@ export async function runDriveAutoPush(
       savedAt: null,
       ...(isQuotaOrRate ? { pausedReason: "quota_or_rate_limited" as const } : {}),
     };
+  } finally {
+    endVersionBusy();
   }
 }
 

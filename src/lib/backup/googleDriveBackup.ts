@@ -1,10 +1,6 @@
 import { isUnifiedVaultEnvelopeV2 } from "@/core/crypto";
-import {
-  BackupError,
-  parseAndValidateBackupEnvelope,
-  serializeBackupEnvelope,
-  type BackupEnvelope,
-} from "./backupEnvelope";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
+import { BackupError, parseAndValidateBackupEnvelope, serializeBackupEnvelope, type BackupEnvelope } from "./backupEnvelope";
 import type { RemoteDriveInspection } from "./driveBackupModePolicy";
 import { readBoundedDriveText } from "./driveUploadRecovery";
 import {
@@ -236,6 +232,8 @@ export async function uploadBackupToDrive(
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n` +
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${json}\r\n--${boundary}--`;
 
+  const prePostGate = evaluateVersionWriteGate();
+  if (prePostGate.blocked) throw new GoogleDriveError("VERSION_STALE", prePostGate.message ?? VERSION_STALE_BLOCK_MESSAGE);
   try {
     const response = await driveFetch(`${DRIVE_UPLOAD_URL}?uploadType=multipart&fields=id,modifiedTime`, accessToken, {
       method: "POST",

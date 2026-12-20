@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -40,7 +41,7 @@ export function CashflowEditSheet({
   entry: CashflowEntry;
   linkedStartMonth?: string;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
-  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
   onClose: () => void;
   onSave: (patch: CashflowEditPatch) => void;
 }) {
@@ -83,6 +84,7 @@ export function CashflowEditSheet({
         currency: "TRY",
         note: note.trim(),
       });
+      if (isVersionWriteBlocked()) return;
       onClose();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Kayıt güncellenemedi.";

@@ -16,6 +16,7 @@
 - `API /api/market-prices` -> `src/app/api/market-prices/route.ts`
 - `API /api/market-prices/search` -> `src/app/api/market-prices/search/route.ts`
 - `API /api/stats/anonymous` -> `src/app/api/stats/anonymous/route.ts`
+- `API /api/version` -> `src/app/api/version/route.ts`
 - `Sayfa /ayarlar` -> `src/app/ayarlar/page.tsx`
 - `Sayfa /gizlilik` -> `src/app/gizlilik/page.tsx`
 - `Sayfa /kullanim-kosullari` -> `src/app/kullanim-kosullari/page.tsx`
@@ -44,6 +45,7 @@
 - `src/app/api/market-prices/route.ts` (68 satir): `dynamic`, `GET`
 - `src/app/api/market-prices/search/route.ts` (48 satir): `dynamic`, `GET`
 - `src/app/api/stats/anonymous/route.ts` (237 satir): `dynamic`, `GET`, `POST`
+- `src/app/api/version/route.ts` (41 satir): `dynamic`, `GET`, `POST`, `PUT`, `PATCH`, `DELETE`
 - `src/app/ayarlar/page.tsx` (10 satir): _sembol yok_
 - `src/app/error.tsx` (72 satir): `AppRouteErrorProps`
 - `src/app/gizlilik/page.tsx` (132 satir): `metadata`
@@ -59,21 +61,21 @@
 - `src/components/backup/RestorePreviewConfirmCard.tsx` (126 satir): `RestorePreviewConfirmCardProps`, `RestorePreviewConfirmCard`
 - `src/components/backup/VaultRecoverySetupPreview.tsx` (194 satir): `VaultRecoverySetupPreviewProps`, `VaultRecoverySetupPreview`
 - `src/components/backup/backupUiHelpers.ts` (230 satir): `DRIVE_LAST_BACKUP_STORAGE_KEY`, `DRIVE_PENDING_INTENT_STORAGE_KEY`, `STORAGE_QUOTA_RESTORE_WARNING`, `DrivePendingIntent`, `PendingDriveIntentRecord`, `VerifiedDriveWriteBaseline`, `PendingRestorePreview`, `readLastDriveBackupAt`, `writeLastDriveBackupAt`, `savePendingDriveIntent`, `clearPendingDriveIntent`, `consumePendingDriveIntentRecord`, `consumePendingDriveIntent`, `formatBackupDateTimeTr`, `formatBackupErrorMessage`, `resolveFileExportFeedback`, `buildSystemBrowserSettingsUrl`
-- `src/components/backup/driveAutoSyncEngine.ts` (355 satir): `canAutoPushState`, `DriveAutoPushResult`, `runDriveAutoPush`, `DriveSmartPullOutcome`, `runDriveSmartPullCheck`
+- `src/components/backup/driveAutoSyncEngine.ts` (361 satir): `canAutoPushState`, `DriveAutoPushResult`, `runDriveAutoPush`, `DriveSmartPullOutcome`, `runDriveSmartPullCheck`
 - `src/components/backup/driveAutoSyncHelpers.ts` (88 satir): `isBrowserOnline`, `buildStateChangeSignature`, `recordDriveRestoreSynced`
-- `src/components/backup/driveAutoSyncRemoteActions.ts` (149 satir): `DriveAutoSyncRemoteDeps`, `runLoadNewerRemoteBackup`, `runConfirmRemotePreview`
+- `src/components/backup/driveAutoSyncRemoteActions.ts` (174 satir): `DriveAutoSyncRemoteDeps`, `runLoadNewerRemoteBackup`, `runConfirmRemotePreview`
 - `src/components/backup/driveAutoSyncState.ts` (331 satir): `DRIVE_AUTO_SYNC_ENABLED_KEY`, `DRIVE_DISCONNECTED_FLAG_KEY`, `DRIVE_SYNC_META_STORAGE_KEY`, `DRIVE_WRITE_BRAKE_UNTIL_KEY`, `DRIVE_SYNC_META_EVENT`, `DRIVE_AUTO_PUSH_DEBOUNCE_MS`, `DRIVE_PULL_THROTTLE_MS`, `PORTFOLIO_DELETE_UNDO_WINDOW_MS`, `DriveSyncMeta`, `DriveFreshnessStatus`, `DEFAULT_DRIVE_SYNC_META`, `dispatchDriveSyncMetaEvent`, `readDriveAutoSyncEnabled`, `hasDriveAutoSyncPreference`, `clearDriveDisconnectedFlag`, `markDriveDisconnected`, `writeDriveAutoSyncEnabled`, `enableDriveAutoSyncOnFirstConnect`, `readDriveSyncMeta`, `updateDriveSyncMeta`, `markLocalDataUpdatedAt`, `resetDriveAccountSessionMeta`, `clearDriveSyncTracking`, `readDriveWriteBrakeUntil`, `getDriveWriteBrakeRemainingMs`, `isDriveWriteBrakeActive`, `engageDriveWriteBrake`, `clearDriveWriteBrake`, `isLocalDataNewerThanBackup`
 - `src/components/backup/driveBackupFlowHelpers.ts` (384 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `buildDriveBackupPayload`, `PreparedDriveUpload`, `prepareManualDriveBackupUpload`, `validateManualDriveBackupPreflight`, `syncDriveE2eeMetaAfterUpload`, `resolveDriveRestoreOutcome`
-- `src/components/backup/driveManualBackupActions.ts` (302 satir): `ManualDriveActionDeps`, `runManualDriveBackupWithToken`, `runManualDriveRestoreWithToken`, `confirmPendingRestoreAction`
+- `src/components/backup/driveManualBackupActions.ts` (348 satir): `ManualDriveActionDeps`, `runManualDriveBackupWithToken`, `runManualDriveRestoreWithToken`, `confirmPendingRestoreAction`
 - `src/components/backup/driveSessionMemory.ts` (74 satir): `setDriveSessionInactivityTimeoutForTests`, `unlockDriveSessionPassphrase`, `getUnlockedDriveSessionPassphrase`, `isDriveSessionUnlocked`, `lockDriveSessionPassphrase`, `subscribeDriveSessionLock`
 - `src/components/backup/driveSyncFreshness.ts` (119 satir): `parseValidIsoMs`, `findLatestStateRecordTimestamp`, `evaluateDriveSyncFreshness`, `isLocalDataNewerThanBackup`
 - `src/components/backup/driveVersionedWriteHelper.ts` (172 satir): `PrepareVersionedDriveUploadResult`, `prepareVersionedDriveUpload`
 - `src/components/backup/redirectRestoreFingerprint.ts` (153 satir): `EXTERNAL_ADOPT_REDIRECT_RESTORE_CANCEL_MESSAGE`, `SEMANTIC_SIGNATURE_EXCLUDED_TOP_LEVEL_KEYS`, `SEMANTIC_SIGNATURE_EXCLUDED_HOLDING_KEYS`, `buildSemanticRestoreSignature`, `computeSemanticStateFingerprint`, `readCurrentPersistedSemanticFingerprint`
-- `src/components/backup/useDriveAndFileBackup.ts` (355 satir): `BackupBusyAction`, `useDriveAndFileBackup`
+- `src/components/backup/useDriveAndFileBackup.ts` (359 satir): `BackupBusyAction`, `useDriveAndFileBackup`
 - `src/components/backup/useDriveAutoSync.ts` (372 satir): `NewerRemoteDriveBackup`, `UseDriveAutoSyncOptions`, `DriveAutoSyncController`, `useDriveAutoSync`
 - `src/components/backup/useDriveAutoSyncLifecycle.ts` (172 satir): `ManualSyncCompleteOptions`, `applyManualDriveSyncComplete`, `UseDriveAutoSyncLifecycleParams`, `useDriveAutoSyncLifecycle`
-- `src/components/backup/useDriveRedirectCallback.ts` (115 satir): `UseDriveRedirectCallbackParams`, `useDriveRedirectCallback`
-- `src/components/backup/useFileBackupActions.ts` (105 satir): `UseFileBackupActionsParams`, `createFileBackupActions`
+- `src/components/backup/useDriveRedirectCallback.ts` (134 satir): `UseDriveRedirectCallbackParams`, `useDriveRedirectCallback`
+- `src/components/backup/useFileBackupActions.ts` (125 satir): `UseFileBackupActionsParams`, `createFileBackupActions`
 - `src/components/charts/BenchmarkCompareChartSvg.tsx` (278 satir): `BENCHMARK_PORTFOLIO_COLOR`, `BENCHMARK_TARGET_COLOR`, `BENCHMARK_ZERO_COLOR`, `BENCHMARK_SVG_FRAME`, `BenchmarkHoverReadout`, `formatBenchmarkQuoteTr`, `formatSignedPctTr`, `formatAxisPctTr`, `BenchmarkCompareChartSvgProps`, `BenchmarkCompareChartSvg`
 - `src/components/charts/BenchmarkSummaryReadout.tsx` (129 satir): `BenchmarkSummaryReadout`
 - `src/components/charts/ChartRangeMinMaxBar.tsx` (79 satir): `ChartPeriodRange`, `computeChartPeriodRange`, `ChartRangeMinMaxBarProps`, `ChartRangeMinMaxBar`
@@ -89,12 +91,12 @@
 - `src/components/dashboard/BrandCompassMark.tsx` (70 satir): `BrandCompassMark`, `CompassTabIcon`
 - `src/components/dashboard/DashboardChrome.tsx` (208 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (70 satir): `DashboardHydratingSkeleton`
-- `src/components/dashboard/DashboardOverlays.tsx` (274 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
+- `src/components/dashboard/DashboardOverlays.tsx` (275 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DashboardSyncBadge.tsx` (159 satir): `DashboardSyncBadgeProps`, `SyncBadgeTone`, `resolveSyncBadgePresentation`, `DashboardSyncBadge`
 - `src/components/dashboard/DemoDataBanner.tsx` (40 satir): `DemoDataBannerProps`, `DemoDataBanner`
 - `src/components/dashboard/DemoStartConfirmDialog.tsx` (77 satir): `DemoStartConfirmDialogProps`, `DemoStartConfirmDialog`
 - `src/components/dashboard/DriveSyncAttentionBar.tsx` (90 satir): `openBackupSettingsSection`, `DriveSyncAttentionBarProps`, `DriveSyncAttentionBar`
-- `src/components/dashboard/Faz3Dashboard.tsx` (335 satir): `Faz3Dashboard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (348 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (240 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (57 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewCompassCard.tsx` (168 satir): `OverviewCompassCardProps`, `OverviewCompassCard`
@@ -108,8 +110,8 @@
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (333 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/StorageProtectionBanner.tsx` (46 satir): `StorageProtectionBannerProps`, `StorageProtectionBanner`
 - `src/components/dashboard/SupportFooter.tsx` (62 satir): `SupportFooterProps`, `SupportFooter`
-- `src/components/dashboard/ToolsTab.tsx` (97 satir): `ToolsTabProps`, `ToolsTab`
-- `src/components/dashboard/ToolsTabSections.tsx` (261 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsGuideGroup`, `ToolsAppSupportGroup`, `ToolsLegalGroup`, `ToolsDataImportGroup`
+- `src/components/dashboard/ToolsTab.tsx` (98 satir): `ToolsTabProps`, `ToolsTab`
+- `src/components/dashboard/ToolsTabSections.tsx` (267 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsGuideGroup`, `ToolsAppSupportGroup`, `ToolsLegalGroup`, `ToolsDataImportGroup`
 - `src/components/dashboard/VoluntarySupportCard.tsx` (96 satir): `VoluntarySupportCardProps`, `VoluntarySupportCard`
 - `src/components/dashboard/activeMonthCashflowSummary.ts` (42 satir): `ActiveMonthCashflowSummary`, `summarizeActiveMonthCashflow`
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
@@ -130,13 +132,14 @@
 - `src/components/dashboard/demoDataMode.ts` (57 satir): `isDemoDataActive`, `resolveParsedDemoFlag`, `clearDemoState`, `markRealDataState`
 - `src/components/dashboard/donationUrl.ts` (52 satir): `validateDonationUrl`
 - `src/components/dashboard/externalAdoptionSignal.ts` (73 satir): `EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE`, `EXTERNAL_ADOPT_BACKUP_CANCEL_MESSAGE`, `EXTERNAL_ADOPT_FORM_CLOSE_MESSAGE`, `EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE`, `getExternalAdoptionSeq`, `runIfNotAdopted`, `GuardedActionContext`, `beginGuardedAction`, `bumpExternalAdoptionSeq`, `subscribeExternalAdoption`
+- `src/components/dashboard/feedbackVersionGuard.ts` (32 satir): `guardFeedbackActions`
 - `src/components/dashboard/historicalFxClient.ts` (202 satir): `MAX_HISTORICAL_FX_CONCURRENCY`, `HistoricalFxFetchOptions`, `HistoricalFxBatchResult`, `parsePositiveFxRate`, `extractHistoricalFxFromPayload`, `clearHistoricalFxCache`, `fetchHistoricalUsdTryRate`, `fetchHistoricalUsdTryRates`
 - `src/components/dashboard/historicalFxReprice.ts` (221 satir): `HistoricalFxRefreshSummary`, `collectUniqueTradeDates`, `applyHistoricalFxRatesToHolding`, `applyHistoricalFxRatesToState`, `formatHistoricalFxRefreshToast`
 - `src/components/dashboard/linkedCashflowDateGuard.ts` (81 satir): `findLinkedRecurringTemplate`, `LINKED_CASHFLOW_DATE_ERROR_CODE`, `LinkedCashflowDateError`, `isLinkedCashflowDateError`, `isFlowDateWithinStartMonth`, `formatLinkedFirstOccurrenceDateError`, `assertLinkedCashflowDateWithinStartMonth`
 - `src/components/dashboard/marketPriceMerge.ts` (130 satir): `HoldingValuationContext`, `MergePricedHoldingOptions`, `mergePricedHolding`
 - `src/components/dashboard/marketPriceSync.ts` (378 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
 - `src/components/dashboard/portfolioStoreDefaults.ts` (272 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `BesBasketFundTemplate`, `BesBasketTemplate`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`, `derivePortfolioMetrics`
-- `src/components/dashboard/portfolioStoreStorage.ts` (375 satir): `PRE_RESTORE_BACKUP_STORAGE_KEY`, `PreRestoreEmergencySnapshot`, `PersistStateResult`, `generateDeviceId`, `parseStoredAppState`, `hasRealPersistedState`, `isPersistedStorageUnreadable`, `writeStoredAppState`, `savePreRestoreEmergencySnapshot`, `readPreRestoreEmergencySnapshot`, `quarantineCorruptStoredRaw`, `hydrateStoredAppState`, `buildDurableRestoredState`, `installStorageForegroundGuard`
+- `src/components/dashboard/portfolioStoreStorage.ts` (372 satir): `PRE_RESTORE_BACKUP_STORAGE_KEY`, `PreRestoreEmergencySnapshot`, `PersistStateResult`, `generateDeviceId`, `parseStoredAppState`, `hasRealPersistedState`, `isPersistedStorageUnreadable`, `writeStoredAppState`, `savePreRestoreEmergencySnapshot`, `readPreRestoreEmergencySnapshot`, `quarantineCorruptStoredRaw`, `hydrateStoredAppState`, `buildDurableRestoredState`, `installStorageForegroundGuard`
 - `src/components/dashboard/recordCost.ts` (140 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
 - `src/components/dashboard/recordCrud.ts` (383 satir): `sumMarketValueTry`, `sumSnapshotNetWorth`, `applyHoldingUpdate`, `applyCashflowUpdate`, `applySnapshotUpdate`, `applyQuickEntryUpdate`, `appendQuickEntry`
 - `src/components/dashboard/recordLifecycle.ts` (384 satir): `sanitizeQuickEntries`, `deleteHoldingRecord`, `deleteCashflowRecord`, `deleteSnapshotRecord`, `deleteQuickEntryRecord`, `restoreUndo`, `restoreStoredRecords`
@@ -147,7 +150,7 @@
 - `src/components/dashboard/recordTrade.ts` (398 satir): `applyPortfolioTrade`, `deleteTradeFromHolding`, `updateTradeInHolding`
 - `src/components/dashboard/recordTypes.ts` (183 satir): `HoldingRecord`, `PortfolioTradeSubmitInput`, `PortfolioTradeEditPatch`, `QuickEntryRecord`, `HoldingEditPatch`, `CashflowEditPatch`, `SnapshotEditPatch`, `QuickEntryEditPatch`, `UndoEntry`, `undoAmount`
 - `src/components/dashboard/recurringCashflowCommit.ts` (152 satir): `PreparedLinkedCashflowCommit`, `LinkedCashflowIdFactory`, `validateLinkedCashflowAndTemplatePreflight`, `prepareLinkedCashflowAndTemplate`, `applyLinkedCashflowCommitToState`, `buildNewCashflowEntry`
-- `src/components/dashboard/storageCorruptionGuard.ts` (78 satir): `CORRUPT_STATE_QUARANTINE_KEY`, `STORAGE_PROTECTION_BANNER_MESSAGE`, `STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE`, `isUnreadableStoredRaw`, `quarantineCorruptStoredRaw`, `shouldBlockCorruptStorageWrite`, `isPersistedStorageUnreadable`, `shouldBlockDriveAutoPushForStorageLock`
+- `src/components/dashboard/storageCorruptionGuard.ts` (80 satir): `CORRUPT_STATE_QUARANTINE_KEY`, `STORAGE_PROTECTION_BANNER_MESSAGE`, `STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE`, `isUnreadableStoredRaw`, `quarantineCorruptStoredRaw`, `shouldBlockCorruptStorageWrite`, `isPersistedStorageUnreadable`, `shouldBlockDriveAutoPushForStorageLock`
 - `src/components/dashboard/termDepositWrites.ts` (174 satir): `makeTermDepositId`, `addTermDepositToState`, `updateTermDepositInState`, `closeTermDepositInState`, `deleteTermDepositFromState`, `RenewTermDepositPayload`, `renewTermDepositInState`, `mergeTermDepositsDeterministically`
 - `src/components/dashboard/tradeDuplicateCheck.ts` (133 satir): `DuplicateTradeCandidate`, `DuplicateTradeMatch`, `findDuplicateManualTrade`
 - `src/components/dashboard/tryAmountInput.ts` (164 satir): `parseStrictTryAmount`, `buildSafeCashflowPatch`, `validateCashflowPreflight`, `validateRecurringTemplatePreflight`
@@ -157,51 +160,52 @@
 - `src/components/dashboard/useCloseOnExternalAdopt.ts` (47 satir): `useCloseOnExternalAdopt`
 - `src/components/dashboard/useCustomPortfolioActions.ts` (289 satir): `useCustomPortfolioActions`
 - `src/components/dashboard/useDashboardDerivedData.ts` (194 satir): `useDashboardDerivedData`
-- `src/components/dashboard/useDashboardFeedbackActions.ts` (364 satir): `useDashboardFeedbackActions`
-- `src/components/dashboard/useDebtActions.ts` (99 satir): `useDebtActions`
-- `src/components/dashboard/useDemoConfirmGuard.ts` (91 satir): `EXTERNAL_ADOPT_DEMO_CANCEL_MESSAGE`, `PendingDemoCommit`, `DemoConfirmGuardOptions`, `useDemoConfirmGuard`
+- `src/components/dashboard/useDashboardFeedbackActions.ts` (393 satir): `useDashboardFeedbackActions`
+- `src/components/dashboard/useDebtActions.ts` (110 satir): `useDebtActions`
+- `src/components/dashboard/useDemoConfirmGuard.ts` (133 satir): `EXTERNAL_ADOPT_DEMO_CANCEL_MESSAGE`, `PendingDemoCommit`, `DemoConfirmGuardOptions`, `useDemoConfirmGuard`
 - `src/components/dashboard/useMacroCpiData.ts` (74 satir): `buildDefaultMacroCpiPayload`, `clearMacroCpiClientCache`, `useMacroCpiData`
 - `src/components/dashboard/useMarketPriceRefresh.ts` (263 satir): `useMarketPriceRefresh`
 - `src/components/dashboard/useMobileBackGuard.ts` (294 satir): `DOUBLE_BACK_EXIT_WINDOW_MS`, `MOBILE_BACK_EXIT_PROMPT`, `MobileBackDecisionInput`, `MobileBackDecision`, `resolveMobileBackAction`, `isStandaloneAppMode`, `MobileBackGuardRuntimeOptions`, `attachMobileBackGuard`, `UseMobileBackGuardOptions`, `useMobileBackGuard`
-- `src/components/dashboard/usePortfolioStore.ts` (370 satir): `usePortfolioStore`
-- `src/components/dashboard/useRecordActions.ts` (188 satir): `useRecordActions`
+- `src/components/dashboard/usePortfolioStore.ts` (368 satir): `usePortfolioStore`
+- `src/components/dashboard/useRecordActions.ts` (190 satir): `useRecordActions`
 - `src/components/dashboard/useStorageProtectionLock.ts` (97 satir): `StorageProtectionLockController`, `useStorageProtectionLock`
 - `src/components/dashboard/useTermDepositActions.ts` (75 satir): `useTermDepositActions`
-- `src/components/dashboard/useTradeActions.ts` (153 satir): `useTradeActions`
+- `src/components/dashboard/useTradeActions.ts` (163 satir): `useTradeActions`
 - `src/components/dashboard/useWidgetUrlNavigation.ts` (85 satir): `UseWidgetUrlNavigationOptions`, `useWidgetUrlNavigation`
 - `src/components/dashboard/vaultConflictMerge.ts` (370 satir): `VaultMergeStrategy`, `VaultMergeOutcome`, `mergeVaultStatesDeterministically`
 - `src/components/dashboard/vaultDataCheck.ts` (37 satir): `hasPersonalVaultData`
 - `src/components/debt/DebtFormOptions.tsx` (179 satir): `DebtFormOptionsProps`, `DebtFormOptions`
-- `src/components/debt/DebtFormSheet.tsx` (392 satir): `DebtFormSheetProps`, `DebtFormSheet`
+- `src/components/debt/DebtFormSheet.tsx` (394 satir): `DebtFormSheetProps`, `DebtFormSheet`
 - `src/components/debt/DebtInstallmentFields.tsx` (167 satir): `DebtCalcMode`, `DebtLivePreview`, `DebtInstallmentFieldsProps`, `DebtInstallmentFields`
 - `src/components/debt/DebtInstitutionFilterBar.tsx` (59 satir): `DebtInstitutionFilterBarProps`, `DebtInstitutionFilterBar`
 - `src/components/debt/DebtItemCard.tsx` (353 satir): `DebtVisualState`, `DebtItemCardProps`, `resolveDebtVisualState`, `DebtItemCard`
-- `src/components/debt/DebtPaymentSheet.tsx` (177 satir): `DebtPaymentSheetProps`, `DebtPaymentSheet`
+- `src/components/debt/DebtPaymentSheet.tsx` (178 satir): `DebtPaymentSheetProps`, `DebtPaymentSheet`
 - `src/components/debt/DebtSection.tsx` (342 satir): `DebtSectionProps`, `DebtSection`
-- `src/components/debt/DebtStatementResetSheet.tsx` (134 satir): `DebtStatementResetSheetProps`, `DebtStatementResetSheet`
+- `src/components/debt/DebtStatementResetSheet.tsx` (135 satir): `DebtStatementResetSheetProps`, `DebtStatementResetSheet`
 - `src/components/debt/DebtUpcomingStrip.tsx` (75 satir): `DebtUpcomingStripProps`, `DebtUpcomingStrip`
 - `src/components/debt/debtProgress.ts` (43 satir): `PartialProgress`, `computePartialProgress`
 - `src/components/debt/debtReminders.ts` (135 satir): `DEBT_REMINDER_ENABLED_KEY`, `DEBT_REMINDER_LAST_DATE_KEY`, `isDebtLocalReminderEnabled`, `setDebtLocalReminderEnabled`, `maybeSendCalmDebtReminder`, `exportDebtIcsCalendar`
-- `src/components/entry/BulkAssetEntryForm.tsx` (375 satir): `BulkEntryMode`, `BulkAssetEntryFormProps`, `BulkAssetEntryForm`
+- `src/components/entry/BulkAssetEntryForm.tsx` (376 satir): `BulkEntryMode`, `BulkAssetEntryFormProps`, `BulkAssetEntryForm`
 - `src/components/entry/BulkDraftListSection.tsx` (96 satir): `BulkDraftListSectionProps`, `BulkDraftListSection`
 - `src/components/entry/BulkPasteSection.tsx` (96 satir): `BulkPasteSectionProps`, `BulkPasteSection`
 - `src/components/entry/ImportIssuePanel.tsx` (70 satir): `ImportIssuePanelProps`, `ImportIssuePanel`
-- `src/components/entry/QuickAssetAddSheet.tsx` (111 satir): `QuickAssetAddSheetProps`, `QuickAssetAddSheet`
-- `src/components/entry/QuickEntryPanel.tsx` (258 satir): `QuickEntryPanelProps`, `QuickEntryPanel`
-- `src/components/entry/QuickRecordEditor.tsx` (92 satir): `SnapshotEditSheet`, `QuickEntryEditSheet`
-- `src/components/entry/SimpleCsvImportPanel.tsx` (375 satir): `SimpleCsvImportPanelProps`, `triggerSampleCsvDownload`, `SimpleCsvImportPanel`
-- `src/components/entry/localImportVault.ts` (56 satir): `MAX_LOCAL_IMPORT_VAULT_RECORDS`, `sealVaultImportPlan`
+- `src/components/entry/QuickAssetAddSheet.tsx` (112 satir): `QuickAssetAddSheetProps`, `QuickAssetAddSheet`
+- `src/components/entry/QuickEntryPanel.tsx` (268 satir): `QuickEntryPanelProps`, `QuickEntryPanel`
+- `src/components/entry/QuickRecordEditor.tsx` (93 satir): `SnapshotEditSheet`, `QuickEntryEditSheet`
+- `src/components/entry/SimpleCsvImportPanel.tsx` (366 satir): `SimpleCsvImportPanelProps`, `triggerSampleCsvDownload`, `SimpleCsvImportPanel`
+- `src/components/entry/csvCommitOutcome.ts` (135 satir): `BulkCommitStatus`, `BulkCommitOptions`, `executeBulkEntryCommit`, `CsvCommitFinalizerParams`, `createCsvCommitFinalizer`, `applyCsvCommitOutcome`
+- `src/components/entry/localImportVault.ts` (75 satir): `MAX_LOCAL_IMPORT_VAULT_RECORDS`, `sealVaultImportPlan`
 - `src/components/fire/BudgetUnifiedListCard.tsx` (173 satir): `BudgetUnifiedListCardProps`, `BudgetUnifiedListCard`
-- `src/components/fire/CashflowAddSheet.tsx` (390 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
+- `src/components/fire/CashflowAddSheet.tsx` (385 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
 - `src/components/fire/CashflowBarAndCategoryCard.tsx` (50 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
 - `src/components/fire/CashflowCategoryBreakdownCard.tsx` (146 satir): `CashflowCategoryBreakdownCardProps`, `CashflowCategoryBreakdownCard`
 - `src/components/fire/CashflowComboChartCard.tsx` (336 satir): `CashflowComboChartCardProps`, `CashflowComboChartCard`
 - `src/components/fire/FireAndCashflowPanel.tsx` (384 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
-- `src/components/fire/FireSettingsSheet.tsx` (117 satir): `FireSettingsSheetProps`, `FireSettingsSheet`
+- `src/components/fire/FireSettingsSheet.tsx` (118 satir): `FireSettingsSheetProps`, `FireSettingsSheet`
 - `src/components/fire/ManualCashflowSection.tsx` (190 satir): `ManualCashflowSectionProps`, `ManualCashflowSection`
-- `src/components/fire/QuickCategoryTagRow.tsx` (179 satir): `QuickCategoryTagRowProps`, `QuickCategoryTagRow`
-- `src/components/fire/RecurringTemplateSheet.tsx` (341 satir): `RecurringTemplateSheetProps`, `RecurringTemplateSheet`
+- `src/components/fire/QuickCategoryTagRow.tsx` (184 satir): `QuickCategoryTagRowProps`, `QuickCategoryTagRow`
+- `src/components/fire/RecurringTemplateSheet.tsx` (346 satir): `RecurringTemplateSheetProps`, `RecurringTemplateSheet`
 - `src/components/fire/RecurringTemplatesSection.tsx` (225 satir): `RecurringTemplatesSectionProps`, `RecurringTemplatesSection`
 - `src/components/fire/cashflowLabels.ts` (253 satir): `CATEGORY_LABELS`, `CASHFLOW_TYPE_OPTIONS`, `QuickCashflowTag`, `QUICK_EXPENSE_TAGS`, `QUICK_INCOME_TAGS`, `getQuickCashflowTags`, `resolveCategoryAutoFixedType`, `resolveQuickCashflowNote`, `cashflowCategoryLabel`, `expenseCategoryColor`, `incomeCategoryColor`, `resolveOpeningBudgetMonth`, `formatYearMonthTr`, `formatShortMonthTr`, `ratioToPercentInput`, `percentInputToRatio`
 - `src/components/fire/customCashflowCategories.ts` (213 satir): `CustomCategoryFlow`, `CustomCashflowCategory`, `MAX_CUSTOM_CASHFLOW_CATEGORIES`, `MAX_CUSTOM_CATEGORY_NAME_LEN`, `CUSTOM_CATEGORY_OKLCH_PALETTE`, `normalizeCategoryName`, `pickNextCustomCategoryColor`, `createCustomCashflowCategory`, `sanitizeCustomCashflowCategories`, `mergeCustomCashflowCategories`, `findCustomCashflowCategory`, `formatFallbackCustomCategoryId`, `pickFallbackCustomCategoryColor`
@@ -215,22 +219,22 @@
 - `src/components/notifications/notificationPreferences.ts` (113 satir): `NOTIFICATION_PREFS_STORAGE_KEY`, `NotificationPreferences`, `DEFAULT_NOTIFICATION_PREFERENCES`, `isValidClockTime`, `sanitizeNotificationPreferences`, `loadNotificationPreferences`, `saveNotificationPreferences`
 - `src/components/portfolio/AllocationDonutChart.tsx` (161 satir): `ALLOCATION_SEGMENT_COLORS`, `AllocationDonutItem`, `AllocationDonutCenterFocus`, `AllocationDonutChartProps`, `AllocationDonutChart`
 - `src/components/portfolio/AssetAllocationCard.tsx` (355 satir): `AllocationDonutFocus`, `AssetAllocationCardProps`, `AssetAllocationCard`
-- `src/components/portfolio/BesAllocationChangeForm.tsx` (217 satir): `BesAllocationChangeFormProps`, `BesAllocationChangeForm`
+- `src/components/portfolio/BesAllocationChangeForm.tsx` (233 satir): `BesAllocationChangeFormProps`, `BesAllocationChangeForm`
 - `src/components/portfolio/BesContractCard.tsx` (182 satir): `visibleBesContractFunds`, `BesContractCardProps`, `BesContractCard`
-- `src/components/portfolio/BesContractDetailActions.tsx` (117 satir): `BesContractPendingList`, `BesContractActionGrid`
-- `src/components/portfolio/BesContractDetailSheet.tsx` (320 satir): `BesContractDetailSheetProps`, `BesContractDetailSheet`
-- `src/components/portfolio/BesContractForm.tsx` (383 satir): `BesContractFormProps`, `BesContractForm`
-- `src/components/portfolio/BesContractModal.tsx` (161 satir): `BesModalMode`, `BesContractModalProps`, `BesContractModal`
-- `src/components/portfolio/BesContractsSection.tsx` (273 satir): `BesContractsSectionProps`, `BesContractsSection`
-- `src/components/portfolio/BesExtraContributionForm.tsx` (290 satir): `BesExtraContributionFormProps`, `BesExtraContributionForm`
+- `src/components/portfolio/BesContractDetailActions.tsx` (118 satir): `BesContractPendingList`, `BesContractActionGrid`
+- `src/components/portfolio/BesContractDetailSheet.tsx` (326 satir): `BesContractDetailSheetProps`, `BesContractDetailSheet`
+- `src/components/portfolio/BesContractForm.tsx` (380 satir): `BesContractFormProps`, `BesContractForm`
+- `src/components/portfolio/BesContractModal.tsx` (208 satir): `BesModalMode`, `BesContractModalProps`, `BesContractModal`
+- `src/components/portfolio/BesContractsSection.tsx` (293 satir): `BesContractsSectionProps`, `BesContractsSection`
+- `src/components/portfolio/BesExtraContributionForm.tsx` (305 satir): `BesExtraContributionFormProps`, `BesExtraContributionForm`
 - `src/components/portfolio/BesFundRowsEditor.tsx` (253 satir): `BesFundRowDraft`, `BesFundRowsEditorProps`, `safeSummarizeFundRowWeights`, `isValidFundRows`, `BesFundRowsEditor`
-- `src/components/portfolio/BesOpeningBalanceForm.tsx` (378 satir): `BesOpeningBalanceFormProps`, `BesOpeningBalanceForm`
+- `src/components/portfolio/BesOpeningBalanceForm.tsx` (395 satir): `BesOpeningBalanceFormProps`, `BesOpeningBalanceForm`
 - `src/components/portfolio/BesStateContributionFields.tsx` (138 satir): `BesStateContributionFieldsProps`, `BesStateContributionFields`
-- `src/components/portfolio/BesStateContributionUpdateForm.tsx` (182 satir): `BesStateContributionUpdateFormProps`, `BesStateContributionUpdateForm`
+- `src/components/portfolio/BesStateContributionUpdateForm.tsx` (197 satir): `BesStateContributionUpdateFormProps`, `BesStateContributionUpdateForm`
 - `src/components/portfolio/CategoryPortfolioFilterBar.tsx` (272 satir): `CategoryPortfolioBucket`, `buildCategoryPortfolioBuckets`, `CategoryPortfolioFilterBarProps`, `CategoryPortfolioFilterBar`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
-- `src/components/portfolio/CorporateActionSheet.tsx` (378 satir): `CorporateActionSheetProps`, `CorporateActionSheet`
-- `src/components/portfolio/CreatePortfolioSheet.tsx` (157 satir): `CreatePortfolioSheetProps`, `CreatePortfolioSheet`
+- `src/components/portfolio/CorporateActionSheet.tsx` (379 satir): `CorporateActionSheetProps`, `CorporateActionSheet`
+- `src/components/portfolio/CreatePortfolioSheet.tsx` (158 satir): `CreatePortfolioSheetProps`, `CreatePortfolioSheet`
 - `src/components/portfolio/CustomPortfolioBar.tsx` (398 satir): `PortfolioBarActionMode`, `CustomPortfolioBarProps`, `CustomPortfolioBar`
 - `src/components/portfolio/DuplicateTradeWarningBanner.tsx` (58 satir): `DuplicateTradeWarningBannerProps`, `DuplicateTradeWarningBanner`
 - `src/components/portfolio/FundContractFilterBar.tsx` (173 satir): `FundFilterKey`, `FundFilterBucket`, `calculateBucketTotalTry`, `buildFundFilterBuckets`, `FundContractFilterBarProps`, `FundContractFilterBar`
@@ -256,10 +260,10 @@
 - `src/components/portfolio/PortfolioViewSwitch.tsx` (96 satir): `PortfolioViewSwitch`
 - `src/components/portfolio/StackedAllocationCard.tsx` (185 satir): `AllocationViewMode`, `StackedAllocationCardProps`, `StackedAllocationCard`
 - `src/components/portfolio/SymbolAutocomplete.tsx` (248 satir): `SymbolSuggestionItem`, `SymbolAutocompleteProps`, `SymbolAutocomplete`
-- `src/components/portfolio/TrCalculatorsPanel.tsx` (321 satir): `TrCalculatorsPanel`
-- `src/components/portfolio/TradeEntryBesTab.tsx` (76 satir): `TradeEntryBesTabProps`, `TradeEntryBesTab`
-- `src/components/portfolio/TradeEntrySheet.tsx` (135 satir): `TradeSheetMode`, `TradeEntrySheetProps`, `TradeEntrySheet`
-- `src/components/portfolio/TradeEntrySingleForm.tsx` (393 satir): `TradeEntrySingleFormProps`, `TradeEntrySingleForm`
+- `src/components/portfolio/TrCalculatorsPanel.tsx` (322 satir): `TrCalculatorsPanel`
+- `src/components/portfolio/TradeEntryBesTab.tsx` (109 satir): `TradeEntryBesTabProps`, `TradeEntryBesTab`
+- `src/components/portfolio/TradeEntrySheet.tsx` (136 satir): `TradeSheetMode`, `TradeEntrySheetProps`, `TradeEntrySheet`
+- `src/components/portfolio/TradeEntrySingleForm.tsx` (392 satir): `TradeEntrySingleFormProps`, `TradeEntrySingleForm`
 - `src/components/portfolio/TradeImpactPreview.tsx` (191 satir): `useHistoricalFxLookup`, `TradeFxInputField`, `TradeImpactPreview`
 - `src/components/portfolio/TradeRowEditPanel.tsx` (249 satir): `TradeRowEditPanelProps`, `TradeRowEditPanel`
 - `src/components/portfolio/allocationChartHelpers.ts` (203 satir): `CATEGORICAL_PALETTE`, `OTHER_SLICE_COLOR`, `STRIP_VISIBLE_LIMIT`, `STRIP_OTHER_KEY`, `allocationSegmentColor`, `AllocationStripItem`, `AllocationStripModel`, `CategoryPortfolioSelection`, `buildAllocationStripModel`
@@ -276,13 +280,20 @@
 - `src/components/privacy/PrivacyProvider.tsx` (155 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
 - `src/components/pwa/OfflineStatusBanner.tsx` (42 satir): `OfflineStatusBanner`
 - `src/components/pwa/PwaInstallBar.tsx` (80 satir): `PwaInstallBar`
-- `src/components/pwa/swLifecycle.ts` (199 satir): `CHUNK_RELOAD_FLAG_KEY`, `SW_UPDATE_RELOAD_FLAG_KEY`, `resolvePwaBuildId`, `buildServiceWorkerUrl`, `isChunkLoadFailure`, `attemptOneTimeChunkReload`, `clearChunkReloadFlag`, `installChunkLoadRecovery`, `attemptOneTimeSwUpdateReload`, `requestWaitingWorkerSkipWaiting`, `registerAndMonitorServiceWorker`
-- `src/components/records/CashflowEditSheet.tsx` (193 satir): `CashflowEditSheet`
-- `src/components/records/HoldingEditSheet.tsx` (326 satir): `HoldingEditSheet`
+- `src/components/pwa/VersionUpdateBanner.tsx` (93 satir): `VersionUpdateBannerProps`, `VersionUpdateBanner`
+- `src/components/pwa/openUiDetector.ts` (12 satir): `hasOpenDraftUiInDom`
+- `src/components/pwa/swLifecycle.ts` (208 satir): `CHUNK_RELOAD_FLAG_KEY`, `SW_UPDATE_RELOAD_FLAG_KEY`, `resolvePwaBuildId`, `buildServiceWorkerUrl`, `isChunkLoadFailure`, `attemptOneTimeChunkReload`, `clearChunkReloadFlag`, `installChunkLoadRecovery`, `attemptOneTimeSwUpdateReload`, `requestWaitingWorkerSkipWaiting`, `registerAndMonitorServiceWorker`
+- `src/components/pwa/useDeferredOnCurrentVersion.ts` (25 satir): `useDeferredOnCurrentVersion`
+- `src/components/pwa/useVersionMonitor.ts` (47 satir): `UseVersionMonitorOptions`, `useVersionMonitor`
+- `src/components/pwa/versionBusyGuard.ts` (33 satir): `beginVersionBusy`, `endVersionBusy`, `isVersionBusy`, `withVersionBusy`, `resetVersionBusyForTests`
+- `src/components/pwa/versionMonitor.ts` (353 satir): `VERSION_CHECK_THROTTLE_MS`, `VERSION_POLL_INTERVAL_MS`, `VERSION_FETCH_TIMEOUT_MS`, `VersionMonitorOptions`, `attemptVersionAutoReload`, `createVersionMonitor`
+- `src/components/pwa/versionStaleSignal.ts` (344 satir): `LATEST_BUILD_STORAGE_KEY`, `VERSION_RELOAD_FLAG_KEY`, `SW_CONTROLLER_CHANGE_EVENT`, `VERSION_STALE_BLOCK_MESSAGE`, `VERSION_CHECKING_BLOCK_MESSAGE`, `BUILD_ID_PATTERN`, `VersionStatus`, `LatestBuildRecord`, `VersionSignalSnapshot`, `VersionWriteGateResult`, `parseVersionPayload`, `parseVersionResponseText`, `parseLatestBuildRecord`, `readLatestBuildRecord`, `writeLatestBuildRecord`, `pickNewestBuildEvidence`, `getVersionSignalSnapshot`, `subscribeVersionSignal`, `configureOwnBuildId`, `recordServerBuildEvidence`, `beginInitialVersionCheckTracking`, `completeInitialVersionCheck`, `waitForInitialVersionCheck`, `markVersionChecking`, `markVersionStale`, `resolveVersionCurrent`, `evaluateVersionWriteGate`, `isVersionWriteBlocked`, `getVersionWriteBlockMessage`, `resetVersionSignalForTests`
+- `src/components/records/CashflowEditSheet.tsx` (195 satir): `CashflowEditSheet`
+- `src/components/records/HoldingEditSheet.tsx` (327 satir): `HoldingEditSheet`
 - `src/components/records/holdingEditFx.ts` (90 satir): `FX_LOADING_LABEL`, `FX_KEEP_NOTE`, `UNIT_COST_GAP_NOTE`, `TradeDateFxResult`, `fetchTradeDateFx`, `liveUnitPrice`, `isUnitCostFarFromMarket`
 - `src/components/records/recordUi.tsx` (142 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
-- `src/components/term-deposit/TermDepositFormSheet.tsx` (358 satir): `TermDepositFormSheetProps`, `TermDepositFormSheet`
-- `src/components/term-deposit/TermDepositRenewSheet.tsx` (218 satir): `TermDepositRenewSheetProps`, `TermDepositRenewSheet`
+- `src/components/term-deposit/TermDepositFormSheet.tsx` (359 satir): `TermDepositFormSheetProps`, `TermDepositFormSheet`
+- `src/components/term-deposit/TermDepositRenewSheet.tsx` (219 satir): `TermDepositRenewSheetProps`, `TermDepositRenewSheet`
 - `src/components/term-deposit/TermDepositSection.tsx` (276 satir): `TermDepositSectionProps`, `TermDepositSection`
 - `src/components/term-deposit/termDepositFormat.ts` (41 satir): `formatTrPercent`, `normalizeDecimalInput`, `formatTrDate`, `isPositiveDecimalText`, `isNonNegativeDecimalText`
 - `src/components/theme/ThemeProvider.tsx` (171 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
@@ -417,7 +428,7 @@
 - `src/lib/backup/encryptedDriveBackup.ts` (198 satir): `ENCRYPTED_DRIVE_BACKUP_FORMAT`, `ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION`, `MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH`, `EncryptedDriveBackupPackage`, `isEncryptedDriveBackup`, `createEncryptedDriveBackup`, `validateEncryptedDriveBackupPackage`, `decryptEncryptedDriveBackup`
 - `src/lib/backup/fileBackup.ts` (173 satir): `BACKUP_FILE_PREFIX`, `REVOKE_DELAY_MS`, `FileBackupExportStatus`, `FileBackupExportResult`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
 - `src/lib/backup/googleDriveAuth.ts` (398 satir): `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`, `exchangeAuthorizationCode`, `disconnectGoogleDrive`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `authorizeGoogleDrive`
-- `src/lib/backup/googleDriveBackup.ts` (394 satir): `inspectRemoteDriveBackupState`, `UploadBackupToDriveOptions`, `uploadBackupToDrive`, `isRemoteDriveBackupEncrypted`, `DownloadDriveBackupMetadata`, `downloadBackupFromDrive`
+- `src/lib/backup/googleDriveBackup.ts` (392 satir): `inspectRemoteDriveBackupState`, `UploadBackupToDriveOptions`, `uploadBackupToDrive`, `isRemoteDriveBackupEncrypted`, `DownloadDriveBackupMetadata`, `downloadBackupFromDrive`
 - `src/lib/backup/googleDriveClient.ts` (215 satir): `DRIVE_FILES_URL`, `DRIVE_UPLOAD_URL`, `DriveBackupCandidateList`, `driveFetch`, `assertFileId`, `toMetadata`, `newBoundary`, `generateDriveBackupFileId`, `listDriveBackupCandidates`, `getDriveBackupMetadata`, `verifyUploadedDriveFileById`
 - `src/lib/backup/googleDriveNativeBridge.ts` (131 satir): `AndroidDriveTokenPayload`, `AndroidDriveTokenRaw`, `KendiRotanAndroidBridge`, `AndroidDriveTokenResult`, `hasAndroidDriveBridge`, `requestAndroidDriveAccessToken`
 - `src/lib/backup/googleDrivePlatform.ts` (62 satir): `PlatformEnv`, `readPlatformEnv`, `isEmbeddedWebView`, `shouldUseRedirectAuth`
@@ -430,6 +441,7 @@
 - `tests/action-feedback-toast.test.ts` (243 satir): _sembol yok_
 - `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_
 - `tests/android-pwa-uyumluluk.test.ts` (145 satir): _sembol yok_
+- `tests/api-version.test.ts` (43 satir): _sembol yok_
 - `tests/aralik-2026-guvenlik-ve-uyumluluk.test.ts` (279 satir): _sembol yok_
 - `tests/ayarlar-destek-ve-uyumluluk.test.ts` (200 satir): _sembol yok_
 - `tests/aylik-kayit-ilk-ay-tek-sayim.test.ts` (331 satir): _sembol yok_
@@ -449,7 +461,7 @@
 - `tests/bildirim-ve-anonim-istatistik.test.ts` (338 satir): _sembol yok_
 - `tests/birim-fiyat-hassasiyeti.test.ts` (361 satir): _sembol yok_
 - `tests/bulk-asset-entry.test.ts` (365 satir): _sembol yok_
-- `tests/butce-fire-ozel-kategori-ve-pwa.test.ts` (333 satir): _sembol yok_
+- `tests/butce-fire-ozel-kategori-ve-pwa.test.ts` (338 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cevrimdisi-sw-guvencesi.test.ts` (244 satir): _sembol yok_
 - `tests/ci-ve-guvenlik-kapisi.test.ts` (125 satir): _sembol yok_
@@ -478,6 +490,7 @@
 - `tests/drive-oauth-code-flow-ve-cerez.test.ts` (380 satir): _sembol yok_
 - `tests/drive-surum-cakisma-ve-olumsuz.test.ts` (395 satir): _sembol yok_
 - `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (395 satir): _sembol yok_
+- `tests/eski-sekme-yazma-kilidi.test.ts` (364 satir): _sembol yok_
 - `tests/faz10-prod-pwa-cron.test.ts` (193 satir): _sembol yok_
 - `tests/faz11a-ui-ux-cilasi.test.ts` (256 satir): _sembol yok_
 - `tests/faz11b-canli-fiyat.test.ts` (245 satir): _sembol yok_
@@ -574,7 +587,7 @@
 - `tests/portfoy-egrisi-hesaplama-tutarliligi.test.ts` (399 satir): _sembol yok_
 - `tests/portfoy-gunluk-degisim-canli-veri.test.ts` (219 satir): _sembol yok_
 - `tests/portfoy-kalicilik-ve-widget-yonlendirme.test.ts` (341 satir): _sembol yok_
-- `tests/pwa-cache-ve-cdn-kota.test.ts` (105 satir): _sembol yok_
+- `tests/pwa-cache-ve-cdn-kota.test.ts` (111 satir): _sembol yok_
 - `tests/quick-add-drawer.test.ts` (235 satir): _sembol yok_
 - `tests/quick-cashflow-tags.test.ts` (151 satir): _sembol yok_
 - `tests/sekmeler-arasi-aninda-ve-yukleme.test.ts` (305 satir): _sembol yok_
@@ -582,6 +595,13 @@
 - `tests/sekmeler-arasi-yedek-benimseme.test.ts` (258 satir): _sembol yok_
 - `tests/sheet-mode-tabs.test.ts` (222 satir): _sembol yok_
 - `tests/simple-csv-import.test.ts` (280 satir): _sembol yok_
+- `tests/surum-algilama-ek1.test.ts` (352 satir): _sembol yok_
+- `tests/surum-algilama-ek2-drive-ve-yollar.test.ts` (366 satir): _sembol yok_
+- `tests/surum-algilama-ek2.test.ts` (350 satir): _sembol yok_
+- `tests/surum-algilama-ek3.test.ts` (370 satir): _sembol yok_
+- `tests/surum-algilama-ek4.test.ts` (218 satir): _sembol yok_
+- `tests/surum-algilama.test.ts` (358 satir): _sembol yok_
+- `tests/sw-yenileme-bayragi.test.ts` (106 satir): _sembol yok_
 - `tests/tarihsel-kur-otomatik-ve-toplu-guncelleme.test.ts` (364 satir): _sembol yok_
 - `tests/tasarim-ux-cilasi.test.ts` (239 satir): _sembol yok_
 - `tests/term-deposit-backup-and-xray.test.ts` (229 satir): _sembol yok_

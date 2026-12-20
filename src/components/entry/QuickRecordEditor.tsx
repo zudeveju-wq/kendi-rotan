@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import type { QuickEntryEditPatch, QuickEntryRecord, SnapshotEditPatch } from "@/components/dashboard/recordTypes";
 import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
@@ -25,7 +26,7 @@ export function SnapshotEditSheet({
     event.preventDefault();
     try {
       onSave({ month, netWorth: canonicalLocaleDecimal(pickDraft(netWorth, snapshot.netWorth, isPrivacyMode)) });
-      onClose();
+      if (!isVersionWriteBlocked()) onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kayıt güncellenemedi.");
     }
@@ -69,7 +70,7 @@ export function QuickEntryEditSheet({
         tradeDate,
         fxAtTradeDate: canonicalLocaleDecimal(pickDraft(fxAtTradeDate, entry.fxAtTradeDate, isPrivacyMode)),
       });
-      onClose();
+      if (!isVersionWriteBlocked()) onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kayıt güncellenemedi.");
     }

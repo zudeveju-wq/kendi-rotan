@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import type { DisplayCurrency, StoredAppState } from "./portfolioStoreDefaults";
 import { SimpleCsvImportPanel } from "@/components/entry/SimpleCsvImportPanel";
+import type { BulkCommitOptions, BulkCommitStatus } from "@/components/entry/csvCommitOutcome";
 import { DataFlowTransparencyTable } from "@/components/help/DataFlowTransparencyTable";
 import { FeedbackDrawer } from "@/components/help/FeedbackDrawer";
 import { HowToUseLauncher } from "@/components/help/HowToUseModal";
@@ -16,6 +17,7 @@ import { tr } from "@/content/tr";
 import { trLegal } from "@/content/trLegal";
 import { buildMaskedDiagnosticSummary } from "@/core/observability/blackBox";
 import { lockDriveSessionPassphrase } from "@/components/backup/driveSessionMemory";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { disconnectGoogleDrive } from "@/lib/backup/googleDriveAuth";
 import { SupportFooter } from "./SupportFooter";
 
@@ -205,7 +207,7 @@ export function ToolsDataImportGroup({
   onClearAll,
 }: {
   state: StoredAppState;
-  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
+  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
   onResetToDemo: () => void;
   onClearAll: () => void;
 }) {
@@ -220,7 +222,7 @@ export function ToolsDataImportGroup({
         portfolios={state.portfolios}
         existingHoldings={state.holdings}
         defaultUsdTryRate={state.usdTryRate}
-        onCommitImportedTransactions={(_txs, items) => onCommitBulkAssets?.(items)}
+        onCommitImportedTransactions={(_txs, items, options) => onCommitBulkAssets?.(items, options)}
       />
       <div className="space-y-2 border-t border-slate-100 pt-3">
         <p className="text-xs text-slate-600">{tr.tools.dataControls.resetHint}</p>
@@ -237,6 +239,10 @@ export function ToolsDataImportGroup({
             label={tr.tools.dataControls.clearAllBtn}
             confirmLabel={tr.tools.dataControls.clearAllConfirm}
             onConfirm={() => {
+              if (isVersionWriteBlocked()) {
+                onClearAll();
+                return;
+              }
               lockDriveSessionPassphrase();
               void disconnectGoogleDrive().catch(() => undefined);
               onClearAll();

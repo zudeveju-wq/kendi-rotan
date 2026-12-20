@@ -29,7 +29,7 @@ export type GoogleDriveErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
-  | "RATE_LIMITED"
+  | "RATE_LIMITED" | "VERSION_STALE"
   | "NETWORK"
   | "API_ERROR"
   | "TOO_LARGE"

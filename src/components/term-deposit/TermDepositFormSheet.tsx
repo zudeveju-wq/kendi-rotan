@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import {
@@ -149,7 +150,7 @@ export function TermDepositFormSheet({ open, editing, onClose, onSave, modeSwitc
         },
         editing?.id,
       );
-      onClose();
+      if (!isVersionWriteBlocked()) onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Mevduat kaydedilemedi.");
     }

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -29,7 +30,7 @@ export interface CashflowAddSheetProps {
   defaultDate: string;
   initialFlowType?: CashflowType;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
-  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
   onClose: () => void;
   onAddCashflow: (input: Omit<CashflowEntryInput, "id">) => void;
   onAddCashflowWithRecurringTemplate?: (
@@ -164,12 +165,7 @@ export function CashflowAddSheet({
         if (showRepeat && repeatMonthly && onAddCashflowWithRecurringTemplate) {
           const rawDay = Number(repeatDay);
           const fallbackDay = Number(effectiveDate.slice(8, 10));
-          const resolvedDay =
-            Number.isInteger(rawDay) && rawDay >= 1 && rawDay <= 31
-              ? rawDay
-              : Number.isInteger(fallbackDay) && fallbackDay >= 1 && fallbackDay <= 31
-                ? fallbackDay
-                : 1;
+          const resolvedDay = Number.isInteger(rawDay) && rawDay >= 1 && rawDay <= 31 ? rawDay : Number.isInteger(fallbackDay) && fallbackDay >= 1 && fallbackDay <= 31 ? fallbackDay : 1;
           const templateInput: Omit<RecurringCashflowTemplateInput, "id"> = {
             title: resolvedNote,
             flowType,
@@ -185,9 +181,8 @@ export function CashflowAddSheet({
         } else {
           onAddCashflow(cashflowInput);
         }
-        if (effectiveDate.length >= 7) {
-          onAddedMonth?.(effectiveDate.slice(0, 7));
-        }
+        if (isVersionWriteBlocked()) return;
+        if (effectiveDate.length >= 7) onAddedMonth?.(effectiveDate.slice(0, 7));
         onClose();
       });
     } catch (err) {

@@ -3,7 +3,7 @@
 ## 1. Vizyon ve $0/ay Maliyet Kuralları
 **Kendi Rotan**, bireysel yatırımcıların portföy takibini, nakit akışını ve finansal özgürlük (FIRE) yolculuğunu **$0/ay** sabit altyapı maliyetiyle yönetmesini sağlayan bir Next.js PWA uygulamasıdır.
 
-- **Barındırma ve Çalıştırma:** Next.js App Router (Vercel Hobby / Cloudflare Pages $0/ay ücretsiz katman uyumlu) + PWA + Android TWA (Bubblewrap). PC, Android ve iOS tarayıcılardan her yerden çevrimiçi erişilebilir; ayrı bir native Android kod tabanı açılmaz.
+- **Barındırma ve Çalıştırma:** Next.js App Router (Vercel Hobby / Cloudflare Pages $0/ay ücretsiz katman uyumlu) + PWA + Android TWA (Bubblewrap). PC, Android ve iOS tarayıcılardan her yerden çevrimiçi erişilebilir; ayrı bir native Android kod tabanı açılmaz. Yeni sürüm `/api/version` ile `no-store` denetlenir; eski sürümde kalan sekme finansal veri ve yedek yazmaz, tek dokunuşla (açık form yoksa öne gelişte kendiliğinden) güncellenir.
 - **Veritabanı:** Neon Serverless Postgres ücretsiz katman (cold-start ve bağlantı havuzu dostu serverless erişim).
 - **Zamanlanmış Görevler:** Ücretli cron servisi yok; kur, enflasyon (TÜFE) ve piyasa kapanış verileri **GitHub Actions Cron** üzerinden merkezi olarak tek seferde çekilip Neon DB önbelleğine yazılır.
 - **Harici API Bütçesi:** $0/ay. İstemciden dış REST API'lere doğrudan istek atılmaz; yalnızca ücretsiz/açık veri kaynakları sunucu veya cron tarafında önbelleklenerek kullanılır. (Canlı kripto fiyatları için istisna olarak tarayıcıdan genel WebSocket akışı ve Neon önbellek fallback'i kullanılır.)

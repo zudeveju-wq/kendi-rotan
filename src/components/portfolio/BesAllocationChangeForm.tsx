@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
+import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { tr } from "@/content/tr";
 import type { BesAllocationChangeMode, BesContract, BesContractFundInput } from "@/core/finance";
 import { BesFundRowsEditor, isValidFundRows, type BesFundRowDraft } from "./BesFundRowsEditor";
@@ -18,7 +20,7 @@ export interface BesAllocationChangeFormProps {
     tradeDate?: string;
     totalBalanceTry?: string;
     unitPricesBySymbol?: Record<string, string>;
-  }) => void;
+  }) => boolean | void;
   onCancel?: () => void;
 }
 
@@ -44,6 +46,7 @@ export function BesAllocationChangeForm({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { showToast } = useActionToast();
   const { showValidation, markTouched, markSubmitted } = useBesFormGate();
 
   useBesFundPriceAutofill({
@@ -76,7 +79,15 @@ export function BesAllocationChangeForm({
           unitPricesBySymbol[row.symbol.trim().toUpperCase()] = price;
         }
       }
-      onSubmitAllocation({
+      const gate = evaluateVersionWriteGate();
+      if (gate.blocked) {
+        const msg = gate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+        setError(msg);
+        showToast(msg, "info");
+        setSubmitting(false);
+        return;
+      }
+      const saved = onSubmitAllocation({
         contractId: contract.id,
         nextFunds: rows.map((row) => ({
           symbol: row.symbol.trim().toUpperCase(),
@@ -88,6 +99,11 @@ export function BesAllocationChangeForm({
           mode === "REBALANCE_CONTRACT" ? parsePositiveAmount(balanceTry)?.toFixed(2) : undefined,
         unitPricesBySymbol: mode === "REBALANCE_CONTRACT" ? unitPricesBySymbol : undefined,
       });
+      if (saved === false) {
+        setError(VERSION_STALE_BLOCK_MESSAGE);
+        setSubmitting(false);
+        return;
+      }
       setFeedback(tr.bes.successAllocationUpdated);
       window.setTimeout(() => setSubmitting(false), 350);
     } catch (err) {

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import type { BulkHoldingCommitInput } from "@/components/dashboard/bulkAssetCommit";
 import type { HoldingRecord, PortfolioTradeSubmitInput } from "@/components/dashboard/recordTypes";
 import { BulkAssetEntryForm } from "@/components/entry/BulkAssetEntryForm";
+import type { BulkCommitOptions, BulkCommitStatus } from "@/components/entry/csvCommitOutcome";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { tr } from "@/content/tr";
 import {
@@ -31,7 +32,7 @@ export interface TradeEntrySheetProps {
   defaultPortfolioId?: string;
   onClose: () => void;
   onSubmitTrade: (input: PortfolioTradeSubmitInput) => void;
-  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
+  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
   modeSwitch?: React.ReactNode;
 }
 
@@ -114,7 +115,7 @@ export function TradeEntrySheet({
           portfolios={safePortfolios}
           selectedPortfolioId={bulkPortfolioId}
           onSelectPortfolio={setBulkPortfolioId}
-          onCommitAssets={(items) => onCommitBulkAssets?.(items)}
+          onCommitAssets={(items, options) => onCommitBulkAssets?.(items, options)}
           onAfterSingleSave={onClose}
         />
       ) : (

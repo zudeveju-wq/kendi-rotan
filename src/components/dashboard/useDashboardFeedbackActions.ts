@@ -2,16 +2,12 @@
 
 import { useCallback, useMemo } from "react";
 import {
-  isIncomeFlowType,
-  type AssetHoldingInput,
-  type CashflowEntryInput,
-  type CorporateActionInput,
-  type DebtInput,
-  type NetWorthSnapshot,
-  type RecurringCashflowTemplateInput,
-  type TermDepositInput,
+  isIncomeFlowType, type AssetHoldingInput, type CashflowEntryInput, type CorporateActionInput,
+  type DebtInput, type DecimalInput, type NetWorthSnapshot, type RecurringCashflowTemplateInput, type TermDepositInput,
 } from "@/core/finance";
 import type { ActionToastTone } from "@/components/ui/ActionToastProvider";
+import type { BulkCommitOptions, BulkCommitStatus } from "@/components/entry/csvCommitOutcome";
+import type { CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
 import { tr } from "@/content/tr";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import { formatHistoricalFxRefreshToast } from "./historicalFxReprice";
@@ -20,13 +16,11 @@ import { validateLinkedCashflowAndTemplatePreflight } from "./recurringCashflowC
 import { validateCashflowPreflight, validateRecurringTemplatePreflight } from "./tryAmountInput";
 import type { StoredAppState, usePortfolioStore } from "./usePortfolioStore";
 import { useDemoConfirmGuard, type PendingDemoCommit } from "./useDemoConfirmGuard";
+import { guardFeedbackActions } from "./feedbackVersionGuard";
+import { evaluateVersionWriteGate, VERSION_STALE_BLOCK_MESSAGE } from "@/components/pwa/versionStaleSignal";
 import type {
-  CashflowEditPatch,
-  HoldingEditPatch,
-  PortfolioTradeEditPatch,
-  PortfolioTradeSubmitInput,
-  QuickEntryEditPatch,
-  SnapshotEditPatch,
+  CashflowEditPatch, HoldingEditPatch, PortfolioTradeEditPatch,
+  PortfolioTradeSubmitInput, QuickEntryEditPatch, SnapshotEditPatch,
 } from "./recordTypes";
 
 type PortfolioStore = ReturnType<typeof usePortfolioStore>;
@@ -55,6 +49,11 @@ export function useDashboardFeedbackActions(
   });
 
   const clearDemoAndStart = useCallback(() => {
+    const gate = evaluateVersionWriteGate();
+    if (gate.blocked) {
+      showToast(gate.message ?? VERSION_STALE_BLOCK_MESSAGE, "info");
+      return;
+    }
     setPendingDemoCommit(null);
     store.clearDemoData();
     showToast(tr.demoMode.clearedToast, "info");
@@ -70,7 +69,7 @@ export function useDashboardFeedbackActions(
       return false;
     };
 
-    return {
+    return guardFeedbackActions({
       addHolding: (input: Omit<AssetHoldingInput, "id"> & { portfolioId?: string }) => {
         runOrAskDemo((clearDemoFirst) => {
           if (!prepareDemoChoice(clearDemoFirst)) return;
@@ -78,25 +77,29 @@ export function useDashboardFeedbackActions(
           showToast(`${input.symbol.trim().toUpperCase()} portföye eklendi.`, "success");
         });
       },
-      addBulkAssets: (items: readonly BulkHoldingCommitInput[]) => {
-        if (items.length === 0) return;
-        runOrAskDemo((clearDemoFirst) => {
-          if (!prepareDemoChoice(clearDemoFirst)) return;
+      addBulkAssets: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions): BulkCommitStatus => {
+        if (items.length === 0) return "rejected";
+        const commitItems = (clearDemoFirst: boolean): boolean => {
+          if (!prepareDemoChoice(clearDemoFirst)) return false;
           const result = store.addBulkAssets(items);
-          const assetCount = result
-            ? result.createdHoldings.length + result.updatedHoldings.length
-            : items.length;
-          const tradeCount = result?.importedTradeCount ?? items.length;
-          const warningSuffix =
-            result && result.warnings.length > 0 ? ` (${result.warnings.length} uyarı)` : "";
-          if (items.length === 1 && assetCount <= 1) {
-            showToast(`${items[0].symbol.trim().toUpperCase()} varlığı kaydedildi.${warningSuffix}`, "success");
-          } else if (tradeCount > assetCount && assetCount > 0) {
-            showToast(`${tradeCount} işlem ${assetCount} varlık altında kaydedildi.${warningSuffix}`, "success");
-          } else {
-            showToast(`${assetCount || items.length} varlık portföye kaydedildi.${warningSuffix}`, "success");
-          }
-        });
+          if (!result) return false;
+          const assetCount = result.createdHoldings.length + result.updatedHoldings.length;
+          const tradeCount = result.importedTradeCount ?? items.length;
+          const warn = result.warnings.length > 0 ? ` (${result.warnings.length} uyarı)` : "";
+          const msg = items.length === 1 && assetCount <= 1
+            ? `${items[0].symbol.trim().toUpperCase()} varlığı kaydedildi.${warn}`
+            : tradeCount > assetCount && assetCount > 0
+              ? `${tradeCount} işlem ${assetCount} varlık altında kaydedildi.${warn}`
+              : `${assetCount || items.length} varlık portföye kaydedildi.${warn}`;
+          if (!options?.silentSuccess) showToast(msg, "success");
+          options?.onCommitted?.();
+          return true;
+        };
+        if (store.isDemoData) {
+          setPendingDemoCommit(() => (clearDemoFirst: boolean) => { if (!commitItems(clearDemoFirst)) options?.onCancelled?.(); }, options?.onCancelled);
+          return "pending_confirmation";
+        }
+        return commitItems(false) ? "written" : "rejected";
       },
       updateHolding: (id: string, patch: HoldingEditPatch) => {
         store.updateHolding(id, patch);
@@ -132,10 +135,12 @@ export function useDashboardFeedbackActions(
       },
       refreshHistoricalFx: async (holdingId?: string) => {
         const summary = await store.refreshHistoricalFx(holdingId);
-        const toast = formatHistoricalFxRefreshToast(
-          summary,
-          holdingId ? "holding" : "portfolio",
-        );
+        const postGate = evaluateVersionWriteGate();
+        if (postGate.blocked) {
+          showToast(postGate.message ?? VERSION_STALE_BLOCK_MESSAGE, "info");
+          return summary;
+        }
+        const toast = formatHistoricalFxRefreshToast(summary, holdingId ? "holding" : "portfolio");
         showToast(toast.message, toast.tone);
         return summary;
       },
@@ -242,6 +247,30 @@ export function useDashboardFeedbackActions(
       removeRecurringTemplate: (id: string) => {
         store.removeRecurringTemplate(id);
         showToast("Düzenli şablon silindi.", "info");
+      },
+      reviseRecurringTemplate: (templateId: string, effectiveFromMonth: string, newAmount: DecimalInput): boolean => {
+        store.reviseRecurringTemplate(templateId, effectiveFromMonth, newAmount);
+        showToast("Düzenli şablon tutarı güncellendi.", "success");
+        return true;
+      },
+      toggleRecurringTemplate: (templateId: string) => {
+        store.toggleRecurringTemplate(templateId);
+      },
+      addCustomCashflowCategory: (name: string, flow: CustomCategoryFlow) =>
+        store.addCustomCashflowCategory(name, flow),
+      updateFireSettings: (patch: Partial<StoredAppState["fireSettings"]>) => {
+        store.updateFireSettings(patch);
+      },
+      resetToDemo: () => {
+        setPendingDemoCommit(null);
+        store.resetToDemo();
+      },
+      clearAllData: () => {
+        setPendingDemoCommit(null);
+        store.clearAllData();
+      },
+      undoLastDelete: () => {
+        store.undoLastDelete();
       },
       addQuickEntry: (kind: "CASH_ADD" | "ASSET_BUY", amount: string, portfolioId?: string) => {
         runOrAskDemo((clearDemoFirst) => {
@@ -350,7 +379,7 @@ export function useDashboardFeedbackActions(
         showToast("Yedek verileri geri yüklendi.", "success");
         return true;
       },
-    };
+    }, showToast);
   }, [prepareDemoChoice, setPendingDemoCommit, store, showToast]);
 
   return {

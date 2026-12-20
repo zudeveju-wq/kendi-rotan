@@ -13,7 +13,7 @@ export interface DebtFormOptionsProps {
   categoryId: string;
   onCategoryIdChange: (value: string) => void;
   expenseCustomCategories: ReadonlyArray<CustomCashflowCategory>;
-  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
   newCategoryName: string;
   onNewCategoryNameChange: (value: string) => void;
   onAddInlineCategory: () => void;

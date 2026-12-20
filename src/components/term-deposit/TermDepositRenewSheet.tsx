@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import type { RenewTermDepositPayload } from "@/components/dashboard/termDepositWrites";
 import {
@@ -88,7 +89,7 @@ export function TermDepositRenewSheet({ record, onClose, onConfirm }: TermDeposi
       newAnnualGrossRate: normalizeDecimalInput(annualGrossRate),
       newWithholdingTaxRate: normalizeDecimalInput(withholdingTaxRate),
     });
-    onClose();
+    if (!isVersionWriteBlocked()) onClose();
   };
 
   const formId = "term-deposit-renew-form";

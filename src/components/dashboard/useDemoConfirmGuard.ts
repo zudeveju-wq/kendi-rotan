@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ActionToastTone } from "@/components/ui/ActionToastProvider";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 
 export const EXTERNAL_ADOPT_DEMO_CANCEL_MESSAGE =
   "Veriler başka bir sekmede güncellendi; işlem iptal edildi.";
@@ -23,46 +24,87 @@ export interface DemoConfirmGuardOptions {
  */
 export function useDemoConfirmGuard(options: DemoConfirmGuardOptions) {
   const { externalAdoptSeq, isDemoDataNow, clearDemoData, exitDemoMode, showToast } = options;
-  const [pendingDemoCommit, setPendingDemoCommit] = useState<PendingDemoCommit | null>(null);
+  const [pendingDemoCommit, setPendingDemoCommitState] = useState<PendingDemoCommit | null>(null);
+  const pendingCancelRef = useRef<(() => void) | null>(null);
   const lastAdoptSeqRef = useRef(externalAdoptSeq);
   const isDemoNowRef = useRef(isDemoDataNow);
   isDemoNowRef.current = isDemoDataNow;
 
+  const dismissPendingCancel = useCallback(() => {
+    const cancel = pendingCancelRef.current;
+    pendingCancelRef.current = null;
+    cancel?.();
+  }, []);
+
+  const setPendingDemoCommit = useCallback(
+    (
+      next: PendingDemoCommit | null | ((prev: PendingDemoCommit | null) => PendingDemoCommit | null),
+      onCancel?: () => void,
+    ) => {
+      if (next === null) dismissPendingCancel();
+      else pendingCancelRef.current = onCancel ?? null;
+      setPendingDemoCommitState(next);
+    },
+    [dismissPendingCancel],
+  );
+
   useEffect(() => {
     if (externalAdoptSeq !== lastAdoptSeqRef.current) {
       lastAdoptSeqRef.current = externalAdoptSeq;
-      setPendingDemoCommit(null);
+      dismissPendingCancel();
+      setPendingDemoCommitState(null);
     }
-  }, [externalAdoptSeq]);
+  }, [dismissPendingCancel, externalAdoptSeq]);
 
   const confirmCleanStart = useCallback(() => {
     const commit = pendingDemoCommit;
-    setPendingDemoCommit(null);
-    if (!commit) return;
+    const cancel = pendingCancelRef.current;
+    pendingCancelRef.current = null;
+    setPendingDemoCommitState(null);
+    if (!commit) { cancel?.(); return; }
+    const versionGate = evaluateVersionWriteGate();
+    if (versionGate.blocked) {
+      showToast(versionGate.message ?? VERSION_STALE_BLOCK_MESSAGE, "info");
+      cancel?.();
+      return;
+    }
     if (!isDemoNowRef.current()) {
       showToast(EXTERNAL_ADOPT_DEMO_CANCEL_MESSAGE, "info");
+      cancel?.();
       return;
     }
     try {
       commit(true);
     } catch (err) {
+      cancel?.();
       showToast((err as Error).message, "warning");
     }
   }, [pendingDemoCommit, showToast]);
 
   const confirmKeepDemo = useCallback(() => {
     const commit = pendingDemoCommit;
-    setPendingDemoCommit(null);
+    const cancel = pendingCancelRef.current;
+    pendingCancelRef.current = null;
+    setPendingDemoCommitState(null);
+    if (!commit) { cancel?.(); return; }
+    const versionGate = evaluateVersionWriteGate();
+    if (versionGate.blocked) {
+      showToast(versionGate.message ?? VERSION_STALE_BLOCK_MESSAGE, "info");
+      cancel?.();
+      return;
+    }
     try {
-      commit?.(false);
+      commit(false);
     } catch (err) {
+      cancel?.();
       showToast((err as Error).message, "warning");
     }
   }, [pendingDemoCommit, showToast]);
 
   const cancelDemoConfirm = useCallback(() => {
-    setPendingDemoCommit(null);
-  }, []);
+    dismissPendingCancel();
+    setPendingDemoCommitState(null);
+  }, [dismissPendingCancel]);
 
   const prepareDemoChoice = useCallback(
     (clearDemoFirst: boolean): boolean => {

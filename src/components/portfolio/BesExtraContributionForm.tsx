@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { tr } from "@/content/tr";
 import {
@@ -30,7 +31,7 @@ export interface BesExtraContributionFormProps {
     settleImmediately: boolean;
     unitPricesBySymbol?: Record<string, string>;
     note?: string;
-  }) => void;
+  }) => boolean | void;
   onCancel?: () => void;
 }
 
@@ -120,8 +121,17 @@ export function BesExtraContributionForm({
             ...(selectedContract.stateSymbol ? [selectedContract.stateSymbol] : []),
           ])
         : undefined;
-      const committed = runIfNotAdopted(startSeq, () =>
-        onSubmitExtra({
+      const postGate = evaluateVersionWriteGate();
+      if (postGate.blocked) {
+        const msg = postGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+        setError(msg);
+        showToast(msg, "info");
+        setSubmitting(false);
+        return;
+      }
+      let saved: unknown = undefined;
+      const committed = runIfNotAdopted(startSeq, () => {
+        saved = onSubmitExtra({
           contractId: selectedContract.id,
           amountTry: parsedAmount.toFixed(2),
           paymentDate,
@@ -130,10 +140,15 @@ export function BesExtraContributionForm({
           settleImmediately,
           unitPricesBySymbol,
           note: note.trim() || undefined,
-        }),
-      );
+        });
+      });
       if (!committed) {
         showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info");
+        setSubmitting(false);
+        return;
+      }
+      if (saved === false) {
+        setError(VERSION_STALE_BLOCK_MESSAGE);
         setSubmitting(false);
         return;
       }

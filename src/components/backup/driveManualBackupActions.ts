@@ -7,11 +7,13 @@ import {
 } from "@/components/dashboard/externalAdoptionSignal";
 import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
 import { STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE } from "@/components/dashboard/storageCorruptionGuard";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
+import { beginVersionBusy, endVersionBusy } from "@/components/pwa/versionBusyGuard";
+import { GoogleDriveError, uploadBackupToDrive } from "@/lib/backup/googleDriveBackup";
 import { BackupError } from "@/lib/backup/backupEnvelope";
 import { clearPendingLogicalSubmission } from "@/lib/backup/driveUploadRecovery";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
 import { MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH } from "@/lib/backup/encryptedDriveBackup";
-import { uploadBackupToDrive } from "@/lib/backup/googleDriveBackup";
 import {
   STORAGE_QUOTA_RESTORE_WARNING,
   formatBackupErrorMessage,
@@ -48,12 +50,20 @@ export async function runManualDriveBackupWithToken(
   accessToken: string,
   deps: ManualDriveActionDeps,
 ): Promise<void> {
+  const preVersionGate = evaluateVersionWriteGate();
+  if (preVersionGate.blocked) {
+    const msg = preVersionGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+    deps.setErrorMsg(msg);
+    deps.showToast(msg, "info");
+    return;
+  }
   if (deps.isStorageProtectionLocked?.() || isPersistedStorageUnreadable()) {
     deps.setErrorMsg(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE);
     deps.showToast(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE, "warning");
     return;
   }
   deps.setBusyAction("drive_backup");
+  beginVersionBusy();
   deps.setErrorMsg(null);
   const startMeta = readDriveSyncMeta();
   const startedEpoch = startMeta.syncSessionEpoch ?? 0;
@@ -69,6 +79,13 @@ export async function runManualDriveBackupWithToken(
     if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
       deps.setErrorMsg(EXTERNAL_ADOPT_BACKUP_CANCEL_MESSAGE);
       deps.showToast(EXTERNAL_ADOPT_BACKUP_CANCEL_MESSAGE, "info");
+      return;
+    }
+    const postPrepareGate = evaluateVersionWriteGate();
+    if (postPrepareGate.blocked) {
+      const msg = postPrepareGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+      deps.setErrorMsg(msg);
+      deps.showToast(msg, "info");
       return;
     }
     if (deps.isStorageProtectionLocked?.() || isPersistedStorageUnreadable()) {
@@ -121,6 +138,11 @@ export async function runManualDriveBackupWithToken(
       );
     }
   } catch (error) {
+    if (error instanceof GoogleDriveError && error.code === "VERSION_STALE") {
+      deps.setErrorMsg(error.message);
+      deps.showToast(error.message, "info");
+      return;
+    }
     if ((readDriveSyncMeta().syncSessionEpoch ?? 0) !== startedEpoch) {
       return;
     }
@@ -134,6 +156,7 @@ export async function runManualDriveBackupWithToken(
     deps.setErrorMsg(message);
     deps.showToast(message, "warning");
   } finally {
+    endVersionBusy();
     deps.setBusyAction(null);
   }
 }
@@ -150,7 +173,15 @@ export async function runManualDriveRestoreWithToken(
     forcePreview?: boolean;
   } = {},
 ): Promise<void> {
+  const preRestoreGate = evaluateVersionWriteGate();
+  if (preRestoreGate.blocked) {
+    const msg = preRestoreGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+    deps.setErrorMsg(msg);
+    deps.showToast(msg, "info");
+    return;
+  }
   deps.setBusyAction("drive_restore");
+  beginVersionBusy();
   deps.setErrorMsg(null);
   deps.setPendingRestore(null);
   const startedAdoptionSeq = options.startedAdoptionSeq ?? getExternalAdoptionSeq();
@@ -170,6 +201,13 @@ export async function runManualDriveRestoreWithToken(
     if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
       deps.setErrorMsg(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
       deps.showToast(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
+      return;
+    }
+    const postRestoreGate = evaluateVersionWriteGate();
+    if (postRestoreGate.blocked) {
+      const msg = postRestoreGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+      deps.setErrorMsg(msg);
+      deps.showToast(msg, "info");
       return;
     }
     if (outcome.kind === "conflict_branches") {
@@ -221,6 +259,7 @@ export async function runManualDriveRestoreWithToken(
     deps.setErrorMsg(message);
     deps.showToast(message, "warning");
   } finally {
+    endVersionBusy();
     deps.setBusyAction(null);
   }
 }
@@ -239,6 +278,13 @@ export function confirmPendingRestoreAction(
   } = pendingRestore;
   deps.setPendingRestore(null);
   deps.setErrorMsg(null);
+  const confirmGate = evaluateVersionWriteGate();
+  if (confirmGate.blocked) {
+    const msg = confirmGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+    deps.setErrorMsg(msg);
+    deps.showToast(msg, "info");
+    return;
+  }
   if (capturedAdoptionSeq !== undefined && getExternalAdoptionSeq() !== capturedAdoptionSeq) {
     deps.setErrorMsg(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
     deps.showToast(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");

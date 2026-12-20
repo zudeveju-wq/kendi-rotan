@@ -1,5 +1,7 @@
 import type { MutableRefObject } from "react";
 import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
+import { beginVersionBusy, endVersionBusy } from "@/components/pwa/versionBusyGuard";
 import {
   beginGuardedAction,
   EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE,
@@ -38,12 +40,20 @@ export interface DriveAutoSyncRemoteDeps {
 }
 
 export async function runLoadNewerRemoteBackup(deps: DriveAutoSyncRemoteDeps): Promise<void> {
+  const preGate = evaluateVersionWriteGate();
+  if (preGate.blocked) {
+    const msg = preGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+    deps.setRemoteActionError(msg);
+    deps.showToast(msg, "info");
+    return;
+  }
   const action = beginGuardedAction(deps.stateRef.current);
   const cancelOnAdopt = () => {
     deps.setRemoteActionError(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
     deps.showToast(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
   };
   deps.setRemoteActionBusy(true);
+  beginVersionBusy();
   deps.setRemoteActionError(null);
   try {
     let token = await trySilentAccessToken();
@@ -69,6 +79,13 @@ export async function runLoadNewerRemoteBackup(deps: DriveAutoSyncRemoteDeps): P
       },
     });
     if (!action.assertNotAdopted(cancelOnAdopt)) return;
+    const postDownloadGate = evaluateVersionWriteGate();
+    if (postDownloadGate.blocked) {
+      const msg = postDownloadGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+      deps.setRemoteActionError(msg);
+      deps.showToast(msg, "info");
+      return;
+    }
     const summary = summarizeBackupEnvelope(envelope);
     const currentState = deps.stateRef.current;
     const resolvedModifiedTime =
@@ -113,6 +130,7 @@ export async function runLoadNewerRemoteBackup(deps: DriveAutoSyncRemoteDeps): P
       formatBackupErrorMessage(error, "Google Drive yedeği yüklenemedi. Mevcut verileriniz korundu."),
     );
   } finally {
+    endVersionBusy();
     deps.setRemoteActionBusy(false);
   }
 }
@@ -125,6 +143,13 @@ export function runConfirmRemotePreview(
     pendingRemotePreview;
   deps.setPendingRemotePreview(null);
   deps.setRemoteActionError(null);
+  const confirmGate = evaluateVersionWriteGate();
+  if (confirmGate.blocked) {
+    const msg = confirmGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+    deps.setRemoteActionError(msg);
+    deps.showToast(msg, "info");
+    return;
+  }
   if (capturedAdoptionSeq !== undefined && getExternalAdoptionSeq() !== capturedAdoptionSeq) {
     deps.setRemoteActionError(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
     deps.showToast(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");

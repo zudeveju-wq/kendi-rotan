@@ -10,6 +10,7 @@ import {
   collectUniqueTradeDates,
   type HistoricalFxRefreshSummary,
 } from "./historicalFxReprice";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import {
   applyPortfolioTrade,
@@ -108,6 +109,15 @@ export function useTradeActions(
         };
       }
       const batch = await fetchHistoricalUsdTryRates(dates);
+      if (isVersionWriteBlocked()) {
+        return {
+          updatedTradeCount: 0,
+          updatedHoldingCount: 0,
+          unchangedTradeCount: 0,
+          failedDateCount: 0,
+          totalTradeCount: 0,
+        };
+      }
       const preview = applyHistoricalFxRatesToState(stateRef.current, batch.ratesByDate, {
         holdingId,
         failedDateCount: batch.failedDates.length,

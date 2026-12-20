@@ -75,13 +75,19 @@ describe("Madde 8 — Zero-Stale PWA önbellek ve CDN kota koruması", () => {
     const storage = makeMemoryStorage();
     const reload = vi.fn();
 
-    expect(attemptOneTimeChunkReload(storage, reload)).toBe(true);
-    expect(storage.getItem(CHUNK_RELOAD_FLAG_KEY)).toBe("1");
+    storage.setItem(CHUNK_RELOAD_FLAG_KEY, "1");
+    expect(attemptOneTimeChunkReload(storage, reload, "abc123")).toBe(true);
+    expect(storage.getItem(CHUNK_RELOAD_FLAG_KEY)).toBe("abc123");
     expect(reload).toHaveBeenCalledTimes(1);
 
     // İkinci deneme sonsuz döngüye girmemeli
-    expect(attemptOneTimeChunkReload(storage, reload)).toBe(false);
+    expect(attemptOneTimeChunkReload(storage, reload, "abc123")).toBe(false);
     expect(reload).toHaveBeenCalledTimes(1);
+
+    // Yeni sürüm kimliğinde tekrar yenileyebilmeli
+    expect(attemptOneTimeChunkReload(storage, reload, "def456")).toBe(true);
+    expect(storage.getItem(CHUNK_RELOAD_FLAG_KEY)).toBe("def456");
+    expect(reload).toHaveBeenCalledTimes(2);
 
     clearChunkReloadFlag(storage);
     expect(storage.getItem(CHUNK_RELOAD_FLAG_KEY)).toBeNull();

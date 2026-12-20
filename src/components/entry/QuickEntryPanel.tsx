@@ -20,6 +20,7 @@ import {
 } from "@/core/finance";
 import { QuickEntryEditSheet, SnapshotEditSheet } from "./QuickRecordEditor";
 import { SimpleCsvImportPanel } from "./SimpleCsvImportPanel";
+import type { BulkCommitOptions, BulkCommitStatus } from "./csvCommitOutcome";
 
 export interface QuickEntryPanelProps {
   defaultMonth?: string;
@@ -39,7 +40,7 @@ export interface QuickEntryPanelProps {
   usdTryRate?: string;
   selectedPortfolioId?: string;
   onSelectPortfolio?: (portfolioId: string) => void;
-  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
+  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
 }
 
 export function QuickEntryPanel({
@@ -165,9 +166,18 @@ export function QuickEntryPanel({
             existingHoldings={holdings}
             defaultPortfolioId={activePortfolioId}
             defaultUsdTryRate={usdTryRate}
-            onCommitImportedTransactions={(_txs, items) => {
-              onCommitBulkAssets?.(items);
-              setStatus(`${items.length} işlem CSV üzerinden aktarıldı.`);
+            onCommitImportedTransactions={(_txs, items, options) => {
+              const result = onCommitBulkAssets?.(items, {
+                ...options,
+                onCommitted: () => {
+                  options?.onCommitted?.();
+                  setStatus(`${items.length} işlem CSV üzerinden aktarıldı.`);
+                },
+              });
+              if (result === undefined || result === "written") {
+                setStatus(`${items.length} işlem CSV üzerinden aktarıldı.`);
+              }
+              return result;
             }}
           />
         </div>

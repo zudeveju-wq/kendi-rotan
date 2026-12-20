@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { PrivateNumberInput, RecordEditSheet } from "@/components/records/recordUi";
 import { tr } from "@/content/tr";
@@ -38,13 +39,13 @@ export function FireSettingsSheet({
     if (isPrivacyMode && raw.trim() === "") {
       return;
     }
-    onUpdateFireSettings({ annualExpense: raw });
+    if (!isVersionWriteBlocked()) onUpdateFireSettings({ annualExpense: raw });
   };
 
   const handleRealReturnPctChange = (raw: string) => {
     setRealReturnPctDraft(raw);
     const ratio = percentInputToRatio(raw);
-    if (ratio !== null) {
+    if (ratio !== null && !isVersionWriteBlocked()) {
       onUpdateFireSettings({ expectedRealReturn: ratio });
     }
   };
@@ -62,7 +63,7 @@ export function FireSettingsSheet({
     if (Object.keys(patch).length > 0) {
       onUpdateFireSettings(patch);
     }
-    onClose();
+    if (!isVersionWriteBlocked()) onClose();
   };
 
   return (

@@ -8,6 +8,8 @@ import {
 } from "@/components/dashboard/externalAdoptionSignal";
 import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
 import { STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE } from "@/components/dashboard/storageCorruptionGuard";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
+import { beginVersionBusy, endVersionBusy } from "@/components/pwa/versionBusyGuard";
 import { createBackupEnvelope } from "@/lib/backup/backupEnvelope";
 import { exportBackupToFile, readBackupFromFile } from "@/lib/backup/fileBackup";
 import {
@@ -47,6 +49,7 @@ export function createFileBackupActions({
     }
     void runFileGuarded(async () => {
       setBusyAction("file_export");
+      beginVersionBusy();
       setErrorMsg(null);
       setLastFailedIntent(null);
       try {
@@ -62,20 +65,36 @@ export function createFileBackupActions({
           ),
         );
       } finally {
+        endVersionBusy();
         setBusyAction(null);
       }
     });
   };
 
   const handleFileSelected = (file: File) => {
+    const preGate = evaluateVersionWriteGate();
+    if (preGate.blocked) {
+      const msg = preGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+      setErrorMsg(msg);
+      showToast(msg, "info");
+      return;
+    }
     void runFileGuarded(async () => {
       const startedAdoptionSeq = getExternalAdoptionSeq();
       setBusyAction("file_import");
+      beginVersionBusy();
       setErrorMsg(null);
       setLastFailedIntent(null);
       setPendingRestore(null);
       try {
         const result = await readBackupFromFile(file);
+        const postGate = evaluateVersionWriteGate();
+        if (postGate.blocked) {
+          const msg = postGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+          setErrorMsg(msg);
+          showToast(msg, "info");
+          return;
+        }
         if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
           setErrorMsg(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
           showToast(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
@@ -96,6 +115,7 @@ export function createFileBackupActions({
           ),
         );
       } finally {
+        endVersionBusy();
         setBusyAction(null);
       }
     });

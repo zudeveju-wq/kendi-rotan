@@ -11,6 +11,7 @@ import {
   type SymbolSuggestionItem,
 } from "@/components/portfolio/SymbolAutocomplete";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
+import { executeBulkEntryCommit, type BulkCommitOptions, type BulkCommitStatus } from "./csvCommitOutcome";
 import { tr } from "@/content/tr";
 import {
   createBulkAssetDraft,
@@ -32,7 +33,7 @@ export interface BulkAssetEntryFormProps {
   onSelectPortfolio: (portfolioId: string) => void;
   defaultTradeDate?: string;
   initialMode?: BulkEntryMode;
-  onCommitAssets: (items: readonly BulkHoldingCommitInput[]) => void;
+  onCommitAssets: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
   onAfterSingleSave?: () => void;
 }
 
@@ -119,10 +120,10 @@ export function BulkAssetEntryForm({
     try {
       runGuarded(() => {
         const draft = buildCurrentDraft();
-        onCommitAssets([bulkDraftToCommitInput(draft)]);
-        setStatus(`${draft.symbol} kaydedildi.`);
-        resetInputsAndFocus();
-        onAfterSingleSave?.();
+        executeBulkEntryCommit((opts) => onCommitAssets([bulkDraftToCommitInput(draft)], opts), {
+          setStatus, onResetGuard: resetGuard,
+          onSuccess: () => { setStatus(`${draft.symbol} kaydedildi.`); resetInputsAndFocus(); onAfterSingleSave?.(); },
+        });
       });
     } catch (err) {
       setStatus(null);
@@ -165,9 +166,9 @@ export function BulkAssetEntryForm({
     try {
       runGuarded(() => {
         const count = drafts.length;
-        onCommitAssets(drafts.map(bulkDraftToCommitInput));
-        setDrafts([]);
-        setStatus(`${count} varlık kaydedildi.`);
+        executeBulkEntryCommit((opts) => onCommitAssets(drafts.map(bulkDraftToCommitInput), opts), {
+          setStatus, onResetGuard: resetGuard, onSuccess: () => { setDrafts([]); setStatus(`${count} varlık kaydedildi.`); },
+        });
       });
     } catch (err) {
       setStatus(null);
@@ -181,9 +182,9 @@ export function BulkAssetEntryForm({
     try {
       runGuarded(() => {
         const count = pastePreview.items.length;
-        onCommitAssets(pastePreview.items.map(bulkDraftToCommitInput));
-        setPasteText("");
-        setStatus(`${count} yapıştırılan varlık kaydedildi.`);
+        executeBulkEntryCommit((opts) => onCommitAssets(pastePreview.items.map(bulkDraftToCommitInput), opts), {
+          setStatus, onResetGuard: resetGuard, onSuccess: () => { setPasteText(""); setStatus(`${count} yapıştırılan varlık kaydedildi.`); },
+        });
       });
     } catch (err) {
       setStatus(null);

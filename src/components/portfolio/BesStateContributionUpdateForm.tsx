@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { tr } from "@/content/tr";
 import type { BesContract } from "@/core/finance";
@@ -19,7 +20,7 @@ export interface BesStateContributionUpdateFormProps {
     trackWithBefas: boolean;
     stateSymbol?: string | null;
     unitPricesBySymbol?: Record<string, string>;
-  }) => void;
+  }) => boolean | void;
   onCancel?: () => void;
 }
 
@@ -91,8 +92,17 @@ export function BesStateContributionUpdateForm({
       const parsedPrincipal = statePrincipalTry.trim()
         ? parseNonNegativeAmount(statePrincipalTry)
         : null;
-      const committed = runIfNotAdopted(startSeq, () =>
-        onSaveStateUpdate({
+      const postGate = evaluateVersionWriteGate();
+      if (postGate.blocked) {
+        const msg = postGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+        setError(msg);
+        showToast(msg, "info");
+        setSubmitting(false);
+        return;
+      }
+      let saved: unknown = undefined;
+      const committed = runIfNotAdopted(startSeq, () => {
+        saved = onSaveStateUpdate({
           asOfDate,
           stateContributionBalanceTry: parsedStateAmount.toFixed(2),
           statePrincipalTry:
@@ -100,10 +110,15 @@ export function BesStateContributionUpdateForm({
           trackWithBefas,
           stateSymbol: normalizedSymbol,
           unitPricesBySymbol,
-        }),
-      );
+        });
+      });
       if (!committed) {
         showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info");
+        setSubmitting(false);
+        return;
+      }
+      if (saved === false) {
+        setError(VERSION_STALE_BLOCK_MESSAGE);
         setSubmitting(false);
         return;
       }

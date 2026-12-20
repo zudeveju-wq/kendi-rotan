@@ -9,6 +9,8 @@ import {
 } from "@/components/dashboard/externalAdoptionSignal";
 import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
 import { STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE } from "@/components/dashboard/storageCorruptionGuard";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
+import { withVersionBusy } from "@/components/pwa/versionBusyGuard";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
@@ -161,70 +163,70 @@ export function useDriveAndFileBackup(
   };
 
   const runDriveIntent = (intent: DrivePendingIntent, preferRedirect = false) => {
+    const versionGate = evaluateVersionWriteGate();
+    if (versionGate.blocked) {
+      const msg = versionGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+      setErrorMsg(msg);
+      showToast(msg, "info");
+      return;
+    }
     if (intent === "backup" && isStorageBackupBlocked()) {
       setErrorMsg(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE);
       showToast(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE, "warning");
       return;
     }
     void driveGuard.runGuarded(async () => {
-      const action = beginGuardedAction(stateRef.current);
-      autoSyncRef.current.cancelPendingPush?.();
-      setErrorMsg(null);
-      setPendingRestore(null);
-      setLastFailedIntent(null);
-      if (intent === "backup") {
-        const preflightErr = validateManualDriveBackupPreflight(
-          resolveEffectivePassphrase(),
-          readDriveSyncMeta().e2eeEnabled === true,
-        );
-        if (preflightErr) {
-          setPassphraseOpen(true);
-          const message = formatBackupErrorMessage(preflightErr, preflightErr.message);
-          setErrorMsg(message);
-          showToast(message, "warning");
-          return;
-        }
-      }
-      const stateFingerprint =
-        intent === "restore" ? await computeSemanticStateFingerprint(action.startState) : undefined;
-      if (intent === "restore" && !action.assertNotAdopted(() => notifyAdopted(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE))) {
-        return;
-      }
-      savePendingDriveIntent(intent, Date.now(), stateFingerprint ? { stateFingerprint } : undefined);
-      setBusyAction(intent === "backup" ? "drive_backup" : intent === "restore" ? "drive_restore" : null);
-      try {
-        if (intent === "switch") {
-          autoSyncRef.current.cancelPendingPush?.();
-          setLastDriveBackupAt(null);
-          setLocalConflictBranches([]);
-          setLocalPreviousVersions([]);
-          const auth = await performDriveSwitchAccount(preferRedirect);
-          if (auth.status === "redirecting") return;
-          clearPendingDriveIntent();
-          completeDriveSwitch(autoSyncRef.current.triggerSmartPullCheck, showToast);
-          return;
-        }
-        const accessToken = await resolveDriveAccessToken(preferRedirect);
-        if (!accessToken) return;
-        clearPendingDriveIntent();
+      await withVersionBusy(async () => {
+        const action = beginGuardedAction(stateRef.current);
+        autoSyncRef.current.cancelPendingPush?.();
+        setErrorMsg(null);
+        setPendingRestore(null);
+        setLastFailedIntent(null);
         if (intent === "backup") {
-          await executeDriveBackupWithToken(accessToken);
-        } else if (intent === "restore") {
-          await executeDriveRestoreWithToken(accessToken, { startedAdoptionSeq: action.startSeq });
-        } else {
-          await completeDriveRefresh(autoSyncRef.current.flushPendingPushNow, accessToken, showToast);
+          const preflightErr = validateManualDriveBackupPreflight(
+            resolveEffectivePassphrase(),
+            readDriveSyncMeta().e2eeEnabled === true,
+          );
+          if (preflightErr) {
+            setPassphraseOpen(true);
+            const message = formatBackupErrorMessage(preflightErr, preflightErr.message);
+            setErrorMsg(message);
+            showToast(message, "warning");
+            return;
+          }
         }
-      } catch (error) {
-        clearPendingDriveIntent();
-        if (!preferRedirect && error instanceof GoogleDriveError && error.code === "AUTH_FAILED") {
-          setLastFailedIntent(intent);
+        const stateFingerprint =
+          intent === "restore" ? await computeSemanticStateFingerprint(action.startState) : undefined;
+        if (intent === "restore" && !action.assertNotAdopted(() => notifyAdopted(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE))) {
+          return;
         }
-        const message = formatBackupErrorMessage(error, "Google Drive oturumu açılamadı. Mevcut verileriniz korundu.");
-        setErrorMsg(message);
-        showToast(message, "warning");
-      } finally {
-        setBusyAction(null);
-      }
+        savePendingDriveIntent(intent, Date.now(), stateFingerprint ? { stateFingerprint } : undefined);
+        setBusyAction(intent === "backup" ? "drive_backup" : intent === "restore" ? "drive_restore" : null);
+        try {
+          if (intent === "switch") {
+            autoSyncRef.current.cancelPendingPush?.();
+            setLastDriveBackupAt(null); setLocalConflictBranches([]); setLocalPreviousVersions([]);
+            const auth = await performDriveSwitchAccount(preferRedirect);
+            if (auth.status === "redirecting") return;
+            clearPendingDriveIntent();
+            completeDriveSwitch(autoSyncRef.current.triggerSmartPullCheck, showToast);
+            return;
+          }
+          const accessToken = await resolveDriveAccessToken(preferRedirect);
+          if (!accessToken) return;
+          clearPendingDriveIntent();
+          if (intent === "backup") await executeDriveBackupWithToken(accessToken);
+          else if (intent === "restore") await executeDriveRestoreWithToken(accessToken, { startedAdoptionSeq: action.startSeq });
+          else await completeDriveRefresh(autoSyncRef.current.flushPendingPushNow, accessToken, showToast);
+        } catch (error) {
+          clearPendingDriveIntent();
+          if (!preferRedirect && error instanceof GoogleDriveError && error.code === "AUTH_FAILED") setLastFailedIntent(intent);
+          const message = formatBackupErrorMessage(error, "Google Drive oturumu açılamadı. Mevcut verileriniz korundu.");
+          setErrorMsg(message); showToast(message, "warning");
+        } finally {
+          setBusyAction(null);
+        }
+      });
     });
   };
 
@@ -232,33 +234,35 @@ export function useDriveAndFileBackup(
     fileId: string,
     opts: { isHistoricalRollback?: boolean; fromConflict?: boolean } = {},
   ) => {
+    const versionGate = evaluateVersionWriteGate();
+    if (versionGate.blocked) {
+      const msg = versionGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+      setErrorMsg(msg);
+      showToast(msg, "info");
+      return;
+    }
     void driveGuard.runGuarded(async () => {
       const action = beginGuardedAction(stateRef.current);
       autoSyncRef.current.cancelPendingPush?.();
       setErrorMsg(null);
       setPendingRestore(null);
       setBusyAction("drive_restore");
-      try {
-        const accessToken = await resolveDriveAccessToken(false);
-        if (!accessToken) return;
-        const headFileId = readDriveSyncMeta().lastKnownRemoteFileId ?? undefined;
-        await runManualDriveRestoreWithToken(accessToken, manualDeps, {
-          fileId,
-          isHistoricalRollback: opts.isHistoricalRollback,
-          headFileId,
-          fromConflict: opts.fromConflict,
-          startedAdoptionSeq: action.startSeq,
-        });
-      } catch (error) {
-        const message = formatBackupErrorMessage(
-          error,
-          "Seçilen Drive sürümü okunamadı. Mevcut verileriniz korundu.",
-        );
-        setErrorMsg(message);
-        showToast(message, "warning");
-      } finally {
-        setBusyAction(null);
-      }
+      await withVersionBusy(async () => {
+        try {
+          const accessToken = await resolveDriveAccessToken(false);
+          if (!accessToken) return;
+          const headFileId = readDriveSyncMeta().lastKnownRemoteFileId ?? undefined;
+          await runManualDriveRestoreWithToken(accessToken, manualDeps, {
+            fileId, isHistoricalRollback: opts.isHistoricalRollback,
+            headFileId, fromConflict: opts.fromConflict, startedAdoptionSeq: action.startSeq,
+          });
+        } catch (error) {
+          const message = formatBackupErrorMessage(error, "Seçilen Drive sürümü okunamadı. Mevcut verileriniz korundu.");
+          setErrorMsg(message); showToast(message, "warning");
+        } finally {
+          setBusyAction(null);
+        }
+      });
     });
   };
 
