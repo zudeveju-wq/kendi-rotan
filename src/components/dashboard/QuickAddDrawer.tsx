@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
 import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
 import { tr } from "@/content/tr";
 
@@ -114,8 +115,16 @@ const GATES: ReadonlyArray<{
 ];
 
 export function QuickAddDrawer({ open, onClose, onSelectOption, activeTab }: QuickAddDrawerProps) {
+  const openedAdoptionSeqRef = useRef(getExternalAdoptionSeq());
+  useEffect(() => {
+    if (open) openedAdoptionSeqRef.current = getExternalAdoptionSeq();
+  }, [open]);
   const gates = budgetGateFirst(activeTab) ? [GATES[1]!, GATES[0]!] : GATES;
   const choose = (kind: QuickAddOptionKind) => {
+    if (getExternalAdoptionSeq() !== openedAdoptionSeqRef.current) {
+      onClose();
+      return;
+    }
     onClose();
     onSelectOption(kind);
   };

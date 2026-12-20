@@ -6,8 +6,8 @@ import {
   sanitizeCorporateActions,
   sanitizeDebts,
   sanitizeTermDeposits,
-  validateRecurringTemplateLinks,
 } from "@/core/finance";
+import { validatePersistedCollectionIntegrity } from "@/core/finance/collectionIdCollisionValidation";
 import { sanitizeCustomCashflowCategories } from "@/components/fire/customCashflowCategories";
 import { stripLegacyVaultFields } from "@/lib/backup/backupEnvelope";
 import { repairBesStateContributionPortfolios } from "./besStateContributionWrites";
@@ -100,7 +100,7 @@ export function parseStoredAppState(
     ) {
       return null;
     }
-    if (!validateRecurringTemplateLinks(parsed.recurringTemplates, parsed.cashflows).ok) {
+    if (!validatePersistedCollectionIntegrity(parsed).ok) {
       return null;
     }
     const validId =

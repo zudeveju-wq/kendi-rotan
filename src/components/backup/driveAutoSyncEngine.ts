@@ -1,5 +1,6 @@
 import { recordBlackBoxEvent } from "@/core/observability/blackBox";
 import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
+import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
 import { shouldBlockDriveAutoPushForStorageLock } from "@/components/dashboard/storageCorruptionGuard";
@@ -97,6 +98,7 @@ export async function runDriveAutoPush(
   const metaBeforePush = readDriveSyncMeta();
   const startedEpoch = metaBeforePush.syncSessionEpoch ?? 0;
   const startedChangeSeq = metaBeforePush.pendingChangeSeq ?? 0;
+  const startedAdoptionSeq = getExternalAdoptionSeq();
   const isStaleSession = (): boolean =>
     !readDriveAutoSyncEnabled() ||
     (readDriveSyncMeta().syncSessionEpoch ?? 0) !== startedEpoch;
@@ -118,6 +120,9 @@ export async function runDriveAutoPush(
     const token = accessTokenOverride ?? (await trySilentAccessToken());
     if (isStorageLockedNow()) {
       return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
+    }
+    if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
+      return { pushed: false, savedAt: null, needsFollowUpPush: true, staleIgnored: true };
     }
     if (isStaleSession() || isDriveWriteBrakeActive() || readDriveSyncMeta().accountSwitchInProgress) {
       return { pushed: false, savedAt: null, staleIgnored: true };
@@ -142,6 +147,9 @@ export async function runDriveAutoPush(
     const currentMeta = readDriveSyncMeta();
     if (isStorageLockedNow()) {
       return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
+    }
+    if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
+      return { pushed: false, savedAt: null, needsFollowUpPush: true, staleIgnored: true };
     }
     if (isStaleSession() || isDriveWriteBrakeActive() || currentMeta.accountSwitchInProgress) {
       return { pushed: false, savedAt: null, staleIgnored: true };
@@ -176,6 +184,9 @@ export async function runDriveAutoPush(
 
     if (isStorageLockedNow()) {
       return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
+    }
+    if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
+      return { pushed: false, savedAt: null, needsFollowUpPush: true, staleIgnored: true };
     }
     const meta = await uploadBackupToDrive(token, prepared.pkg, {
       expectedRemoteModifiedTime: prepared.expectedRemoteModifiedTime,

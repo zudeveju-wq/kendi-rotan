@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import {
+  beginGuardedAction,
+  EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE,
+  subscribeExternalAdoption,
+} from "@/components/dashboard/externalAdoptionSignal";
 import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
 import { STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE } from "@/components/dashboard/storageCorruptionGuard";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
@@ -14,41 +19,23 @@ import {
   loadGoogleIdentityScript,
 } from "@/lib/backup/googleDriveBackup";
 import {
-  clearPendingDriveIntent,
-  formatBackupErrorMessage,
-  readLastDriveBackupAt,
-  savePendingDriveIntent,
-  type DrivePendingIntent,
-  type PendingRestorePreview,
+  clearPendingDriveIntent, formatBackupErrorMessage, readLastDriveBackupAt,
+  savePendingDriveIntent, type DrivePendingIntent, type PendingRestorePreview,
 } from "./backupUiHelpers";
+import { DRIVE_SYNC_META_EVENT, readDriveSyncMeta, updateDriveSyncMeta } from "./driveAutoSyncState";
 import {
-  DRIVE_SYNC_META_EVENT,
-  readDriveSyncMeta,
-  updateDriveSyncMeta,
-} from "./driveAutoSyncState";
-import {
-  completeDriveRefresh,
-  completeDriveSwitch,
-  performDriveDisconnect,
-  performDriveSwitchAccount,
-  resolveDriveAccessToken,
-  validateManualDriveBackupPreflight,
+  completeDriveRefresh, completeDriveSwitch, performDriveDisconnect,
+  performDriveSwitchAccount, resolveDriveAccessToken, validateManualDriveBackupPreflight,
 } from "./driveBackupFlowHelpers";
 import {
-  confirmPendingRestoreAction,
-  runManualDriveBackupWithToken,
-  runManualDriveRestoreWithToken,
+  confirmPendingRestoreAction, runManualDriveBackupWithToken, runManualDriveRestoreWithToken,
 } from "./driveManualBackupActions";
 import {
-  getUnlockedDriveSessionPassphrase,
-  isDriveSessionUnlocked,
-  lockDriveSessionPassphrase,
-  subscribeDriveSessionLock,
+  getUnlockedDriveSessionPassphrase, isDriveSessionUnlocked,
+  lockDriveSessionPassphrase, subscribeDriveSessionLock,
 } from "./driveSessionMemory";
-import {
-  useDriveAutoSync,
-  type DriveAutoSyncController,
-} from "./useDriveAutoSync";
+import { computeSemanticStateFingerprint } from "./redirectRestoreFingerprint";
+import { useDriveAutoSync, type DriveAutoSyncController } from "./useDriveAutoSync";
 import { useDriveRedirectCallback } from "./useDriveRedirectCallback";
 import { createFileBackupActions } from "./useFileBackupActions";
 
@@ -83,6 +70,8 @@ export function useDriveAndFileBackup(
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lastFailedIntent, setLastFailedIntent] = useState<DrivePendingIntent | null>(null);
   const [pendingRestore, setPendingRestore] = useState<PendingRestorePreview | null>(null);
+  const pendingRestoreRef = useRef<PendingRestorePreview | null>(null);
+  pendingRestoreRef.current = pendingRestore;
   const [drivePassphrase, setDrivePassphrase] = useState("");
   const [passphraseOpen, setPassphraseOpen] = useState(false);
   const [sessionUnlocked, setSessionUnlocked] = useState<boolean>(() => isDriveSessionUnlocked());
@@ -91,6 +80,8 @@ export function useDriveAndFileBackup(
 
   const stateRef = useRef(state);
   stateRef.current = state;
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
   const passphraseRef = useRef(drivePassphrase);
   passphraseRef.current = drivePassphrase;
   const resolveEffectivePassphrase = useCallback((): string => {
@@ -116,19 +107,10 @@ export function useDriveAndFileBackup(
   const driveDisabled = isBusy || !driveConfigured || isWebView;
 
   const manualDeps = {
-    stateRef,
-    onRestoreRef,
-    autoSyncRef,
-    isStorageProtectionLocked: isStorageBackupBlocked,
-    resolveEffectivePassphrase,
-    setBusyAction,
-    setErrorMsg,
-    setPendingRestore,
-    setLastDriveBackupAt,
-    setPassphraseOpen,
-    setConflictBranches: setLocalConflictBranches,
-    setPreviousVersions: setLocalPreviousVersions,
-    showToast,
+    stateRef, onRestoreRef, autoSyncRef, isStorageProtectionLocked: isStorageBackupBlocked,
+    resolveEffectivePassphrase, setBusyAction, setErrorMsg, setPendingRestore,
+    setLastDriveBackupAt, setPassphraseOpen, setConflictBranches: setLocalConflictBranches,
+    setPreviousVersions: setLocalPreviousVersions, showToast,
   };
 
   const executeDriveBackupWithToken = useCallback(
@@ -138,7 +120,8 @@ export function useDriveAndFileBackup(
   );
 
   const executeDriveRestoreWithToken = useCallback(
-    async (accessToken: string) => runManualDriveRestoreWithToken(accessToken, manualDeps),
+    async (accessToken: string, opts?: { startedAdoptionSeq?: number; forcePreview?: boolean }) =>
+      runManualDriveRestoreWithToken(accessToken, manualDeps, opts),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [resolveEffectivePassphrase, showToast],
   );
@@ -154,20 +137,28 @@ export function useDriveAndFileBackup(
     const unsubscribeSession = subscribeDriveSessionLock(() => {
       setSessionUnlocked(isDriveSessionUnlocked());
     });
+    const unsubscribeAdopt = subscribeExternalAdoption(() => {
+      if (!pendingRestoreRef.current) return;
+      setPendingRestore(null);
+      setErrorMsg(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
+      showToastRef.current(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
+    });
     if (typeof window !== "undefined") window.addEventListener(DRIVE_SYNC_META_EVENT, onMetaChange);
     return () => {
       unsubscribeSession();
+      unsubscribeAdopt();
       if (typeof window !== "undefined") window.removeEventListener(DRIVE_SYNC_META_EVENT, onMetaChange);
     };
   }, [driveConfigured]);
 
   useDriveRedirectCallback({
-    autoSyncRef,
-    executeDriveBackupWithToken,
-    executeDriveRestoreWithToken,
-    setErrorMsg,
-    showToast,
+    stateRef, autoSyncRef, executeDriveBackupWithToken, executeDriveRestoreWithToken, setErrorMsg, showToast,
   });
+
+  const notifyAdopted = (msg: string) => {
+    setErrorMsg(msg);
+    showToast(msg, "info");
+  };
 
   const runDriveIntent = (intent: DrivePendingIntent, preferRedirect = false) => {
     if (intent === "backup" && isStorageBackupBlocked()) {
@@ -176,6 +167,7 @@ export function useDriveAndFileBackup(
       return;
     }
     void driveGuard.runGuarded(async () => {
+      const action = beginGuardedAction(stateRef.current);
       autoSyncRef.current.cancelPendingPush?.();
       setErrorMsg(null);
       setPendingRestore(null);
@@ -193,10 +185,13 @@ export function useDriveAndFileBackup(
           return;
         }
       }
-      savePendingDriveIntent(intent);
-      setBusyAction(
-        intent === "backup" ? "drive_backup" : intent === "restore" ? "drive_restore" : null,
-      );
+      const stateFingerprint =
+        intent === "restore" ? await computeSemanticStateFingerprint(action.startState) : undefined;
+      if (intent === "restore" && !action.assertNotAdopted(() => notifyAdopted(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE))) {
+        return;
+      }
+      savePendingDriveIntent(intent, Date.now(), stateFingerprint ? { stateFingerprint } : undefined);
+      setBusyAction(intent === "backup" ? "drive_backup" : intent === "restore" ? "drive_restore" : null);
       try {
         if (intent === "switch") {
           autoSyncRef.current.cancelPendingPush?.();
@@ -215,7 +210,7 @@ export function useDriveAndFileBackup(
         if (intent === "backup") {
           await executeDriveBackupWithToken(accessToken);
         } else if (intent === "restore") {
-          await executeDriveRestoreWithToken(accessToken);
+          await executeDriveRestoreWithToken(accessToken, { startedAdoptionSeq: action.startSeq });
         } else {
           await completeDriveRefresh(autoSyncRef.current.flushPendingPushNow, accessToken, showToast);
         }
@@ -224,10 +219,7 @@ export function useDriveAndFileBackup(
         if (!preferRedirect && error instanceof GoogleDriveError && error.code === "AUTH_FAILED") {
           setLastFailedIntent(intent);
         }
-        const message = formatBackupErrorMessage(
-          error,
-          "Google Drive oturumu açılamadı. Mevcut verileriniz korundu.",
-        );
+        const message = formatBackupErrorMessage(error, "Google Drive oturumu açılamadı. Mevcut verileriniz korundu.");
         setErrorMsg(message);
         showToast(message, "warning");
       } finally {
@@ -241,6 +233,7 @@ export function useDriveAndFileBackup(
     opts: { isHistoricalRollback?: boolean; fromConflict?: boolean } = {},
   ) => {
     void driveGuard.runGuarded(async () => {
+      const action = beginGuardedAction(stateRef.current);
       autoSyncRef.current.cancelPendingPush?.();
       setErrorMsg(null);
       setPendingRestore(null);
@@ -254,6 +247,7 @@ export function useDriveAndFileBackup(
           isHistoricalRollback: opts.isHistoricalRollback,
           headFileId,
           fromConflict: opts.fromConflict,
+          startedAdoptionSeq: action.startSeq,
         });
       } catch (error) {
         const message = formatBackupErrorMessage(

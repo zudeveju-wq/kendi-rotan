@@ -2,6 +2,10 @@
 
 import type { MutableRefObject } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import {
+  EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE,
+  getExternalAdoptionSeq,
+} from "@/components/dashboard/externalAdoptionSignal";
 import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
 import { STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE } from "@/components/dashboard/storageCorruptionGuard";
 import { createBackupEnvelope } from "@/lib/backup/backupEnvelope";
@@ -65,17 +69,24 @@ export function createFileBackupActions({
 
   const handleFileSelected = (file: File) => {
     void runFileGuarded(async () => {
+      const startedAdoptionSeq = getExternalAdoptionSeq();
       setBusyAction("file_import");
       setErrorMsg(null);
       setLastFailedIntent(null);
       setPendingRestore(null);
       try {
         const result = await readBackupFromFile(file);
+        if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
+          setErrorMsg(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
+          showToast(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
+          return;
+        }
         setPendingRestore({
           source: "file",
           envelope: result.envelope,
           summary: result.summary,
           fileName: file.name,
+          capturedAdoptionSeq: startedAdoptionSeq,
         });
       } catch (error) {
         setErrorMsg(

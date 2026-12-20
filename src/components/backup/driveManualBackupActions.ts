@@ -1,5 +1,10 @@
 import type { MutableRefObject } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import {
+  EXTERNAL_ADOPT_BACKUP_CANCEL_MESSAGE,
+  EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE,
+  getExternalAdoptionSeq,
+} from "@/components/dashboard/externalAdoptionSignal";
 import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
 import { STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE } from "@/components/dashboard/storageCorruptionGuard";
 import { BackupError } from "@/lib/backup/backupEnvelope";
@@ -53,6 +58,7 @@ export async function runManualDriveBackupWithToken(
   const startMeta = readDriveSyncMeta();
   const startedEpoch = startMeta.syncSessionEpoch ?? 0;
   const startedChangeSeq = startMeta.pendingChangeSeq ?? 0;
+  const startedAdoptionSeq = getExternalAdoptionSeq();
   try {
     const effectivePassphrase = deps.resolveEffectivePassphrase();
     const prepared = await prepareManualDriveBackupUpload({
@@ -60,6 +66,11 @@ export async function runManualDriveBackupWithToken(
       state: deps.stateRef.current,
       passphrase: effectivePassphrase,
     });
+    if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
+      deps.setErrorMsg(EXTERNAL_ADOPT_BACKUP_CANCEL_MESSAGE);
+      deps.showToast(EXTERNAL_ADOPT_BACKUP_CANCEL_MESSAGE, "info");
+      return;
+    }
     if (deps.isStorageProtectionLocked?.() || isPersistedStorageUnreadable()) {
       deps.setErrorMsg(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE);
       deps.showToast(STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE, "warning");
@@ -130,12 +141,25 @@ export async function runManualDriveBackupWithToken(
 export async function runManualDriveRestoreWithToken(
   accessToken: string,
   deps: ManualDriveActionDeps,
-  options: { fileId?: string; isHistoricalRollback?: boolean; headFileId?: string; fromConflict?: boolean } = {},
+  options: {
+    fileId?: string;
+    isHistoricalRollback?: boolean;
+    headFileId?: string;
+    fromConflict?: boolean;
+    startedAdoptionSeq?: number;
+    forcePreview?: boolean;
+  } = {},
 ): Promise<void> {
   deps.setBusyAction("drive_restore");
   deps.setErrorMsg(null);
   deps.setPendingRestore(null);
+  const startedAdoptionSeq = options.startedAdoptionSeq ?? getExternalAdoptionSeq();
   try {
+    if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
+      deps.setErrorMsg(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
+      deps.showToast(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
+      return;
+    }
     const effectivePassphrase = deps.resolveEffectivePassphrase();
     const outcome = await resolveDriveRestoreOutcome(
       accessToken,
@@ -143,6 +167,11 @@ export async function runManualDriveRestoreWithToken(
       effectivePassphrase,
       options,
     );
+    if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
+      deps.setErrorMsg(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
+      deps.showToast(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
+      return;
+    }
     if (outcome.kind === "conflict_branches") {
       deps.setConflictBranches(outcome.branches);
       deps.showToast(
@@ -179,7 +208,7 @@ export async function runManualDriveRestoreWithToken(
       deps.showToast("Google Drive yedeği başarıyla geri yüklendi.", "success");
       return;
     }
-    deps.setPendingRestore(outcome.preview);
+    deps.setPendingRestore({ ...outcome.preview, capturedAdoptionSeq: startedAdoptionSeq });
     deps.showToast("Google Drive yedeği bulundu. Aşağıdaki karttan onaylayın.", "info");
   } catch (error) {
     if (error instanceof BackupError && (error.code === "PASSPHRASE_REQUIRED" || error.code === "DECRYPTION_FAILED")) {
@@ -206,9 +235,15 @@ export function confirmPendingRestoreAction(
   const {
     source: restoredSource, envelope, summary, remoteFileId, remoteModifiedTime,
     remoteChecksum, writeBaseline, startedEpoch, isHistoricalRollback, keepConflictFlag,
+    capturedAdoptionSeq,
   } = pendingRestore;
   deps.setPendingRestore(null);
   deps.setErrorMsg(null);
+  if (capturedAdoptionSeq !== undefined && getExternalAdoptionSeq() !== capturedAdoptionSeq) {
+    deps.setErrorMsg(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
+    deps.showToast(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
+    return;
+  }
   if (
     restoredSource === "drive" &&
     startedEpoch !== undefined &&

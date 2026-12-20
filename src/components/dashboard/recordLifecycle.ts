@@ -8,8 +8,8 @@ import {
   sanitizeDebts,
   sanitizeTermDeposits,
   toDecimal,
-  validateRecurringTemplateLinks,
 } from "@/core/finance";
+import { validatePersistedCollectionIntegrity } from "@/core/finance/collectionIdCollisionValidation";
 import { normalizeVaultVersion, sanitizeSnapshots } from "./recordSnapshotSanitizers";
 export { normalizeVaultVersion, sanitizeSnapshots };
 import { sanitizeCustomCashflowCategories } from "@/components/fire/customCashflowCategories";
@@ -339,7 +339,7 @@ export function restoreStoredRecords(
       ? (incoming.deviceId as string)
       : prev.deviceId;
   const besContracts = sanitizeBesContracts(incoming.besContracts);
-  const recurringLinkCheck = validateRecurringTemplateLinks(incoming.recurringTemplates, rawCashflows);
+  const recurringLinkCheck = validatePersistedCollectionIntegrity({ ...incoming, cashflows: rawCashflows });
   if (!recurringLinkCheck.ok) {
     throw new Error(recurringLinkCheck.reason);
   }

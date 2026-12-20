@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { validateRecurringTemplateLinks } from "@/core/finance";
+import { validatePersistedCollectionIntegrity } from "@/core/finance/collectionIdCollisionValidation";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { BackupError, type BackupErrorCode } from "./backupErrors";
 import { validateDebtsInBackup } from "./debtBackupValidator";
@@ -197,7 +197,7 @@ export function validateBackupPayload(payload: unknown): asserts payload is Back
   }
   validateTermDepositsInBackup(payload.termDeposits);
   validateDebtsInBackup(payload.debts, payload.includeDebtsInNetWorth);
-  const recurringLinkCheck = validateRecurringTemplateLinks(payload.recurringTemplates, payload.cashflows);
+  const recurringLinkCheck = validatePersistedCollectionIntegrity(payload);
   if (!recurringLinkCheck.ok) {
     throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: ${recurringLinkCheck.reason}`);
   }

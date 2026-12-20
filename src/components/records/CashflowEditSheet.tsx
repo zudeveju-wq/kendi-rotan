@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -44,6 +45,7 @@ export function CashflowEditSheet({
   onSave: (patch: CashflowEditPatch) => void;
 }) {
   const { isPrivacyMode } = usePrivacy();
+  const openedAdoptionSeqRef = useRef(getExternalAdoptionSeq());
   const [flowType, setFlowType] = useState<CashflowType>(entry.flowType);
   const [category, setCategory] = useState<string>(entry.category);
   const [flowDate, setFlowDate] = useState(entry.flowDate);
@@ -60,6 +62,10 @@ export function CashflowEditSheet({
 
   const save = (event: React.FormEvent) => {
     event.preventDefault();
+    if (getExternalAdoptionSeq() !== openedAdoptionSeqRef.current) {
+      onClose();
+      return;
+    }
     setError(null);
     setDateError(null);
     try {

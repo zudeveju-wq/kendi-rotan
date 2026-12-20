@@ -17,6 +17,11 @@ const PENDING_INTENT_TTL_MS = 10 * 60 * 1000;
 
 export type DrivePendingIntent = "backup" | "restore" | "refresh" | "switch";
 
+export interface PendingDriveIntentRecord {
+  intent: DrivePendingIntent;
+  stateFingerprint?: string;
+}
+
 export interface VerifiedDriveWriteBaseline {
   fileId: string;
   modifiedTime: string;
@@ -38,6 +43,7 @@ export interface PendingRestorePreview {
   keepConflictFlag?: boolean;
   localNewerWarning?: boolean;
   localUpdatedAt?: string | null;
+  capturedAdoptionSeq?: number;
 }
 
 function safeLocalStorage(): Storage | null {
@@ -76,13 +82,21 @@ export function writeLastDriveBackupAt(iso: string): void {
   }
 }
 
-export function savePendingDriveIntent(intent: DrivePendingIntent, now: number = Date.now()): void {
+export function savePendingDriveIntent(
+  intent: DrivePendingIntent,
+  now: number = Date.now(),
+  options?: { stateFingerprint?: string },
+): void {
   const storage = safeSessionStorage();
   if (!storage) return;
   try {
+    const fingerprint =
+      typeof options?.stateFingerprint === "string" && options.stateFingerprint.length > 0
+        ? options.stateFingerprint
+        : undefined;
     storage.setItem(
       DRIVE_PENDING_INTENT_STORAGE_KEY,
-      JSON.stringify({ intent, createdAt: now }),
+      JSON.stringify({ intent, createdAt: now, ...(fingerprint ? { stateFingerprint: fingerprint } : {}) }),
     );
   } catch {
     // Depolama kısıtlı ortamlarda sessizce devam et.
@@ -100,9 +114,11 @@ export function clearPendingDriveIntent(): void {
 }
 
 /**
- * Redirect OAuth dönüşünde bekleyen Drive işlemini okur ve anahtarı ANINDA siler.
+ * Redirect OAuth dönüşünde bekleyen Drive işlemini ve varsa parmak izini okur, anahtarı ANINDA siler.
  */
-export function consumePendingDriveIntent(now: number = Date.now()): DrivePendingIntent | null {
+export function consumePendingDriveIntentRecord(
+  now: number = Date.now(),
+): PendingDriveIntentRecord | null {
   const storage = safeSessionStorage();
   if (!storage) return null;
   const raw = storage.getItem(DRIVE_PENDING_INTENT_STORAGE_KEY);
@@ -113,7 +129,11 @@ export function consumePendingDriveIntent(now: number = Date.now()): DrivePendin
   }
   if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw) as { intent?: unknown; createdAt?: unknown };
+    const parsed = JSON.parse(raw) as {
+      intent?: unknown;
+      createdAt?: unknown;
+      stateFingerprint?: unknown;
+    };
     const validIntent =
       parsed.intent === "backup" ||
       parsed.intent === "restore" ||
@@ -123,10 +143,22 @@ export function consumePendingDriveIntent(now: number = Date.now()): DrivePendin
       typeof parsed.createdAt === "number" &&
       now - parsed.createdAt >= 0 &&
       now - parsed.createdAt <= PENDING_INTENT_TTL_MS;
-    return validIntent && validTime ? (parsed.intent as DrivePendingIntent) : null;
+    if (!validIntent || !validTime) return null;
+    const stateFingerprint =
+      typeof parsed.stateFingerprint === "string" && parsed.stateFingerprint.length > 0
+        ? parsed.stateFingerprint
+        : undefined;
+    return { intent: parsed.intent as DrivePendingIntent, ...(stateFingerprint ? { stateFingerprint } : {}) };
   } catch {
     return null;
   }
+}
+
+/**
+ * Redirect OAuth dönüşünde bekleyen Drive işlemini okur ve anahtarı ANINDA siler.
+ */
+export function consumePendingDriveIntent(now: number = Date.now()): DrivePendingIntent | null {
+  return consumePendingDriveIntentRecord(now)?.intent ?? null;
 }
 
 export function formatBackupDateTimeTr(iso: string): string {

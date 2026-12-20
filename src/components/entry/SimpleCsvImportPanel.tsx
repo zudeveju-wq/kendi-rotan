@@ -1,10 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import {
-  importedTxToCommitInput,
-  type BulkHoldingCommitInput,
-} from "@/components/dashboard/bulkAssetCommit";
+import { importedTxToCommitInput, type BulkHoldingCommitInput } from "@/components/dashboard/bulkAssetCommit";
+import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
 import { fetchHistoricalUsdTryRates } from "@/components/dashboard/historicalFxClient";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import { MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
@@ -12,18 +10,10 @@ import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
 import {
-  MAX_CSV_BYTES,
-  SAMPLE_CSV_FILENAME,
-  analyzeCsvImportGrouping,
-  buildSampleSimpleCsv,
-  buildVaultImportPlan,
-  extractExistingImportFingerprints,
-  importTransactionsFromCsv,
-  resolveFallbackPortfolioId,
-  sanitizeCustomPortfolios,
-  type CsvGroupHoldingLike,
-  type CustomPortfolio,
-  type ImportedTransaction,
+  MAX_CSV_BYTES, SAMPLE_CSV_FILENAME, analyzeCsvImportGrouping, buildSampleSimpleCsv,
+  buildVaultImportPlan, extractExistingImportFingerprints, importTransactionsFromCsv,
+  resolveFallbackPortfolioId, sanitizeCustomPortfolios,
+  type CsvGroupHoldingLike, type CustomPortfolio, type ImportedTransaction,
 } from "@/core/finance";
 import { ImportIssuePanel } from "./ImportIssuePanel";
 import { sealVaultImportPlan } from "./localImportVault";
@@ -153,6 +143,7 @@ export function SimpleCsvImportPanel({
 
   const handleCommitCsv = () => {
     void runGuarded(async () => {
+      const startSeq = getExternalAdoptionSeq();
       const plan = buildVaultImportPlan(csvPreview);
       if (plan.acceptedCount === 0) {
         return;
@@ -184,7 +175,11 @@ export function SimpleCsvImportPanel({
 
       const enrichedPlan = { ...plan, transactions: enrichedTransactions };
       const commitItems = enrichedTransactions.map(importedTxToCommitInput);
-      onCommitImportedTransactions?.(enrichedTransactions, commitItems);
+      if (!runIfNotAdopted(startSeq, () => onCommitImportedTransactions?.(enrichedTransactions, commitItems))) {
+        setVaultStatus(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE);
+        showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info");
+        return;
+      }
       showToast(
         failedFxDateCount > 0
           ? `${plan.acceptedCount} işlem → ${groupingAnalysis.uniqueAssetCount} varlık CSV'den aktarıldı (${failedFxDateCount} tarihte mevcut kur kullanıldı).`

@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { RecordEditSheet } from "@/components/records/recordUi";
+import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { tr } from "@/content/tr";
 import {
   calculateBesContractReturn,
@@ -56,6 +58,7 @@ export function BesContractDetailSheet({
   onSettlePending,
 }: BesContractDetailSheetProps) {
   const [settlingId, setSettlingId] = useState<string | null>(null);
+  const { showToast } = useActionToast();
   const participantReturn = calculateBesContractReturn(
     balances.participantTry,
     contract.participantPrincipalTry,
@@ -94,12 +97,15 @@ export function BesContractDetailSheet({
   const handleSettle = async (pendingId: string) => {
     if (settlingId === pendingId) return;
     setSettlingId(pendingId);
+    const startSeq = getExternalAdoptionSeq();
     try {
       const prices = await collectUnitPricesForSymbols([
         ...contract.funds.map((f) => f.symbol),
         ...(contract.stateSymbol ? [contract.stateSymbol] : []),
       ]);
-      onSettlePending(pendingId, prices);
+      if (!runIfNotAdopted(startSeq, () => onSettlePending(pendingId, prices))) {
+        showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info");
+      }
     } finally {
       setSettlingId(null);
     }

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useCloseOnExternalAdopt } from "@/components/dashboard/useCloseOnExternalAdopt";
 
 export interface BottomSheetShellProps {
   open?: boolean;
@@ -16,6 +17,7 @@ export interface BottomSheetShellProps {
   closeTestId?: string;
   ariaLabel?: string;
   dataTestId?: string;
+  closeOnExternalAdopt?: boolean;
   children?: React.ReactNode;
 }
 
@@ -32,8 +34,10 @@ export function BottomSheetShell({
   closeTestId,
   ariaLabel,
   dataTestId,
+  closeOnExternalAdopt = true,
   children,
 }: BottomSheetShellProps) {
+  useCloseOnExternalAdopt(onClose, open && closeOnExternalAdopt);
   const [mounted, setMounted] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const backdropPressedRef = useRef(false);

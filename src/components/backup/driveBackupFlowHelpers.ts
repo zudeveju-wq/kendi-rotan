@@ -273,7 +273,7 @@ export async function resolveDriveRestoreOutcome(
   accessToken: string,
   currentState: StoredAppState,
   passphrase?: string,
-  options: { fileId?: string; isHistoricalRollback?: boolean; headFileId?: string; fromConflict?: boolean } = {},
+  options: { fileId?: string; isHistoricalRollback?: boolean; headFileId?: string; fromConflict?: boolean; forcePreview?: boolean } = {},
 ): Promise<DriveRestoreOutcome> {
   const startedEpoch = readDriveSyncMeta().syncSessionEpoch ?? 0;
   let previousVersions: DriveVersionSummary[] = [];
@@ -346,7 +346,7 @@ export async function resolveDriveRestoreOutcome(
       : {}),
   });
 
-  const requireExplicitPreview = Boolean(options.fileId || options.isHistoricalRollback || options.fromConflict);
+  const requireExplicitPreview = Boolean(options.fileId || options.isHistoricalRollback || options.fromConflict || options.forcePreview);
   if (!requireExplicitPreview && (isDemoDataActive(currentState) || !hasPersonalVaultData(currentState))) {
     return {
       kind: "immediate",
