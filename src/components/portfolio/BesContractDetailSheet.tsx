@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
@@ -103,6 +104,11 @@ export function BesContractDetailSheet({
         ...contract.funds.map((f) => f.symbol),
         ...(contract.stateSymbol ? [contract.stateSymbol] : []),
       ]);
+      const postGate = evaluateVersionWriteGate();
+      if (postGate.blocked) {
+        showToast(postGate.message ?? VERSION_STALE_BLOCK_MESSAGE, "info");
+        return;
+      }
       if (!runIfNotAdopted(startSeq, () => onSettlePending(pendingId, prices))) {
         showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info");
       }

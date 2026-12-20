@@ -22,7 +22,7 @@ import { useBesFormGate } from "./useBesFormGate";
 
 export interface BesContractFormProps {
   initialContract?: BesContract | null;
-  onSubmit: (input: Omit<BesContractInput, "id">) => void;
+  onSubmit: (input: Omit<BesContractInput, "id">) => boolean | void;
   onCancel?: () => void;
   submitLabel?: string;
 }
@@ -159,19 +159,15 @@ export function BesContractForm({
       const parsedPending = pendingContributionTry.trim()
         ? parseNonNegativeAmount(pendingContributionTry)
         : null;
-      onSubmit({
+      const accepted = onSubmit({
         provider: resolvedProvider,
         label: label.trim(),
         startDate,
-        funds: funds.map((f) => ({
-          symbol: f.symbol.trim().toUpperCase(),
-          weightPercent: f.weightPercent.trim().replace(",", "."),
-        })),
+        funds: funds.map((f) => ({ symbol: f.symbol.trim().toUpperCase(), weightPercent: f.weightPercent.trim().replace(",", ".") })),
         stateContributionMode: initialContract?.stateContributionMode ?? "AMOUNT_ONLY",
         stateSymbol: initialContract?.stateSymbol,
         retirementEligible,
-        pendingContributionTry:
-          parsedPending && parsedPending.gt(0) ? parsedPending.toFixed(2) : null,
+        pendingContributionTry: parsedPending && parsedPending.gt(0) ? parsedPending.toFixed(2) : null,
         recurringPlan: {
           enabled: recurringEnabled,
           paused: initialContract?.recurringPlan.paused ?? false,
@@ -182,6 +178,7 @@ export function BesContractForm({
           processedMonths: initialContract?.recurringPlan.processedMonths ?? [],
         },
       });
+      if (accepted === false) setSubmitting(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : tr.bes.hintInvalidFunds);
       setSubmitting(false);

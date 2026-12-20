@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
 import { DashboardHydratingSkeleton } from "@/components/dashboard/DashboardHydratingSkeleton";
 import { usePortfolioStore } from "@/components/dashboard/usePortfolioStore";
@@ -28,6 +28,9 @@ import { MarketRefreshBadge } from "./MarketRefreshBadge";
 import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays";
 import { DemoDataBanner } from "./DemoDataBanner";
 import { StorageProtectionBanner } from "./StorageProtectionBanner";
+import { useVersionMonitor } from "@/components/pwa/useVersionMonitor";
+import { useDeferredOnCurrentVersion } from "@/components/pwa/useDeferredOnCurrentVersion";
+import { VersionUpdateBanner } from "@/components/pwa/VersionUpdateBanner";
 import type { QuickAddOptionKind } from "./QuickAddDrawer";
 import { useAndroidCashflowWidgetBridge } from "./androidCashflowBridge";
 import { cleanSettingsUrlForTab, scrollWindowToTop, writeSavedTab, type AppTab } from "./dashboardTab";
@@ -69,6 +72,16 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
     onRestoreState: feedback.restoreState,
   });
 
+  const hasOpenDraftUi =
+    quickAddOpen ||
+    overviewSheet !== null ||
+    feedback.demoConfirmOpen ||
+    driveAutoSync.pendingRemotePreview !== null;
+  const versionSignal = useVersionMonitor({
+    hasOpenUi: hasOpenDraftUi,
+    isBackupInFlight: driveAutoSync.isAutoSyncing || driveAutoSync.remoteActionBusy,
+  });
+
   const openSyncPanel = () => openBackupSettingsSection(setActiveTab);
   const openTradeSheet = () => setOverviewSheet("trade");
   const openQuickAddDrawer = () => setQuickAddOpen(true);
@@ -91,12 +104,9 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
     showToast,
   });
 
-  const besSyncTriggeredRef = useRef(false);
-  useEffect(() => {
-    if (!hydrated || besSyncTriggeredRef.current) return;
-    besSyncTriggeredRef.current = true;
+  useDeferredOnCurrentVersion(hydrated, versionSignal.status, () => {
     store.syncDueBesContributions();
-  }, [hydrated, store]);
+  });
 
   const besActions = useMemo(() => pickBesActions(store), [store]);
   const tdActions: TermDepositActions = useMemo(() => ({
@@ -149,6 +159,9 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
           onOpenBackupSettings={openSyncPanel}
         />
         <DriveNewerBackupBanner driveAutoSync={driveAutoSync} />
+        {versionSignal.status === "stale" ? (
+          <VersionUpdateBanner hasOpenDraft={hasOpenDraftUi} />
+        ) : null}
         {hydrated && store.storageProtectionLocked ? (
           <StorageProtectionBanner onOpenBackupSettings={openSyncPanel} />
         ) : null}
@@ -249,15 +262,15 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                   cashflows={cashflowModels}
                   recurringTemplates={recurringTemplates}
                   customCategories={state.customCashflowCategories ?? []}
-                  onAddCustomCategory={store.addCustomCashflowCategory}
-                  onUpdateFireSettings={store.updateFireSettings}
+                  onAddCustomCategory={feedback.addCustomCashflowCategory}
+                  onUpdateFireSettings={feedback.updateFireSettings}
                   onAddCashflow={feedback.addCashflow}
                   onAddCashflowWithRecurringTemplate={feedback.addCashflowWithRecurringTemplate}
                   onRemoveCashflow={feedback.removeCashflow}
                   onUpdateCashflow={feedback.updateCashflow}
                   onAddRecurringTemplate={feedback.addRecurringTemplate}
-                  onReviseRecurringTemplate={store.reviseRecurringTemplate}
-                  onToggleRecurringTemplate={store.toggleRecurringTemplate}
+                  onReviseRecurringTemplate={feedback.reviseRecurringTemplate}
+                  onToggleRecurringTemplate={feedback.toggleRecurringTemplate}
                   onRemoveRecurringTemplate={feedback.removeRecurringTemplate}
                   debtSectionProps={{
                     debts: state.debts ?? [],
@@ -265,7 +278,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                     eurTryRate: marketSyncInfo?.eurTryRate ?? undefined,
                     includeDebtsInNetWorth: state.includeDebtsInNetWorth !== false,
                     customCategories: state.customCashflowCategories ?? [],
-                    onAddCustomCategory: store.addCustomCashflowCategory,
+                    onAddCustomCategory: feedback.addCustomCashflowCategory,
                     onAddDebt: feedback.addDebt,
                     onUpdateDebt: feedback.updateDebt,
                     onPayDebt: feedback.payDebt,
@@ -282,7 +295,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 state={state} displayCurrency={displayCurrency}
                 isAndroidApp={isAndroidApp}
                 onToggleCurrency={store.toggleCurrency}
-                onResetToDemo={store.resetToDemo} onClearAll={store.clearAllData}
+                onResetToDemo={feedback.resetToDemo} onClearAll={feedback.clearAllData}
                 onRestoreState={feedback.restoreState}
                 onCommitBulkAssets={feedback.addBulkAssets} driveAutoSync={driveAutoSync}
                 storageProtectionLocked={store.storageProtectionLocked}
@@ -299,14 +312,14 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
         holdings={state.holdings} usdTryRate={state.usdTryRate}
         besContracts={state.besContracts ?? []} besActions={besActions}
         snapshots={state.netWorthSnapshots} quickEntries={state.quickEntries}
-        lastUndo={store.lastUndo} onUndoDelete={store.undoLastDelete} onDismissUndo={store.dismissUndo}
+        lastUndo={store.lastUndo} onUndoDelete={feedback.undoLastDelete} onDismissUndo={store.dismissUndo}
         onSubmitTrade={feedback.recordTrade} onAddCashflow={feedback.addCashflow}
         onAddCashflowWithRecurringTemplate={feedback.addCashflowWithRecurringTemplate}
         onAddTermDeposit={feedback.addTermDeposit}
         onAddDebt={feedback.addDebt}
         onOpenDebtSheet={() => setOverviewSheet("debt")}
         customCategories={state.customCashflowCategories ?? []}
-        onAddCustomCategory={store.addCustomCashflowCategory}
+        onAddCustomCategory={feedback.addCustomCashflowCategory}
         onAddSnapshot={feedback.addNetWorthSnapshot}
         onUpdateSnapshot={feedback.updateNetWorthSnapshot} onDeleteSnapshot={feedback.deleteNetWorthSnapshot}
         onAddQuickEntry={feedback.addQuickEntry} onUpdateQuickEntry={feedback.updateQuickEntry}

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
 import type { DebtRecord } from "@/core/finance";
 
@@ -51,7 +52,7 @@ export function DebtPaymentSheet({
     try {
       const yearMonth = flowDate.slice(0, 7);
       onPay(debt.id, { amount: normalized, yearMonth, flowDate, postToCashflow });
-      onClose();
+      if (!isVersionWriteBlocked()) onClose();
     } catch (err) {
       setError((err as Error).message);
     }
@@ -59,7 +60,7 @@ export function DebtPaymentSheet({
 
   const handleEarlySubmit = () => {
     onCloseEarly(debt.id, earlyReason);
-    onClose();
+    if (!isVersionWriteBlocked()) onClose();
   };
 
   return (

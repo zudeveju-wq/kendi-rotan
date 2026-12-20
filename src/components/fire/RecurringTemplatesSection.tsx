@@ -22,9 +22,9 @@ export interface RecurringTemplatesSectionProps {
   templates: RecurringCashflowTemplate[];
   selectedMonth: string;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
-  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
   onAddTemplate?: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
-  onReviseTemplate?: (templateId: string, effectiveFromMonth: string, newAmount: DecimalInput) => void;
+  onReviseTemplate?: (templateId: string, effectiveFromMonth: string, newAmount: DecimalInput) => boolean | void;
   onToggleTemplate?: (templateId: string) => void;
   onRemoveTemplate?: (templateId: string) => void;
   onOpenAddSheet?: () => void;

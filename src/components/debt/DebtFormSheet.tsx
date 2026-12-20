@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import type { CustomCashflowCategory, CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
 import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
 import {
@@ -25,7 +26,7 @@ export interface DebtFormSheetProps {
   editing: DebtRecord | null;
   existingInstitutions?: ReadonlyArray<string>;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
-  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
   onClose: () => void;
   onSave: (input: Omit<DebtInput, "id">) => void;
   modeSwitch?: React.ReactNode;
@@ -145,6 +146,7 @@ export function DebtFormSheet({
     if (!onAddCustomCategory || !newCategoryName.trim()) return;
     try {
       const created = onAddCustomCategory(newCategoryName.trim(), "EXPENSE");
+      if (!created) return;
       setCategoryId(created.id);
       setNewCategoryName("");
       setError(null);
@@ -188,7 +190,7 @@ export function DebtFormSheet({
           autoPayEnabled: false,
           autoPostToCashflow: false,
         });
-        onClose();
+        if (!isVersionWriteBlocked()) onClose();
         return;
       }
 
@@ -226,7 +228,7 @@ export function DebtFormSheet({
         autoPayEnabled,
         autoPostToCashflow: autoPayEnabled ? autoPostToCashflow : false,
       });
-      onClose();
+      if (!isVersionWriteBlocked()) onClose();
     } catch (err) {
       setError((err as Error).message);
     }

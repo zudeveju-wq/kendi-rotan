@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { tr } from "@/content/tr";
 import type { BesContract } from "@/core/finance";
@@ -38,10 +39,15 @@ export function BesContractModal({
   onClose,
   onNotify,
 }: BesContractModalProps) {
+  const [modalError, setModalError] = useState<string | null>(null);
   const contract =
     mode.type === "create"
       ? null
       : contracts.find((item) => item.id === mode.contractId) ?? null;
+
+  useEffect(() => {
+    setModalError(null);
+  }, [mode.type, contract?.id]);
 
   if (mode.type !== "create" && !contract) {
     return null;
@@ -62,12 +68,21 @@ export function BesContractModal({
 
   return (
     <RecordEditSheet title={title} testId={`bes-modal-${mode.type}`} onClose={onClose}>
+      {modalError ? (
+        <p role="alert" className="kr-alert-error mb-3" data-testid="bes-modal-error">
+          {modalError}
+        </p>
+      ) : null}
       {mode.type === "create" ? (
         <BesContractForm
           onSubmit={(input) => {
+            const gate = evaluateVersionWriteGate();
+            if (gate.blocked) { setModalError(gate.message ?? VERSION_STALE_BLOCK_MESSAGE); return false; }
+            setModalError(null);
             actions.addBesContract(input);
             onNotify(tr.bes.successContractCreated);
             onClose();
+            return true;
           }}
           onCancel={onClose}
         />
@@ -77,9 +92,13 @@ export function BesContractModal({
         <BesContractForm
           initialContract={contract}
           onSubmit={(input) => {
+            const gate = evaluateVersionWriteGate();
+            if (gate.blocked) { setModalError(gate.message ?? VERSION_STALE_BLOCK_MESSAGE); return false; }
+            setModalError(null);
             actions.updateBesContract(contract.id, input);
             onNotify(tr.bes.successContractUpdated);
             onClose();
+            return true;
           }}
           onCancel={onClose}
         />
@@ -89,6 +108,12 @@ export function BesContractModal({
         <BesOpeningBalanceForm
           contract={contract}
           onSaveOpening={(input) => {
+            const gate = evaluateVersionWriteGate();
+            if (gate.blocked) {
+              setModalError(gate.message ?? VERSION_STALE_BLOCK_MESSAGE);
+              return false;
+            }
+            setModalError(null);
             if (input.updatedFunds) {
               actions.updateBesContract(contract.id, {
                 funds: input.updatedFunds,
@@ -106,6 +131,7 @@ export function BesContractModal({
               unitPricesBySymbol: input.unitPricesBySymbol,
             });
             onNotify(tr.bes.successOpeningSaved);
+            return true;
           }}
           onCancel={onClose}
         />
@@ -116,6 +142,12 @@ export function BesContractModal({
           contract={contract}
           currentStateTry={stateBalancesById[contract.id] ?? "0.00"}
           onSaveStateUpdate={(input) => {
+            const gate = evaluateVersionWriteGate();
+            if (gate.blocked) {
+              setModalError(gate.message ?? VERSION_STALE_BLOCK_MESSAGE);
+              return false;
+            }
+            setModalError(null);
             actions.updateBesContractStateContribution?.({
               contractId: contract.id,
               asOfDate: input.asOfDate,
@@ -126,6 +158,7 @@ export function BesContractModal({
               unitPricesBySymbol: input.unitPricesBySymbol,
             });
             onNotify(tr.besExtra.successStateUpdated);
+            return true;
           }}
           onCancel={onClose}
         />
@@ -136,10 +169,17 @@ export function BesContractModal({
           contracts={contracts}
           lockedContractId={contract.id}
           onSubmitExtra={(input) => {
+            const gate = evaluateVersionWriteGate();
+            if (gate.blocked) {
+              setModalError(gate.message ?? VERSION_STALE_BLOCK_MESSAGE);
+              return false;
+            }
+            setModalError(null);
             actions.addExtraBesContribution(input);
             onNotify(
               input.settleImmediately ? tr.bes.successExtraSettled : tr.bes.successExtraPending,
             );
+            return true;
           }}
           onCancel={onClose}
         />
@@ -150,8 +190,15 @@ export function BesContractModal({
           contract={contract}
           currentParticipantBalanceTry={participantBalancesById[contract.id] ?? "0.00"}
           onSubmitAllocation={(input) => {
+            const gate = evaluateVersionWriteGate();
+            if (gate.blocked) {
+              setModalError(gate.message ?? VERSION_STALE_BLOCK_MESSAGE);
+              return false;
+            }
+            setModalError(null);
             actions.changeBesContractAllocation(input);
             onNotify(tr.bes.successAllocationUpdated);
+            return true;
           }}
           onCancel={onClose}
         />

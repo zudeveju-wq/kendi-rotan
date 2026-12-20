@@ -35,13 +35,8 @@ import {
   sanitizeRecurringTemplates,
 } from "./recordSanitizers";
 import { hasPersonalVaultData } from "./vaultConflictMerge";
-import {
-  CORRUPT_STATE_QUARANTINE_KEY,
-  isPersistedStorageUnreadable as checkPersistedStorageUnreadable,
-  isUnreadableStoredRaw,
-  quarantineCorruptStoredRaw as quarantineCorruptRawSafe,
-  shouldBlockCorruptStorageWrite,
-} from "./storageCorruptionGuard";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
+import { CORRUPT_STATE_QUARANTINE_KEY, isPersistedStorageUnreadable as checkPersistedStorageUnreadable, isUnreadableStoredRaw, quarantineCorruptStoredRaw as quarantineCorruptRawSafe, shouldBlockCorruptStorageWrite } from "./storageCorruptionGuard";
 
 export const PRE_RESTORE_BACKUP_STORAGE_KEY = "kendi_rotan_pre_restore_backup_v1";
 export { CORRUPT_STATE_QUARANTINE_KEY };
@@ -58,6 +53,7 @@ export interface PersistStateResult {
   blockedDemoOverwrite: boolean;
   blockedCorruptOverwrite?: boolean;
   blockedUnreadableWrite?: boolean;
+  blockedStaleVersion?: boolean;
 }
 
 function safeLocalStorage(): Storage | null {
@@ -182,6 +178,7 @@ export function writeStoredAppState(
 ): PersistStateResult {
   const storage = options?.storage !== undefined ? options.storage : safeLocalStorage();
   if (!storage) return { written: false, serialized: null, blockedDemoOverwrite: false };
+  if (isVersionWriteBlocked(storage)) return { written: false, serialized: null, blockedDemoOverwrite: false, blockedStaleVersion: true };
   try {
     const existingRaw = storage.getItem(STORAGE_KEY);
     const existingParsed = existingRaw ? parseStoredAppState(existingRaw, createDefaultState()) : null;
@@ -215,7 +212,7 @@ export function savePreRestoreEmergencySnapshot(
   storageOverride?: Storage | null,
 ): { saved: boolean; savedAt: string | null } {
   const storage = storageOverride !== undefined ? storageOverride : safeLocalStorage();
-  if (!storage) return { saved: false, savedAt: null };
+  if (!storage || isVersionWriteBlocked(storage)) return { saved: false, savedAt: null };
 
   let candidate: StoredAppState | null = null;
   if (hasPersonalVaultData(currentState)) {

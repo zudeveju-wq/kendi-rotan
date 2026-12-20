@@ -1,3 +1,5 @@
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
+
 export const CORRUPT_STATE_QUARANTINE_KEY = "kendi_rotan_corrupt_state_backup_v1";
 
 export const STORAGE_PROTECTION_BANNER_MESSAGE =
@@ -21,7 +23,7 @@ export function quarantineCorruptStoredRaw(
   raw: string,
   storage: Storage | null,
 ): boolean {
-  if (!storage || !raw) return false;
+  if (!storage || !raw || isVersionWriteBlocked(storage)) return false;
   try {
     storage.setItem(
       CORRUPT_STATE_QUARANTINE_KEY,

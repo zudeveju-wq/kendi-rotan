@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
 import {
   isValidIsoDate,
@@ -78,7 +79,7 @@ export function DebtStatementResetSheet({
         processedMonths: [],
         status: "active",
       });
-      onClose();
+      if (!isVersionWriteBlocked()) onClose();
     } catch (err) {
       setError((err as Error).message);
     }

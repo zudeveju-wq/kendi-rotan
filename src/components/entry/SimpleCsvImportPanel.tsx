@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { importedTxToCommitInput, type BulkHoldingCommitInput } from "@/components/dashboard/bulkAssetCommit";
 import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 import { fetchHistoricalUsdTryRates } from "@/components/dashboard/historicalFxClient";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import { MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
@@ -16,7 +17,7 @@ import {
   type CsvGroupHoldingLike, type CustomPortfolio, type ImportedTransaction,
 } from "@/core/finance";
 import { ImportIssuePanel } from "./ImportIssuePanel";
-import { sealVaultImportPlan } from "./localImportVault";
+import { applyCsvCommitOutcome, createCsvCommitFinalizer, type BulkCommitOptions, type BulkCommitStatus } from "./csvCommitOutcome";
 
 export interface SimpleCsvImportPanelProps {
   deviceId?: string;
@@ -30,7 +31,8 @@ export interface SimpleCsvImportPanelProps {
   onCommitImportedTransactions?: (
     transactions: readonly ImportedTransaction[],
     commitItems: readonly BulkHoldingCommitInput[],
-  ) => void;
+    options?: BulkCommitOptions,
+  ) => BulkCommitStatus | unknown;
 }
 
 export function triggerSampleCsvDownload(): void {
@@ -173,37 +175,26 @@ export function SimpleCsvImportPanel({
         }
       }
 
+      const postFxGate = evaluateVersionWriteGate();
+      if (postFxGate.blocked) {
+        const msg = postFxGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+        setVaultStatus(msg); showToast(msg, "info"); return;
+      }
       const enrichedPlan = { ...plan, transactions: enrichedTransactions };
       const commitItems = enrichedTransactions.map(importedTxToCommitInput);
-      if (!runIfNotAdopted(startSeq, () => onCommitImportedTransactions?.(enrichedTransactions, commitItems))) {
-        setVaultStatus(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE);
-        showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info");
-        return;
+      const finalizeOnce = createCsvCommitFinalizer({
+        enrichedPlan, deviceId, acceptedCount: plan.acceptedCount, skippedCount: plan.skippedCount,
+        uniqueAssetCount: groupingAnalysis.uniqueAssetCount, failedFxDateCount,
+        nextFingerprints: enrichedTransactions.map((tx) => tx.fingerprint), fileFingerprint: plan.fileFingerprint,
+        showToast, setCommittedFingerprints, setCommittedFiles, setVaultStatus,
+      });
+      let commitStatus: unknown = undefined;
+      if (!runIfNotAdopted(startSeq, () => {
+        commitStatus = onCommitImportedTransactions?.(enrichedTransactions, commitItems, { onCommitted: finalizeOnce, silentSuccess: true });
+      })) {
+        setVaultStatus(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE); showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info"); return;
       }
-      showToast(
-        failedFxDateCount > 0
-          ? `${plan.acceptedCount} işlem → ${groupingAnalysis.uniqueAssetCount} varlık CSV'den aktarıldı (${failedFxDateCount} tarihte mevcut kur kullanıldı).`
-          : `${plan.acceptedCount} işlem → ${groupingAnalysis.uniqueAssetCount} varlık CSV'den aktarıldı.`,
-        "success",
-      );
-
-      const nextFingerprints = enrichedTransactions.map((tx) => tx.fingerprint);
-      setCommittedFingerprints((prev) => Array.from(new Set([...prev, ...nextFingerprints])));
-      if (plan.fileFingerprint) {
-        setCommittedFiles((prev) => Array.from(new Set([...prev, plan.fileFingerprint as string])));
-      }
-
-      void sealVaultImportPlan(enrichedPlan, deviceId)
-        .then(() => {
-          setVaultStatus(
-            `${plan.acceptedCount} geçerli işlem (${groupingAnalysis.uniqueAssetCount} varlık) aktarıldı ve şifreli kasaya alındı. ${plan.skippedCount} satır atlandı.`,
-          );
-        })
-        .catch(() => {
-          setVaultStatus(
-            `${plan.acceptedCount} geçerli işlem portföye eklendi; yerel kasa zarfı yazılamadı.`,
-          );
-        });
+      applyCsvCommitOutcome(commitStatus, { finalizeOnce, setVaultStatus });
     });
   };
 

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Decimal from "decimal.js";
 import { tr } from "@/content/tr";
 import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
 import type { BesContract, BesContractFundInput } from "@/core/finance";
 import { quoteUnitPrice, useBesFundPriceAutofill } from "./besFundPrice";
@@ -33,7 +34,7 @@ export interface BesOpeningBalanceFormProps {
     stateSymbol?: string;
     unitPricesBySymbol?: Record<string, string>;
     updatedFunds?: BesContractFundInput[];
-  }) => void;
+  }) => boolean | void;
   onCancel?: () => void;
 }
 
@@ -161,19 +162,35 @@ export function BesOpeningBalanceForm({
       const updatedFunds = mode === "BY_FUND" ? buildWeightsFromFundRows(fundRows) ?? undefined : undefined;
       const parsedPartPrincipal = participantPrincipal.trim() ? parseNonNegativeAmount(participantPrincipal) : null;
       const parsedStatePrincipal = statePrincipalTry.trim() ? parseNonNegativeAmount(statePrincipalTry) : null;
-      const committed = runIfNotAdopted(startSeq, () => onSaveOpening({
-        asOfDate,
-        participantBalanceTry: effectiveParticipantTotal.toFixed(2),
-        participantPrincipalTry: parsedPartPrincipal && parsedPartPrincipal.gt(0) ? parsedPartPrincipal.toFixed(2) : null,
-        stateContributionBalanceTry: parsedStateAmount.toFixed(2),
-        statePrincipalTry: parsedStatePrincipal && parsedStatePrincipal.gt(0) ? parsedStatePrincipal.toFixed(2) : null,
-        trackStateWithBefas: includeState,
-        stateSymbol: normalizedStateSymbol,
-        unitPricesBySymbol,
-        updatedFunds,
-      }));
+      const postGate = evaluateVersionWriteGate();
+      if (postGate.blocked) {
+        const msg = postGate.message ?? VERSION_STALE_BLOCK_MESSAGE;
+        setError(msg);
+        showToast(msg, "info");
+        setSubmitting(false);
+        return;
+      }
+      let saved: unknown = undefined;
+      const committed = runIfNotAdopted(startSeq, () => {
+        saved = onSaveOpening({
+          asOfDate,
+          participantBalanceTry: effectiveParticipantTotal.toFixed(2),
+          participantPrincipalTry: parsedPartPrincipal && parsedPartPrincipal.gt(0) ? parsedPartPrincipal.toFixed(2) : null,
+          stateContributionBalanceTry: parsedStateAmount.toFixed(2),
+          statePrincipalTry: parsedStatePrincipal && parsedStatePrincipal.gt(0) ? parsedStatePrincipal.toFixed(2) : null,
+          trackStateWithBefas: includeState,
+          stateSymbol: normalizedStateSymbol,
+          unitPricesBySymbol,
+          updatedFunds,
+        });
+      });
       if (!committed) {
         showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info");
+        setSubmitting(false);
+        return;
+      }
+      if (saved === false) {
+        setError(VERSION_STALE_BLOCK_MESSAGE);
         setSubmitting(false);
         return;
       }

@@ -9,6 +9,7 @@ import {
   type SetStateAction,
 } from "react";
 import { clearDriveWriteBrake } from "@/components/backup/driveAutoSyncState";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import {
   appendQuickEntry,
@@ -153,6 +154,7 @@ export function useRecordActions(
   }, []);
 
   const undoLastDelete = useCallback(() => {
+    if (isVersionWriteBlocked()) return;
     const undo = lastUndoRef.current;
     if (!undo) {
       return;

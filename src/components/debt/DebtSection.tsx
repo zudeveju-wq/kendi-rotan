@@ -29,7 +29,7 @@ export interface DebtSectionProps {
   eurTryRate?: string;
   includeDebtsInNetWorth?: boolean;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
-  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
   onAddDebt: (input: Omit<DebtInput, "id">) => void;
   onUpdateDebt: (id: string, patch: Partial<Omit<DebtInput, "id">>) => void;
   onPayDebt: (

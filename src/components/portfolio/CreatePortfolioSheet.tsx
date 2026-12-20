@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { tr } from "@/content/tr";
 import {
   DEFAULT_PORTFOLIO_TYPE,
@@ -41,7 +42,7 @@ export function CreatePortfolioSheet({
         if (created && typeof created === "object" && "id" in created) {
           onCreated?.(created);
         }
-        onClose();
+        if (!isVersionWriteBlocked()) onClose();
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Portföy oluşturulamadı.");

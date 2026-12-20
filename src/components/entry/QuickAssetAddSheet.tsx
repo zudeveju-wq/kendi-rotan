@@ -18,6 +18,7 @@ import {
 } from "@/core/finance";
 import { BulkAssetEntryForm } from "./BulkAssetEntryForm";
 import { QuickEntryPanel } from "./QuickEntryPanel";
+import type { BulkCommitOptions, BulkCommitStatus } from "./csvCommitOutcome";
 
 export interface QuickAssetAddSheetProps {
   portfolios: readonly CustomPortfolio[];
@@ -33,7 +34,7 @@ export interface QuickAssetAddSheetProps {
   onAddQuickEntry: (kind: "CASH_ADD" | "ASSET_BUY", amount: string, portfolioId?: string) => void;
   onUpdateQuickEntry: (id: string, patch: QuickEntryEditPatch) => void;
   onDeleteQuickEntry: (id: string) => void;
-  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
+  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
 }
 
 export function QuickAssetAddSheet({
@@ -71,7 +72,7 @@ export function QuickAssetAddSheet({
           portfolios={safePortfolios}
           selectedPortfolioId={selectedPortfolioId}
           onSelectPortfolio={setSelectedPortfolioId}
-          onCommitAssets={(items) => onCommitBulkAssets?.(items)}
+          onCommitAssets={(items, options) => onCommitBulkAssets?.(items, options)}
         />
 
         <div className="border-t border-slate-200 pt-3">

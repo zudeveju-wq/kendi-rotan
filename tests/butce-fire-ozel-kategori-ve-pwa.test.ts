@@ -234,10 +234,15 @@ describe("Paket 8 — Özel Kategori, Hedef Pill, PWA Otomatik Güncelleme ve 3 
 
     const mem = makeMemoryStorage();
     const reload = vi.fn();
-    expect(attemptOneTimeSwUpdateReload(mem, reload)).toBe(true);
-    expect(mem.getItem(SW_UPDATE_RELOAD_FLAG_KEY)).toBe("1");
-    expect(attemptOneTimeSwUpdateReload(mem, reload)).toBe(false);
+    mem.setItem(SW_UPDATE_RELOAD_FLAG_KEY, "1");
+    expect(attemptOneTimeSwUpdateReload(mem, reload, "abc123")).toBe(true);
+    expect(mem.getItem(SW_UPDATE_RELOAD_FLAG_KEY)).toBe("abc123");
     expect(reload).toHaveBeenCalledTimes(1);
+    expect(attemptOneTimeSwUpdateReload(mem, reload, "abc123")).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(attemptOneTimeSwUpdateReload(mem, reload, "def456")).toBe(true);
+    expect(mem.getItem(SW_UPDATE_RELOAD_FLAG_KEY)).toBe("def456");
+    expect(reload).toHaveBeenCalledTimes(2);
 
     // İlk kurulumda (controller yokken) controllerchange gereksiz yenileme yapmamalı
     const listeners = new Map<string, Set<EventListener>>();

@@ -42,7 +42,7 @@ export interface FireAndCashflowPanelProps {
   cashflows: CashflowEntry[];
   recurringTemplates?: RecurringCashflowTemplate[];
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
-  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
   initialSubTab?: "budget" | "goal";
   onUpdateFireSettings: (patch: {
     annualExpense?: string;
@@ -60,7 +60,7 @@ export interface FireAndCashflowPanelProps {
     templateId: string,
     effectiveFromMonth: string,
     newAmount: DecimalInput,
-  ) => void;
+  ) => boolean | void;
   onToggleRecurringTemplate?: (templateId: string) => void;
   onRemoveRecurringTemplate?: (templateId: string) => void;
   debtSectionProps?: DebtSectionProps;

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { QuickAssetAddSheet } from "@/components/entry/QuickAssetAddSheet";
+import type { BulkCommitOptions, BulkCommitStatus } from "@/components/entry/csvCommitOutcome";
 import { CashflowAddSheet } from "@/components/fire/CashflowAddSheet";
 import type { CustomCashflowCategory, CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
 import type { BesContractsActions } from "@/components/portfolio/besUiHelpers";
@@ -102,14 +103,14 @@ export interface DashboardOverlaysProps {
   onAddDebt?: (input: Omit<DebtInput, "id">) => void;
   onOpenDebtSheet?: () => void;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
-  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
   onAddSnapshot: (snapshot: NetWorthSnapshot) => { skipped: boolean };
   onUpdateSnapshot: (fingerprint: string, patch: SnapshotEditPatch) => void;
   onDeleteSnapshot: (fingerprint: string) => void;
   onAddQuickEntry: (kind: "CASH_ADD" | "ASSET_BUY", amount: string, portfolioId?: string) => void;
   onUpdateQuickEntry: (id: string, patch: QuickEntryEditPatch) => void;
   onDeleteQuickEntry: (id: string) => void;
-  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
+  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
   onCreatePortfolio?: (name: string, portfolioType?: PortfolioType) => CustomPortfolio | void;
   onCreatedPortfolio?: (portfolio: CustomPortfolio) => void;
   demoConfirmOpen?: boolean;

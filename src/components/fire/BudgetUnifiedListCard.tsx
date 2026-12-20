@@ -19,7 +19,7 @@ export interface BudgetUnifiedListCardProps {
   selectedMonthEntries: CashflowEntry[];
   recurringTemplates: RecurringCashflowTemplate[];
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
-  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
   onRemoveCashflow: (id: string) => void;
   onUpdateCashflow: (id: string, patch: CashflowEditPatch) => void;
   onOpenAddCashflowSheet: () => void;
@@ -28,7 +28,7 @@ export interface BudgetUnifiedListCardProps {
     templateId: string,
     effectiveFromMonth: string,
     newAmount: DecimalInput,
-  ) => void;
+  ) => boolean | void;
   onToggleRecurringTemplate?: (templateId: string) => void;
   onRemoveRecurringTemplate?: (templateId: string) => void;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { VERSION_STALE_BLOCK_MESSAGE } from "@/components/pwa/versionStaleSignal";
 import type { QuickCashflowTag } from "./cashflowLabels";
 import {
   MAX_CUSTOM_CATEGORY_NAME_LEN,
@@ -16,7 +17,7 @@ export interface QuickCategoryTagRowProps {
   selectedCategory: string;
   onSelectBuiltInTag: (tag: QuickCashflowTag) => void;
   onSelectCustomCategory: (category: CustomCashflowCategory) => void;
-  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
 }
 
 /**
@@ -57,6 +58,10 @@ export function QuickCategoryTagRow({
     setInlineError(null);
     try {
       const created = onAddCustomCategory(draftName, flow);
+      if (!created) {
+        setInlineError(VERSION_STALE_BLOCK_MESSAGE);
+        return;
+      }
       onSelectCustomCategory(created);
       closeInlineForm();
     } catch (err) {

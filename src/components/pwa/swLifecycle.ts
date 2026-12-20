@@ -49,13 +49,14 @@ export function attemptOneTimeChunkReload(
   reload: () => void = () => {
     if (typeof window !== "undefined") window.location.reload();
   },
+  buildId: string = resolvePwaBuildId(),
 ): boolean {
   if (!storage) return false;
   try {
-    if (storage.getItem(CHUNK_RELOAD_FLAG_KEY) === "1") {
+    if (storage.getItem(CHUNK_RELOAD_FLAG_KEY) === buildId) {
       return false;
     }
-    storage.setItem(CHUNK_RELOAD_FLAG_KEY, "1");
+    storage.setItem(CHUNK_RELOAD_FLAG_KEY, buildId);
   } catch {
     return false;
   }
@@ -102,13 +103,14 @@ export function attemptOneTimeSwUpdateReload(
   reload: () => void = () => {
     if (typeof window !== "undefined") window.location.reload();
   },
+  buildId: string = resolvePwaBuildId(),
 ): boolean {
   if (!storage) return false;
   try {
-    if (storage.getItem(SW_UPDATE_RELOAD_FLAG_KEY) === "1") {
+    if (storage.getItem(SW_UPDATE_RELOAD_FLAG_KEY) === buildId) {
       return false;
     }
-    storage.setItem(SW_UPDATE_RELOAD_FLAG_KEY, "1");
+    storage.setItem(SW_UPDATE_RELOAD_FLAG_KEY, buildId);
   } catch {
     return false;
   }
@@ -131,7 +133,10 @@ export function requestWaitingWorkerSkipWaiting(
   }
 }
 
-export function registerAndMonitorServiceWorker(buildId?: string): () => void {
+export function registerAndMonitorServiceWorker(
+  buildId?: string,
+  options?: { onControllerChange?: () => void },
+): () => void {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
     return () => undefined;
   }
@@ -155,7 +160,11 @@ export function registerAndMonitorServiceWorker(buildId?: string): () => void {
 
   const onControllerChange = () => {
     if (disposed || !hadInitialController) return;
-    attemptOneTimeSwUpdateReload();
+    if (options?.onControllerChange) {
+      options.onControllerChange();
+      return;
+    }
+    window.dispatchEvent(new Event("kr:sw-controllerchange"));
   };
 
   navigator.serviceWorker.addEventListener?.("controllerchange", onControllerChange);

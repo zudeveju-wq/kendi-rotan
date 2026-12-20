@@ -7,6 +7,7 @@ import type { HoldingRecord, PortfolioTradeSubmitInput } from "@/components/dash
 import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
 import { MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import {
   ASSET_CLASSES, ASSET_CLASS_LABELS, buildOpeningSeedTrade, previewTradeImpact,
   resolveFallbackPortfolioId, sanitizeCustomPortfolios, toDecimal,
@@ -175,11 +176,9 @@ export function TradeEntrySingleForm({
           note: note.trim() || undefined,
           portfolioId: presetHolding?.portfolioId ?? portfolioId,
         });
-        onClose();
+        if (!isVersionWriteBlocked()) onClose();
       });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "İşlem kaydedilemedi.");
-    }
+    } catch (err) { setError(err instanceof Error ? err.message : "İşlem kaydedilemedi."); }
   };
 
   const handleSubmit = (event: React.FormEvent) => {

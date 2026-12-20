@@ -2,6 +2,7 @@
 
 import React from "react";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { tr } from "@/content/tr";
 import type { BesPendingContribution } from "@/core/finance";
@@ -108,7 +109,7 @@ export function BesContractActionGrid({
           cancelTestId={`bes-delete-cancel-${contractId}`}
           onConfirm={() => {
             onDelete();
-            onClose();
+            if (!isVersionWriteBlocked()) onClose();
           }}
         />
       </div>

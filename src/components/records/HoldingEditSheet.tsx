@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import Decimal from "decimal.js";
 import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { suggestUnitPrice } from "@/components/dashboard/recordCost";
 import { canonicalLocaleDecimal, parseLocaleDecimal } from "@/components/dashboard/recordSanitizers";
@@ -228,7 +229,7 @@ export function HoldingEditSheet({
         marketValueTry: canonicalLocaleDecimal(pickDraft(marketValueTry, holding.marketValueTry, isPrivacyMode)),
         fxAtTradeDate: canonicalLocaleDecimal(pickDraft(fxAtTradeDate, fx, isPrivacyMode)),
       });
-      onClose();
+      if (!isVersionWriteBlocked()) onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kayıt güncellenemedi.");
     }

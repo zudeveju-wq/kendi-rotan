@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, type MutableRefObject, type SetStateAction } from "react";
 import type { DebtInput, DebtRecord } from "@/core/finance";
+import { evaluateVersionWriteGate, subscribeVersionSignal } from "@/components/pwa/versionStaleSignal";
 import { getTodayIsoDate, type StoredAppState } from "./portfolioStoreDefaults";
 import {
   addDebtToState,
@@ -22,14 +23,24 @@ export function useDebtActions(
 
   useEffect(() => {
     if (!hydrated || autoPayRanRef.current) return;
-    autoPayRanRef.current = true;
-    const todayIso = getTodayIsoDate();
-    const nowIso = new Date().toISOString();
-    const preview = processDueAutoPayDebts(latestStateRef.current, todayIso, nowIso);
-    if (preview.processedCount > 0 || preview.addedCashflowCount > 0) {
-      latestStateRef.current = preview.state;
-      setUserState((prev) => processDueAutoPayDebts(prev, todayIso, nowIso).state);
-    }
+    const runDueAutoPay = () => {
+      if (autoPayRanRef.current) return;
+      const gate = evaluateVersionWriteGate();
+      if (gate.blocked) return;
+      autoPayRanRef.current = true;
+      const todayIso = getTodayIsoDate();
+      const nowIso = new Date().toISOString();
+      const preview = processDueAutoPayDebts(latestStateRef.current, todayIso, nowIso);
+      if (preview.processedCount > 0 || preview.addedCashflowCount > 0) {
+        latestStateRef.current = preview.state;
+        setUserState((prev) => processDueAutoPayDebts(prev, todayIso, nowIso).state);
+      }
+    };
+    runDueAutoPay();
+    if (autoPayRanRef.current) return;
+    return subscribeVersionSignal((snap) => {
+      if (snap.status === "current") runDueAutoPay();
+    });
   }, [hydrated, latestStateRef, setUserState]);
 
   const addDebt = useCallback(

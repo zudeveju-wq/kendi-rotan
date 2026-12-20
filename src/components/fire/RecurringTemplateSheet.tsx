@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { RecordEditSheet } from "@/components/records/recordUi";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
+import { VERSION_STALE_BLOCK_MESSAGE, isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -28,7 +29,7 @@ export type RecurringTemplateSheetProps =
       mode: "create";
       selectedMonth: string;
       customCategories?: ReadonlyArray<CustomCashflowCategory>;
-      onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+      onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
       onClose: () => void;
       onAddTemplate: (input: Omit<RecurringCashflowTemplateInput, "id">) => void;
     }
@@ -37,9 +38,9 @@ export type RecurringTemplateSheetProps =
       template: RecurringCashflowTemplate;
       selectedMonth: string;
       customCategories?: ReadonlyArray<CustomCashflowCategory>;
-      onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+      onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
       onClose: () => void;
-      onReviseTemplate: (templateId: string, effectiveFromMonth: string, newAmount: DecimalInput) => void;
+      onReviseTemplate: (templateId: string, effectiveFromMonth: string, newAmount: DecimalInput) => boolean | void;
     };
 
 /**
@@ -91,7 +92,7 @@ function CreateTemplateForm({
           startMonth,
           note: note.trim(),
         });
-        onClose();
+        if (!isVersionWriteBlocked()) onClose();
       } catch (err) {
         setFormError(err instanceof Error ? err.message : "Şablon eklenemedi.");
       }
@@ -273,7 +274,11 @@ function ReviseTemplateForm({
     setRevError(null);
     runGuarded(() => {
       try {
-        onReviseTemplate(template.id, revMonth, revAmount);
+        const saved = onReviseTemplate(template.id, revMonth, revAmount);
+        if (saved === false || isVersionWriteBlocked()) {
+          setRevError(VERSION_STALE_BLOCK_MESSAGE);
+          return;
+        }
         onClose();
       } catch (err) {
         setRevError(err instanceof Error ? err.message : "Tutar güncellenemedi.");

@@ -4,6 +4,7 @@ out/
 coverage/
 playwright-report/
 test-results/
-.work/
+.work/*
+!.work/*.md
 *.log
 package-lock.json

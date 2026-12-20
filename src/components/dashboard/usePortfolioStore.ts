@@ -8,6 +8,7 @@ import {
 } from "@/core/finance";
 import { isValidDeviceId } from "@/core/finance/anonymousSession";
 import { markLocalDataUpdatedAt } from "@/components/backup/driveAutoSyncState";
+import { evaluateVersionWriteGate, isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { publishCrossTabMessage } from "./crossTabSync";
 import { bumpExternalAdoptionSeq } from "./externalAdoptionSignal";
 import {
@@ -75,6 +76,7 @@ export function usePortfolioStore() {
 
   const persistSynchronously = useCallback(
     (nextState: StoredAppState, allowDemoOverwrite = false, allowCorruptOverwrite = false) => {
+      if (isVersionWriteBlocked()) return { written: false, serialized: null, blockedDemoOverwrite: false, blockedStaleVersion: true };
       if (shouldBlockCorruptStorageWrite({ storageProtectionLocked: storageLock.lockedRef.current, isExistingUnreadable: false, allowCorruptOverwrite })) {
         return { written: false, serialized: null, blockedDemoOverwrite: false, blockedCorruptOverwrite: true };
       }
@@ -151,11 +153,9 @@ export function usePortfolioStore() {
 
   const setUserState = useCallback(
     (updater: SetStateAction<StoredAppState>) => {
+      if (isVersionWriteBlocked()) return;
       hasMutatedBeforeHydrateRef.current = true;
-      if (storageLock.lockedRef.current) {
-        setStateAtomic(updater);
-        return;
-      }
+      if (storageLock.lockedRef.current) { setStateAtomic(updater); return; }
       skipNextPersistRef.current = false;
       setStateAtomic(updater);
       setUserMutationSeq((seq) => seq + 1);
@@ -194,7 +194,7 @@ export function usePortfolioStore() {
   );
 
   const addBulkAssets = useCallback((items: readonly BulkHoldingCommitInput[]) => {
-    if (items.length === 0) return null;
+    if (items.length === 0 || isVersionWriteBlocked()) return null;
     const base = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
     const idFactory = (prefix: string, idx: number) => `${prefix}-${base}-${idx}`;
     const preview = commitBulkAssetsToState(markRealDataState(latestStateRef.current), items, idFactory);
@@ -210,6 +210,7 @@ export function usePortfolioStore() {
   }, [setStateAtomic]);
 
   const addHolding = useCallback((input: Omit<AssetHoldingInput, "id"> & { portfolioId?: string }) => {
+    if (isVersionWriteBlocked()) return;
     const id = `h-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
     const validated = createAssetHolding({ ...input, id });
     const updatedAt = new Date().toISOString();
@@ -230,6 +231,7 @@ export function usePortfolioStore() {
   }, [refreshMarketPrices, setUserState]);
 
   const addCashflow = useCallback((input: Omit<CashflowEntryInput, "id">) => {
+    if (isVersionWriteBlocked()) return;
     const nextEntry = buildNewCashflowEntry(input);
     latestStateRef.current = { ...latestStateRef.current, isDemoData: false, cashflows: [...latestStateRef.current.cashflows, nextEntry] };
     setUserState((prev) => ({ ...prev, isDemoData: false, cashflows: [...prev.cashflows, nextEntry] }));
@@ -254,6 +256,7 @@ export function usePortfolioStore() {
   );
 
   const addNetWorthSnapshot = useCallback((snapshot: NetWorthSnapshot): { skipped: boolean } => {
+    if (isVersionWriteBlocked()) return { skipped: true };
     const preview = mergeNetWorthSnapshot(latestStateRef.current.netWorthSnapshots, snapshot);
     if (preview.skipped) return { skipped: true };
     latestStateRef.current = {
@@ -286,21 +289,17 @@ export function usePortfolioStore() {
   );
 
   const resetToDemo = useCallback(() => {
+    if (isVersionWriteBlocked()) return;
     hasMutatedBeforeHydrateRef.current = true;
     allowDemoOverwriteRef.current = true;
-    const nextDemo: StoredAppState = {
-      ...createDefaultState(),
-      deviceId: latestStateRef.current.deviceId,
-      vaultVersion: latestStateRef.current.vaultVersion,
-    };
+    const nextDemo: StoredAppState = { ...createDefaultState(), deviceId: latestStateRef.current.deviceId, vaultVersion: latestStateRef.current.vaultVersion };
     persistSynchronously(nextDemo, true, true);
-    setStateAtomic((prev) => ({
-      ...createDefaultState(), deviceId: prev.deviceId, vaultVersion: prev.vaultVersion,
-    }));
+    setStateAtomic((prev) => ({ ...createDefaultState(), deviceId: prev.deviceId, vaultVersion: prev.vaultVersion }));
     records.dismissUndo();
   }, [persistSynchronously, records, setStateAtomic]);
 
   const runClearState = useCallback((allowCorruptOverwrite: boolean) => {
+    if (isVersionWriteBlocked()) return;
     persistSynchronously(clearDemoState(latestStateRef.current), false, allowCorruptOverwrite);
     setUserState((prev) => clearDemoState(prev));
     records.dismissUndo();
@@ -309,6 +308,7 @@ export function usePortfolioStore() {
   const clearAllData = useCallback(() => runClearState(true), [runClearState]);
 
   const exitDemoMode = useCallback(() => {
+    if (isVersionWriteBlocked()) return;
     persistSynchronously(markRealDataState(latestStateRef.current), false);
     setUserState((prev) => markRealDataState(prev));
   }, [persistSynchronously, setUserState]);
@@ -317,6 +317,8 @@ export function usePortfolioStore() {
 
   const restoreState = useCallback((incoming: Partial<StoredAppState>): boolean => {
     storageLock.clearRestoreError();
+    const versionGate = evaluateVersionWriteGate();
+    if (versionGate.blocked) { storageLock.recordRestoreBuildError(new Error(versionGate.message ?? "")); return false; }
     let durable: StoredAppState;
     try { durable = buildDurableRestoredState(latestStateRef.current, incoming); }
     catch (err) { storageLock.recordRestoreBuildError(err); return false; }
@@ -331,16 +333,12 @@ export function usePortfolioStore() {
 
   const mergeRemoteVaultState = useCallback(
     (remote: StoredAppState, isLocalDirty = true, options?: { keepDirty?: boolean }) => {
+      if (isVersionWriteBlocked()) return;
       hasMutatedBeforeHydrateRef.current = true;
       const merged = mergeVaultStatesDeterministically(latestStateRef.current, remote, { isLocalDirty }).state;
       persistSynchronously({ ...merged, isDemoData: false }, false);
-      setStateAtomic((prev) => ({
-        ...mergeVaultStatesDeterministically(prev, remote, { isLocalDirty }).state,
-        isDemoData: false,
-      }));
-      if (!options?.keepDirty) {
-        records.dismissUndo();
-      }
+      setStateAtomic((prev) => ({ ...mergeVaultStatesDeterministically(prev, remote, { isLocalDirty }).state, isDemoData: false }));
+      if (!options?.keepDirty) records.dismissUndo();
     },
     [persistSynchronously, records, setStateAtomic],
   );

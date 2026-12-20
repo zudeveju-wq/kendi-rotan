@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
+import type { BulkCommitOptions, BulkCommitStatus } from "@/components/entry/csvCommitOutcome";
 import type { BesSettings, DisplayCurrency, StoredAppState } from "@/components/dashboard/usePortfolioStore";
 import { DriveAndFileBackupCard } from "@/components/backup/DriveAndFileBackupCard";
 import type { DriveAutoSyncController } from "@/components/backup/useDriveAutoSync";
@@ -27,7 +28,7 @@ export interface ToolsTabProps {
   onResetToDemo: () => void;
   onClearAll: () => void;
   onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void;
-  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
+  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
   driveAutoSync?: DriveAutoSyncController;
   storageProtectionLocked?: boolean;
 }

@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import type { BulkHoldingCommitInput } from "@/components/dashboard/bulkAssetCommit";
 import { SimpleCsvImportPanel } from "@/components/entry/SimpleCsvImportPanel";
+import type { BulkCommitOptions, BulkCommitStatus } from "@/components/entry/csvCommitOutcome";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { tr } from "@/content/tr";
 import {
@@ -39,7 +40,7 @@ export function TrCalculatorsPanel({
   holdings?: readonly CsvGroupHoldingLike[];
   usdTryRate?: string;
   defaultPortfolioId?: string;
-  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[]) => void;
+  onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
 }) {
   const [tab, setTab] = useState<CalcTab>(initialTab);
 
@@ -312,7 +313,7 @@ export function TrCalculatorsPanel({
             existingHoldings={holdings}
             defaultPortfolioId={defaultPortfolioId}
             defaultUsdTryRate={usdTryRate}
-            onCommitImportedTransactions={(_txs, items) => onCommitBulkAssets?.(items)}
+            onCommitImportedTransactions={(_txs, items, options) => onCommitBulkAssets?.(items, options)}
           />
         </div>
       )}

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import type { BesSettings } from "@/components/dashboard/portfolioStoreDefaults";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
+import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { tr } from "@/content/tr";
 import {
@@ -219,8 +220,22 @@ export function BesContractsSection({
             setFeedback(null);
             setModalMode({ type: "edit", contractId: id });
           }}
-          onDelete={() => actions.removeBesContract(detailContract.id)}
-          onTogglePause={() => actions.toggleBesContractPause(detailContract.id)}
+          onDelete={() => {
+            const gate = evaluateVersionWriteGate();
+            if (gate.blocked) {
+              setFeedback(gate.message ?? VERSION_STALE_BLOCK_MESSAGE);
+              return;
+            }
+            actions.removeBesContract(detailContract.id);
+          }}
+          onTogglePause={() => {
+            const gate = evaluateVersionWriteGate();
+            if (gate.blocked) {
+              setFeedback(gate.message ?? VERSION_STALE_BLOCK_MESSAGE);
+              return;
+            }
+            actions.toggleBesContractPause(detailContract.id);
+          }}
           onOpenOpening={() => {
             const id = detailContract.id;
             setDetailContractId(null);
@@ -246,6 +261,11 @@ export function BesContractsSection({
             setModalMode({ type: "allocation", contractId: id });
           }}
           onSettlePending={(pendingId, unitPricesBySymbol) => {
+            const gate = evaluateVersionWriteGate();
+            if (gate.blocked) {
+              setFeedback(gate.message ?? VERSION_STALE_BLOCK_MESSAGE);
+              return;
+            }
             actions.settlePendingBesContribution({
               pendingId,
               asOfDate: effectiveDate,

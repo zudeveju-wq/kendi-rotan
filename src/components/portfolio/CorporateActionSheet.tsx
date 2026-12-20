@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { MaskedAmount, MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
 import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
@@ -115,7 +116,7 @@ export function CorporateActionSheet({
     }
     try {
       onApply(candidateInput);
-      onClose();
+      if (!isVersionWriteBlocked()) onClose();
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Kurumsal işlem uygulanamadı.");
     }

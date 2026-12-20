@@ -32,7 +32,7 @@ export interface ManualCashflowSectionProps {
   selectedMonthEntries: CashflowEntry[];
   recurringTemplates?: ReadonlyArray<RecurringCashflowTemplate>;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
-  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory;
+  onAddCustomCategory?: (name: string, flow: CustomCategoryFlow) => CustomCashflowCategory | undefined;
   onRemoveCashflow: (id: string) => void;
   onUpdateCashflow: (id: string, patch: CashflowEditPatch) => void;
   onOpenAddSheet?: () => void;
