@@ -2,6 +2,7 @@
 
 Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve kalıcı önlemleri kaydetmek için kullanılır.
 
+- **[2026-12-20]** SW'de önbelleğe alınamaz (`no-store`) gezinme yanıtını `isCacheableResponse` ile reddedip önbellekteki eski `/` kabuğunu döndürmek, sağlam 200 ağ yanıtını atarak cihazı SW'nin kurulduğu sürümde dondurur (K-2, K-5; `KR-PWA-MOBIL-01`). Çözüm: `handleNavigateRequest` `status < 500` olan tüm ağ yanıtlarını önbelleğe yazmadan doğrudan döndürür; önbellek yalnız ağ hatası, zaman aşımı veya 5xx'te devreye girer ve `install` yalnız `/` için zorunludur.
 - **[2026-12-20]** PWA `registration.update()` yalnızca `sw.js` baytları değiştiğinde yeni çalışan kurar; sürüm yalnız `?v=` sorgu parametresinde kaldığında tek eski sekme yeni yayını hiç fark etmez (K-1). Ayrıca `sessionStorage` yenileme bayrakları `"1"` gibi sabit değerle tutulursa sekme ömrü boyunca ikinci yayında yenileme yapmaz (K-3). Çözüm: `/api/version` (`no-store`) + ortak `kr_latest_build_v1` kaydı + derleme kimliğine bağlı yenileme bayrakları (`KR-PWA-SURUM-01`).
 - **[2026-12-19]** Dış kayıt benimsenince bekleyen sorular ve Geri al sıfırlanır; kilitliyken elle Drive yedeği ve dosya dışa aktarma da fail-closed engellenir (`KR-FIN-AY-01-EK6`).
 - **[2026-12-19]** Okuyamayacağını yazma: yazmadan önce geri okuma (`writeStoredAppState` içinde `parseStoredAppState` doğrulaması) ve kilit iletimi tüm tüketicilere (`storageProtectionLocked` Drive kancalarına ve tüm `canAutoPushState` çağrılarına iletilir; demo temizleme kilidi aşmaz) (`KR-FIN-AY-01-EK5`).
