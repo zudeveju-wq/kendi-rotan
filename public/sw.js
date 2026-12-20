@@ -11,8 +11,8 @@ function resolveCacheVersion() {
 const CACHE_NAME = `kendi-rotan-${resolveCacheVersion()}`;
 const NAVIGATION_TIMEOUT_MS = 4000;
 const MARKET_API_TIMEOUT_MS = 4500;
-const APP_SHELL = [
-  "/",
+const REQUIRED_SHELL_URL = "/";
+const OPTIONAL_SHELL_ASSETS = [
   "/favicon.ico?v=2",
   "/icons/favicon-32.png?v=2",
   "/icons/icon-192.png?v=2",
@@ -123,26 +123,62 @@ async function handleMarketPricesRequest(request) {
   }
 }
 
+function createOfflineFallbackResponse() {
+  return new Response(OFFLINE_FALLBACK_HTML, {
+    status: 503,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
+
 async function handleNavigateRequest(request) {
   try {
     const response = await fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS, { cache: "no-store" });
-    if (isCacheableResponse(request, response)) {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+    if (response && typeof response.status === "number" && response.status < 500) {
       return response;
     }
-    const cached = (await caches.match(request)) || (await caches.match("/"));
-    return cached || response;
+    const cached = await readNavigateFallbackFromCache(request);
+    return cached || createOfflineFallbackResponse();
   } catch {
-    const cached = (await caches.match(request)) || (await caches.match("/"));
-    return (
-      cached ||
-      new Response(OFFLINE_FALLBACK_HTML, {
-        status: 503,
-        headers: { "Content-Type": "text/html; charset=utf-8" },
-      })
-    );
+    const cached = await readNavigateFallbackFromCache(request);
+    return cached || createOfflineFallbackResponse();
   }
+}
+
+async function readNavigateFallbackFromCache(request) {
+  try {
+    const exact = await caches.match(request);
+    if (exact) {
+      return exact;
+    }
+  } catch {
+    // Onbellek okuma hatasi geri dususu bozmaz
+  }
+  try {
+    return (await caches.match(REQUIRED_SHELL_URL)) || null;
+  } catch {
+    return null;
+  }
+}
+
+async function cacheOptionalAsset(cache, assetUrl) {
+  try {
+    const response = await fetch(assetUrl);
+    if (response && response.ok) {
+      await cache.put(assetUrl, response);
+    }
+  } catch {
+    // Istege bagli simge hatasi kurulumu dusurmez
+  }
+}
+
+async function installAppShell() {
+  const cache = await caches.open(CACHE_NAME);
+  const shellResponse = await fetch(REQUIRED_SHELL_URL, { cache: "no-store" });
+  if (!shellResponse || !shellResponse.ok) {
+    throw new Error(`App shell fetch failed: ${shellResponse ? shellResponse.status : "unknown"}`);
+  }
+  await cache.put(REQUIRED_SHELL_URL, shellResponse);
+  await Promise.all(OPTIONAL_SHELL_ASSETS.map((assetUrl) => cacheOptionalAsset(cache, assetUrl)));
 }
 
 self.addEventListener("message", (event) => {
@@ -152,12 +188,7 @@ self.addEventListener("message", (event) => {
 });
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(installAppShell().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {

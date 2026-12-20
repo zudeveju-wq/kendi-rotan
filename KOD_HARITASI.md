@@ -532,6 +532,7 @@
 - `tests/grafik-para-birimi-ve-sembol.test.ts` (171 satir): _sembol yok_
 - `tests/grafik-ve-gizlilik.test.ts` (121 satir): _sembol yok_
 - `tests/guncelle-bat-guvenlik.test.ts` (71 satir): _sembol yok_
+- `tests/helpers/sw-navigate-harness.ts` (199 satir): `SW_PATH`, `NO_STORE`, `SwHarnessOptions`, `htmlRes`, `createNavigateSwHarness`
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
 - `tests/islem-ve-duzenleme-para-birimi-secici.test.ts` (139 satir): _sembol yok_
 - `tests/kalici-islem-ekle.test.ts` (187 satir): _sembol yok_
@@ -601,6 +602,7 @@
 - `tests/surum-algilama-ek3.test.ts` (370 satir): _sembol yok_
 - `tests/surum-algilama-ek4.test.ts` (218 satir): _sembol yok_
 - `tests/surum-algilama.test.ts` (358 satir): _sembol yok_
+- `tests/sw-gezinme-taze-sayfa.test.ts` (312 satir): _sembol yok_
 - `tests/sw-yenileme-bayragi.test.ts` (106 satir): _sembol yok_
 - `tests/tarihsel-kur-otomatik-ve-toplu-guncelleme.test.ts` (364 satir): _sembol yok_
 - `tests/tasarim-ux-cilasi.test.ts` (239 satir): _sembol yok_
