@@ -533,6 +533,7 @@
 - `tests/grafik-ve-gizlilik.test.ts` (121 satir): _sembol yok_
 - `tests/guncelle-bat-guvenlik.test.ts` (71 satir): _sembol yok_
 - `tests/helpers/sw-navigate-harness.ts` (199 satir): `SW_PATH`, `NO_STORE`, `SwHarnessOptions`, `htmlRes`, `createNavigateSwHarness`
+- `tests/helpers/zarfSizintiDenetimi.ts` (36 satir): `ZarfSizintiDenetimSecenekleri`, `assertEnvelopeNoPlaintextLeak`
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
 - `tests/islem-ve-duzenleme-para-birimi-secici.test.ts` (139 satir): _sembol yok_
 - `tests/kalici-islem-ekle.test.ts` (187 satir): _sembol yok_
@@ -627,4 +628,5 @@
 - `tests/yayin-oncesi-pwa-ui-cilasi.test.ts` (325 satir): _sembol yok_
 - `tests/yonlendirme-donusu-geri-yukleme.test.ts` (365 satir): _sembol yok_
 - `tests/yonlendirme-parmak-izi-koruma.test.ts` (306 satir): _sembol yok_
+- `tests/zarf-duz-metin-sizinti-denetimi.test.ts` (106 satir): _sembol yok_
 - `tests/zk-e2ee-cekirdek.test.ts` (357 satir): _sembol yok_
