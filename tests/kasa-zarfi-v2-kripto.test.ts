@@ -23,6 +23,7 @@ import {
   type UnifiedVaultEnvelopeV2,
 } from "@/core/crypto";
 import { makePayload } from "@/lib/backup/__tests__/backupFixtures";
+import { assertEnvelopeNoPlaintextLeak } from "./helpers/zarfSizintiDenetimi";
 
 const FAST_KDF: Argon2idParams = {
   memoryKiB: 16_384,
@@ -140,11 +141,10 @@ describe("Paket 3.2.1-1 — Birlesik Kasa Zarfi v2 Kriptografi Kabul Testleri (1
     expect(created.sessionKey.dekKey.extractable).toBe(false);
 
     // Duz metin, parola ve kurtarma kodu zarf icinde asla gorunmez
-    const serialized = JSON.stringify(created.envelope);
-    expect(serialized).not.toContain("VOO");
-    expect(serialized).not.toContain("240123.4567");
-    expect(serialized).not.toContain(passphrase);
-    expect(serialized).not.toContain(created.recoveryCode);
+    const serialized = assertEnvelopeNoPlaintextLeak(created.envelope, {
+      passphrase,
+      recoveryCode: created.recoveryCode,
+    });
 
     // 2: Dogru parola ile geri yukleme
     const byPass = await unlockVaultV2WithPassphrase<typeof payload>(serialized, passphrase);
