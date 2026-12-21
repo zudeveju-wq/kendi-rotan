@@ -74,6 +74,28 @@ describe("CI ve Guvenlik Kapisi Kilidi", () => {
     expect(agentsContent).toMatch(/alan\/özellik/i);
   });
 
+  it("AGENTS.md bayt sinirina (<= 12288) uyar", () => {
+    const agentsContent = fs.readFileSync(AGENTS_PATH, "utf-8");
+    const byteLength = Buffer.byteLength(agentsContent, "utf-8");
+
+    expect(byteLength).toBeLessThanOrEqual(12288);
+  });
+
+  it("AGENTS.md PR sablonunun andigi dort zorunlu baslik adini icerir", () => {
+    const agentsContent = fs.readFileSync(AGENTS_PATH, "utf-8");
+    const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const requiredHeadings = [
+      "Test güvenilirliği ve bağımsız inceleme",
+      "Çalışma Disiplini",
+      "Risk ve görev paylaşımı",
+      "Zorunlu belge kontrolü",
+    ];
+
+    for (const heading of requiredHeadings) {
+      expect(agentsContent).toMatch(new RegExp(`^#{1,3} ${escapeRegExp(heading)}\\s*$`, "m"));
+    }
+  });
+
   it("scripts/kalite_kapisi.ps1 gizli anahtar taramasi ve npm audit adimini cagirir", () => {
     const scriptContent = fs.readFileSync(KALITE_KAPISI_PATH, "utf-8");
 

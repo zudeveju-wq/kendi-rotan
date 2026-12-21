@@ -464,7 +464,7 @@
 - `tests/butce-fire-ozel-kategori-ve-pwa.test.ts` (338 satir): _sembol yok_
 - `tests/calm-fintech-design.test.ts` (143 satir): _sembol yok_
 - `tests/cevrimdisi-sw-guvencesi.test.ts` (244 satir): _sembol yok_
-- `tests/ci-ve-guvenlik-kapisi.test.ts` (125 satir): _sembol yok_
+- `tests/ci-ve-guvenlik-kapisi.test.ts` (147 satir): _sembol yok_
 - `tests/cift-bulut-korumasi-ve-pwa-url.test.ts` (155 satir): _sembol yok_
 - `tests/corporate-action-engine.test.ts` (317 satir): _sembol yok_
 - `tests/corporate-action-sheet.test.ts` (156 satir): _sembol yok_
