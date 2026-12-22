@@ -1,4 +1,3 @@
-import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { hasPersonalVaultData } from "@/components/dashboard/vaultConflictMerge";
 import {
@@ -188,10 +187,9 @@ export async function prepareManualDriveBackupUpload(input: {
   passphrase?: string;
 }): Promise<PreparedDriveUpload> {
   const hasLocalData =
-    !isDemoDataActive(input.state) &&
-    (hasPersonalVaultData(input.state) ||
-      input.state.holdings.length > 0 ||
-      input.state.cashflows.length > 0);
+    hasPersonalVaultData(input.state) ||
+    input.state.holdings.length > 0 ||
+    input.state.cashflows.length > 0;
   const localMeta = readDriveSyncMeta();
   const prepared = await prepareVersionedDriveUpload({
     accessToken: input.accessToken,
@@ -347,7 +345,7 @@ export async function resolveDriveRestoreOutcome(
   });
 
   const requireExplicitPreview = Boolean(options.fileId || options.isHistoricalRollback || options.fromConflict || options.forcePreview);
-  if (!requireExplicitPreview && (isDemoDataActive(currentState) || !hasPersonalVaultData(currentState))) {
+  if (!requireExplicitPreview && !hasPersonalVaultData(currentState)) {
     return {
       kind: "immediate",
       envelope,

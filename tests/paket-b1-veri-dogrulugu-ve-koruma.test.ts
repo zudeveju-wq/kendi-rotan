@@ -256,7 +256,6 @@ describe("Paket B1 — 6. Koruma Zirhlari, Drive Yaris ve Konsolidasyon", () => 
     const baseDef = createDefaultState();
     const base: StoredAppState = {
       ...baseDef,
-      isDemoData: false,
       holdings: [{ ...baseDef.holdings[0]!, id: "h-user-1", symbol: "THYAO.IS" }],
     };
     const stateRef = { current: base };
@@ -300,7 +299,7 @@ describe("Paket B1 — 6. Koruma Zirhlari, Drive Yaris ve Konsolidasyon", () => 
 
   it("Drive Baglantiyi Kes yarisi: ucusan istek dondugunde lastDriveBackupAt/lastAutoSyncAt hortlatmaz", async () => {
     writeDriveAutoSyncEnabled(true);
-    const state = { ...createDefaultState(), isDemoData: false };
+    const state = { ...createDefaultState() };
     vi.mocked(googleDriveBackup.trySilentAccessToken).mockResolvedValue("tok-1");
     vi.mocked(googleDriveBackup.uploadBackupToDrive).mockImplementation(async () => {
       writeDriveAutoSyncEnabled(false);

@@ -43,7 +43,7 @@ import * as googleDriveBackup from "@/lib/backup/googleDriveBackup";
 function buildRealState(note: string, amount: string, cfId: string): StoredAppState {
   return {
     ...createDefaultState(),
-    version: 1, isDemoData: false, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
+    version: 1, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
     holdings: [], recurringTemplates: [],
     cashflows: [{ id: cfId, flowType: "FIXED_EXPENSE", category: "HOUSING", amount, currency: "TRY", flowDate: "2026-12-05", isRecurring: false, note }],
   };
@@ -52,7 +52,7 @@ function buildRealState(note: string, amount: string, cfId: string): StoredAppSt
 function buildDemoState(): StoredAppState {
   return {
     ...createDefaultState(),
-    version: 1, isDemoData: true, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
+    version: 1, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
   };
 }
 
@@ -165,7 +165,7 @@ describe("KR-FIN-AY-02 · Anında Geri Yükleme ve Elle Drive Yükleme Benimseme
     const stateA = buildRealState("Sekme A kayıt", "1800.00", "cf-a-f24a");
     const stateBEmpty: StoredAppState = {
       ...createDefaultState(),
-      version: 1, isDemoData: false, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
+      version: 1, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
       holdings: [], cashflows: [], recurringTemplates: [],
     };
     const envelope = await createBackupEnvelope(buildRealState("Uzak eski F24a", "900.00", "cf-remote-f24a"));

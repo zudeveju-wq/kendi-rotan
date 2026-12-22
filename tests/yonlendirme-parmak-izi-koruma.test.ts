@@ -38,7 +38,7 @@ const CANCEL_REDIRECT_MSG = "Veriler başka bir sekmede güncellendi; geri yükl
 function buildState(cashflowId?: string, amount = "1500.00"): StoredAppState {
   return {
     ...createDefaultState(),
-    version: 1, isDemoData: false, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
+    version: 1, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
     holdings: [], recurringTemplates: [], netWorthSnapshots: [],
     cashflows: cashflowId
       ? [{ id: cashflowId, flowType: "FIXED_EXPENSE", category: "HOUSING", amount, currency: "TRY", flowDate: "2026-12-05", isRecurring: false, note: cashflowId }]
@@ -256,7 +256,7 @@ describe("KR-FIN-AY-02-EK3 · F34/F35/F36/F37 ve İmza Koruma Testi (T-SIG-GUARD
   it("T-SIG-GUARD: StoredAppState üst düzey anahtarlarının tamamı ya imzada değişiklik yaratır ya da çıkarma listesindedir", () => {
     const fullState: Required<StoredAppState> = {
       version: 1, deviceId: "11111111-1111-4111-8111-111111111111", vaultVersion: 3,
-      syncedVaultDeviceId: "22222222-2222-4222-8222-222222222222", isDemoData: false,
+      syncedVaultDeviceId: "22222222-2222-4222-8222-222222222222",
       displayCurrency: "TRY", usdTryRate: "35.00",
       portfolios: [{ id: "default", name: "Ana", createdAt: "2026-01-01", portfolioType: "genel" }],
       holdings: [{ id: "h-1", symbol: "THYAO.IS", name: "THY", assetClass: "BIST", currency: "TRY", quantity: "10", marketValueTry: "3000.00", costTry: "2500.00", portfolioId: "default" }],
@@ -274,7 +274,7 @@ describe("KR-FIN-AY-02-EK3 · F34/F35/F36/F37 ve İmza Koruma Testi (T-SIG-GUARD
     const allowedExcludedKeys = new Set(["version", "deviceId", "vaultVersion", "syncedVaultDeviceId", "usdTryRate"]);
     const mutations: Record<keyof StoredAppState, unknown> = {
       version: 2, deviceId: "99999999-9999-4999-8999-999999999999", vaultVersion: 99,
-      syncedVaultDeviceId: "88888888-8888-4888-8888-888888888888", isDemoData: true,
+      syncedVaultDeviceId: "88888888-8888-4888-8888-888888888888",
       displayCurrency: "USD", usdTryRate: "42.50",
       portfolios: [{ id: "default", name: "Değişti", createdAt: "2026-01-01", portfolioType: "genel" }],
       holdings: [], cashflows: [], customCashflowCategories: [],
@@ -294,6 +294,7 @@ describe("KR-FIN-AY-02-EK3 · F34/F35/F36/F37 ve İmza Koruma Testi (T-SIG-GUARD
     };
 
     const baseSig = buildSemanticRestoreSignature(fullState);
+    expect(JSON.parse(baseSig).isDemoData).toBe(false);
     for (const key of Object.keys(fullState) as (keyof StoredAppState)[]) {
       const mutatedSig = buildSemanticRestoreSignature({ ...fullState, [key]: mutations[key] } as StoredAppState);
       if (allowedExcludedKeys.has(key)) {

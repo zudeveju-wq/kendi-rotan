@@ -108,33 +108,24 @@ describe("KR-KASA-TUTAR-01-R3 · Hata yolları, kalıcılık ve şifreli/şifres
       note: "Geçersiz Gün Şablonu",
     };
 
-    const demoCfCount = ctx.store.state.cashflows.length;
-    const demoTplCount = (ctx.store.state.recurringTemplates ?? []).length;
+    const initialCfCount = ctx.store.state.cashflows.length;
+    const initialTplCount = (ctx.store.state.recurringTemplates ?? []).length;
 
-    // Demo modunda (Temiz Başla / Yanına Ekle onayı hiç açılmamalı)
+    // Geçersiz gün şablonunda yarım kayıt ve başarı bildirimi olmaz
     expect(() =>
       ctx.feedback.addCashflowWithRecurringTemplate(validCashflow, invalidTemplateOnly),
     ).toThrow(/1-31/);
-    expect(ctx.feedback.demoConfirmOpen).toBe(false);
-    expect(ctx.store.isDemoData).toBe(true);
-    expect(ctx.store.state.cashflows).toHaveLength(demoCfCount);
-    expect(ctx.store.state.recurringTemplates ?? []).toHaveLength(demoTplCount);
+    expect(ctx.store.state.cashflows).toHaveLength(initialCfCount);
+    expect(ctx.store.state.recurringTemplates ?? []).toHaveLength(initialTplCount);
     expect(showToast).not.toHaveBeenCalled();
 
-    // Doğrudan store düzeyinde iki demo seçeneği de (clearDemoFirst true/false) yarım kayıt bırakmaz
+    // Doğrudan store düzeyinde de yarım kayıt bırakmaz
     expect(() =>
-      ctx.store.addCashflowWithRecurringTemplate(validCashflow, invalidTemplateOnly, { clearDemoFirst: true }),
+      ctx.store.addCashflowWithRecurringTemplate(validCashflow, invalidTemplateOnly),
     ).toThrow(/1-31/);
-    expect(ctx.store.isDemoData).toBe(true);
-    expect(ctx.store.state.cashflows).toHaveLength(demoCfCount);
+    expect(ctx.store.state.cashflows).toHaveLength(initialCfCount);
 
-    expect(() =>
-      ctx.store.addCashflowWithRecurringTemplate(validCashflow, invalidTemplateOnly, { clearDemoFirst: false }),
-    ).toThrow(/1-31/);
-    expect(ctx.store.isDemoData).toBe(true);
-    expect(ctx.store.state.cashflows).toHaveLength(demoCfCount);
-
-    // Normal modda da yarım kayıt ve başarı bildirimi olmaz
+    // Ay çelişkisinde de yarım kayıt ve başarı bildirimi olmaz
     act(() => ctx.store.clearAllData());
     showToast.mockClear();
     expect(() =>
@@ -149,7 +140,7 @@ describe("KR-KASA-TUTAR-01-R3 · Hata yolları, kalıcılık ve şifreli/şifres
     expect(showToast).not.toHaveBeenCalled();
   });
 
-  it("kalıcılık (localStorage.setItem) hatasında yarım kayıt, demo değişimi ve başarı mesajı olmaz", async () => {
+  it("kalıcılık (localStorage.setItem) hatasında yarım kayıt ve başarı mesajı olmaz", async () => {
     const showToast = vi.fn();
     let ctx!: {
       store: ReturnType<typeof usePortfolioStore>;
@@ -159,7 +150,7 @@ describe("KR-KASA-TUTAR-01-R3 · Hata yolları, kalıcılık ve şifreli/şifres
       ctx = next;
     }, showToast);
 
-    const demoCfCount = ctx.store.state.cashflows.length;
+    const initialCfCount = ctx.store.state.cashflows.length;
     const setItemSpy = vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
       throw new DOMException("QuotaExceededError", "QuotaExceededError");
     });
@@ -187,11 +178,8 @@ describe("KR-KASA-TUTAR-01-R3 · Hata yolları, kalıcılık ve şifreli/şifres
     act(() => {
       ctx.feedback.addCashflowWithRecurringTemplate(cf, tpl);
     });
-    expect(ctx.feedback.demoConfirmOpen).toBe(true);
-    act(() => ctx.feedback.confirmCleanStart());
 
-    expect(ctx.store.isDemoData).toBe(true);
-    expect(ctx.store.state.cashflows).toHaveLength(demoCfCount);
+    expect(ctx.store.state.cashflows).toHaveLength(initialCfCount);
     expect(ctx.store.state.recurringTemplates ?? []).toHaveLength(0);
     expect(showToast).toHaveBeenCalledWith(expect.stringContaining("depolamasına yazılamadı"), "warning");
     expect(showToast).not.toHaveBeenCalledWith(expect.any(String), "success");
@@ -234,7 +222,6 @@ describe("KR-KASA-TUTAR-01-R3 · Hata yolları, kalıcılık ve şifreli/şifres
     // Yerel yükleme: bozuk bağ ve çelişkili bağ reddedilir (null)
     const baseState: StoredAppState = {
       ...createDefaultState(),
-      isDemoData: false,
       holdings: [],
       cashflows: [
         {

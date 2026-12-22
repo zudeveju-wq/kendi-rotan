@@ -155,9 +155,6 @@ describe("KR-KASA-TUTAR-01-R3-EK · Bağlı ilk kaydın tarih sınırı ve kalı
       ctx.feedback.addCashflowWithRecurringTemplate(cf, tpl);
     });
     await act(async () => {
-      ctx.feedback.confirmCleanStart();
-    });
-    await act(async () => {
       ctx.feedback.addCashflow({
         flowType: "VARIABLE_EXPENSE",
         category: "TRANSPORT",
@@ -229,9 +226,6 @@ describe("KR-KASA-TUTAR-01-R3-EK · Bağlı ilk kaydın tarih sınırı ve kalı
     const { cf, tpl } = makeLinkedDecExpense();
     await act(async () => {
       ctx.feedback.addCashflowWithRecurringTemplate(cf, tpl);
-    });
-    await act(async () => {
-      ctx.feedback.confirmCleanStart();
     });
     await act(async () => {
       ctx.feedback.addCashflow({
@@ -319,9 +313,6 @@ describe("KR-KASA-TUTAR-01-R3-EK · Bağlı ilk kaydın tarih sınırı ve kalı
     });
     await act(async () => {
       document.body.querySelector<HTMLButtonElement>('[data-testid="cashflow-submit-btn"]')!.click();
-    });
-    await act(async () => {
-      document.body.querySelector<HTMLButtonElement>('[data-testid="demo-confirm-clean-start"]')!.click();
     });
 
     // Tam parasal alan doğrulaması (işaret ve kuruş dahil, alt dize değil)

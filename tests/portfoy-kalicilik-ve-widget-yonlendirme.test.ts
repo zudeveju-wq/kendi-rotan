@@ -69,7 +69,6 @@ function makeRichUserState(overrides: Partial<StoredAppState> = {}): StoredAppSt
   return {
     ...base,
     deviceId: "22222222-2222-4222-8222-222222222222",
-    isDemoData: false,
     usdTryRate: "38.50",
     portfolios: [
       ...(base.portfolios ?? []),
@@ -184,7 +183,7 @@ afterEach(() => {
 });
 
 describe("Portföy Kalıcılık Zırhı ve Widget Yönlendirmesi", () => {
-  it("restoreState tüm veri alanlarını ve isDemoData: false bayrağını senkron olarak localStorage'a yazar, acil durum yedeği alır ve sayfa yenilendiğinde sıfırlanmaz", async () => {
+  it("restoreState tüm veri alanlarını senkron olarak localStorage'a yazar, acil durum yedeği alır ve sayfa yenilendiğinde sıfırlanmaz", async () => {
     const existingReal = makeRichUserState({
       holdings: [
         {
@@ -210,7 +209,7 @@ describe("Portföy Kalıcılık Zırhı ve Widget Yönlendirmesi", () => {
     const firstMount = mountEl(createElement(StoreProbe));
     await flushAsync();
     expect(storeRef.hydrated).toBe(true);
-    expect(storeRef.isDemoData).toBe(false);
+    expect("isDemoData" in storeRef.state).toBe(false);
 
     // Cross-tab olayinin hemen ardindan bile restoreState skipNextPersistRef tarafindan yutulmamali
     publishCrossTabMessage("STATE_UPDATED");
@@ -224,7 +223,7 @@ describe("Portföy Kalıcılık Zırhı ve Widget Yönlendirmesi", () => {
     const rawImmediately = window.localStorage.getItem(STORAGE_KEY);
     expect(rawImmediately).not.toBeNull();
     const persisted = JSON.parse(rawImmediately!) as StoredAppState;
-    expect(persisted.isDemoData).toBe(false);
+    expect("isDemoData" in persisted).toBe(false);
     expect(persisted.holdings.map((h) => h.symbol)).toEqual(["ASELS.IS"]);
     expect(persisted.portfolios?.some((p) => p.id === "pf-uzun")).toBe(true);
     expect(persisted.cashflows).toHaveLength(1);
@@ -240,9 +239,9 @@ describe("Portföy Kalıcılık Zırhı ve Widget Yönlendirmesi", () => {
     expect(emergency).not.toBeNull();
     expect(emergency?.state.holdings[0]?.symbol).toBe("GARAN.IS");
 
-    // 3. Demo state kazara gercek verinin ustune yazilamamali
-    const blocked = writeStoredAppState(createDefaultState(), { allowDemoOverwrite: false });
-    expect(blocked.blockedDemoOverwrite).toBe(true);
+    // 3. Boş varsayılan durum kazara gercek verinin ustune yazilamamali
+    const blocked = writeStoredAppState(createDefaultState(), { allowEmptyOverwrite: false });
+    expect(blocked.blockedEmptyOverwrite).toBe(true);
     expect(blocked.written).toBe(false);
 
     // 4. Sayfa yeniden acildiginda (unmount + remount) ve on plana donuldugunde veri korunmali
@@ -255,7 +254,7 @@ describe("Portföy Kalıcılık Zırhı ve Widget Yönlendirmesi", () => {
     mountEl(createElement(StoreProbe));
     await flushAsync();
     expect(storeRef.hydrated).toBe(true);
-    expect(storeRef.isDemoData).toBe(false);
+    expect("isDemoData" in storeRef.state).toBe(false);
     expect(storeRef.state.holdings.map((h) => h.symbol)).toEqual(["ASELS.IS"]);
     expect(storeRef.state.besContracts).toHaveLength(1);
     expect(storeRef.state.recurringTemplates).toHaveLength(1);
@@ -267,7 +266,7 @@ describe("Portföy Kalıcılık Zırhı ve Widget Yönlendirmesi", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await flushAsync();
-    expect(storeRef.isDemoData).toBe(false);
+    expect("isDemoData" in storeRef.state).toBe(false);
     expect(storeRef.state.holdings[0]?.symbol).toBe("ASELS.IS");
   });
 
@@ -291,7 +290,7 @@ describe("Portföy Kalıcılık Zırhı ve Widget Yönlendirmesi", () => {
     // Gercek kullanici verisi sifirlanmamis olmali
     expect(host.querySelector('[data-testid="demo-data-banner"]')).toBeNull();
     const persisted = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}") as StoredAppState;
-    expect(persisted.isDemoData).toBe(false);
+    expect("isDemoData" in persisted).toBe(false);
     expect(persisted.holdings[0]?.symbol).toBe("ASELS.IS");
   });
 
@@ -327,7 +326,7 @@ describe("Portföy Kalıcılık Zırhı ve Widget Yönlendirmesi", () => {
     expect(portfolioMount.host.querySelector('button.kr-nav-item[data-active="true"]')?.textContent?.trim()).toBe("Varlıklarım");
     expect(window.location.search).toBe("");
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}") as StoredAppState;
-    expect(saved.isDemoData).toBe(false);
+    expect("isDemoData" in saved).toBe(false);
     expect(saved.holdings[0]?.symbol).toBe("ASELS.IS");
 
     // Ek parser dogrulamalari (?action=... ve ?tab=hedef / ?tab=araclar)

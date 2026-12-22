@@ -20,7 +20,6 @@ import { DEFAULT_PORTFOLIO_ID, DEFAULT_PORTFOLIO_NAME } from "@/core/finance";
 function emptyRealState(): StoredAppState {
   return {
     ...createDefaultState(),
-    isDemoData: false,
     usdTryRate: "40.00",
     holdings: [],
     cashflows: [],

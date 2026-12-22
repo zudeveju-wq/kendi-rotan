@@ -3,7 +3,6 @@
 import { useCallback, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { toDecimal, type CorporateActionInput } from "@/core/finance";
 import { applyCorporateActionInState } from "./corporateActionWrites";
-import { clearDemoState, markRealDataState } from "./demoDataMode";
 import { fetchHistoricalUsdTryRates } from "./historicalFxClient";
 import {
   applyHistoricalFxRatesToState,
@@ -33,14 +32,13 @@ export function useTradeActions(
   const idSeqRef = useRef(0);
 
   const recordTrade = useCallback(
-    (input: PortfolioTradeSubmitInput, options?: { clearDemoFirst?: boolean }) => {
+    (input: PortfolioTradeSubmitInput) => {
       idSeqRef.current += 1;
       const stamp = `${Date.now().toString(36)}-${idSeqRef.current.toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
       const ids = { tradeId: `tr-${stamp}`, holdingId: `h-${stamp}` };
       const apply = (prev: StoredAppState) => {
-        const baseState = options?.clearDemoFirst ? clearDemoState(prev) : markRealDataState(prev);
-        const result = applyPortfolioTrade(baseState, input, ids);
-        return { state: { ...result.state, isDemoData: false }, holding: result.holding };
+        const result = applyPortfolioTrade(prev, input, ids);
+        return { state: result.state, holding: result.holding };
       };
       const preview = apply(stateRef.current);
       stateRef.current = preview.state;
@@ -145,6 +143,7 @@ export function useTradeActions(
         actionId,
         nowIso,
       });
+      registerUndo?.(preview.undo);
       stateRef.current = preview.state;
       setUserState((prev) => {
         try {
@@ -153,7 +152,6 @@ export function useTradeActions(
           return prev;
         }
       });
-      registerUndo?.(preview.undo);
       return preview.holding;
     },
     [registerUndo, setUserState, stateRef],

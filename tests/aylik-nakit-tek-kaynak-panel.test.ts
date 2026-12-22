@@ -136,7 +136,6 @@ describe("KR-FIN-AY-01-EK2/EK3 · Panel, FIRE Bütçe ve Fail-Closed Doğrulamas
     const spy = vi.spyOn(finance, "buildFireProgressSeries");
     const seed = {
       version: 1,
-      isDemoData: false,
       usdTryRate: "36.00",
       eurTryRate: "39.00",
       holdings: [],
@@ -217,7 +216,6 @@ describe("KR-FIN-AY-01-EK2/EK3 · Panel, FIRE Bütçe ve Fail-Closed Doğrulamas
     const existingState: StoredAppState = {
       ...createDefaultState(),
       deviceId: "11111111-1111-4111-8111-111111111111",
-      isDemoData: false,
       holdings: [],
       cashflows: [
         finance.createCashflowEntry({
@@ -300,7 +298,6 @@ describe("KR-FIN-AY-01-EK2/EK3 · Panel, FIRE Bütçe ve Fail-Closed Doğrulamas
     const baseState: StoredAppState = {
       ...createDefaultState(),
       deviceId: "22222222-2222-4222-8222-222222222222",
-      isDemoData: false,
       holdings: [],
       cashflows: [],
     };

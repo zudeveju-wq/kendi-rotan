@@ -95,12 +95,11 @@ describe("KR-PWA-SURUM-01-EK3 kabul testleri (F11, F12, BES-FORM-LOCK, T05, KURT
 
   it("F11: Demo onayinda uc toplu varlik yolu (tekli, liste, yapistirma) onayda bir kez temizler; vazgec/rette alanlar korunur ve onay metni kalkar", () => {
     let storeApi: ReturnType<typeof usePortfolioStore> | null = null;
-    let fbApi: ReturnType<typeof useDashboardFeedbackActions> | null = null;
 
     function BulkHarness({ mode }: { mode: "form" | "quick" | "trade" }) {
       const store = usePortfolioStore();
       const fb = useDashboardFeedbackActions(store, vi.fn());
-      storeApi = store; fbApi = fb;
+      storeApi = store;
       const portfolios = store.state.portfolios ?? [];
       if (mode === "quick") {
         return React.createElement(QuickAssetAddSheet, {
@@ -122,7 +121,7 @@ describe("KR-PWA-SURUM-01-EK3 kabul testleri (F11, F12, BES-FORM-LOCK, T05, KURT
       });
     }
 
-    // 1) Liste yolu (QuickAssetAddSheet)
+    // 1) Liste yolu (QuickAssetAddSheet): eski sekmede reddedilir, güncel sürümde tek adımda yazılır
     mount(React.createElement(BulkHarness, { mode: "quick" }));
     const addDraft = (sym: string, qty: string, prc: string) => {
       setInputVal(document.body.querySelector<HTMLInputElement>('[data-testid="bulk-input-symbol"]')!, sym);
@@ -132,17 +131,13 @@ describe("KR-PWA-SURUM-01-EK3 kabul testleri (F11, F12, BES-FORM-LOCK, T05, KURT
     };
     addDraft("ASELS.IS", "10", "50");
     addDraft("SISE.IS", "20", "40");
+    markVersionStale("build-v2");
     act(() => { document.body.querySelector<HTMLButtonElement>('[data-testid="bulk-save-all"]')!.click(); });
-    expect(fbApi!.demoConfirmOpen).toBe(true);
-    expect(document.body.querySelector('[data-testid="bulk-entry-status"]')?.textContent).toContain("onayı bekleniyor");
-
-    act(() => { fbApi!.cancelDemoConfirm(); });
     expect(document.body.querySelectorAll('[data-testid^="bulk-draft-row-"]')).toHaveLength(2);
     expect(document.body.querySelector('[data-testid="bulk-entry-status"]')).toBeNull();
 
+    resetVersionSignalForTests("build-v1");
     act(() => { document.body.querySelector<HTMLButtonElement>('[data-testid="bulk-save-all"]')!.click(); });
-    expect(fbApi!.demoConfirmOpen).toBe(true);
-    act(() => { fbApi!.confirmCleanStart(); });
     expect(document.body.querySelector('[data-testid="bulk-draft-list"]')).toBeNull();
     expect(document.body.querySelector('[data-testid="bulk-entry-status"]')?.textContent).toContain("2 varlık kaydedildi");
     expect(storeApi!.state.holdings).toHaveLength(2);
@@ -154,15 +149,13 @@ describe("KR-PWA-SURUM-01-EK3 kabul testleri (F11, F12, BES-FORM-LOCK, T05, KURT
     act(() => { document.body.querySelector<HTMLButtonElement>('[data-testid="bulk-mode-paste"]')!.click(); });
     const ta = document.body.querySelector<HTMLTextAreaElement>('[data-testid="bulk-paste-textarea"]')!;
     setInputVal(ta, "EREGL.IS 15 45\nBIMAS.IS 5 500");
-    act(() => { document.body.querySelector<HTMLButtonElement>('[data-testid="bulk-paste-save-all"]')!.click(); });
     markVersionStale("build-v2");
-    act(() => { fbApi!.confirmCleanStart(); });
+    act(() => { document.body.querySelector<HTMLButtonElement>('[data-testid="bulk-paste-save-all"]')!.click(); });
     expect(ta.value).toContain("EREGL.IS");
     expect(document.body.querySelector('[data-testid="bulk-entry-status"]')).toBeNull();
 
     resetVersionSignalForTests("build-v1");
     act(() => { document.body.querySelector<HTMLButtonElement>('[data-testid="bulk-paste-save-all"]')!.click(); });
-    act(() => { fbApi!.confirmCleanStart(); });
     expect(ta.value).toBe("");
     expect(document.body.querySelector('[data-testid="bulk-entry-status"]')?.textContent).toContain("2 yapıştırılan varlık kaydedildi");
     expect(storeApi!.state.holdings).toHaveLength(2);
@@ -175,13 +168,13 @@ describe("KR-PWA-SURUM-01-EK3 kabul testleri (F11, F12, BES-FORM-LOCK, T05, KURT
     const qtyEl = document.body.querySelector<HTMLInputElement>('[data-testid="bulk-input-quantity"]')!;
     const prcEl = document.body.querySelector<HTMLInputElement>('[data-testid="bulk-input-price"]')!;
     setInputVal(symEl, "TUPRS.IS"); setInputVal(qtyEl, "8"); setInputVal(prcEl, "160");
+    markVersionStale("build-v2");
     act(() => { document.body.querySelector<HTMLButtonElement>('[data-testid="bulk-single-save"]')!.click(); });
-    act(() => { fbApi!.cancelDemoConfirm(); });
     expect(symEl.value).toBe("TUPRS.IS");
     expect(document.body.querySelector('[data-testid="bulk-entry-status"]')).toBeNull();
 
+    resetVersionSignalForTests("build-v1");
     act(() => { document.body.querySelector<HTMLButtonElement>('[data-testid="bulk-single-save"]')!.click(); });
-    act(() => { fbApi!.confirmCleanStart(); });
     expect(symEl.value).toBe(""); expect(qtyEl.value).toBe("");
     expect(document.body.querySelector('[data-testid="bulk-entry-status"]')?.textContent).toContain("TUPRS.IS kaydedildi");
     expect(storeApi!.state.holdings).toHaveLength(1);
@@ -337,7 +330,7 @@ describe("KR-PWA-SURUM-01-EK3 kabul testleri (F11, F12, BES-FORM-LOCK, T05, KURT
       storeApi = store;
       return React.createElement(React.Fragment, null,
         sig.status === "stale" ? React.createElement(VersionUpdateBanner, { hasOpenDraft: false, onReload: vi.fn() }) : null,
-        React.createElement(ToolsDataImportGroup, { state: store.state, onCommitBulkAssets: fb.addBulkAssets, onResetToDemo: fb.resetToDemo, onClearAll: fb.clearAllData }),
+        React.createElement(ToolsDataImportGroup, { state: store.state, onCommitBulkAssets: fb.addBulkAssets, onClearAll: fb.clearAllData }),
       );
     }
     const clickClear = () => {

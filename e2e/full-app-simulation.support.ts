@@ -120,11 +120,6 @@ async function submitTrade(page: Page, qty: string, price: string, preview: stri
   await page.getByTestId("trade-entry-price").fill(price);
   await expect(page.getByTestId("trade-impact-preview")).toContainText(preview);
   await page.getByTestId("trade-entry-submit").click();
-  const demoConfirm = page.getByTestId("demo-start-confirm-dialog");
-  if (await demoConfirm.isVisible().catch(() => false)) {
-    await page.getByTestId("demo-confirm-clean-start").click();
-    await expect(demoConfirm).toBeHidden();
-  }
   await expect(page.getByTestId("trade-entry-sheet")).toBeHidden();
 }
 

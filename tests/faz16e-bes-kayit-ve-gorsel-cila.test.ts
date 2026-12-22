@@ -3,7 +3,8 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Decimal from "decimal.js";
-import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
+import { createDefaultState, getTodayIsoDate, STORAGE_KEY } from "@/components/dashboard/portfolioStoreDefaults";
+import { DEFAULT_PORTFOLIO_ID } from "@/core/finance";
 import { usePortfolioStore } from "@/components/dashboard/usePortfolioStore";
 import { FireAndCashflowPanel } from "@/components/fire/FireAndCashflowPanel";
 import { ManualCashflowSection } from "@/components/fire/ManualCashflowSection";
@@ -144,6 +145,13 @@ describe("Faz 16E — BES kayıt bağlantısı ve görsel cila", () => {
   });
 
   it("BES katkı ve rebalance işlemini kasaya yazar ve senkronu kirli işaretler", async () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        ...createDefaultState(),
+        holdings: [{ id: "h-2", symbol: "THYAO.IS", name: "Türk Hava Yolları", assetClass: "BIST", currency: "TRY", quantity: "1000", marketValueTry: "320000", costTry: "250000", portfolioId: DEFAULT_PORTFOLIO_ID }],
+      }),
+    );
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({ ok: false, status: 503 })),

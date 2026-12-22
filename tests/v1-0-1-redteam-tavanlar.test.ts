@@ -61,7 +61,6 @@ function makeUserState(overrides: Partial<StoredAppState> = {}): StoredAppState 
   const base = createDefaultState();
   return {
     ...base,
-    isDemoData: false,
     holdings: [
       {
         ...base.holdings[0]!,

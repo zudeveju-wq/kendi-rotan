@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { seedSamplePortfolio } from "./seedPortfolio.support";
 
 const THEME_RADIOS = [
   { name: "Koyu tema", theme: "dark" },
@@ -29,6 +30,10 @@ async function mockHistoryApi(page: Page) {
 }
 
 test.describe("Faz 16K — Binance liste, üst dağılım, taşma ve kontrast", () => {
+  test.beforeEach(async ({ page }) => {
+    await seedSamplePortfolio(page);
+  });
+
   test("mobil ve masaüstünde liste taşmaz, dokunma hedefi ve WCAG AA korunur", async ({ page }) => {
     test.setTimeout(30_000);
     await mockHistoryApi(page);

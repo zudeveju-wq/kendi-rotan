@@ -52,7 +52,6 @@ function makeRealState(overrides: Partial<StoredAppState> = {}): StoredAppState 
   return {
     ...base,
     deviceId: "77777777-7777-4777-8777-777777777777",
-    isDemoData: false,
     usdTryRate: "39.50",
     holdings: [
       {
@@ -73,7 +72,7 @@ function makeRealState(overrides: Partial<StoredAppState> = {}): StoredAppState 
 }
 
 function makeEmptyState(): StoredAppState {
-  return { ...createDefaultState(), isDemoData: false, holdings: [], cashflows: [], quickEntries: [] };
+  return { ...createDefaultState(), holdings: [], cashflows: [], quickEntries: [] };
 }
 
 beforeEach(() => {

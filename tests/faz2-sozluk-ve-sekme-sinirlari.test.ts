@@ -4,6 +4,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Faz3Dashboard } from "@/components/dashboard/Faz3Dashboard";
+import { createDefaultState, STORAGE_KEY } from "@/components/dashboard/portfolioStoreDefaults";
+import { DEFAULT_PORTFOLIO_ID } from "@/core/finance";
 import { tr } from "@/content/tr";
 
 vi.mock("lightweight-charts", () => ({
@@ -70,6 +72,13 @@ describe("Faz 2 — Merkezi Türkçe Sözlük ve Sekme Sınırları", () => {
   });
 
   it("Faz3Dashboard her sekmede kapsam alt başlığını günceller ve Gizlilik Modunu korur", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        ...createDefaultState(),
+        holdings: [{ id: "h-seed-1", symbol: "THYAO.IS", name: "Türk Hava Yolları", assetClass: "BIST", currency: "TRY", quantity: "100", marketValueTry: "32000", costTry: "25000", portfolioId: DEFAULT_PORTFOLIO_ID }],
+      }),
+    );
     const host = document.createElement("div");
     document.body.appendChild(host);
     mountedHosts.push(host);

@@ -85,13 +85,12 @@ describe("Altın Kullanıcı Akışları — Gerçek Store, localStorage ve Onay
     vi.unstubAllGlobals();
   });
 
-  it("demo modunda ilk gerçek kayıt: Vazgeç -> Temiz Başla -> Örneklerin Yanına Ekle akışlarını eksiksiz uygular", async () => {
+  it("boş başlangıçta ilk gerçek kayıtlar demo onayı olmadan tek adımda doğrudan kaydedilir", async () => {
     const { ctx, mount } = mountStoreHarness();
     await mount();
 
-    expect(ctx.store!.isDemoData).toBe(true);
-    expect(ctx.store!.state.holdings).toHaveLength(4);
-    expect(ctx.store!.state.cashflows).toHaveLength(3);
+    expect(ctx.store!.state.holdings).toHaveLength(0);
+    expect(ctx.store!.state.cashflows).toHaveLength(0);
 
     const realTrade = {
       symbol: "ASELS.IS",
@@ -105,38 +104,12 @@ describe("Altın Kullanıcı Akışları — Gerçek Store, localStorage ve Onay
       fxAtTradeDate: "36.00",
     };
 
-    // 1. Vazgeç: demo bozulmaz, yeni kayıt yazılmaz
     await act(async () => {
       ctx.feedback!.recordTrade(realTrade);
     });
-    expect(ctx.feedback!.demoConfirmOpen).toBe(true);
-    await act(async () => {
-      ctx.feedback!.cancelDemoConfirm();
-    });
-    expect(ctx.feedback!.demoConfirmOpen).toBe(false);
-    expect(ctx.store!.isDemoData).toBe(true);
-    expect(ctx.store!.state.holdings).toHaveLength(4);
-    expect(ctx.store!.state.holdings.some((h) => h.symbol === "ASELS.IS")).toBe(false);
-
-    // 2. Temiz Başla: demo silinir, yalnızca gerçek kayıt kalır
-    await act(async () => {
-      ctx.feedback!.recordTrade(realTrade);
-    });
-    expect(ctx.feedback!.demoConfirmOpen).toBe(true);
-    await act(async () => {
-      ctx.feedback!.confirmCleanStart();
-    });
-    expect(ctx.store!.isDemoData).toBe(false);
     expect(ctx.store!.state.holdings).toHaveLength(1);
     expect(ctx.store!.state.holdings[0]?.symbol).toBe("ASELS.IS");
     expect(ctx.store!.state.cashflows).toHaveLength(0);
-
-    // 3. Demo'ya dön + Örneklerin Yanına Ekle: ikisi de korunur, demo modu kapanır
-    await act(async () => {
-      ctx.store!.resetToDemo();
-    });
-    expect(ctx.store!.isDemoData).toBe(true);
-    expect(ctx.store!.state.holdings).toHaveLength(4);
 
     await act(async () => {
       ctx.feedback!.addHolding({
@@ -149,14 +122,9 @@ describe("Altın Kullanıcı Akışları — Gerçek Store, localStorage ve Onay
         costTry: "4500.00",
       });
     });
-    expect(ctx.feedback!.demoConfirmOpen).toBe(true);
-    await act(async () => {
-      ctx.feedback!.confirmKeepDemo();
-    });
-    expect(ctx.store!.isDemoData).toBe(false);
-    expect(ctx.store!.state.holdings).toHaveLength(5);
+    expect(ctx.store!.state.holdings).toHaveLength(2);
     expect(ctx.store!.state.holdings.some((h) => h.symbol === "KCHOL.IS")).toBe(true);
-    expect(ctx.store!.state.holdings.some((h) => h.id === "h-2")).toBe(true);
+    expect(ctx.store!.state.holdings.some((h) => h.symbol === "ASELS.IS")).toBe(true);
   });
 
   it("varlık ekle -> tarihi geri çek -> Gizlilik Modu (****) açıkken ad/tarih düzenle -> sil -> Geri Al -> localStorage reload", async () => {

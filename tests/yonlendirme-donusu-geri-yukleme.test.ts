@@ -53,7 +53,6 @@ function buildRealState(note: string, amount: string, cfId: string): StoredAppSt
   return {
     ...createDefaultState(),
     version: 1,
-    isDemoData: false,
     deviceId: "11111111-1111-4111-8111-111111111111",
     usdTryRate: "35.00",
     holdings: [
@@ -89,7 +88,6 @@ function buildEmptyRealState(): StoredAppState {
   return {
     ...createDefaultState(),
     version: 1,
-    isDemoData: false,
     deviceId: "11111111-1111-4111-8111-111111111111",
     usdTryRate: "35.00",
     holdings: [],

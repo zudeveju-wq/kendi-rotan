@@ -49,7 +49,6 @@ describe("Vadeli Mevduat Portföy ve Hızlı Ekle Entegrasyonu", () => {
       createElement(ToolsTab, {
         state,
         isAndroidApp: false,
-        onResetToDemo: vi.fn(),
         onClearAll: vi.fn(),
         onRestoreState: vi.fn(),
       }),

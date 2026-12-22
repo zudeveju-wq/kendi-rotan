@@ -136,8 +136,7 @@ describe("QA-16-AFT-R1-EK-R2 · Eksik regresyon yolları (işlem düzenleme ve s
           unitPrice: "0.79",
           currency: "TRY",
           fxAtTradeDate: "36.00",
-        },
-        { clearDemoFirst: true },
+        }
       ).id;
     });
     await flushMicrotasks();
@@ -226,8 +225,7 @@ describe("QA-16-AFT-R1-EK-R2 · Eksik regresyon yolları (işlem düzenleme ve s
           unitPrice: "0.79",
           currency: "TRY",
           fxAtTradeDate: "36.00",
-        },
-        { clearDemoFirst: true },
+        }
       ).id;
       store.recordTrade({
         holdingId: aftId,

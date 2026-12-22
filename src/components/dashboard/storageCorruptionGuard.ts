@@ -3,7 +3,7 @@ import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 export const CORRUPT_STATE_QUARANTINE_KEY = "kendi_rotan_corrupt_state_backup_v1";
 
 export const STORAGE_PROTECTION_BANNER_MESSAGE =
-  "Kayıtlı verileriniz okunamadı ve korunuyor. Değişiklikleriniz kaydedilmiyor. Bir yedeği geri yükleyin veya örnek veriye sıfırlayın.";
+  "Kayıtlı verileriniz okunamadı ve korunuyor. Değişiklikleriniz kaydedilmiyor. Bir yedeği geri yükleyin veya tüm verileri temizleyin.";
 
 export const STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE =
   "Kayıtlı verileriniz okunamadığı için yedek alınamıyor; önce bir yedeği geri yükleyin.";
@@ -37,7 +37,7 @@ export function quarantineCorruptStoredRaw(
 
 /**
  * Koruma kilidi veya okunamayan yerel kayit varken, acik kullanici karari
- * (resetToDemo, clearAllData, restoreState) disindaki tum yazmalari engeller.
+ * (clearAllData, restoreState) disindaki tum yazmalari engeller.
  */
 export function shouldBlockCorruptStorageWrite(options: {
   storageProtectionLocked?: boolean;

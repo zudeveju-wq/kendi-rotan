@@ -59,7 +59,6 @@ describe("Paket B2-B — 1. Ayarlar (ToolsTab) 5 Gruplu Menü ve Halka Arz", () 
           state,
           isAndroidApp: false,
           onToggleCurrency: vi.fn(),
-          onResetToDemo: vi.fn(),
           onClearAll: vi.fn(),
           onRestoreState: vi.fn(),
         }),

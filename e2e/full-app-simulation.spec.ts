@@ -57,11 +57,6 @@ test("nakit akışı, tekrarlayan bütçe, FIRE ve sheet sürükleme", async ({ 
     await page.getByTestId("cashflow-note-input").fill(label);
     if (repeat) await page.getByTestId("cashflow-repeat-monthly").check();
     await page.getByTestId("cashflow-submit-btn").click();
-    const demoConfirm = page.getByTestId("demo-start-confirm-dialog");
-    if (await demoConfirm.isVisible().catch(() => false)) {
-      await page.getByTestId("demo-confirm-clean-start").click();
-      await expect(demoConfirm).toBeHidden();
-    }
     await expect(page.getByTestId("cashflow-add-sheet")).toBeHidden();
   }
 

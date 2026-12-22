@@ -36,7 +36,7 @@ function buildCorruptRaw(kind: "isRecurring" | "recPrefix" = "isRecurring") {
       ? { id: "rec:manual-bozuk-1", flowType: "FIXED_EXPENSE", category: "HOUSING", amount: "18000.00", currency: "TRY", flowDate: "2026-12-05", isRecurring: false }
       : { id: "cf-gider-bozuk-1", flowType: "FIXED_EXPENSE", category: "HOUSING", amount: "18000.00", currency: "TRY", flowDate: "2026-12-05", isRecurring: "false" };
   const parsedObj = {
-    ...base, version: 1, isDemoData: false, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00", holdings: [], recurringTemplates: [],
+    ...base, version: 1, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00", holdings: [], recurringTemplates: [],
     cashflows: [{ id: "cf-maas-1", flowType: "INCOME", category: "SALARY", amount: "45000.00", currency: "TRY", flowDate: "2026-12-01", isRecurring: false }, badCashflow],
   };
   return { raw: JSON.stringify(parsedObj), parsedObj };
@@ -45,7 +45,7 @@ function buildCorruptRaw(kind: "isRecurring" | "recPrefix" = "isRecurring") {
 function buildValidRealState(note = "Gecerli Maas"): StoredAppState {
   const base = createDefaultState();
   return {
-    ...base, version: 1, isDemoData: false, deviceId: "22222222-2222-4222-8222-222222222222", usdTryRate: "35.00", holdings: [], recurringTemplates: [],
+    ...base, version: 1, deviceId: "22222222-2222-4222-8222-222222222222", usdTryRate: "35.00", holdings: [], recurringTemplates: [],
     cashflows: [{ id: "cf-valid-maas", flowType: "INCOME", category: "SALARY", amount: "45000.00", currency: "TRY", flowDate: "2026-12-01", isRecurring: false, note }],
   };
 }
@@ -104,28 +104,24 @@ describe("KR-FIN-AY-01-EK5 · Kilit Sertleştirme ve Geri Okuma Testleri (T21–
     vi.unstubAllGlobals();
   });
 
-  it("T21 (F14): kilitliyken demo sorusunda temizle-ve-başla ham kaydı ezmez ve kilidi açar; Araçlar Tümünü temizle kilidi kaldırır", async () => {
+  it("T21 (F14): kilitliyken normal gider ekleme ham kaydı ezmez ve kilidi açmaz; Araçlar Tümünü temizle kilidi kaldırır", async () => {
     const { raw } = buildCorruptRaw("isRecurring");
     window.localStorage.setItem(STORAGE_KEY, raw);
 
     const mounted = mountDashboardStore();
     await flushMicrotasks();
     expect(mounted.store.storageProtectionLocked).toBe(true);
-    expect(mounted.store.isDemoData).toBe(true);
 
     act(() => {
       mounted.feedback.addCashflow({
-        flowType: "VARIABLE_EXPENSE", category: "FOOD", amount: "1250.00", currency: "TRY", flowDate: "2026-12-10", note: "Demo Sonrasi Gider",
+        flowType: "VARIABLE_EXPENSE", category: "FOOD", amount: "1250.00", currency: "TRY", flowDate: "2026-12-10", note: "Kilitli Gider",
       });
     });
-    expect(mounted.feedback.demoConfirmOpen).toBe(true);
-
-    act(() => { mounted.feedback.confirmCleanStart(); });
     await flushMicrotasks();
 
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(raw);
     expect(mounted.store.storageProtectionLocked).toBe(true);
-    expect(mounted.store.state.cashflows.some((c) => c.note === "Demo Sonrasi Gider")).toBe(true);
+    expect(mounted.store.state.cashflows.some((c) => c.note === "Kilitli Gider")).toBe(true);
 
     act(() => { mounted.store.clearAllData(); });
     await flushMicrotasks();

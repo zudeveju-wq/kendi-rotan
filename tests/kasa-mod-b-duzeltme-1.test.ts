@@ -30,7 +30,6 @@ function makeState(overrides: Partial<StoredAppState> = {}): StoredAppState {
   return {
     ...createDefaultState(),
     deviceId: "88888888-8888-4888-8888-888888888888",
-    isDemoData: false,
     usdTryRate: "40.00",
     holdings: [
       {

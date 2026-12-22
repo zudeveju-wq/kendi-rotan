@@ -51,7 +51,6 @@ function buildRealState(overrides: Partial<StoredAppState> = {}): StoredAppState
   const base = createDefaultState();
   return {
     ...base,
-    isDemoData: false,
     holdings: [
       {
         id: "real-h-1",
@@ -212,7 +211,6 @@ describe("Paket 8 sonrası — mobil üst bar, özel kategori fallback ve Drive 
         localUpdatedAt: remoteModifiedTime,
         lastDriveBackupAt: remoteModifiedTime,
         dirtyAt: null,
-        isDemoData: false,
         hasPersonalData: true,
       }),
     ).toBe("in_sync");
@@ -225,7 +223,6 @@ describe("Paket 8 sonrası — mobil üst bar, özel kategori fallback ve Drive 
         localUpdatedAt: remoteModifiedTime,
         lastDriveBackupAt: remoteModifiedTime,
         dirtyAt: null,
-        isDemoData: false,
         hasPersonalData: true,
       }),
     ).toBe("remote_newer");

@@ -162,8 +162,7 @@ describe("QA-16-AFT-R1 · Yenileme kilidi kuyruklama, toplu giriş, silme ve hat
           unitPrice: "0.79",
           currency: "TRY",
           fxAtTradeDate: "36.00",
-        },
-        { clearDemoFirst: true },
+        }
       ).id;
     });
     await flushMicrotasks();
@@ -297,8 +296,7 @@ describe("QA-16-AFT-R1 · Yenileme kilidi kuyruklama, toplu giriş, silme ve hat
           unitPrice: "0.79",
           currency: "TRY",
           fxAtTradeDate: "36.00",
-        },
-        { clearDemoFirst: true },
+        }
       ).id;
     });
     await flushMicrotasks();

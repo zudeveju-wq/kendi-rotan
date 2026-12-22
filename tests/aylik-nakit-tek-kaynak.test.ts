@@ -270,7 +270,6 @@ describe("KR-FIN-AY-01 · Aylık nakit akışı tek kaynak (T1–T5, T7, T9)", (
     const base = createDefaultState();
     const state: StoredAppState = {
       ...base,
-      isDemoData: false,
       holdings: [],
       cashflows: [
         mkSalary("cf-maas-1", "45000.00", "2026-12-05"),

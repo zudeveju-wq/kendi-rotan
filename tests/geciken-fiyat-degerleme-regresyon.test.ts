@@ -140,8 +140,7 @@ describe("QA-16-AFT-R1 · Geciken piyasa fiyatı değerleme ve F5 kalıcılık r
           unitPrice: "0.79",
           currency: "TRY",
           fxAtTradeDate: "36.00",
-        },
-        { clearDemoFirst: true },
+        }
       ).id;
     });
     await flushMicrotasks();
@@ -295,8 +294,7 @@ describe("QA-16-AFT-R1 · Geciken piyasa fiyatı değerleme ve F5 kalıcılık r
           unitPrice: "0.79",
           currency: "TRY",
           fxAtTradeDate: "36.00",
-        },
-        { clearDemoFirst: true },
+        }
       ).id;
       vooId = store.recordTrade({
         symbol: "VOO",

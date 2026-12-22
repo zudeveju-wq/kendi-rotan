@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { seedSamplePortfolio } from "./seedPortfolio.support";
 
 const THEME_RADIOS = [
   { name: "Koyu tema", theme: "dark" },
@@ -41,6 +42,10 @@ async function selectTheme(page: Page, name: (typeof THEME_RADIOS)[number]["name
 }
 
 test.describe("Faz 13D — Kategorili Portföy, Sparkline ve Gerçek Grafik", () => {
+  test.beforeEach(async ({ page }) => {
+    await seedSamplePortfolio(page);
+  });
+
   test("1) Varlıklarım sekmesinde kategori grupları, filtre çipleri ve sıralama çalışır", async ({
     page,
   }) => {

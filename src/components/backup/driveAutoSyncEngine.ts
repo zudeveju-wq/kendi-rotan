@@ -1,5 +1,4 @@
 import { recordBlackBoxEvent } from "@/core/observability/blackBox";
-import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
 import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { beginVersionBusy, endVersionBusy } from "@/components/pwa/versionBusyGuard";
 import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
@@ -39,7 +38,6 @@ export function canAutoPushState(state: StoredAppState, options?: { storageProte
   if (shouldBlockDriveAutoPushForStorageLock({ storageProtectionLocked: options?.storageProtectionLocked, isPersistedUnreadable: isPersistedStorageUnreadable() })) {
     return false;
   }
-  if (isDemoDataActive(state)) return false;
   if (hasPersonalVaultData(state)) return true;
   if (state.holdings.length > 0 || state.cashflows.length > 0) return true;
   return Object.keys(state.deletedRecords ?? {}).length > 0;
@@ -340,7 +338,7 @@ export async function runDriveSmartPullCheck(
         : { status: "in_sync" };
     }
 
-    const isDemoOrEmpty = isDemoDataActive(currentState) || !hasPersonalVaultData(currentState);
+    const isDemoOrEmpty = !hasPersonalVaultData(currentState);
     return {
       status: "remote_newer",
       modifiedTime: remote.metadata.modifiedTime,

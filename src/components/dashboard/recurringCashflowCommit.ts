@@ -6,7 +6,6 @@ import {
   type RecurringCashflowTemplate,
   type RecurringCashflowTemplateInput,
 } from "@/core/finance";
-import { clearDemoState, markRealDataState } from "./demoDataMode";
 import type { StoredAppState } from "./portfolioStoreDefaults";
 import { parseStrictTryAmount } from "./tryAmountInput";
 
@@ -108,20 +107,16 @@ export function prepareLinkedCashflowAndTemplate(
 }
 
 /**
- * Demo temizleme veya örnekleri koruma kararını, manuel kaydı ve bağlı şablonu
- * tek bir durum geçişinde (atomic state transition) uygular.
+ * Manuel kaydı ve bağlı şablonu tek bir durum geçişinde (atomic state transition) uygular.
  */
 export function applyLinkedCashflowCommitToState(
   prev: StoredAppState,
   prepared: PreparedLinkedCashflowCommit,
-  options?: { clearDemoFirst?: boolean },
 ): StoredAppState {
-  const base = options?.clearDemoFirst ? clearDemoState(prev) : markRealDataState(prev);
   return {
-    ...base,
-    isDemoData: false,
-    cashflows: [...base.cashflows, prepared.cashflow],
-    recurringTemplates: [...(base.recurringTemplates ?? []), prepared.template],
+    ...prev,
+    cashflows: [...prev.cashflows, prepared.cashflow],
+    recurringTemplates: [...(prev.recurringTemplates ?? []), prepared.template],
   };
 }
 

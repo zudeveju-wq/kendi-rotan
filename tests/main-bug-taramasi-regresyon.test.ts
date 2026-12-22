@@ -141,7 +141,7 @@ describe("P0 — Konsolide Varlık Detayı Gerçek holdingId ve Poka-Yoke", () =
 
 describe("P1 — Google Drive User-Gesture, Yeniden Bağlanma Kilidi ve Timer/dirtyAt Temizliği", () => {
   it("Hesap Değiştir tıklamasında popup senkron açılır ve disconnect exchange'den önce tamamlanır", async () => {
-    const userState: StoredAppState = { ...createDefaultState(), isDemoData: false };
+    const userState: StoredAppState = { ...createDefaultState() };
     writeDriveAutoSyncEnabled(true);
     let requestCodeCalledSync = false;
     let resolveDisconnect!: () => void;
@@ -212,8 +212,7 @@ describe("P1 — Google Drive User-Gesture, Yeniden Bağlanma Kilidi ve Timer/di
 
     const baseDef = createDefaultState();
     const state1: StoredAppState = {
-      ...baseDef, isDemoData: false,
-      holdings: [{ ...baseDef.holdings[0]!, id: "h-sync-1", symbol: "THYAO.IS" }],
+      ...baseDef, holdings: [{ ...baseDef.holdings[0]!, id: "h-sync-1", symbol: "THYAO.IS" }],
     };
     const { host, root } = mount(
       createElement(ActionToastProvider, null, createElement(DriveAndFileBackupCard, { state: state1, onRestoreState: vi.fn() })),

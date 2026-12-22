@@ -35,3 +35,13 @@ export function hasPersonalVaultData(state: StoredAppState): boolean {
     (item) => DEMO_HOLDING_IDS.has(item.id) && !(Array.isArray(item.trades) && item.trades.length > 0),
   );
 }
+
+/**
+ * Cihazda herhangi bir finansal kayıt (varlık, nakit akışı veya kişisel alan) bulunup bulunmadığını belirler.
+ * Düzenlenmiş veya korunmuş demo kimlikli kayıtları da kapsar (KR-DEMO-KALDIR-01 I/K koruması).
+ */
+export function hasAnyVaultRecords(state: StoredAppState): boolean {
+  if (state.holdings.length > 0) return true;
+  if (state.cashflows.length > 0) return true;
+  return hasPersonalVaultData(state);
+}

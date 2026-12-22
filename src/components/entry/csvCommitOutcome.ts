@@ -5,7 +5,7 @@ import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/compone
 import type { VaultImportPlan } from "@/core/finance";
 import { sealVaultImportPlan } from "./localImportVault";
 
-export type BulkCommitStatus = "written" | "pending_confirmation" | "rejected";
+export type BulkCommitStatus = "written" | "rejected";
 
 export interface BulkCommitOptions {
   onCommitted?: () => void;
@@ -39,10 +39,6 @@ export function executeBulkEntryCommit(
   const res = commit({ onCommitted: finalizeOnce, onCancelled });
   if (res === "rejected" || evaluateVersionWriteGate().blocked) {
     onCancelled();
-    return;
-  }
-  if (res === "pending_confirmation") {
-    handlers.setStatus("Örnek veri onayı bekleniyor.");
     return;
   }
   finalizeOnce();
@@ -125,10 +121,6 @@ export function applyCsvCommitOutcome(
 ): void {
   if (status === "rejected") {
     handlers.setVaultStatus(VERSION_STALE_BLOCK_MESSAGE);
-    return;
-  }
-  if (status === "pending_confirmation") {
-    handlers.setVaultStatus("Örnek veri onayı bekleniyor; onaylandığında aktarım tamamlanacak.");
     return;
   }
   handlers.finalizeOnce();

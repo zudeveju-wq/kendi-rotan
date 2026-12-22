@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { seedSamplePortfolio } from "./seedPortfolio.support";
 
 const THEME_RADIOS = [
   { name: "Koyu tema", theme: "dark" },
@@ -27,6 +28,10 @@ async function selectTheme(page: Page, name: (typeof THEME_RADIOS)[number]["name
 }
 
 test.describe("Faz 13E — Donut Portföy Grafiği, Tam Gizlilik Modu ve A11y", () => {
+  test.beforeEach(async ({ page }) => {
+    await seedSamplePortfolio(page);
+  });
+
   test("1) Varlıklarım sekmesinde tek dağılım halkası kalır; ikinci pasta kartı yoktur", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();

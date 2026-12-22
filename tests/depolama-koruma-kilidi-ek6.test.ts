@@ -8,6 +8,7 @@ import { clearDriveSyncTracking, clearDriveWriteBrake, writeDriveAutoSyncEnabled
 import { runManualDriveBackupWithToken, runManualDriveRestoreWithToken } from "@/components/backup/driveManualBackupActions";
 import { useDriveAndFileBackup } from "@/components/backup/useDriveAndFileBackup";
 import { useDriveAutoSync } from "@/components/backup/useDriveAutoSync";
+import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE } from "@/components/dashboard/externalAdoptionSignal";
 import { createDefaultState, STORAGE_KEY, type StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { useDashboardFeedbackActions } from "@/components/dashboard/useDashboardFeedbackActions";
 import { usePortfolioStore } from "@/components/dashboard/usePortfolioStore";
@@ -49,7 +50,7 @@ import * as googleDriveBackup from "@/lib/backup/googleDriveBackup";
 function buildCorruptRaw() {
   const base = createDefaultState();
   const parsedObj = {
-    ...base, version: 1, isDemoData: false, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
+    ...base, version: 1, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
     holdings: [], recurringTemplates: [],
     cashflows: [
       { id: "cf-bozuk-1", flowType: "FIXED_EXPENSE", category: "HOUSING", amount: "18000.00", currency: "TRY", flowDate: "2026-12-05", isRecurring: "false" },
@@ -61,7 +62,7 @@ function buildCorruptRaw() {
 function buildValidRealState(note = "Gecerli Kayit B"): StoredAppState {
   const base = createDefaultState();
   return {
-    ...base, version: 1, isDemoData: false, deviceId: "22222222-2222-4222-8222-222222222222", usdTryRate: "35.00",
+    ...base, version: 1, deviceId: "22222222-2222-4222-8222-222222222222", usdTryRate: "35.00",
     holdings: [], recurringTemplates: [],
     cashflows: [{ id: "cf-valid-b", flowType: "INCOME", category: "SALARY", amount: "60000.00", currency: "TRY", flowDate: "2026-12-01", isRecurring: false, note }],
   };
@@ -83,8 +84,10 @@ describe("KR-FIN-AY-01-EK6 · Sekmeler Arası Güvenlik, Çakışan Kimlik ve Ki
     const toasts: Array<{ message: string; tone?: string }> = [];
 
     function Harness() {
-      const store = usePortfolioStore();
       const showToast = React.useCallback((message: string, tone?: string) => { toasts.push({ message, tone }); }, []);
+      const store = usePortfolioStore({
+        onUnadoptedWriteBlocked: () => showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info"),
+      });
       const feedback = useDashboardFeedbackActions(store, showToast);
       const drive = useDriveAutoSync({
         state: store.state, hydrated: store.hydrated, userMutationSeq: store.userMutationSeq,
@@ -127,19 +130,10 @@ describe("KR-FIN-AY-01-EK6 · Sekmeler Arası Güvenlik, Çakışan Kimlik ve Ki
     vi.unstubAllGlobals();
   });
 
-  it("T26 (F18): A'da bekleyen demo sorusu B'nin geçerli yedeği benimsenince iptal olur ve onaylansa bile B'nin verisini silmez", async () => {
+  it("T26 (F18): A sekmesi B'nin geçerli yedeğini henüz benimsemeden yazmaya kalkarsa engellenir, B korunur ve Türkçe bilgi çıkar", async () => {
     const tabA = mountHarness();
     const tabB = mountHarness();
     await flushMicrotasks();
-    expect(tabA.store.isDemoData).toBe(true);
-
-    act(() => {
-      tabA.feedback.addCashflow({
-        flowType: "VARIABLE_EXPENSE", category: "FOOD", amount: "450.00", currency: "TRY", flowDate: "2026-12-12", note: "A Demo Bekleyen",
-      });
-    });
-    expect(tabA.feedback.demoConfirmOpen).toBe(true);
-    const staleConfirmCleanStart = tabA.feedback.confirmCleanStart;
 
     let restoredB = false;
     act(() => { restoredB = tabB.store.restoreState(buildValidRealState("B Gercek Maas")); });
@@ -147,20 +141,25 @@ describe("KR-FIN-AY-01-EK6 · Sekmeler Arası Güvenlik, Çakışan Kimlik ve Ki
     expect(restoredB).toBe(true);
     const rawFromB = window.localStorage.getItem(STORAGE_KEY) as string;
 
-    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY, newValue: rawFromB })); });
-    await flushMicrotasks();
-
-    expect(tabA.store.isDemoData).toBe(false);
-    expect(tabA.feedback.demoConfirmOpen).toBe(false);
-
-    // Eski referansla bile "temizle" tetiklense B'nin gerçek kaydı silinmez ve Türkçe bilgi gösterilir
-    act(() => { staleConfirmCleanStart(); });
+    // A sekmesi B'nin yazısını henüz benimsemeden yazmaya çalışırsa B korunur ve tam bilgi mesajı çıkar
+    act(() => {
+      tabA.store.addCashflow({
+        flowType: "VARIABLE_EXPENSE", category: "FOOD", amount: "450.00", currency: "TRY", flowDate: "2026-12-12", note: "A Eski Sekme Yazisi",
+      });
+    });
     await flushMicrotasks();
 
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(rawFromB);
     expect(tabA.store.state.cashflows).toHaveLength(1);
     expect(tabA.store.state.cashflows[0]?.note).toBe("B Gercek Maas");
-    expect(tabA.toasts.some((t) => t.message === "Veriler başka bir sekmede güncellendi; işlem iptal edildi.")).toBe(true);
+    expect(tabA.toasts.some((t) => t.message === EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE)).toBe(true);
+
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY, newValue: rawFromB })); });
+    await flushMicrotasks();
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(rawFromB);
+    expect(tabA.store.state.cashflows).toHaveLength(1);
+    expect(tabA.store.state.cashflows[0]?.note).toBe("B Gercek Maas");
   });
 
   it("T27 (F20): A'da portföy silme geri alma kaydı varken B'nin kaydı benimsenince geri alma sıfırlanır", async () => {
@@ -272,14 +271,13 @@ describe("KR-FIN-AY-01-EK6 · Sekmeler Arası Güvenlik, Çakışan Kimlik ve Ki
     await flushMicrotasks();
     expect(mounted.store.storageProtectionLocked).toBe(true);
 
-    // Kilitliyken belleğe gider eklenince isDemoData: false olur ama kilit devam eder
+    // Kilitliyken belleğe gider eklenince kilit devam eder
     act(() => {
       mounted.store.addCashflow({
         flowType: "VARIABLE_EXPENSE", category: "FOOD", amount: "320.00", currency: "TRY", flowDate: "2026-12-19", note: "Kilitli Bellek Gideri",
       });
     });
     await flushMicrotasks();
-    expect(mounted.store.isDemoData).toBe(false);
     expect(mounted.store.storageProtectionLocked).toBe(true);
 
     // UI düğmeleri devre dışı ve Türkçe neden görünür; geri yükleme düğmeleri açık

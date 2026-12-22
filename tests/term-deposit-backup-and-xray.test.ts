@@ -38,7 +38,7 @@ describe("Vadeli Mevduat Yedekleme, Birlestirme ve Finansal Rontgen", () => {
       maturityDate: "2026-02-02",
       updatedAt: "2026-01-02T12:00:00.000Z",
     });
-    const stateWithDeposit = { ...base, isDemoData: false, termDeposits: [deposit] };
+    const stateWithDeposit = { ...base, termDeposits: [deposit] };
 
     const envelope = await createBackupEnvelope(stateWithDeposit, { appVersion: "1.1.0" });
     const parsed = await parseAndValidateBackupEnvelope(serializeBackupEnvelope(envelope));
@@ -109,13 +109,11 @@ describe("Vadeli Mevduat Yedekleme, Birlestirme ve Finansal Rontgen", () => {
 
     const localState = {
       ...createDefaultState(),
-      isDemoData: false,
       termDeposits: [oldLocal, deletedEverywhere],
       deletedRecords: { "termDeposit:td-del": tDelete },
     };
     const remoteState = {
       ...createDefaultState(),
-      isDemoData: false,
       termDeposits: [freshRemote, deletedEverywhere],
     };
 

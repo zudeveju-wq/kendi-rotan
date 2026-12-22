@@ -152,7 +152,7 @@ export function resolveDriveWriteMode(input: ResolveDriveWriteModeInput): DriveW
     return {
       action: "block",
       reason: "empty_or_demo_state",
-      message: "Boş veya demo verisi uzak Google Drive yedeğinin üzerine yazılamaz.",
+      message: "Boş veri uzak Google Drive yedeğinin üzerine yazılamaz.",
     };
   }
 
