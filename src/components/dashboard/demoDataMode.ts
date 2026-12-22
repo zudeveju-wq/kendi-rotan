@@ -1,21 +1,18 @@
 import type { StoredAppState } from "./portfolioStoreDefaults";
-import { hasPersonalVaultData } from "./vaultConflictMerge";
+import { hasPersonalVaultData } from "./vaultDataCheck";
+
+export const LEGACY_DEMO_MIGRATION_TOAST =
+  "Örnek veriler kaldırıldı. Kendi kayıtlarınızı ekleyerek başlayın.";
 
 /**
- * Uygulamanın şu an örnek (demo) veri modunda olup olmadığını döndürür.
- */
-export function isDemoDataActive(state: Pick<StoredAppState, "isDemoData">): boolean {
-  return state.isDemoData === true;
-}
-
-/**
- * localStorage'dan okunan bir durumun demo modunda kalıp kalmayacağını belirler.
- * - `isDemoData === false` ise daima false.
- * - `isDemoData === undefined` (eski kullanıcı kayıtları) ise ASLA demo sanılmaz -> false.
- * - `isDemoData === true` ise yalnızca kullanıcıya ait kişisel kayıt yoksa ve örnek veri duruyorsa true.
+ * localStorage'dan okunan eski sürüm kaydının yalnızca değişmemiş örnek (demo) veri
+ * içerip içermediğini belirler (KR-DEMO-KALDIR-01 A/B/C göç koşulu).
+ * - `isDemoData !== true` ise daima false (C koruması: düzenlenmiş demo kalıntılarına dokunulmaz).
+ * - Kişisel veri varsa daima false (B koruması).
+ * - Yalnızca `isDemoData === true`, kişisel veri yok ve demo kayıtları varsa true.
  */
 export function resolveParsedDemoFlag(
-  parsed: Partial<StoredAppState>,
+  parsed: Record<string, unknown>,
   candidate: StoredAppState,
 ): boolean {
   if (parsed.isDemoData !== true) {
@@ -28,12 +25,11 @@ export function resolveParsedDemoFlag(
 }
 
 /**
- * Tüm örnek verileri temizleyip kullanıcıyı boş, gerçek veri moduna geçirir.
+ * Tüm kullanıcı/örnek kayıtlarını temizleyip ayarları (deviceId, vaultVersion, fireSettings vb.) korur.
  */
-export function clearDemoState(prev: StoredAppState): StoredAppState {
-  return {
+export function clearVaultRecords(prev: StoredAppState): StoredAppState {
+  const next: StoredAppState = {
     ...prev,
-    isDemoData: false,
     holdings: [],
     cashflows: [],
     recurringTemplates: [],
@@ -44,14 +40,6 @@ export function clearDemoState(prev: StoredAppState): StoredAppState {
     besContracts: [],
     besPendingContributions: [],
   };
-}
-
-/**
- * Mevcut kayıtları koruyarak demo veri bayrağını kapatır.
- */
-export function markRealDataState(prev: StoredAppState): StoredAppState {
-  if (!prev.isDemoData) {
-    return prev;
-  }
-  return { ...prev, isDemoData: false };
+  delete (next as unknown as Record<string, unknown>).isDemoData;
+  return next;
 }

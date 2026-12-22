@@ -150,7 +150,6 @@ export function useCustomPortfolioActions(
         return {
           state: {
             ...prev,
-            ...(res.removedCount > 0 ? { isDemoData: false } : {}),
             portfolios: res.portfolios,
             holdings: stampMovedHoldings(prev.holdings, res.holdings, updatedAt),
             ...(purged.quickEntries !== undefined ? { quickEntries: purged.quickEntries } : {}),
@@ -209,7 +208,6 @@ export function useCustomPortfolioActions(
         return {
           state: {
             ...prev,
-            isDemoData: false,
             holdings: res.holdings,
             ...(purged.quickEntries !== undefined ? { quickEntries: purged.quickEntries } : {}),
             deletedRecords: purged.deletedRecords,

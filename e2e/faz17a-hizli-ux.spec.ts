@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { seedSamplePortfolio } from "./seedPortfolio.support";
 
 const THEME_RADIOS = [
   { name: "Koyu tema", theme: "dark" },
@@ -37,6 +38,10 @@ async function clickInPage(page: Page, selector: string) {
 }
 
 test.describe("Faz 17A — sekme kaydırma, satır sadeleştirme, taşma ve kontrast", () => {
+  test.beforeEach(async ({ page }) => {
+    await seedSamplePortfolio(page);
+  });
+
   test("sekme değişince scrollY 0 olur; çekmece ve rehber konumu korur", async ({ page }) => {
     test.setTimeout(30_000);
     await page.goto("/");

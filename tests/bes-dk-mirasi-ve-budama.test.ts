@@ -65,7 +65,6 @@ function makeBesState(): StoredAppState {
   };
   return {
     ...base,
-    isDemoData: false,
     portfolios: [
       { id: "pf-default", name: "Ana Portföy", createdAt: "2025-01-01T00:00:00.000Z" },
       { id: "pf-bes", name: "Emeklilik", createdAt: "2025-01-01T00:00:00.000Z" },

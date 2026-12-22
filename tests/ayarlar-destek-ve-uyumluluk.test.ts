@@ -49,7 +49,6 @@ function renderToolsTab(isAndroidApp: boolean): string {
         state: createDefaultState(),
         isAndroidApp,
         onToggleCurrency: () => undefined,
-        onResetToDemo: () => undefined,
         onClearAll: () => undefined,
         onRestoreState: () => undefined,
       }),

@@ -38,7 +38,6 @@ function makeUserState(overrides: Partial<StoredAppState> = {}): StoredAppState 
   const base = createDefaultState();
   return {
     ...base,
-    isDemoData: false,
     holdings: [
       {
         ...base.holdings[0]!,
@@ -66,7 +65,7 @@ function mountToolsTab(state: StoredAppState) {
     createElement(ToolsTab, {
       state, insights: buildDashboardInsights("420000"), besSettings: state.besSettings!,
       isAndroidApp: false, onUpdateBesSettings: vi.fn(),
-      onResetToDemo: vi.fn(), onClearAll: vi.fn(), onRestoreState: vi.fn(),
+      onClearAll: vi.fn(), onRestoreState: vi.fn(),
     }))));
 }
 

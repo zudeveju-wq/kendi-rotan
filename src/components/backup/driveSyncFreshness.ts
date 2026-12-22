@@ -1,4 +1,5 @@
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { hasAnyVaultRecords } from "@/components/dashboard/vaultDataCheck";
 import type { DriveFreshnessStatus, DriveSyncMeta } from "./driveAutoSyncState";
 
 export function parseValidIsoMs(raw: string | null | undefined): number | null {
@@ -45,7 +46,6 @@ export function evaluateDriveSyncFreshness(input: {
   lastSyncedRemoteChecksum?: string | null;
   remoteChecksum?: string | null;
   dirtyAt?: string | null;
-  isDemoData: boolean;
   hasPersonalData: boolean;
 }): DriveFreshnessStatus {
   const remoteMs = Math.max(
@@ -54,7 +54,7 @@ export function evaluateDriveSyncFreshness(input: {
   );
   if (remoteMs < 0) return "in_sync";
 
-  if (input.isDemoData || !input.hasPersonalData) {
+  if (!input.hasPersonalData) {
     return "remote_newer";
   }
 
@@ -92,7 +92,7 @@ export function isLocalDataNewerThanBackup(input: {
   state: StoredAppState;
   meta: DriveSyncMeta;
 }): { isLocalNewer: boolean; localTimestamp: string | null } {
-  if (input.state.isDemoData === true) {
+  if (!hasAnyVaultRecords(input.state)) {
     return { isLocalNewer: false, localTimestamp: null };
   }
   const { meta } = input;

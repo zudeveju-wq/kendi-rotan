@@ -1,65 +1,70 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
-import {
-  createAssetHolding, mergeNetWorthSnapshot,
-  resolveFallbackPortfolioId, sanitizeCustomPortfolios, toDecimal,
-  type AssetHoldingInput, type CashflowEntryInput, type NetWorthSnapshot, type RecurringCashflowTemplateInput,
-} from "@/core/finance";
 import { isValidDeviceId } from "@/core/finance/anonymousSession";
-import { markLocalDataUpdatedAt } from "@/components/backup/driveAutoSyncState";
+import {
+  markLocalDataUpdatedAt, readDriveSyncMeta, updateDriveSyncMeta,
+} from "@/components/backup/driveAutoSyncState";
 import { evaluateVersionWriteGate, isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { publishCrossTabMessage } from "./crossTabSync";
 import { bumpExternalAdoptionSeq } from "./externalAdoptionSignal";
 import {
   convertTryToDisplay, createDefaultState, derivePortfolioMetrics,
-  SSR_PLACEHOLDER_DEVICE_ID,
   type BesBasketTemplate, type BesSettings, type DisplayCurrency, type StoredAppState,
 } from "./portfolioStoreDefaults";
 import { useBesBasketBridge } from "./useBesBasketBridge";
 import { useDebtActions } from "./useDebtActions";
 import {
-  buildDurableRestoredState, generateDeviceId, hydrateStoredAppState,
-  installStorageForegroundGuard, parseStoredAppState, savePreRestoreEmergencySnapshot, writeStoredAppState,
+  buildDurableRestoredState, parseStoredAppStateWithMeta,
+  savePreRestoreEmergencySnapshot, writeStoredAppState,
 } from "./portfolioStoreStorage";
+import {
+  adoptExistingStorageIfPresent, applyLegacyDemoMigration,
+  hasUnadoptedExternalStorageData, installStorageForegroundGuard,
+  runInitialHydration, type UsePortfolioStoreOptions,
+} from "./portfolioStoreHydration";
 import { shouldBlockCorruptStorageWrite } from "./storageCorruptionGuard";
 import { useStorageProtectionLock } from "./useStorageProtectionLock";
 import type { MarketSyncInfo } from "./marketPriceSync";
 import { useMarketPriceRefresh } from "./useMarketPriceRefresh";
 import type { HoldingRecord } from "./recordTypes";
 import { listBesExistingPositions } from "./besPortfolioWrites";
-import { commitBulkAssetsToState, type BulkHoldingCommitInput } from "./bulkAssetCommit";
-import { clearDemoState, isDemoDataActive, markRealDataState } from "./demoDataMode";
+import { clearVaultRecords } from "./demoDataMode";
 import { useBesContractActions } from "./useBesContractActions";
 import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
 import { useCustomPortfolioActions } from "./useCustomPortfolioActions";
+import { usePortfolioCoreWrites } from "./usePortfolioCoreWrites";
 import { useRecordActions } from "./useRecordActions";
 import { useTermDepositActions } from "./useTermDepositActions";
 import { useTradeActions } from "./useTradeActions";
 import { mergeVaultStatesDeterministically } from "./vaultConflictMerge";
-import {
-  applyLinkedCashflowCommitToState,
-  buildNewCashflowEntry,
-  prepareLinkedCashflowAndTemplate,
-} from "./recurringCashflowCommit";
+import { hasAnyVaultRecords } from "./vaultDataCheck";
 
 export { convertTryToDisplay };
-export type { BesBasketTemplate, BesSettings, DisplayCurrency, MarketSyncInfo, StoredAppState };
+export type {
+  BesBasketTemplate, BesSettings, DisplayCurrency, MarketSyncInfo,
+  StoredAppState, UsePortfolioStoreOptions,
+};
 
-export function usePortfolioStore() {
+export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
   const [state, setState] = useState<StoredAppState>(createDefaultState);
   const [hydrated, setHydrated] = useState(false);
   const [userMutationSeq, setUserMutationSeq] = useState(0);
   const [externalAdoptSeq, setExternalAdoptSeq] = useState(0);
   const storageLock = useStorageProtectionLock();
   const skipNextPersistRef = useRef(false);
-  const allowDemoOverwriteRef = useRef(false);
+  const allowEmptyOverwriteForRawRef = useRef<string | null>(null);
   const hasMutatedBeforeHydrateRef = useRef(false);
   const lastPersistedRawRef = useRef<string | null>(null);
+  const dismissUndoRef = useRef<() => void>(() => {});
   const latestStateRef = useRef<StoredAppState>(state);
   latestStateRef.current = state;
   const latestHoldingsRef = useRef<HoldingRecord[]>(state.holdings);
   const latestUsdTryRef = useRef<string>(state.usdTryRate);
+  const onDemoMigratedRef = useRef(options?.onDemoMigrated);
+  onDemoMigratedRef.current = options?.onDemoMigrated;
+  const onUnadoptedWriteBlockedRef = useRef(options?.onUnadoptedWriteBlocked);
+  onUnadoptedWriteBlockedRef.current = options?.onUnadoptedWriteBlocked;
 
   useEffect(() => {
     latestHoldingsRef.current = state.holdings;
@@ -74,68 +79,122 @@ export function usePortfolioStore() {
     });
   }, []);
 
+  const syncRefs = useCallback((next: StoredAppState) => {
+    latestStateRef.current = next;
+    latestHoldingsRef.current = next.holdings;
+    latestUsdTryRef.current = next.usdTryRate;
+  }, []);
+
+  const applyAdoptedState = useCallback((next: StoredAppState, raw: string) => {
+    lastPersistedRawRef.current = raw;
+    skipNextPersistRef.current = true;
+    syncRefs(next);
+    setStateAtomic((prev) => (prev === next ? prev : next));
+    dismissUndoRef.current();
+  }, [setStateAtomic, syncRefs]);
+
+  const getMigrationDeps = useCallback(() => ({
+    getLatestState: () => latestStateRef.current,
+    applyState: applyAdoptedState,
+    unlockStorageLock: storageLock.unlock,
+    onExternalAdopted: setExternalAdoptSeq,
+    onDemoMigrated: () => onDemoMigratedRef.current?.(),
+  }), [applyAdoptedState, storageLock]);
+
+  const adoptExisting = useCallback(
+    () =>
+      adoptExistingStorageIfPresent(getMigrationDeps(), {
+        acceptEmptyValidState: lastPersistedRawRef.current !== null,
+      }),
+    [getMigrationDeps],
+  );
+  const applyMigratedDemoState = useCallback(
+    (raw: string, migratedState: StoredAppState) => applyLegacyDemoMigration(raw, migratedState, getMigrationDeps()),
+    [getMigrationDeps],
+  );
+
   const persistSynchronously = useCallback(
-    (nextState: StoredAppState, allowDemoOverwrite = false, allowCorruptOverwrite = false) => {
-      if (isVersionWriteBlocked()) return { written: false, serialized: null, blockedDemoOverwrite: false, blockedStaleVersion: true };
+    (nextState: StoredAppState, allowEmptyOverwrite = false, allowCorruptOverwrite = false) => {
+      if (isVersionWriteBlocked()) {
+        return { written: false, serialized: null, blockedEmptyOverwrite: false, blockedStaleVersion: true };
+      }
       if (shouldBlockCorruptStorageWrite({ storageProtectionLocked: storageLock.lockedRef.current, isExistingUnreadable: false, allowCorruptOverwrite })) {
-        return { written: false, serialized: null, blockedDemoOverwrite: false, blockedCorruptOverwrite: true };
+        return { written: false, serialized: null, blockedEmptyOverwrite: false, blockedCorruptOverwrite: true };
       }
       skipNextPersistRef.current = false;
-      latestStateRef.current = nextState;
-      latestHoldingsRef.current = nextState.holdings;
-      latestUsdTryRef.current = nextState.usdTryRate;
-      const result = writeStoredAppState(nextState, { allowDemoOverwrite, allowCorruptOverwrite });
+      const requireAdoptedExisting =
+        !allowEmptyOverwrite && hasUnadoptedExternalStorageData(lastPersistedRawRef.current);
+      const result = writeStoredAppState(nextState, { allowEmptyOverwrite, allowCorruptOverwrite, requireAdoptedExisting });
       storageLock.syncFromPersistResult(result, allowCorruptOverwrite);
+      if (result.blockedEmptyOverwrite || result.blockedUnadoptedOverwrite) {
+        adoptExisting();
+        onUnadoptedWriteBlockedRef.current?.();
+        return result;
+      }
+      syncRefs(nextState);
       if (result.written && result.serialized) {
         lastPersistedRawRef.current = result.serialized;
         publishCrossTabMessage("STATE_UPDATED");
       }
       return result;
     },
-    [storageLock],
+    [adoptExisting, storageLock, syncRefs],
   );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
-      if (hasMutatedBeforeHydrateRef.current) return;
-      const { raw, state: parsed, corrupt } = hydrateStoredAppState(latestStateRef.current);
-      if (raw && parsed) {
-        lastPersistedRawRef.current = raw;
-        latestStateRef.current = parsed;
-        latestHoldingsRef.current = parsed.holdings;
-        latestUsdTryRef.current = parsed.usdTryRate;
-        setStateAtomic((prev) => parseStoredAppState(raw, prev) ?? prev);
-      } else if (raw && corrupt) {
-        lastPersistedRawRef.current = raw;
-        skipNextPersistRef.current = true;
-        storageLock.lock();
-      } else {
-        setStateAtomic((prev) =>
-          prev.deviceId !== SSR_PLACEHOLDER_DEVICE_ID ? prev : { ...prev, deviceId: generateDeviceId() },
-        );
-      }
+      runInitialHydration({
+        hasMutatedBeforeHydrate: hasMutatedBeforeHydrateRef.current,
+        lastPersistedRaw: lastPersistedRawRef.current,
+        latestState: latestStateRef.current,
+        applyAdoptedState,
+        applyMigratedDemoState,
+        onExternalAdopted: setExternalAdoptSeq,
+        onUnadoptedWriteBlocked: () => onUnadoptedWriteBlockedRef.current?.(),
+        onHydratedParsed: (raw, parsed) => {
+          lastPersistedRawRef.current = raw;
+          syncRefs(parsed);
+          setStateAtomic((prev) => parseStoredAppStateWithMeta(raw, prev)?.state ?? prev);
+        },
+        onHydratedCorrupt: (raw) => {
+          lastPersistedRawRef.current = raw;
+          skipNextPersistRef.current = true;
+          storageLock.lock();
+        },
+        onEnsureDeviceId: (deviceId) => {
+          setStateAtomic((prev) => ({ ...prev, deviceId }));
+        },
+      });
     } catch {
       // Depolama erisimi engelliyse bellek durumu ile devam et
     } finally {
       setHydrated(true);
     }
-  }, [setStateAtomic, storageLock]);
+  }, [applyAdoptedState, applyMigratedDemoState, setStateAtomic, storageLock, syncRefs]);
 
   useEffect(() => {
     if (!hydrated || typeof window === "undefined") return;
-    const allowDemoOverwrite = allowDemoOverwriteRef.current;
-    allowDemoOverwriteRef.current = false;
+    const emptyOverwriteExpectedRaw = allowEmptyOverwriteForRawRef.current;
+    allowEmptyOverwriteForRawRef.current = null;
     if (skipNextPersistRef.current) {
       skipNextPersistRef.current = false;
       return;
     }
-    if (shouldBlockCorruptStorageWrite({ storageProtectionLocked: storageLock.lockedRef.current, isExistingUnreadable: false, allowCorruptOverwrite: allowDemoOverwrite })) return;
+    if (shouldBlockCorruptStorageWrite({ storageProtectionLocked: storageLock.lockedRef.current, isExistingUnreadable: false, allowCorruptOverwrite: false })) {
+      return;
+    }
     try {
       const serialized = JSON.stringify(state);
       if (serialized === lastPersistedRawRef.current) return;
-      const result = writeStoredAppState(state, { allowDemoOverwrite });
+      const requireAdoptedExisting = hasUnadoptedExternalStorageData(lastPersistedRawRef.current);
+      const result = writeStoredAppState(state, { emptyOverwriteExpectedRaw, requireAdoptedExisting });
       storageLock.syncFromPersistResult(result, false);
+      if (result.blockedEmptyOverwrite || result.blockedUnadoptedOverwrite) {
+        adoptExisting();
+        onUnadoptedWriteBlockedRef.current?.();
+        return;
+      }
       if (result.written && result.serialized) {
         lastPersistedRawRef.current = result.serialized;
         publishCrossTabMessage("STATE_UPDATED");
@@ -143,7 +202,7 @@ export function usePortfolioStore() {
     } catch {
       // Depolama kotasi dolduysa sessizce devam et
     }
-  }, [hydrated, state, storageLock]);
+  }, [adoptExisting, hydrated, state, storageLock]);
 
   const { pricesReady, marketSyncInfo, refreshMarketPrices } = useMarketPriceRefresh({
     hydrated,
@@ -154,18 +213,28 @@ export function usePortfolioStore() {
   const setUserState = useCallback(
     (updater: SetStateAction<StoredAppState>) => {
       if (isVersionWriteBlocked()) return;
+      if (hasUnadoptedExternalStorageData(lastPersistedRawRef.current) && adoptExisting()) {
+        onUnadoptedWriteBlockedRef.current?.();
+        return;
+      }
       hasMutatedBeforeHydrateRef.current = true;
-      if (storageLock.lockedRef.current) { setStateAtomic(updater); return; }
+      if (storageLock.lockedRef.current) {
+        setStateAtomic(updater);
+        return;
+      }
+      if (lastPersistedRawRef.current !== null) {
+        allowEmptyOverwriteForRawRef.current = lastPersistedRawRef.current;
+      }
       skipNextPersistRef.current = false;
       setStateAtomic(updater);
       setUserMutationSeq((seq) => seq + 1);
       markLocalDataUpdatedAt();
     },
-    [setStateAtomic, storageLock],
+    [adoptExisting, setStateAtomic, storageLock],
   );
 
   const records = useRecordActions(latestStateRef, setUserState);
-  const { dismissUndo } = records;
+  dismissUndoRef.current = records.dismissUndo;
 
   useEffect(() => {
     if (!hydrated || typeof window === "undefined") return;
@@ -174,109 +243,53 @@ export function usePortfolioStore() {
       getLastPersistedRaw: () => lastPersistedRawRef.current,
       isStorageProtectionLocked: () => storageLock.lockedRef.current,
       onAdoptExternalRaw: (raw) => {
-        lastPersistedRawRef.current = raw; skipNextPersistRef.current = true; storageLock.unlock();
-        setStateAtomic((prev) => parseStoredAppState(raw, prev) ?? prev);
-        dismissUndo(); setExternalAdoptSeq(bumpExternalAdoptionSeq());
+        const meta = parseStoredAppStateWithMeta(raw, latestStateRef.current);
+        if (!meta) return;
+        storageLock.unlock();
+        if (meta.migratedFromDemo) {
+          applyMigratedDemoState(raw, meta.state);
+        } else {
+          applyAdoptedState(meta.state, raw);
+        }
+        setExternalAdoptSeq(bumpExternalAdoptionSeq());
       },
       onDetectUnreadableExternalRaw: (raw) => {
-        lastPersistedRawRef.current = raw; skipNextPersistRef.current = true; storageLock.lock();
+        lastPersistedRawRef.current = raw;
+        skipNextPersistRef.current = true;
+        storageLock.lock();
       },
-      onRepairMissingOrDemoStorage: (current) => { if (!storageLock.lockedRef.current) persistSynchronously(current, false); },
+      onRepairMissingStorage: (current) => {
+        if (!storageLock.lockedRef.current) persistSynchronously(current, false);
+      },
     });
-  }, [dismissUndo, hydrated, persistSynchronously, setStateAtomic, storageLock]);
+  }, [applyAdoptedState, applyMigratedDemoState, hydrated, persistSynchronously, storageLock]);
+
+  const coreWrites = usePortfolioCoreWrites({
+    latestStateRef,
+    setUserState,
+    persistSynchronously,
+    syncRefs,
+    refreshMarketPrices,
+  });
   const trades = useTradeActions(latestStateRef, setUserState, refreshMarketPrices, records.registerUndo);
   const budgetTr = useBudgetAndTrActions(setUserState, latestStateRef);
   const besContractsActions = useBesContractActions(setUserState, latestStateRef);
   const termDepositActions = useTermDepositActions(latestStateRef, setUserState);
   const debtActions = useDebtActions(latestStateRef, setUserState, hydrated);
-  const customPortfolios = useCustomPortfolioActions(
-    latestStateRef, setUserState, state.portfolios, records.registerUndo,
-  );
-
-  const addBulkAssets = useCallback((items: readonly BulkHoldingCommitInput[]) => {
-    if (items.length === 0 || isVersionWriteBlocked()) return null;
-    const base = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
-    const idFactory = (prefix: string, idx: number) => `${prefix}-${base}-${idx}`;
-    const preview = commitBulkAssetsToState(markRealDataState(latestStateRef.current), items, idFactory);
-    latestStateRef.current = { ...preview.state, isDemoData: false };
-    setUserState((prev) => ({ ...commitBulkAssetsToState(markRealDataState(prev), items, idFactory).state, isDemoData: false }));
-    const affectedOpen = [...preview.createdHoldings, ...preview.updatedHoldings].filter((h) => toDecimal(h.quantity).gt(0));
-    if (affectedOpen.length > 0) void refreshMarketPrices(affectedOpen);
-    return preview;
-  }, [refreshMarketPrices, setUserState]);
+  const customPortfolios = useCustomPortfolioActions(latestStateRef, setUserState, state.portfolios, records.registerUndo);
 
   const toggleCurrency = useCallback(() => {
     setStateAtomic((prev) => ({ ...prev, displayCurrency: prev.displayCurrency === "TRY" ? "USD" : "TRY" }));
   }, [setStateAtomic]);
 
-  const addHolding = useCallback((input: Omit<AssetHoldingInput, "id"> & { portfolioId?: string }) => {
-    if (isVersionWriteBlocked()) return;
-    const id = `h-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
-    const validated = createAssetHolding({ ...input, id });
-    const updatedAt = new Date().toISOString();
-    const apply = (prev: StoredAppState) => {
-      const safe = sanitizeCustomPortfolios(prev.portfolios);
-      const portfolioId = input.portfolioId && safe.some((p) => p.id === input.portfolioId) ? input.portfolioId : resolveFallbackPortfolioId(safe);
-      const nextRecord: HoldingRecord = {
-        id: validated.id, symbol: validated.symbol, name: validated.name, assetClass: validated.assetClass,
-        subType: validated.subType, currency: validated.currency, quantity: validated.quantity,
-        marketValueTry: validated.marketValueTry, costTry: validated.costTry, portfolioId, updatedAt,
-      };
-      return { state: { ...prev, isDemoData: false, holdings: [...prev.holdings, nextRecord] }, nextRecord };
-    };
-    const preview = apply(latestStateRef.current);
-    latestStateRef.current = preview.state;
-    setUserState((prev) => apply(prev).state);
-    void refreshMarketPrices([preview.nextRecord]);
-  }, [refreshMarketPrices, setUserState]);
-
-  const addCashflow = useCallback((input: Omit<CashflowEntryInput, "id">) => {
-    if (isVersionWriteBlocked()) return;
-    const nextEntry = buildNewCashflowEntry(input);
-    latestStateRef.current = { ...latestStateRef.current, isDemoData: false, cashflows: [...latestStateRef.current.cashflows, nextEntry] };
-    setUserState((prev) => ({ ...prev, isDemoData: false, cashflows: [...prev.cashflows, nextEntry] }));
-  }, [setUserState]);
-
-  const addCashflowWithRecurringTemplate = useCallback(
-    (cfInput: Omit<CashflowEntryInput, "id">, tplInput: Omit<RecurringCashflowTemplateInput, "id">, options?: { clearDemoFirst?: boolean }) => {
-      const prepared = prepareLinkedCashflowAndTemplate(cfInput, tplInput);
-      const prevSnapshot = latestStateRef.current;
-      const persisted = persistSynchronously(applyLinkedCashflowCommitToState(prevSnapshot, prepared, options), false);
-      if (!persisted.written) {
-        latestStateRef.current = prevSnapshot;
-        latestHoldingsRef.current = prevSnapshot.holdings;
-        latestUsdTryRef.current = prevSnapshot.usdTryRate;
-        throw new Error("Kayıt cihaz depolamasına yazılamadı. Depolama alanı dolu veya kapalı olabilir.");
-      }
-      setUserState((prev) => applyLinkedCashflowCommitToState(prev, prepared, options));
-      if (options?.clearDemoFirst) records.dismissUndo();
-      return prepared;
-    },
-    [persistSynchronously, records, setUserState],
-  );
-
-  const addNetWorthSnapshot = useCallback((snapshot: NetWorthSnapshot): { skipped: boolean } => {
-    if (isVersionWriteBlocked()) return { skipped: true };
-    const preview = mergeNetWorthSnapshot(latestStateRef.current.netWorthSnapshots, snapshot);
-    if (preview.skipped) return { skipped: true };
-    latestStateRef.current = {
-      ...latestStateRef.current, isDemoData: false, netWorthSnapshots: preview.snapshots,
-    };
-    setUserState((prev) => {
-      const merged = mergeNetWorthSnapshot(prev.netWorthSnapshots, snapshot);
-      return merged.skipped ? prev : { ...prev, isDemoData: false, netWorthSnapshots: merged.snapshots };
-    });
-    return { skipped: false };
-  }, [setUserState]);
-
   const setVaultVersion = useCallback((nextVersion: number, syncedVaultDeviceId?: string) => {
     if (!Number.isInteger(nextVersion) || nextVersion < 0) return;
-    const normalizedVaultId =
-      syncedVaultDeviceId && isValidDeviceId(syncedVaultDeviceId)
-        ? syncedVaultDeviceId.toLowerCase()
-        : undefined;
+    const normalizedVaultId = syncedVaultDeviceId && isValidDeviceId(syncedVaultDeviceId)
+      ? syncedVaultDeviceId.toLowerCase()
+      : undefined;
     setStateAtomic((prev) => ({
-      ...prev, vaultVersion: nextVersion,
+      ...prev,
+      vaultVersion: nextVersion,
       ...(normalizedVaultId ? { syncedVaultDeviceId: normalizedVaultId } : {}),
     }));
   }, [setStateAtomic]);
@@ -288,81 +301,83 @@ export function usePortfolioStore() {
     [setUserState],
   );
 
-  const resetToDemo = useCallback(() => {
-    if (isVersionWriteBlocked()) return;
-    hasMutatedBeforeHydrateRef.current = true;
-    allowDemoOverwriteRef.current = true;
-    const nextDemo: StoredAppState = { ...createDefaultState(), deviceId: latestStateRef.current.deviceId, vaultVersion: latestStateRef.current.vaultVersion };
-    persistSynchronously(nextDemo, true, true);
-    setStateAtomic((prev) => ({ ...createDefaultState(), deviceId: prev.deviceId, vaultVersion: prev.vaultVersion }));
+  const clearAllData = useCallback(() => {
+    if (isVersionWriteBlocked()) {
+      return;
+    }
+    const curMeta = readDriveSyncMeta();
+    updateDriveSyncMeta({
+      syncSessionEpoch: (curMeta.syncSessionEpoch ?? 0) + 1,
+      dirtyAt: null,
+    });
+    const cleared = clearVaultRecords(latestStateRef.current);
+    persistSynchronously(cleared, true, true);
+    setStateAtomic((prev) => clearVaultRecords(prev));
+    const hasRemainingRecords =
+      hasAnyVaultRecords(cleared) || Object.keys(cleared.deletedRecords ?? {}).length > 0;
+    if (hasRemainingRecords) {
+      setUserMutationSeq((seq) => seq + 1);
+      markLocalDataUpdatedAt();
+    }
     records.dismissUndo();
   }, [persistSynchronously, records, setStateAtomic]);
-
-  const runClearState = useCallback((allowCorruptOverwrite: boolean) => {
-    if (isVersionWriteBlocked()) return;
-    persistSynchronously(clearDemoState(latestStateRef.current), false, allowCorruptOverwrite);
-    setUserState((prev) => clearDemoState(prev));
-    records.dismissUndo();
-  }, [persistSynchronously, records, setUserState]);
-  const clearDemoData = useCallback(() => runClearState(false), [runClearState]);
-  const clearAllData = useCallback(() => runClearState(true), [runClearState]);
-
-  const exitDemoMode = useCallback(() => {
-    if (isVersionWriteBlocked()) return;
-    persistSynchronously(markRealDataState(latestStateRef.current), false);
-    setUserState((prev) => markRealDataState(prev));
-  }, [persistSynchronously, setUserState]);
 
   const saveBesBasketTemplate = useBesBasketBridge(state.besBasketTemplate, latestStateRef, setUserState);
 
   const restoreState = useCallback((incoming: Partial<StoredAppState>): boolean => {
     storageLock.clearRestoreError();
     const versionGate = evaluateVersionWriteGate();
-    if (versionGate.blocked) { storageLock.recordRestoreBuildError(new Error(versionGate.message ?? "")); return false; }
+    if (versionGate.blocked) {
+      storageLock.recordRestoreBuildError(new Error(versionGate.message ?? ""));
+      return false;
+    }
     let durable: StoredAppState;
-    try { durable = buildDurableRestoredState(latestStateRef.current, incoming); }
-    catch (err) { storageLock.recordRestoreBuildError(err); return false; }
+    try {
+      durable = buildDurableRestoredState(latestStateRef.current, incoming);
+    } catch (err) {
+      storageLock.recordRestoreBuildError(err);
+      return false;
+    }
     hasMutatedBeforeHydrateRef.current = true;
     savePreRestoreEmergencySnapshot(latestStateRef.current);
-    const persisted = persistSynchronously(durable, false, true);
-    if (!persisted.written) { storageLock.recordRestorePersistFailure(persisted); return false; }
+    const persisted = persistSynchronously(durable, true, true);
+    if (!persisted.written) {
+      storageLock.recordRestorePersistFailure(persisted);
+      return false;
+    }
     setStateAtomic((prev) => buildDurableRestoredState(prev, incoming));
     records.dismissUndo();
     return true;
   }, [persistSynchronously, records, setStateAtomic, storageLock]);
 
   const mergeRemoteVaultState = useCallback(
-    (remote: StoredAppState, isLocalDirty = true, options?: { keepDirty?: boolean }) => {
+    (remote: StoredAppState, isLocalDirty = true, mergeOptions?: { keepDirty?: boolean }) => {
       if (isVersionWriteBlocked()) return;
       hasMutatedBeforeHydrateRef.current = true;
       const merged = mergeVaultStatesDeterministically(latestStateRef.current, remote, { isLocalDirty }).state;
-      persistSynchronously({ ...merged, isDemoData: false }, false);
-      setStateAtomic((prev) => ({ ...mergeVaultStatesDeterministically(prev, remote, { isLocalDirty }).state, isDemoData: false }));
-      if (!options?.keepDirty) records.dismissUndo();
+      persistSynchronously(merged, false);
+      setStateAtomic((prev) => mergeVaultStatesDeterministically(prev, remote, { isLocalDirty }).state);
+      if (!mergeOptions?.keepDirty) records.dismissUndo();
     },
     [persistSynchronously, records, setStateAtomic],
   );
 
   const derived = derivePortfolioMetrics(state);
 
-  const isDemoDataNow = useCallback(() => isDemoDataActive(latestStateRef.current), []);
-
   return {
-    state, isDemoData: isDemoDataActive(state), isDemoDataNow, hydrated, pricesReady, storageProtectionLocked: storageLock.locked, userMutationSeq, externalAdoptSeq,
+    state, hydrated, pricesReady, storageProtectionLocked: storageLock.locked, userMutationSeq, externalAdoptSeq,
     getLastRestoreError: storageLock.getLastRestoreError,
-    ...derived, marketSyncInfo, refreshMarketPrices, toggleCurrency,
-    addHolding, addBulkAssets,
+    ...derived, marketSyncInfo, refreshMarketPrices, toggleCurrency, ...coreWrites,
     recordTrade: trades.recordTrade, updateTrade: trades.updateTrade, deleteTrade: trades.deleteTrade,
-    refreshHistoricalFx: trades.refreshHistoricalFx,
-    applyCorporateAction: trades.applyCorporateAction,
+    refreshHistoricalFx: trades.refreshHistoricalFx, applyCorporateAction: trades.applyCorporateAction,
     removeHolding: records.deleteHolding, deleteHolding: records.deleteHolding, updateHolding: records.updateHolding,
-    addCashflow, addCashflowWithRecurringTemplate, removeCashflow: records.deleteCashflow, deleteCashflow: records.deleteCashflow, updateCashflow: records.updateCashflow,
+    removeCashflow: records.deleteCashflow, deleteCashflow: records.deleteCashflow, updateCashflow: records.updateCashflow,
     ...budgetTr, ...besContractsActions, ...termDepositActions, ...debtActions, ...customPortfolios,
     besExistingPositions: listBesExistingPositions(state.holdings),
-    addNetWorthSnapshot, updateNetWorthSnapshot: records.updateNetWorthSnapshot, deleteNetWorthSnapshot: records.deleteNetWorthSnapshot,
-    addQuickEntry: records.addQuickEntry, updateQuickEntry: records.updateQuickEntry, deleteQuickEntry: records.deleteQuickEntry,
+    updateNetWorthSnapshot: records.updateNetWorthSnapshot, deleteNetWorthSnapshot: records.deleteNetWorthSnapshot,
+    addQuickEntry: records.addQuickEntry, updateQuickEntry: records.updateQuickEntry,
+    deleteQuickEntry: records.deleteQuickEntry,
     undoLastDelete: records.undoLastDelete, dismissUndo: records.dismissUndo, lastUndo: records.lastUndo,
-    setVaultVersion, updateFireSettings, resetToDemo, clearDemoData, clearAllData, exitDemoMode,
-    restoreState, mergeRemoteVaultState, saveBesBasketTemplate,
+    setVaultVersion, updateFireSettings, clearAllData, restoreState, mergeRemoteVaultState, saveBesBasketTemplate,
   };
 }

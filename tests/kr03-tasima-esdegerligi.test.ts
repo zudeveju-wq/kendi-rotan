@@ -217,7 +217,6 @@ function createSyntheticStore(displayCurrency: "TRY" | "USD"): ReturnType<typeof
     },
     portfolios: state.portfolios,
     userMutationSeq: 0,
-    isDemoData: false,
     toggleCurrency: () => {},
     refreshMarketPrices: async () => {},
     syncDueBesContributions: () => {},

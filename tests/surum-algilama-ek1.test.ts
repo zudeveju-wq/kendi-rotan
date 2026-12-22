@@ -10,7 +10,6 @@ import {
 import { createVersionMonitor } from "@/components/pwa/versionMonitor";
 import { VersionUpdateBanner } from "@/components/pwa/VersionUpdateBanner";
 import { createDefaultState } from "@/components/dashboard/portfolioStoreDefaults";
-import { useDemoConfirmGuard } from "@/components/dashboard/useDemoConfirmGuard";
 import { useTradeActions } from "@/components/dashboard/useTradeActions";
 import { useDriveRedirectCallback } from "@/components/backup/useDriveRedirectCallback";
 import { CashflowEditSheet } from "@/components/records/CashflowEditSheet";
@@ -63,7 +62,7 @@ describe("KR-PWA-SURUM-01-EK1 kabul testleri (F01-F05, CSV-1, BES-1, BM-1, FX-1,
   afterEach(() => { unmountCurrent(); vi.restoreAllMocks(); });
 
   it("F01: uploadBackupToDrive icinde dogrulama await'inde eskiyen sekme POST fetch atmaz", async () => {
-    const env = await createBackupEnvelope({ ...createDefaultState(), isDemoData: false });
+    const env = await createBackupEnvelope(createDefaultState());
     const origValidate = backupEnvelope.parseAndValidateBackupEnvelope;
     vi.spyOn(backupEnvelope, "parseAndValidateBackupEnvelope").mockImplementation(async (raw) => {
       const res = await origValidate(raw);
@@ -130,30 +129,15 @@ describe("KR-PWA-SURUM-01-EK1 kabul testleri (F01-F05, CSV-1, BES-1, BM-1, FX-1,
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it("F04: Demo onayi (cleanStart & keepDemo) eskimeden sonra islemi atlar, basari toasti cikmaz", () => {
+  it("F04: Eski sekmede korumali yazma eylemleri engellenir, basari toasti cikmaz", () => {
     const toasts: Array<{ msg: string; tone?: string }> = [];
     const commitSpy = vi.fn();
-    let api: ReturnType<typeof useDemoConfirmGuard> | null = null;
-
-    function Harness() {
-      api = useDemoConfirmGuard({
-        externalAdoptSeq: 0, isDemoDataNow: () => true,
-        clearDemoData: vi.fn(), exitDemoMode: vi.fn(),
-        showToast: (msg, tone) => toasts.push({ msg, tone }),
-      });
-      return null;
-    }
-
-    mount(React.createElement(Harness));
-    act(() => { api!.setPendingDemoCommit(() => commitSpy); });
+    const guarded = guardFeedbackActions(
+      { addCashflow: commitSpy },
+      (msg, tone) => toasts.push({ msg, tone }),
+    );
     markVersionStale("build-v2");
-    act(() => { api!.confirmCleanStart(); });
-    expect(commitSpy).not.toHaveBeenCalled();
-    expect(toasts.some((t) => t.msg === VERSION_STALE_BLOCK_MESSAGE)).toBe(true);
-
-    toasts.length = 0;
-    act(() => { api!.setPendingDemoCommit(() => commitSpy); });
-    act(() => { api!.confirmKeepDemo(); });
+    guarded.addCashflow();
     expect(commitSpy).not.toHaveBeenCalled();
     expect(toasts.some((t) => t.msg === VERSION_STALE_BLOCK_MESSAGE)).toBe(true);
   });
@@ -280,7 +264,7 @@ describe("KR-PWA-SURUM-01-EK1 kabul testleri (F01-F05, CSV-1, BES-1, BM-1, FX-1,
     vi.spyOn(historicalFxClient, "fetchHistoricalUsdTryRates").mockImplementation(() => fxDeferred.promise);
 
     const initial = {
-      ...createDefaultState(), isDemoData: false,
+      ...createDefaultState(),
       holdings: [{
         id: "h-us", symbol: "AAPL", name: "Apple", assetClass: "US_EQUITY" as const,
         currency: "USD" as const, quantity: "1", marketValueTry: "3600", costTry: "3500",

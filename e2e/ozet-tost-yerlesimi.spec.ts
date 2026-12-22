@@ -99,12 +99,25 @@ test.describe("Özet boş durumda tost yerleşimi", () => {
   ]) {
     test(`${vp.name}: boş Özet'te tost alt gezinme ve kart düğmeleriyle kesişmez`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.addInitScript(() => {
+        window.localStorage.setItem(
+          "kendi_rotan_state_v1",
+          JSON.stringify({
+            version: 1,
+            deviceId: "11111111-1111-4111-8111-111111111111",
+            vaultVersion: 0,
+            isDemoData: true,
+            displayCurrency: "TRY",
+            usdTryRate: "36.00",
+            holdings: [{ id: "h-1", symbol: "TRY-VADESIZ", name: "Vadesiz TL", assetClass: "TL_CASH", subType: "VADESIZ_MEVDUAT", currency: "TRY", quantity: "1", marketValueTry: "120000", costTry: "120000", portfolioId: "portfolio-default" }],
+            cashflows: [],
+            netWorthSnapshots: [],
+            fireSettings: { annualExpense: "420000", withdrawalRate: "0.04", expectedRealReturn: "0.05" },
+          }),
+        );
+      });
       await page.goto("/", { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("financial-xray-card")).toBeVisible();
-
-      const clearBtn = page.getByTestId("demo-clear-start-btn");
-      await expect(clearBtn).toBeVisible();
-      await clearBtn.click();
 
       await verifyToastNoOverlap(page, vp.width);
 

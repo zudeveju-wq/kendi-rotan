@@ -257,7 +257,6 @@ describe("Özet Ana Kart Cilası, Grafik En Düşük/En Yüksek ve Ayarlar Şeff
           besSettings: state.besSettings!,
           isAndroidApp: false,
           onUpdateBesSettings: vi.fn(),
-          onResetToDemo: vi.fn(),
           onClearAll: vi.fn(),
           onRestoreState: vi.fn(),
         }),

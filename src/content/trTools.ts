@@ -14,7 +14,7 @@ export const trTools = {
     legalTitle: "5. Yasal ve Uyumluluk",
     legalDesc: "Gizlilik, kullanım koşulları, veri silme ve bilgilendirme notu.",
     dataTitle: "6. Veri Yönetimi",
-    dataDesc: "Demo modu, güvenli yerel sıfırlama, içe aktarma ve BES %20 hesap aracı.",
+    dataDesc: "Güvenli yerel sıfırlama, içe aktarma ve BES %20 hesap aracı.",
   },
   appearance: {
     themeLabel: "Tema",
@@ -22,8 +22,6 @@ export const trTools = {
     currencyLabel: "Görüntüleme Para Birimi",
   },
   dataControls: {
-    resetToDemoBtn: "Demo Veriye Sıfırla",
-    resetToDemoConfirm: "Evet, Demo Veriye Dön",
     clearAllBtn: "Tüm Verileri Temizle",
     clearAllConfirm: "Evet, Tümünü Sil",
     resetHint: "Mevcut verilerinizi sıfırlamadan önce yedek almanız önerilir.",

@@ -24,17 +24,10 @@ vi.mock("lightweight-charts", () => ({
 }));
 
 import { Faz3Dashboard } from "@/components/dashboard/Faz3Dashboard";
-import {
-  clearDemoState,
-  isDemoDataActive,
-  markRealDataState,
-  resolveParsedDemoFlag,
-} from "@/components/dashboard/demoDataMode";
-import {
-  createDefaultState,
-  STORAGE_KEY,
-} from "@/components/dashboard/portfolioStoreDefaults";
+import { clearVaultRecords, resolveParsedDemoFlag } from "@/components/dashboard/demoDataMode";
+import { createDefaultState, STORAGE_KEY } from "@/components/dashboard/portfolioStoreDefaults";
 import { parseStoredAppState } from "@/components/dashboard/portfolioStoreStorage";
+import { DEFAULT_PORTFOLIO_ID } from "@/core/finance";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -84,32 +77,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Demo ve Gerçek Veri Ayrımı", () => {
-  it("ilk açılışta demo şeridini gösterir ve tek tıkla örnekleri temizleyip gerçek moda geçer", async () => {
+describe("Demo Kaldırma ve Boş Başlangıç Akışı (KR-DEMO-KALDIR-01)", () => {
+  it("ilk açılışta demo şeridi göstermez ve boş başlangıç üretir", async () => {
     const { host } = mountElement(createElement(Faz3Dashboard));
     await flushAsync();
     await flushAsync();
 
-    const banner = host.querySelector('[data-testid="demo-data-banner"]');
-    expect(banner).not.toBeNull();
-    expect(banner?.textContent).toContain("Örnek verilerle inceliyorsun");
-
-    const clearBtn = host.querySelector<HTMLButtonElement>('[data-testid="demo-clear-start-btn"]');
-    expect(clearBtn?.textContent).toContain("Örnekleri Temizle ve Kendi Verinle Başla");
-
-    act(() => {
-      clearBtn?.click();
-    });
-    await flushAsync();
-
     expect(host.querySelector('[data-testid="demo-data-banner"]')).toBeNull();
+    expect(document.querySelector('[data-testid="demo-start-confirm-dialog"]')).toBeNull();
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
-    expect(saved.isDemoData).toBe(false);
-    expect(saved.holdings).toHaveLength(0);
-    expect(saved.cashflows).toHaveLength(0);
+    expect("isDemoData" in saved).toBe(false);
+    expect(saved.holdings ?? []).toHaveLength(0);
+    expect(saved.cashflows ?? []).toHaveLength(0);
   });
 
-  it("demo modunda ilk gerçek kayıt eklenirken temiz başlangıç onayı sunar ve temiz başlangıcı uygular", async () => {
+  it("ilk gerçek kayıt eklenirken demo onay sorusu çıkmaz ve kayıt tek adımda yazılır", async () => {
     const { host } = mountElement(createElement(Faz3Dashboard));
     await flushAsync();
     await flushAsync();
@@ -132,63 +114,21 @@ describe("Demo ve Gerçek Veri Ayrımı", () => {
     act(() => {
       submitBtn.click();
     });
-
-    const dialog = document.querySelector('[data-testid="demo-start-confirm-dialog"]');
-    expect(dialog).not.toBeNull();
-    expect(dialog?.textContent).toContain("Örnek verileri silip yalnızca kendi kaydınla başla");
-    expect(dialog?.textContent).toContain("Örneklerin yanına ekle");
-
-    const cleanBtn = document.querySelector<HTMLButtonElement>('[data-testid="demo-confirm-clean-start"]')!;
-    act(() => {
-      cleanBtn.click();
-    });
     await flushAsync();
 
     expect(document.querySelector('[data-testid="demo-start-confirm-dialog"]')).toBeNull();
     expect(host.querySelector('[data-testid="demo-data-banner"]')).toBeNull();
 
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
-    expect(saved.isDemoData).toBe(false);
+    expect("isDemoData" in saved).toBe(false);
     expect(saved.holdings).toHaveLength(0);
     expect(saved.cashflows).toHaveLength(1);
     expect(saved.cashflows[0].amount).toBe("750.00");
     expect(saved.cashflows[0].note).toBe("Market");
   });
 
-  it("demo onayında 'Örneklerin yanına ekle' seçilirse mevcut örnekleri koruyup gerçek moda geçer", async () => {
-    const { host } = mountElement(createElement(Faz3Dashboard));
-    await flushAsync();
-    await flushAsync();
-
-    act(() => {
-      host.querySelector<HTMLButtonElement>('[data-testid="desktop-quick-add-button"]')?.click();
-    });
-    act(() => {
-      document.querySelector<HTMLButtonElement>('[data-testid="quick-add-option-cashflow"]')?.click();
-    });
-    act(() => {
-      setInputValue(document.querySelector<HTMLInputElement>('[data-testid="cashflow-amount-input"]')!, "420");
-    });
-    act(() => {
-      document.querySelector<HTMLButtonElement>('[data-testid="cashflow-submit-btn"]')?.click();
-    });
-
-    const keepBtn = document.querySelector<HTMLButtonElement>('[data-testid="demo-confirm-keep-demo"]')!;
-    act(() => {
-      keepBtn.click();
-    });
-    await flushAsync();
-
-    expect(host.querySelector('[data-testid="demo-data-banner"]')).toBeNull();
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
-    expect(saved.isDemoData).toBe(false);
-    expect(saved.holdings.length).toBeGreaterThan(0);
-    expect(saved.cashflows.length).toBe(4);
-  });
-
   it("eski kullanıcıların kayıtları isDemoData alanı olmadan yüklendiğinde ASLA demo sanılmaz ve silinmez", async () => {
     const legacyState = createDefaultState();
-    delete legacyState.isDemoData;
     legacyState.holdings = [
       {
         id: "h-user-real-1",
@@ -199,13 +139,14 @@ describe("Demo ve Gerçek Veri Ayrımı", () => {
         quantity: "50",
         marketValueTry: "4500",
         costTry: "3800",
+        portfolioId: DEFAULT_PORTFOLIO_ID,
       },
     ];
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(legacyState));
 
     const parsed = parseStoredAppState(JSON.stringify(legacyState), createDefaultState());
     expect(parsed).not.toBeNull();
-    expect(parsed?.isDemoData).toBe(false);
+    expect("isDemoData" in parsed!).toBe(false);
     expect(parsed?.holdings).toHaveLength(1);
     expect(parsed?.holdings[0]?.symbol).toBe("ASELS.IS");
 
@@ -216,19 +157,31 @@ describe("Demo ve Gerçek Veri Ayrımı", () => {
     expect(host.querySelector('[data-testid="demo-data-banner"]')).toBeNull();
   });
 
-  it("demo yardımcıları (resolveParsedDemoFlag, clearDemoState, markRealDataState) güvenli sınırları korur", () => {
-    const seed = createDefaultState();
-    expect(isDemoDataActive(seed)).toBe(true);
-    expect(resolveParsedDemoFlag({ isDemoData: true }, seed)).toBe(true);
-    expect(resolveParsedDemoFlag({}, seed)).toBe(false);
+  it("göç ve temizleme yardımcıları (resolveParsedDemoFlag, clearVaultRecords) güvenli sınırları korur", () => {
+    const legacyDemo = {
+      ...createDefaultState(),
+      holdings: [
+        {
+          id: "h-1",
+          symbol: "TRY-VADESIZ",
+          name: "Vadesiz TL",
+          assetClass: "TL_CASH" as const,
+          subType: "VADESIZ_MEVDUAT" as const,
+          currency: "TRY" as const,
+          quantity: "1",
+          marketValueTry: "120000",
+          costTry: "120000",
+          portfolioId: DEFAULT_PORTFOLIO_ID,
+        },
+      ],
+    };
+    expect(resolveParsedDemoFlag({ isDemoData: true }, legacyDemo)).toBe(true);
+    expect(resolveParsedDemoFlag({}, legacyDemo)).toBe(false);
+    expect(resolveParsedDemoFlag({ isDemoData: false }, legacyDemo)).toBe(false);
 
-    const cleared = clearDemoState(seed);
-    expect(cleared.isDemoData).toBe(false);
+    const cleared = clearVaultRecords(legacyDemo);
+    expect("isDemoData" in cleared).toBe(false);
     expect(cleared.holdings).toHaveLength(0);
     expect(cleared.cashflows).toHaveLength(0);
-
-    const marked = markRealDataState(seed);
-    expect(marked.isDemoData).toBe(false);
-    expect(marked.holdings).toHaveLength(seed.holdings.length);
   });
 });

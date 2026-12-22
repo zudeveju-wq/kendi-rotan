@@ -124,8 +124,7 @@ describe("QA-16-AFT-R1-EK-R2 · Kripto canlı fiyat bağlamı ve EUR kurlu varl�
           unitPrice: "90000",
           currency: "USD",
           fxAtTradeDate: "36.00",
-        },
-        { clearDemoFirst: true },
+        }
       ).id;
     });
     await flushMicrotasks();
@@ -223,8 +222,7 @@ describe("QA-16-AFT-R1-EK-R2 · Kripto canlı fiyat bağlamı ve EUR kurlu varl�
           unitPrice: "100",
           currency: "EUR",
           fxAtTradeDate: "39.00",
-        },
-        { clearDemoFirst: true },
+        }
       ).id;
     });
     await flushMicrotasks();

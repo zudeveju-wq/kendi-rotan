@@ -37,7 +37,6 @@ export function useBudgetAndTrActions(
       const validated = createRecurringTemplate({ ...input, amount: validatedAmount, id });
       setState((prev) => ({
         ...prev,
-        isDemoData: false,
         recurringTemplates: [...(prev.recurringTemplates ?? []), validated],
       }));
       return validated;
@@ -153,7 +152,6 @@ export function useBudgetAndTrActions(
       if (latestStateRef) {
         latestStateRef.current = {
           ...latestStateRef.current,
-          isDemoData: false,
           customCashflowCategories: [...currentExisting, created],
         };
       }
@@ -164,7 +162,6 @@ export function useBudgetAndTrActions(
         }
         return {
           ...prev,
-          isDemoData: false,
           customCashflowCategories: [...existing, created],
         };
       });

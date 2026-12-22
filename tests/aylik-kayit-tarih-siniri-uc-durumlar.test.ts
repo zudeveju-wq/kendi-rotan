@@ -81,7 +81,6 @@ describe("KR-KASA-TUTAR-01-R4 · Tarih koruması uç durumlar, geçersiz startMo
 
       const state = {
         ...createDefaultState(),
-        isDemoData: false,
         cashflows: [makeCashflow()],
         recurringTemplates: [badTpl],
       };
@@ -118,7 +117,6 @@ describe("KR-KASA-TUTAR-01-R4 · Tarih koruması uç durumlar, geçersiz startMo
     });
     const state = {
       ...createDefaultState(),
-      isDemoData: false,
       cashflows: [income],
       recurringTemplates: [incomeTpl],
     };
@@ -142,7 +140,6 @@ describe("KR-KASA-TUTAR-01-R4 · Tarih koruması uç durumlar, geçersiz startMo
     const passiveTpl = makeTemplate({ active: false });
     const state = {
       ...createDefaultState(),
-      isDemoData: false,
       cashflows: [makeCashflow()],
       recurringTemplates: [passiveTpl],
     };
@@ -161,7 +158,6 @@ describe("KR-KASA-TUTAR-01-R4 · Tarih koruması uç durumlar, geçersiz startMo
     // 2026 Şubat (artık yıl değil): 28 kabul, 29 takvim hatası, 1 Mart ay dışı
     const feb2026 = {
       ...createDefaultState(),
-      isDemoData: false,
       cashflows: [makeCashflow({ flowDate: "2026-02-10" })],
       recurringTemplates: [makeTemplate({ startMonth: "2026-02", dayOfMonth: 10 })],
     };
@@ -174,7 +170,6 @@ describe("KR-KASA-TUTAR-01-R4 · Tarih koruması uç durumlar, geçersiz startMo
     // 2028 Şubat (artık yıl): 29 kabul, 1 Mart ay dışı
     const feb2028 = {
       ...createDefaultState(),
-      isDemoData: false,
       cashflows: [makeCashflow({ flowDate: "2028-02-10" })],
       recurringTemplates: [makeTemplate({ startMonth: "2028-02", dayOfMonth: 10 })],
     };
@@ -186,7 +181,6 @@ describe("KR-KASA-TUTAR-01-R4 · Tarih koruması uç durumlar, geçersiz startMo
     // 30 günlük ay (Nisan 2026) ve 31 günlük ay (Mart 2026)
     const apr2026 = {
       ...createDefaultState(),
-      isDemoData: false,
       cashflows: [makeCashflow({ flowDate: "2026-04-15" })],
       recurringTemplates: [makeTemplate({ startMonth: "2026-04", dayOfMonth: 15 })],
     };
@@ -198,7 +192,6 @@ describe("KR-KASA-TUTAR-01-R4 · Tarih koruması uç durumlar, geçersiz startMo
 
     const mar2026 = {
       ...createDefaultState(),
-      isDemoData: false,
       cashflows: [makeCashflow({ flowDate: "2026-03-15" })],
       recurringTemplates: [makeTemplate({ startMonth: "2026-03", dayOfMonth: 15 })],
     };
@@ -210,7 +203,6 @@ describe("KR-KASA-TUTAR-01-R4 · Tarih koruması uç durumlar, geçersiz startMo
     // Yıl geçişi (2026-12 -> 2027-01 ve 2026-11)
     const dec2026 = {
       ...createDefaultState(),
-      isDemoData: false,
       cashflows: [makeCashflow({ flowDate: "2026-12-14" })],
       recurringTemplates: [makeTemplate({ startMonth: "2026-12", dayOfMonth: 14 })],
     };
@@ -233,7 +225,6 @@ describe("KR-KASA-TUTAR-01-R4 · Tarih koruması uç durumlar, geçersiz startMo
     const unlinkedTpl = makeTemplate({ id: "tpl-old", firstOccurrenceCashflowId: undefined });
     const state = {
       ...createDefaultState(),
-      isDemoData: false,
       cashflows: [legacyExpense, legacyIncome],
       recurringTemplates: [unlinkedTpl],
     };

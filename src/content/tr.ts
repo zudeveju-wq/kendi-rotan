@@ -1,5 +1,5 @@
 import { trBesExtra } from "./trBes";
-import { trDemoMode, trOverviewPolish, trTransparency } from "./trOverviewAndPrivacy";
+import { trOverviewPolish, trTransparency } from "./trOverviewAndPrivacy";
 import { trBulkAsset, trCustomPortfolios, trQuickAdd, trSimpleCsv } from "./trPortfolios";
 import { trTools } from "./trTools";
 
@@ -350,7 +350,6 @@ export const tr = {
   quickAdd: trQuickAdd,
   bulkAsset: trBulkAsset,
   simpleCsv: trSimpleCsv,
-  demoMode: trDemoMode,
   overviewPolish: trOverviewPolish,
   transparency: trTransparency,
   tools: trTools,

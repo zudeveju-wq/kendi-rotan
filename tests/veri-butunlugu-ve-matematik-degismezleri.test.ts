@@ -36,7 +36,6 @@ function makeCleanState(): StoredAppState {
   return {
     ...base,
     deviceId: "11111111-1111-4111-8111-111111111111",
-    isDemoData: false,
     usdTryRate: "36.00",
     holdings: [],
     cashflows: [],

@@ -1,21 +1,6 @@
 /**
- * Faz 3B: Demo/gerçek veri ayrımı, Özet ana kart cilası ve Ayarlar şeffaflık kutusu metinleri.
+ * Faz 3B: Özet ana kart cilası ve Ayarlar şeffaflık kutusu metinleri.
  */
-export const trDemoMode = {
-  bannerAria: "Örnek veri modu bildirimi",
-  bannerTitle: "Örnek verilerle inceliyorsun",
-  bannerDesc: "İstersen tüm örnek kayıtları tek tıkla temizleyip kendi verinle sıfırdan başlayabilirsin.",
-  bannerClearBtn: "Örnekleri Temizle ve Kendi Verinle Başla",
-  clearedToast: "Örnek veriler temizlendi. Artık kendi verinle başlayabilirsin.",
-  confirmTitle: "Kendi verinle başlamak ister misin?",
-  confirmDesc:
-    "Şu an örnek verileri inceliyorsun. İlk kaydını eklemeden önce örnek verileri temizleyebilir veya örneklerin yanına ekleyebilirsin.",
-  confirmCleanBtn: "Örnek verileri silip yalnızca kendi kaydınla başla",
-  confirmCleanBadge: "Önerilen",
-  confirmKeepBtn: "Örneklerin yanına ekle",
-  confirmCancelBtn: "Vazgeç",
-} as const;
-
 export const trOverviewPolish = {
   approxUsdAria: "Yaklaşık dolar karşılığı",
   chartMinLabel: "En Düşük",

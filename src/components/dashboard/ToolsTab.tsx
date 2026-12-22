@@ -25,7 +25,6 @@ export interface ToolsTabProps {
   isAndroidApp: boolean;
   onToggleCurrency?: () => void;
   onUpdateBesSettings?: (next: Partial<BesSettings>) => void;
-  onResetToDemo: () => void;
   onClearAll: () => void;
   onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
@@ -38,7 +37,6 @@ export function ToolsTab({
   displayCurrency,
   isAndroidApp,
   onToggleCurrency,
-  onResetToDemo,
   onClearAll,
   onRestoreState,
   onCommitBulkAssets,
@@ -90,7 +88,6 @@ export function ToolsTab({
       <ToolsDataImportGroup
         state={state}
         onCommitBulkAssets={onCommitBulkAssets}
-        onResetToDemo={onResetToDemo}
         onClearAll={onClearAll}
       />
     </div>

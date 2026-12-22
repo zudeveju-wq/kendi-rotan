@@ -41,7 +41,6 @@ function makeState(usdTryRate: string, deviceId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbb
   return {
     ...createDefaultState(),
     deviceId,
-    isDemoData: false,
     usdTryRate,
     holdings: [
       {

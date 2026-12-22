@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { createDefaultState } from "@/components/dashboard/portfolioStoreDefaults";
+import { createDefaultState, type StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { DEFAULT_PORTFOLIO_ID } from "@/core/finance";
 import {
   appendQuickEntry,
   applyCashflowUpdate,
@@ -29,9 +30,22 @@ import type { UndoEntry } from "@/components/dashboard/recordTypes";
 
 const BAD_INPUTS = ["-1", "0", "NaN", "", "  ", "abc"] as const;
 
+function createSeedState(): StoredAppState {
+  return {
+    ...createDefaultState(),
+    holdings: [
+      { id: "h-1", symbol: "TRY-VADESIZ", name: "Vadesiz TL", assetClass: "TL_CASH", subType: "VADESIZ_MEVDUAT", currency: "TRY", quantity: "1", marketValueTry: "120000", costTry: "120000", portfolioId: DEFAULT_PORTFOLIO_ID },
+      { id: "h-2", symbol: "THYAO.IS", name: "Türk Hava Yolları", assetClass: "BIST", currency: "TRY", quantity: "1000", marketValueTry: "320000", costTry: "250000", portfolioId: DEFAULT_PORTFOLIO_ID },
+    ],
+    cashflows: [
+      { id: "cf-1", flowType: "INCOME", category: "SALARY", amount: "85000", currency: "TRY", flowDate: "2026-12-15", isRecurring: true },
+    ],
+  };
+}
+
 describe("Faz 9C — Kayıt yönetimi CRUD ve geri al", () => {
   it("varlık, hızlı giriş ve aylık snapshot düzenlemesi decimal.js toplamlarını günceller", () => {
-    const seed = createDefaultState();
+    const seed = createSeedState();
     const tiny = {
       ...seed,
       holdings: [
@@ -85,7 +99,7 @@ describe("Faz 9C — Kayıt yönetimi CRUD ve geri al", () => {
   });
 
   it("negatif, NaN ve boş düzenleme girişlerini Poka-Yoke ile reddeder", () => {
-    const state = createDefaultState();
+    const state = createSeedState();
     const before = JSON.stringify(state.holdings);
     const snap = createNetWorthSnapshot("2026-10", "1000.00", "TRY");
     const withSnap = { ...state, netWorthSnapshots: [snap] };
@@ -110,7 +124,7 @@ describe("Faz 9C — Kayıt yönetimi CRUD ve geri al", () => {
   });
 
   it("silme ardından geri al kaydı birebir yerine koyar", () => {
-    const state = createDefaultState();
+    const state = createSeedState();
     const holdingGone = deleteHoldingRecord(state, "h-2");
     expect(holdingGone.undo?.kind).toBe("holding");
     expect(restoreUndo(holdingGone.state, holdingGone.undo as UndoEntry).holdings).toEqual(state.holdings);
@@ -138,7 +152,7 @@ describe("Faz 9C — Kayıt yönetimi CRUD ve geri al", () => {
   });
 
   it("gizlilik modunda liste ve geri al tutarları maskeler", () => {
-    const state = createDefaultState();
+    const state = createSeedState();
     const snap = createNetWorthSnapshot("2026-11", "5000.00", "TRY");
     const undo: UndoEntry = {
       kind: "holding",

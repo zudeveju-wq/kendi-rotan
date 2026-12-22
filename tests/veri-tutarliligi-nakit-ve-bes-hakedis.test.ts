@@ -194,7 +194,6 @@ describe("ToolsTab sadeleştirme", () => {
         createElement(ToolsTab, {
           state,
           isAndroidApp: false,
-          onResetToDemo: () => {},
           onClearAll: () => {},
           onRestoreState: () => {},
         }),

@@ -348,7 +348,6 @@ export function restoreStoredRecords(
     version: 1,
     deviceId: resolvedDeviceId,
     vaultVersion: normalizeVaultVersion(incoming.vaultVersion, prev.vaultVersion),
-    isDemoData: false,
     syncedVaultDeviceId: isValidDeviceId(incoming.syncedVaultDeviceId)
       ? (incoming.syncedVaultDeviceId as string).toLowerCase()
       : prev.syncedVaultDeviceId,

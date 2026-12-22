@@ -240,7 +240,6 @@ describe("KR-PWA-SURUM-01-EK2 kabul testleri: F08 (BES) ve F09 (CSV)", () => {
     const sealSpy = vi.spyOn(localImportVault, "sealVaultImportPlan").mockResolvedValue({} as never);
     const toasts: Array<{ msg: string; tone?: string }> = [];
     const toastRef: { current: ActionToastItem | null } = { current: null };
-    let api: ReturnType<typeof useDashboardFeedbackActions> | null = null;
     let storeApi: ReturnType<typeof usePortfolioStore> | null = null;
 
     function Harness() {
@@ -252,7 +251,6 @@ describe("KR-PWA-SURUM-01-EK2 kabul testleri: F08 (BES) ve F09 (CSV)", () => {
       });
       toastRef.current = toast;
       storeApi = store;
-      api = fb;
       return React.createElement(SimpleCsvImportPanel, {
         deviceId: "11111111-1111-4111-8111-111111111111",
         initialCsvText: CSV_ROW,
@@ -261,40 +259,21 @@ describe("KR-PWA-SURUM-01-EK2 kabul testleri: F08 (BES) ve F09 (CSV)", () => {
     }
     const renderHarness = () => mount(React.createElement(ActionToastProvider, null, React.createElement(Harness)));
 
-    // (a) Demo + onay bekliyor -> basari yok, parmak izi yok, kasa cagrisi yok; (c) Vazgec -> hicbiri olmaz
-    const host = renderHarness();
-    expect(storeApi!.isDemoData).toBe(true);
-    await act(async () => {
-      host.querySelector<HTMLButtonElement>('[data-testid="csv-commit-button"]')!.click();
-      await Promise.resolve();
-    });
-    expect(api!.demoConfirmOpen).toBe(true);
-    expect(sealSpy).not.toHaveBeenCalled();
-    expect(toasts.some((t) => t.tone === "success")).toBe(false);
-    expect(toastRef.current).toBeNull();
-    expect(host.textContent).toContain("(0)");
-
-    act(() => { api!.cancelDemoConfirm(); });
-    expect(api!.demoConfirmOpen).toBe(false);
-    expect(sealSpy).not.toHaveBeenCalled();
-    expect(host.textContent).toContain("(0)");
-
-    // (d) Eskime sonrasi onay -> depo ayni, basari yok, ret bilgisi var (temiz mount: submit guard sifir)
+    // (a) Eskime sonrasi CSV aktarimi -> depo ayni, basari yok, ret bilgisi var, kasa cagrisi yok
     const host2 = renderHarness();
+    const holdingsBefore = storeApi!.state.holdings.length;
+    markVersionStale("build-v2");
     await act(async () => {
       host2.querySelector<HTMLButtonElement>('[data-testid="csv-commit-button"]')!.click();
       await Promise.resolve();
     });
-    expect(api!.demoConfirmOpen).toBe(true);
-    const holdingsBefore = storeApi!.state.holdings.length;
-    markVersionStale("build-v2");
-    await act(async () => { api!.confirmKeepDemo(); await Promise.resolve(); });
     expect(storeApi!.state.holdings.length).toBe(holdingsBefore);
     expect(sealSpy).not.toHaveBeenCalled();
-    expect(toasts.some((t) => t.msg === VERSION_STALE_BLOCK_MESSAGE)).toBe(true);
+    expect(toastRef.current?.message).toBe(VERSION_STALE_BLOCK_MESSAGE);
+    expect(toastRef.current?.tone).toBe("info");
     expect(toasts.some((t) => t.tone === "success")).toBe(false);
 
-    // (b) Guncel surumde demo onayi -> yazma, bildirim (panelden tek), parmak izi ve kasa birer kez
+    // (b) Guncel surumde CSV aktarimi -> tek adimda yazma, bildirim (panelden tek), parmak izi ve kasa birer kez
     resetVersionSignalForTests("build-v1");
     toasts.length = 0;
     const host3 = renderHarness();
@@ -302,7 +281,6 @@ describe("KR-PWA-SURUM-01-EK2 kabul testleri: F08 (BES) ve F09 (CSV)", () => {
       host3.querySelector<HTMLButtonElement>('[data-testid="csv-commit-button"]')!.click();
       await Promise.resolve();
     });
-    await act(async () => { api!.confirmCleanStart(); await Promise.resolve(); });
     expect(sealSpy).toHaveBeenCalledTimes(1);
     expect(toasts.filter((t) => t.tone === "success")).toHaveLength(0);
     expect(toastRef.current?.id).toBe("toast-1");
@@ -319,10 +297,10 @@ describe("KR-PWA-SURUM-01-EK2 kabul testleri: F08 (BES) ve F09 (CSV)", () => {
     const sealSpy = vi.spyOn(localImportVault, "sealVaultImportPlan").mockResolvedValue({} as never);
     const state: StoredAppState = createDefaultState();
 
-    // 1) ToolsDataImportGroup -> pending_confirmation iletilir, kasa cagrilmaz
-    const onBulk1 = vi.fn(() => "pending_confirmation" as const);
+    // 1) ToolsDataImportGroup -> rejected iletilir, kasa cagrilmaz
+    const onBulk1 = vi.fn(() => "rejected" as const);
     const h1 = mount(React.createElement(ToolsDataImportGroup, {
-      state, onCommitBulkAssets: onBulk1, onResetToDemo: vi.fn(), onClearAll: vi.fn(),
+      state, onCommitBulkAssets: onBulk1, onClearAll: vi.fn(),
     }));
     const ta1 = h1.querySelector<HTMLTextAreaElement>('[data-testid="csv-textarea"]')!;
     setInputVal(ta1, CSV_ROW);
@@ -330,8 +308,8 @@ describe("KR-PWA-SURUM-01-EK2 kabul testleri: F08 (BES) ve F09 (CSV)", () => {
     expect(onBulk1).toHaveBeenCalledTimes(1);
     expect(sealSpy).not.toHaveBeenCalled();
 
-    // 2) QuickEntryPanel -> pending_confirmation iletilir, "aktarıldı" statusu cikmaz
-    const onBulk2 = vi.fn(() => "pending_confirmation" as const);
+    // 2) QuickEntryPanel -> rejected iletilir, "aktarıldı" statusu cikmaz
+    const onBulk2 = vi.fn(() => "rejected" as const);
     const h2 = mount(React.createElement(QuickEntryPanel, { onCommitBulkAssets: onBulk2 }));
     act(() => { h2.querySelector<HTMLButtonElement>('[data-testid="quick-kind-csv"]')!.click(); });
     setInputVal(h2.querySelector<HTMLTextAreaElement>('[data-testid="csv-textarea"]')!, CSV_ROW);
@@ -340,8 +318,8 @@ describe("KR-PWA-SURUM-01-EK2 kabul testleri: F08 (BES) ve F09 (CSV)", () => {
     expect(h2.querySelector('[data-testid="quick-entry-status"]')).toBeNull();
     expect(sealSpy).not.toHaveBeenCalled();
 
-    // 3) TrCalculatorsPanel -> pending_confirmation iletilir, kasa cagrilmaz
-    const onBulk3 = vi.fn(() => "pending_confirmation" as const);
+    // 3) TrCalculatorsPanel -> rejected iletilir, kasa cagrilmaz
+    const onBulk3 = vi.fn(() => "rejected" as const);
     const h3 = mount(React.createElement(TrCalculatorsPanel, { initialTab: "CSV", onCommitBulkAssets: onBulk3 }));
     await act(async () => { h3.querySelector<HTMLButtonElement>('[data-testid="csv-commit-button"]')!.click(); await Promise.resolve(); });
     expect(onBulk3).toHaveBeenCalledTimes(1);

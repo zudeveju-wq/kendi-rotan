@@ -146,8 +146,7 @@ describe("QA-16-AFT-R1-EK · Adet değişiminde (işlem ve toplu giriş) eski/ge
           unitPrice: "0.79",
           currency: "TRY",
           fxAtTradeDate: "36.00",
-        },
-        { clearDemoFirst: true },
+        }
       ).id;
     });
     await flushMicrotasks();
@@ -266,8 +265,7 @@ describe("QA-16-AFT-R1-EK · Adet değişiminde (işlem ve toplu giriş) eski/ge
           unitPrice: "0.79",
           currency: "TRY",
           fxAtTradeDate: "36.00",
-        },
-        { clearDemoFirst: true },
+        }
       ).id;
     });
     await flushMicrotasks();

@@ -23,7 +23,6 @@ function setInputValue(input: HTMLInputElement, value: string): void {
 function emptyRealState(): StoredAppState {
   return {
     ...createDefaultState(),
-    isDemoData: false,
     holdings: [],
     cashflows: [],
     netWorthSnapshots: [],

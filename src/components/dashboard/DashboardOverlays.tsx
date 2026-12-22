@@ -23,7 +23,6 @@ import type {
   TermDepositInput,
 } from "@/core/finance";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
-import { DemoStartConfirmDialog } from "./DemoStartConfirmDialog";
 import { QuickAddDrawer, type QuickAddActiveTab, type QuickAddOptionKind } from "./QuickAddDrawer";
 import { getTodayIsoDate } from "./portfolioStoreDefaults";
 import type {
@@ -113,10 +112,6 @@ export interface DashboardOverlaysProps {
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
   onCreatePortfolio?: (name: string, portfolioType?: PortfolioType) => CustomPortfolio | void;
   onCreatedPortfolio?: (portfolio: CustomPortfolio) => void;
-  demoConfirmOpen?: boolean;
-  onConfirmDemoCleanStart?: () => void;
-  onConfirmDemoKeep?: () => void;
-  onCancelDemoConfirm?: () => void;
 }
 
 export function DashboardOverlays({
@@ -154,10 +149,6 @@ export function DashboardOverlays({
   onCommitBulkAssets,
   onCreatePortfolio,
   onCreatedPortfolio,
-  demoConfirmOpen = false,
-  onConfirmDemoCleanStart,
-  onConfirmDemoKeep,
-  onCancelDemoConfirm,
 }: DashboardOverlaysProps) {
   const pickIntent = (id: string) => {
     if (id === "debt") {
@@ -263,13 +254,6 @@ export function DashboardOverlays({
           onCreated={onCreatedPortfolio}
         />
       ) : null}
-
-      <DemoStartConfirmDialog
-        open={demoConfirmOpen}
-        onConfirmCleanStart={() => onConfirmDemoCleanStart?.()}
-        onConfirmKeepDemo={() => onConfirmDemoKeep?.()}
-        onCancel={() => onCancelDemoConfirm?.()}
-      />
     </>
   );
 }

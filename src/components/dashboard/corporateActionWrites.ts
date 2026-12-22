@@ -57,7 +57,7 @@ export function applyCorporateActionInState(
   };
 
   return {
-    state: { ...state, isDemoData: false, holdings },
+    state: { ...state, holdings },
     holding: result.holding,
     action: result.action,
     undo,

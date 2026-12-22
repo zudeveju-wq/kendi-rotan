@@ -82,7 +82,7 @@ function simulateTabBUpdate(nextState: StoredAppState): void {
 function buildStateWithBesBalance(balanceTry: string): StoredAppState {
   return {
     ...createDefaultState(),
-    version: 1, isDemoData: false, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
+    version: 1, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
     besContracts: [{ ...TEST_CONTRACT, participantPrincipalTry: balanceTry }],
     holdings: [{
       id: "h-bes-1", symbol: "AFA", name: "BES AFA", assetClass: "FUND", subType: "EMEKLILIK", currency: "TRY",
@@ -258,7 +258,7 @@ describe("KR-FIN-AY-02-EK · Bekleme Sonrası Yazma (F25-EK, F29) ve Otomatik Dr
   it("T-F28 (runDriveAutoPush): hazırlık beklerken benimseme → uploadBackupToDrive çağrılmaz; sonraki tur yeni durumu gönderir", async () => {
     const stateA: StoredAppState = {
       ...createDefaultState(),
-      version: 1, isDemoData: false, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
+      version: 1, deviceId: "11111111-1111-4111-8111-111111111111", usdTryRate: "35.00",
       holdings: [], recurringTemplates: [],
       cashflows: [{ id: "cf-a-f28", flowType: "FIXED_EXPENSE", category: "HOUSING", amount: "1000.00", currency: "TRY", flowDate: "2026-12-01", isRecurring: false, note: "A" }],
     };

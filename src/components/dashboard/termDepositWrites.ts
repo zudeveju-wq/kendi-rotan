@@ -33,7 +33,6 @@ export function addTermDepositToState(
   return {
     state: {
       ...state,
-      isDemoData: false,
       termDeposits: [...current, created],
       deletedRecords: unmarkDeletedRecords(state.deletedRecords, [
         { kind: "termDeposit", id: created.id },
@@ -61,7 +60,7 @@ export function updateTermDepositInState(
   });
   const next = [...current];
   next[idx] = updated;
-  return { ...state, isDemoData: false, termDeposits: next };
+  return { ...state, termDeposits: next };
 }
 
 export function closeTermDepositInState(
@@ -79,7 +78,7 @@ export function closeTermDepositInState(
     closedAt: nowIso,
     updatedAt: nowIso,
   };
-  return { ...state, isDemoData: false, termDeposits: next };
+  return { ...state, termDeposits: next };
 }
 
 export function deleteTermDepositFromState(
@@ -91,7 +90,6 @@ export function deleteTermDepositFromState(
   if (!current.some((item) => item.id === id)) return state;
   return {
     ...state,
-    isDemoData: false,
     termDeposits: current.filter((item) => item.id !== id),
     deletedRecords: markDeletedRecords(
       state.deletedRecords,
@@ -136,7 +134,7 @@ export function renewTermDepositInState(
   next[idx] = closedRecord;
   next.push(renewedRecord);
   return {
-    state: { ...state, isDemoData: false, termDeposits: next },
+    state: { ...state, termDeposits: next },
     renewed: renewedRecord,
   };
 }

@@ -42,7 +42,6 @@ function buildSyntheticCorruptRaw(): { raw: string; parsedObj: Record<string, un
   const parsedObj = {
     ...base,
     version: 1,
-    isDemoData: false,
     deviceId: "11111111-1111-4111-8111-111111111111",
     usdTryRate: "35.00",
     holdings: [
@@ -89,7 +88,6 @@ function buildValidRealState(): StoredAppState {
   return {
     ...base,
     version: 1,
-    isDemoData: false,
     deviceId: "22222222-2222-4222-8222-222222222222",
     usdTryRate: "35.00",
     holdings: [
@@ -266,27 +264,10 @@ describe("KR-FIN-AY-01-EK4 · Okunamayan Yerel Kayıt Koruma Kilidi (T16–T20)"
     expect(googleDriveBackup.uploadBackupToDrive).not.toHaveBeenCalled();
   });
 
-  it("T19: kilit açıkken resetToDemo, clearAllData ve geçerli restoreState kilidi kapatıp normal yazmaya döner", async () => {
+  it("T19: kilit açıkken clearAllData ve geçerli restoreState kilidi kapatıp normal yazmaya döner", async () => {
     const { raw } = buildSyntheticCorruptRaw();
 
-    // 1) resetToDemo
-    window.localStorage.setItem(STORAGE_KEY, raw);
-    const hookDemo = mountStoreHook();
-    await flushMicrotasks(8);
-    expect(hookDemo.current.storageProtectionLocked).toBe(true);
-
-    act(() => {
-      hookDemo.current.resetToDemo();
-    });
-    await flushMicrotasks(6);
-
-    expect(hookDemo.current.storageProtectionLocked).toBe(false);
-    const demoRawAfter = window.localStorage.getItem(STORAGE_KEY);
-    expect(demoRawAfter).not.toBe(raw);
-    const parsedDemo = parseStoredAppState(demoRawAfter ?? "", createDefaultState());
-    expect(parsedDemo?.isDemoData).toBe(true);
-
-    // 2) clearAllData
+    // 1) clearAllData
     window.localStorage.setItem(STORAGE_KEY, raw);
     const hookClear = mountStoreHook();
     await flushMicrotasks(8);
@@ -352,17 +333,17 @@ describe("KR-FIN-AY-01-EK4 · Okunamayan Yerel Kayıt Koruma Kilidi (T16–T20)"
     expect(hookValid.current.storageProtectionLocked).toBe(false);
     expect(hookValid.current.state.holdings[0]?.symbol).toBe("ASELS.IS");
 
-    // 2) Demo üzerine gerçek kaydı ezmeme zırhı
+    // 2) Boş varsayılan durumla gerçek kaydı ezmeme zırhı
     expect(hasRealPersistedState(window.localStorage.getItem(STORAGE_KEY))).toBe(true);
-    const blocked = writeStoredAppState(createDefaultState(), { allowDemoOverwrite: false });
+    const blocked = writeStoredAppState(createDefaultState(), { allowEmptyOverwrite: false });
     expect(blocked.written).toBe(false);
-    expect(blocked.blockedDemoOverwrite).toBe(true);
+    expect(blocked.blockedEmptyOverwrite).toBe(true);
 
     // 3) Boş depo açılışı
     window.localStorage.clear();
     const hookEmpty = mountStoreHook();
     await flushMicrotasks(8);
     expect(hookEmpty.current.storageProtectionLocked).toBe(false);
-    expect(hookEmpty.current.isDemoData).toBe(true);
+    expect(hookEmpty.current.state.holdings).toHaveLength(0);
   });
 });

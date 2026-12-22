@@ -88,7 +88,7 @@ export function buildSemanticRestoreSignature(state: StoredAppState): string {
   for (const key of Array.from(keySet).sort()) {
     if (EXCLUDED_TOP_LEVEL_KEY_SET.has(key)) continue;
     if (key === "isDemoData") {
-      normalized[key] = state.isDemoData === true;
+      normalized[key] = false;
     } else if (key === "displayCurrency") {
       normalized[key] = state.displayCurrency ?? "TRY";
     } else if (key === "includeDebtsInNetWorth") {

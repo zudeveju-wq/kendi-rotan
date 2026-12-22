@@ -105,12 +105,7 @@ describe("KR-KASA-TUTAR-01-R3 · Aylık kaydın ilk ayını bir kez say", () => 
       submitBtn.click();
     });
 
-    const cleanStartBtn = document.body.querySelector<HTMLButtonElement>('[data-testid="demo-confirm-clean-start"]')!;
-    expect(cleanStartBtn).not.toBeNull();
-    await act(async () => {
-      cleanStartBtn.click();
-    });
-
+    expect(document.body.querySelector('[data-testid="demo-start-confirm-dialog"]')).toBeNull();
     const expenseText = readBudgetMetric("Gider");
     const netText = readBudgetMetric("Net Nakit Akışı");
     expect(expenseText).toBe(formatMoney("123.45", "TRY", false));
@@ -185,7 +180,7 @@ describe("KR-KASA-TUTAR-01-R3 · Aylık kaydın ilk ayını bir kez say", () => 
     };
   }
 
-  it("Temiz Başla, Örneklerin Yanına Ekle ve normal modda gider/gelir tam 123,45 artar ve tek bildirim verir", async () => {
+  it("aylık gider/gelir tek adımda tam 123,45 artar ve tek bildirim verir", async () => {
     const showToast = vi.fn();
     let ctx!: {
       store: ReturnType<typeof usePortfolioStore>;
@@ -201,11 +196,8 @@ describe("KR-KASA-TUTAR-01-R3 · Aylık kaydın ilk ayını bir kez say", () => 
       category: "SALARY",
     });
 
-    // 1) Temiz Başla (gider)
+    // 1) Boş başlangıçta aylık gider (demo onayı olmadan tek adımda)
     act(() => ctx.feedback.addCashflowWithRecurringTemplate(cfExpense, tplExpense));
-    expect(ctx.feedback.demoConfirmOpen).toBe(true);
-    expect(showToast).toHaveBeenCalledTimes(0);
-    act(() => ctx.feedback.confirmCleanStart());
     expect(showToast).toHaveBeenCalledTimes(1);
     expect(ctx.store.state.recurringTemplates?.[0]?.firstOccurrenceCashflowId).toBe(
       ctx.store.state.cashflows[0]?.id,
@@ -213,15 +205,14 @@ describe("KR-KASA-TUTAR-01-R3 · Aylık kaydın ilk ayını bir kez say", () => 
     expectAllViewsMatch(ctx.store, "2026-12", { income: "0.00", expense: "123.45", net: "-123.45" });
     expectAllViewsMatch(ctx.store, "2027-01", { income: "0.00", expense: "123.45", net: "-123.45" });
 
-    // 2) Normal modda aylık gelir (+123,45)
+    // 2) Mevcut kaydın üstüne aylık gelir (+123,45)
     showToast.mockClear();
     act(() => ctx.feedback.addCashflowWithRecurringTemplate(cfIncome, tplIncome));
     expect(showToast).toHaveBeenCalledTimes(1);
     expectAllViewsMatch(ctx.store, "2026-12", { income: "123.45", expense: "123.45", net: "0.00" });
     expectAllViewsMatch(ctx.store, "2027-01", { income: "123.45", expense: "123.45", net: "0.00" });
 
-    // 3) Örneklerin Yanına Ekle → demo toplamından tam +123,45 artış
-    act(() => ctx.store.resetToDemo());
+    // 3) Mevcut kayıtların yanına ek aylık gider → toplamdan tam +123,45 artış
     showToast.mockClear();
     const readDec = () => {
       const m = ctx.store.state.cashflows.map((c) => createCashflowEntry(c));
@@ -236,7 +227,6 @@ describe("KR-KASA-TUTAR-01-R3 · Aylık kaydın ilk ayını bir kez say", () => 
     };
     const before = readDec();
     act(() => ctx.feedback.addCashflowWithRecurringTemplate(cfExpense, tplExpense));
-    act(() => ctx.feedback.confirmKeepDemo());
     expect(showToast).toHaveBeenCalledTimes(1);
     const after = readDec();
     expect(Number(after.overview.netCashflow)).toBeCloseTo(Number(before.overview.netCashflow) - 123.45, 2);
@@ -253,7 +243,6 @@ describe("KR-KASA-TUTAR-01-R3 · Aylık kaydın ilk ayını bir kez say", () => 
     });
     const { cf, tpl } = makeLinked("Abonelik");
     act(() => ctx.feedback.addCashflowWithRecurringTemplate(cf, tpl));
-    act(() => ctx.feedback.confirmCleanStart());
     const firstId = ctx.store.state.cashflows[0]!.id;
     const tplId = ctx.store.state.recurringTemplates![0]!.id;
     expect(ctx.store.state.recurringTemplates![0]!.firstOccurrenceCashflowId).toBe(firstId);
@@ -312,7 +301,6 @@ describe("KR-KASA-TUTAR-01-R3 · Aylık kaydın ilk ayını bir kez say", () => 
     });
     const { cf, tpl } = makeLinked("Silinecek İlk Ay", { dayOfMonth: 31 });
     act(() => ctx.feedback.addCashflowWithRecurringTemplate(cf, tpl));
-    act(() => ctx.feedback.confirmCleanStart());
     const firstId = ctx.store.state.cashflows[0]!.id;
     act(() => ctx.feedback.removeCashflow(firstId));
     await act(async () => root1.unmount());

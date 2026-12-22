@@ -271,7 +271,6 @@ describe("KR-PWA-SURUM-01-EK2 kabul testleri: F10 (Drive), F05-REV, Yol Envanter
       fb!.updateFireSettings({ annualExpense: "999999" });
       expect(fb!.reviseRecurringTemplate(tplId, "2026-12", "2000")).toBe(false);
       fb!.toggleRecurringTemplate(tplId);
-      fb!.resetToDemo();
       fb!.clearAllData();
       fb!.undoLastDelete();
     });
@@ -280,7 +279,7 @@ describe("KR-PWA-SURUM-01-EK2 kabul testleri: F10 (Drive), F05-REV, Yol Envanter
     expect(storeApi!.state.fireSettings.annualExpense).toBe(beforeState.fireSettings.annualExpense);
     expect(storeApi!.state.recurringTemplates![0]!.active).toBe(beforeState.recurringTemplates![0]!.active);
     expect(storeApi!.lastUndo).toEqual(beforeUndo);
-    expect(toasts.filter((m) => m === VERSION_STALE_BLOCK_MESSAGE)).toHaveLength(7);
+    expect(toasts.filter((m) => m === VERSION_STALE_BLOCK_MESSAGE)).toHaveLength(6);
   });
 
   it("T03: Gercek depo ile vadesi gelmis BES katkisi ve otomatik borc odemesi checking->0, current->1, tekrar->0, stale->0", () => {
@@ -297,7 +296,7 @@ describe("KR-PWA-SURUM-01-EK2 kabul testleri: F10 (Drive), F05-REV, Yol Envanter
       autoPayEnabled: true, autoPostToCashflow: false, firstDueDate: todayIso,
     });
     const seedState: StoredAppState = {
-      ...createDefaultState(), isDemoData: false,
+      ...createDefaultState(),
       besContracts: [dueBes], besPendingContributions: [], debts: [dueDebt],
     };
 

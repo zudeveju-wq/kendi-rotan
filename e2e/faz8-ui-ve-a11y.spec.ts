@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSamplePortfolio } from "./seedPortfolio.support";
 
 const TAB_LABELS = ["Özet", "Varlıklarım", "Bütçe & Hedef", "Ayarlar"] as const;
 const THEME_RADIOS = [
@@ -140,6 +141,7 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
   });
 
   test("g) Koyu, sıcak açık ve sistem teması grafiği yenilemeden boyar ve kalır", async ({ page }) => {
+    await seedSamplePortfolio(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Varlıklarım", exact: true }).click();
@@ -204,11 +206,6 @@ test.describe("Faz 8 — Mobil & Masaüstü E2E, E2EE Kasa ve a11y Kapısı", ()
     await page.getByTestId("cashflow-amount-input").fill("150");
     await page.getByTestId("cashflow-note-input").fill("Faz13A E2E Kahve");
     await page.getByTestId("cashflow-submit-btn").click();
-    const demoConfirm = page.getByTestId("demo-start-confirm-dialog");
-    if (await demoConfirm.isVisible().catch(() => false)) {
-      await page.getByTestId("demo-confirm-clean-start").click();
-      await expect(demoConfirm).toBeHidden();
-    }
     await expect(cashflowSheet).toBeHidden();
     await expect(page.getByTestId("manual-cashflow-list-section")).toContainText("Faz13A E2E Kahve");
   });

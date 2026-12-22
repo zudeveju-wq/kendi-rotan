@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSamplePortfolio } from "./seedPortfolio.support";
 import {
   assertCleanPage,
-  bootApp,
   expectNoHorizontalOverflow,
   installSimulationMocks,
   openTab,
@@ -55,12 +55,19 @@ test.beforeEach(async ({ page }, info) => {
   await installSimulationMocks(page);
 });
 
+async function bootSeededApp(page: Page) {
+  await seedSamplePortfolio(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Kendi Rotan", exact: true })).toBeVisible();
+  await expect(page.getByTestId("financial-xray-card")).toBeVisible();
+}
+
 test.afterEach(async ({}, info) => {
   assertCleanPage(info);
 });
 
 test("1) Koyu/açık tema sıfır yatay taşma, sıfır hata ve mobil dokunma alanı kontrolü", async ({ page }) => {
-  await bootApp(page);
+  await bootSeededApp(page);
 
   for (const theme of THEMES) {
     await openTab(page, "Ayarlar");
@@ -92,7 +99,7 @@ test("1) Koyu/açık tema sıfır yatay taşma, sıfır hata ve mobil dokunma al
 });
 
 test("2) Kapalı başlayan akordeonlar, BES V2 tam akış ve Fon sözleşme filtre çipleri", async ({ page }) => {
-  await bootApp(page);
+  await bootSeededApp(page);
   await openTab(page, "Varlıklarım");
 
   // Tüm kategori akordeonları varsayılan kapalı başlar
@@ -163,7 +170,7 @@ test("2) Kapalı başlayan akordeonlar, BES V2 tam akış ve Fon sözleşme filt
 });
 
 test("3) Değer · Bugün / Kâr/Zarar geçişi, Gizlilik Modu (****) ve 2 adımlı silme onayı", async ({ page }) => {
-  await bootApp(page);
+  await bootSeededApp(page);
   await openTab(page, "Varlıklarım");
 
   // Değer · Bugün <-> Kâr/Zarar geçişi

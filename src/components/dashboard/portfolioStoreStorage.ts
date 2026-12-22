@@ -2,41 +2,33 @@
 
 import { createAnonymousSession, isValidDeviceId } from "@/core/finance/anonymousSession";
 import {
-  migrateHoldingsToCustomPortfolios,
-  sanitizeCorporateActions,
-  sanitizeDebts,
-  sanitizeTermDeposits,
+  migrateHoldingsToCustomPortfolios, sanitizeCorporateActions, sanitizeDebts, sanitizeTermDeposits,
 } from "@/core/finance";
 import { validatePersistedCollectionIntegrity } from "@/core/finance/collectionIdCollisionValidation";
 import { sanitizeCustomCashflowCategories } from "@/components/fire/customCashflowCategories";
 import { stripLegacyVaultFields } from "@/lib/backup/backupEnvelope";
 import { repairBesStateContributionPortfolios } from "./besStateContributionWrites";
-import { subscribeCrossTabMessages } from "./crossTabSync";
-import { resolveParsedDemoFlag } from "./demoDataMode";
+import { clearVaultRecords, resolveParsedDemoFlag } from "./demoDataMode";
 import {
-  createDefaultState,
-  SSR_PLACEHOLDER_DEVICE_ID,
-  STORAGE_KEY,
-  type StoredAppState,
+  createDefaultState, SSR_PLACEHOLDER_DEVICE_ID, STORAGE_KEY, type StoredAppState,
 } from "./portfolioStoreDefaults";
 import {
-  normalizeVaultVersion,
-  restoreStoredRecords,
-  sanitizeQuickEntries,
-  sanitizeSnapshots,
+  normalizeVaultVersion, restoreStoredRecords, sanitizeQuickEntries, sanitizeSnapshots,
 } from "./recordCrud";
 import { sanitizeDeletedRecords } from "./recordTombstones";
 import {
-  sanitizeBesBasketTemplate,
-  sanitizeBesContracts,
-  sanitizeBesPendingContributions,
-  sanitizeBesSettings,
-  sanitizeDividends,
-  sanitizeRecurringTemplates,
+  sanitizeBesBasketTemplate, sanitizeBesContracts, sanitizeBesPendingContributions,
+  sanitizeBesSettings, sanitizeDividends, sanitizeRecurringTemplates,
 } from "./recordSanitizers";
-import { hasPersonalVaultData } from "./vaultConflictMerge";
+import { hasAnyVaultRecords, hasPersonalVaultData } from "./vaultDataCheck";
 import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
-import { CORRUPT_STATE_QUARANTINE_KEY, isPersistedStorageUnreadable as checkPersistedStorageUnreadable, isUnreadableStoredRaw, quarantineCorruptStoredRaw as quarantineCorruptRawSafe, shouldBlockCorruptStorageWrite } from "./storageCorruptionGuard";
+import {
+  CORRUPT_STATE_QUARANTINE_KEY,
+  isPersistedStorageUnreadable as checkPersistedStorageUnreadable,
+  isUnreadableStoredRaw,
+  quarantineCorruptStoredRaw as quarantineCorruptRawSafe,
+  shouldBlockCorruptStorageWrite,
+} from "./storageCorruptionGuard";
 
 export const PRE_RESTORE_BACKUP_STORAGE_KEY = "kendi_rotan_pre_restore_backup_v1";
 export { CORRUPT_STATE_QUARANTINE_KEY };
@@ -50,10 +42,26 @@ export interface PreRestoreEmergencySnapshot {
 export interface PersistStateResult {
   written: boolean;
   serialized: string | null;
-  blockedDemoOverwrite: boolean;
+  blockedEmptyOverwrite: boolean;
+  blockedUnadoptedOverwrite?: boolean;
+  blockedConcurrentChange?: boolean;
   blockedCorruptOverwrite?: boolean;
   blockedUnreadableWrite?: boolean;
   blockedStaleVersion?: boolean;
+}
+
+export interface ParsedAppStateMeta {
+  state: StoredAppState;
+  migratedFromDemo: boolean;
+}
+
+function stripDemoField(state: StoredAppState): StoredAppState {
+  if (!Object.prototype.hasOwnProperty.call(state, "isDemoData")) {
+    return state;
+  }
+  const clone = { ...state };
+  delete (clone as unknown as Record<string, unknown>).isDemoData;
+  return clone;
 }
 
 function safeLocalStorage(): Storage | null {
@@ -78,15 +86,16 @@ export function generateDeviceId(): string {
 
 /**
  * localStorage'dan okunan JSON metnini guvenle ayristirip sanitize eder.
- * Hem ilk yuklemede hem de coklu sekme STATE_UPDATED senkronunda kullanilir.
+ * Eski surumden gelen degismemis `isDemoData: true` kaydini bos duruma gocer ve bunu isaretler.
  */
-export function parseStoredAppState(
+export function parseStoredAppStateWithMeta(
   raw: string,
   prev: StoredAppState,
-): StoredAppState | null {
+): ParsedAppStateMeta | null {
   try {
     const parsed = JSON.parse(raw) as Partial<StoredAppState> & {
       deletedTombstones?: Record<string, string>;
+      isDemoData?: unknown;
     };
     if (
       !parsed ||
@@ -121,7 +130,7 @@ export function parseStoredAppState(
       migrated.portfolios,
     );
 
-    const candidate: StoredAppState = {
+    const candidate: StoredAppState = stripDemoField({
       ...prev,
       ...parsed,
       deviceId: validId,
@@ -146,67 +155,169 @@ export function parseStoredAppState(
       netWorthSnapshots: sanitizeSnapshots(parsed.netWorthSnapshots),
       quickEntries: sanitizeQuickEntries(parsed.quickEntries),
       deletedRecords: sanitizeDeletedRecords(parsed.deletedRecords ?? parsed.deletedTombstones),
-    };
-    return {
-      ...candidate,
-      isDemoData: resolveParsedDemoFlag(parsed, candidate),
-    };
+    });
+
+    const migratedFromDemo = resolveParsedDemoFlag(parsed as Record<string, unknown>, candidate);
+    if (migratedFromDemo) {
+      return { state: clearVaultRecords(candidate), migratedFromDemo: true };
+    }
+    return { state: candidate, migratedFromDemo: false };
   } catch {
     return null;
   }
 }
 
+export function parseStoredAppState(
+  raw: string,
+  prev: StoredAppState,
+): StoredAppState | null {
+  return parseStoredAppStateWithMeta(raw, prev)?.state ?? null;
+}
+
 /**
- * Depodaki ham kaydin gercek kullanici verisi (isDemoData === false veya kisisel kayit)
- * tasiyip tasimadigini kontrol eder.
+ * Depodaki ham kaydin herhangi bir kalici kullanici/kalinti kaydi tasiyip tasimadigini kontrol eder.
+ * Eski degismemis demo kayitlari (`migratedFromDemo`) haric her kayit (duzenlenmis h-1 dahil) korunur.
  */
 export function hasRealPersistedState(raw: string | null): boolean {
   if (!raw) return false;
-  const parsed = parseStoredAppState(raw, createDefaultState());
-  if (!parsed) return false;
-  return parsed.isDemoData === false || hasPersonalVaultData(parsed);
+  const meta = parseStoredAppStateWithMeta(raw, createDefaultState());
+  if (!meta || meta.migratedFromDemo) return false;
+  return hasAnyVaultRecords(meta.state);
 }
 
 export function isPersistedStorageUnreadable(storageOverride?: Storage | null): boolean {
-  return checkPersistedStorageUnreadable(STORAGE_KEY, (raw) => parseStoredAppState(raw, createDefaultState()), storageOverride);
+  return checkPersistedStorageUnreadable(
+    STORAGE_KEY,
+    (raw) => parseStoredAppState(raw, createDefaultState()),
+    storageOverride,
+  );
 }
 
-/** Poka-Yoke yazma zirhi: okunamayan yerel kaydi veya gercek veriyi acik karar disinda ezmez. */
+interface WriteStoredAppStateOptions {
+  allowEmptyOverwrite?: boolean;
+  emptyOverwriteExpectedRaw?: string | null;
+  allowCorruptOverwrite?: boolean;
+  requireAdoptedExisting?: boolean;
+  expectedRaw?: string | null;
+  storage?: Storage | null;
+}
+
+function makeBlockedPersistResult(
+  flags: Partial<PersistStateResult>,
+): PersistStateResult {
+  return {
+    written: false,
+    serialized: null,
+    blockedEmptyOverwrite: false,
+    ...flags,
+  };
+}
+
+function isEmptyOverwriteAllowedForRaw(
+  existingRaw: string | null,
+  options?: WriteStoredAppStateOptions,
+): boolean {
+  if (options?.allowEmptyOverwrite) {
+    return true;
+  }
+  const expected = options?.emptyOverwriteExpectedRaw;
+  return expected !== undefined && expected !== null && existingRaw === expected;
+}
+
+function evaluateExistingStorageWriteBlock(
+  existingRaw: string | null,
+  nextState: StoredAppState,
+  options?: WriteStoredAppStateOptions,
+): PersistStateResult | null {
+  if (options?.expectedRaw !== undefined && existingRaw !== options.expectedRaw) {
+    return makeBlockedPersistResult({ blockedConcurrentChange: true });
+  }
+  const existingMeta = existingRaw
+    ? parseStoredAppStateWithMeta(existingRaw, createDefaultState())
+    : null;
+  const blockCorrupt = shouldBlockCorruptStorageWrite({
+    isExistingUnreadable: isUnreadableStoredRaw(existingRaw, existingMeta),
+    allowCorruptOverwrite: options?.allowCorruptOverwrite,
+  });
+  if (blockCorrupt) {
+    return makeBlockedPersistResult({ blockedCorruptOverwrite: true });
+  }
+  const existingHasRecords =
+    existingMeta !== null &&
+    !existingMeta.migratedFromDemo &&
+    hasAnyVaultRecords(existingMeta.state);
+  if (!existingHasRecords || isEmptyOverwriteAllowedForRaw(existingRaw, options)) {
+    return null;
+  }
+  if (options?.requireAdoptedExisting) {
+    return makeBlockedPersistResult({ blockedUnadoptedOverwrite: true });
+  }
+  if (!hasAnyVaultRecords(nextState)) {
+    return makeBlockedPersistResult({ blockedEmptyOverwrite: true });
+  }
+  return null;
+}
+
+function checkPreCommitRawMatch(
+  storage: Storage,
+  nextState: StoredAppState,
+  options?: WriteStoredAppStateOptions,
+): PersistStateResult | null {
+  if (options?.expectedRaw !== undefined && storage.getItem(STORAGE_KEY) !== options.expectedRaw) {
+    return makeBlockedPersistResult({ blockedConcurrentChange: true });
+  }
+  const expectedEmptyRaw = options?.emptyOverwriteExpectedRaw;
+  if (
+    !options?.allowEmptyOverwrite &&
+    expectedEmptyRaw !== undefined &&
+    expectedEmptyRaw !== null &&
+    !hasAnyVaultRecords(nextState) &&
+    storage.getItem(STORAGE_KEY) !== expectedEmptyRaw
+  ) {
+    return makeBlockedPersistResult({ blockedEmptyOverwrite: true });
+  }
+  return null;
+}
+
+/** Poka-Yoke yazma zirhi: okunamayan yerel kaydi veya mevcut kayitlari acik karar disinda ezmez. */
 export function writeStoredAppState(
   nextState: StoredAppState,
-  options?: { allowDemoOverwrite?: boolean; allowCorruptOverwrite?: boolean; storage?: Storage | null },
+  options?: WriteStoredAppStateOptions,
 ): PersistStateResult {
   const storage = options?.storage !== undefined ? options.storage : safeLocalStorage();
-  if (!storage) return { written: false, serialized: null, blockedDemoOverwrite: false };
-  if (isVersionWriteBlocked(storage)) return { written: false, serialized: null, blockedDemoOverwrite: false, blockedStaleVersion: true };
+  if (!storage) {
+    return makeBlockedPersistResult({});
+  }
+  if (isVersionWriteBlocked(storage)) {
+    return makeBlockedPersistResult({ blockedStaleVersion: true });
+  }
   try {
     const existingRaw = storage.getItem(STORAGE_KEY);
-    const existingParsed = existingRaw ? parseStoredAppState(existingRaw, createDefaultState()) : null;
-    if (shouldBlockCorruptStorageWrite({ isExistingUnreadable: isUnreadableStoredRaw(existingRaw, existingParsed), allowCorruptOverwrite: options?.allowCorruptOverwrite })) {
-      return { written: false, serialized: null, blockedDemoOverwrite: false, blockedCorruptOverwrite: true };
+    const blocked = evaluateExistingStorageWriteBlock(existingRaw, nextState, options);
+    if (blocked) {
+      return blocked;
     }
-    if (nextState.isDemoData === true && !options?.allowDemoOverwrite && hasRealPersistedState(existingRaw)) {
-      return { written: false, serialized: null, blockedDemoOverwrite: true };
-    }
-    const sanitizedState = stripLegacyVaultFields({
-      ...nextState,
-      deletedRecords: sanitizeDeletedRecords(nextState.deletedRecords),
-    });
+    const sanitizedState = stripDemoField(
+      stripLegacyVaultFields({
+        ...nextState,
+        deletedRecords: sanitizeDeletedRecords(nextState.deletedRecords),
+      }),
+    );
     const serialized = JSON.stringify(sanitizedState);
     if (!parseStoredAppState(serialized, createDefaultState())) {
-      return { written: false, serialized: null, blockedDemoOverwrite: false, blockedUnreadableWrite: true };
+      return makeBlockedPersistResult({ blockedUnreadableWrite: true });
+    }
+    const preCommitBlock = checkPreCommitRawMatch(storage, nextState, options);
+    if (preCommitBlock) {
+      return preCommitBlock;
     }
     storage.setItem(STORAGE_KEY, serialized);
-    return { written: true, serialized, blockedDemoOverwrite: false };
+    return { written: true, serialized, blockedEmptyOverwrite: false };
   } catch {
-    return { written: false, serialized: null, blockedDemoOverwrite: false };
+    return makeBlockedPersistResult({});
   }
 }
 
-/**
- * Geri yukleme oncesi cihazda kayitli gercek kullanici verisi varsa,
- * mevcut durumun acil durum anlik kopyasini ayri kurtarma anahtarina saklar.
- */
 export function savePreRestoreEmergencySnapshot(
   currentState: StoredAppState,
   storageOverride?: Storage | null,
@@ -216,27 +327,21 @@ export function savePreRestoreEmergencySnapshot(
 
   let candidate: StoredAppState | null = null;
   if (hasPersonalVaultData(currentState)) {
-    candidate = { ...currentState, isDemoData: false };
+    candidate = stripDemoField(currentState);
   } else {
     const existingRaw = storage.getItem(STORAGE_KEY);
     if (existingRaw) {
       const parsed = parseStoredAppState(existingRaw, currentState);
       if (parsed && hasPersonalVaultData(parsed)) {
-        candidate = { ...parsed, isDemoData: false };
+        candidate = stripDemoField(parsed);
       }
     }
   }
 
-  if (!candidate) {
-    return { saved: false, savedAt: null };
-  }
+  if (!candidate) return { saved: false, savedAt: null };
 
   const savedAt = new Date().toISOString();
-  const snapshot: PreRestoreEmergencySnapshot = {
-    savedAt,
-    reason: "pre_restore",
-    state: candidate,
-  };
+  const snapshot: PreRestoreEmergencySnapshot = { savedAt, reason: "pre_restore", state: candidate };
   try {
     storage.setItem(PRE_RESTORE_BACKUP_STORAGE_KEY, JSON.stringify(snapshot));
     return { saved: true, savedAt };
@@ -254,21 +359,12 @@ export function readPreRestoreEmergencySnapshot(
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<PreRestoreEmergencySnapshot>;
-    if (
-      !parsed ||
-      typeof parsed.savedAt !== "string" ||
-      parsed.reason !== "pre_restore" ||
-      !parsed.state
-    ) {
+    if (!parsed || typeof parsed.savedAt !== "string" || parsed.reason !== "pre_restore" || !parsed.state) {
       return null;
     }
     const normalized = parseStoredAppState(JSON.stringify(parsed.state), createDefaultState());
     if (!normalized) return null;
-    return {
-      savedAt: parsed.savedAt,
-      reason: "pre_restore",
-      state: normalized,
-    };
+    return { savedAt: parsed.savedAt, reason: "pre_restore", state: normalized };
   } catch {
     return null;
   }
@@ -277,22 +373,6 @@ export function readPreRestoreEmergencySnapshot(
 export function quarantineCorruptStoredRaw(raw: string, storageOverride?: Storage | null): boolean {
   const storage = storageOverride !== undefined ? storageOverride : safeLocalStorage();
   return quarantineCorruptRawSafe(raw, storage);
-}
-
-/**
- * Geri yuklenen state icin gecerli deviceId ve isDemoData: false bayragini garanti eder.
- */
-export function hydrateStoredAppState(
-  fallbackState: StoredAppState,
-): { raw: string | null; state: StoredAppState | null; corrupt: boolean } {
-  const storage = safeLocalStorage();
-  if (!storage) return { raw: null, state: null, corrupt: false };
-  const raw = storage.getItem(STORAGE_KEY);
-  if (!raw) return { raw: null, state: null, corrupt: false };
-  const parsed = parseStoredAppState(raw, fallbackState);
-  if (parsed) return { raw, state: parsed, corrupt: false };
-  quarantineCorruptStoredRaw(raw, storage);
-  return { raw, state: null, corrupt: true };
 }
 
 export function buildDurableRestoredState(
@@ -304,69 +384,7 @@ export function buildDurableRestoredState(
     isValidDeviceId(restored.deviceId) && restored.deviceId !== SSR_PLACEHOLDER_DEVICE_ID
       ? restored.deviceId
       : generateDeviceId();
-  return {
-    ...restored,
-    deviceId: validDeviceId,
-    isDemoData: false,
-  };
+  return stripDemoField({ ...restored, deviceId: validDeviceId });
 }
 
-/**
- * Coklu sekme ve on plana donus (visibilitychange/pageshow) kalicilik dinleyicisi.
- * Gercek kullanici verisinin (isDemoData === false) asla demo veriye dusmesine izin vermez.
- */
-export function installStorageForegroundGuard(options: {
-  getLatestState: () => StoredAppState;
-  getLastPersistedRaw: () => string | null;
-  onAdoptExternalRaw: (raw: string) => void;
-  onRepairMissingOrDemoStorage: (currentState: StoredAppState) => void;
-  onDetectUnreadableExternalRaw?: (raw: string) => void;
-  isStorageProtectionLocked?: () => boolean;
-}): () => void {
-  const syncFromStorage = () => {
-    try {
-      const storage = safeLocalStorage();
-      if (!storage) return;
-      const latest = options.getLatestState();
-      const raw = storage.getItem(STORAGE_KEY);
-      if (!raw) {
-        if (latest.isDemoData === false) options.onRepairMissingOrDemoStorage(latest);
-        return;
-      }
-      if (raw === options.getLastPersistedRaw()) return;
-      const parsed = parseStoredAppState(raw, latest);
-      if (!parsed) {
-        quarantineCorruptStoredRaw(raw, storage);
-        options.onDetectUnreadableExternalRaw?.(raw);
-        return;
-      }
-      if (!options.isStorageProtectionLocked?.() && latest.isDemoData === false && parsed.isDemoData === true) {
-        options.onRepairMissingOrDemoStorage(latest);
-        return;
-      }
-      options.onAdoptExternalRaw(raw);
-    } catch {
-      // Depolama erisimi engelliyse sessizce devam et.
-    }
-  };
-
-  const unsubscribe = subscribeCrossTabMessages((message) => {
-    if (message.type === "STATE_UPDATED") syncFromStorage();
-  });
-  const onVisibility = () => {
-    if (typeof document !== "undefined" && document.visibilityState === "visible") {
-      syncFromStorage();
-    }
-  };
-  if (typeof document !== "undefined") {
-    document.addEventListener("visibilitychange", onVisibility);
-  }
-  window.addEventListener("pageshow", syncFromStorage);
-  return () => {
-    unsubscribe();
-    if (typeof document !== "undefined") {
-      document.removeEventListener("visibilitychange", onVisibility);
-    }
-    window.removeEventListener("pageshow", syncFromStorage);
-  };
-}
+export { hydrateStoredAppState, installStorageForegroundGuard } from "./portfolioStoreHydration";

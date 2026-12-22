@@ -177,8 +177,8 @@ describe("Paket 8 — Özel Kategori, Hedef Pill, PWA Otomatik Güncelleme ve 3 
       createdAt: "2026-12-11T10:00:00.000Z",
     });
 
-    const localState = { ...createDefaultState(), isDemoData: false, customCashflowCategories: [localCat] };
-    const remoteState = { ...createDefaultState(), isDemoData: false, customCashflowCategories: [remoteCat] };
+    const localState = { ...createDefaultState(), customCashflowCategories: [localCat] };
+    const remoteState = { ...createDefaultState(), customCashflowCategories: [remoteCat] };
 
     const envelope = await createBackupEnvelope(localState);
     const parsed = await parseAndValidateBackupEnvelope(serializeBackupEnvelope(envelope));

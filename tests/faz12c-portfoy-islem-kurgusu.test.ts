@@ -135,7 +135,12 @@ describe("Faz 12C — İşlem Tabanlı Portföy, WAC & Gerçekleşen Kâr/Zarar"
   });
 
   it("store işlem akışı eski varlığa kademeli alım ekler, satım siler ve kasadan geri yükler", () => {
-    const base = createDefaultState();
+    const base = {
+      ...createDefaultState(),
+      holdings: [
+        { id: "h-2", symbol: "THYAO.IS", name: "Türk Hava Yolları", assetClass: "BIST" as const, currency: "TRY" as const, quantity: "1000", marketValueTry: "320000", costTry: "250000" },
+      ],
+    };
     // Mevcut THYAO.IS (1000 adet, 250000 TL maliyet) uzerine kademeli 500 adet @ 350 TL alim
     const step1 = applyPortfolioTrade(
       base,
@@ -224,7 +229,12 @@ describe("Faz 12C — Tarihsel USD/TRY Kur Servisi", () => {
 
 describe("Faz 12C — Temiz Portföy Ekranı, İşlem & Detay UI", () => {
   it("PortfolioManagerCard manuel Güncel Değer kutusunu kaldırır, + İşlem Ekle ve detay tetikleyicisi sunar", () => {
-    const state = createDefaultState();
+    const state = {
+      ...createDefaultState(),
+      holdings: [
+        { id: "h-2", symbol: "THYAO.IS", name: "Türk Hava Yolları", assetClass: "BIST" as const, currency: "TRY" as const, quantity: "1000", marketValueTry: "320000", costTry: "250000" },
+      ],
+    };
     const html = renderToStaticMarkup(
       createElement(
         PrivacyProvider,

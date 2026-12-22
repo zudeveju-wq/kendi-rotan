@@ -117,7 +117,6 @@ export function addDebtToState(
   return {
     state: {
       ...state,
-      isDemoData: false,
       debts: [...current, created],
       deletedRecords: unmarkDeletedRecords(state.deletedRecords, [
         { kind: "debt", id: created.id },
@@ -145,7 +144,7 @@ export function updateDebtInState(
   });
   const next = [...current];
   next[idx] = updated;
-  return { ...state, isDemoData: false, debts: next };
+  return { ...state, debts: next };
 }
 
 export interface PayDebtOptions {
@@ -192,7 +191,7 @@ export function payDebtInState(
   }
 
   return {
-    state: { ...state, isDemoData: false, debts: nextDebts, cashflows: nextCashflows },
+    state: { ...state, debts: nextDebts, cashflows: nextCashflows },
     effectivePayment: result.effectivePayment,
     paidOff: result.paidOff,
   };
@@ -209,7 +208,7 @@ export function closeDebtEarlyInState(
   if (idx < 0) return state;
   const next = [...current];
   next[idx] = closeDebtEarly(current[idx]!, reason, nowIso);
-  return { ...state, isDemoData: false, debts: next };
+  return { ...state, debts: next };
 }
 
 export function deleteDebtFromState(
@@ -221,7 +220,6 @@ export function deleteDebtFromState(
   if (!current.some((item) => item.id === id)) return state;
   return {
     ...state,
-    isDemoData: false,
     debts: current.filter((item) => item.id !== id),
     deletedRecords: markDeletedRecords(state.deletedRecords, [{ kind: "debt", id }], nowIso),
   };

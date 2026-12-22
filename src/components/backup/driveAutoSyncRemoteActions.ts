@@ -1,5 +1,4 @@
 import type { MutableRefObject } from "react";
-import { isDemoDataActive } from "@/components/dashboard/demoDataMode";
 import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 import { beginVersionBusy, endVersionBusy } from "@/components/pwa/versionBusyGuard";
 import {
@@ -91,7 +90,7 @@ export async function runLoadNewerRemoteBackup(deps: DriveAutoSyncRemoteDeps): P
     const resolvedModifiedTime =
       capturedModifiedTime ?? deps.newerRemoteBackup?.modifiedTime ?? envelope.exportedAt;
     const resolvedChecksum = capturedChecksum ?? envelope.checksumSha256;
-    if (isDemoDataActive(currentState) || !hasPersonalVaultData(currentState)) {
+    if (!hasPersonalVaultData(currentState)) {
       const nextSignature = buildStateChangeSignature({ ...currentState, ...envelope.payload });
       if (deps.onRestoreRef.current(envelope.payload) === false) {
         deps.setRemoteActionError(STORAGE_QUOTA_RESTORE_WARNING);

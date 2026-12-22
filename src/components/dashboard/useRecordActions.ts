@@ -70,10 +70,10 @@ export function useRecordActions(
       if (!preview.undo) {
         return;
       }
-      stateRef.current = preview.state;
-      setState((prev) => transform(prev).state);
       lastUndoRef.current = preview.undo;
       setLastUndo(preview.undo);
+      stateRef.current = preview.state;
+      setState((prev) => transform(prev).state);
     },
     [setState, stateRef],
   );
@@ -125,7 +125,6 @@ export function useRecordActions(
           fxAtTradeDate: prev.usdTryRate,
           portfolioId,
         }),
-        isDemoData: false,
       }));
     },
     [applyAtomic, createLocalId],

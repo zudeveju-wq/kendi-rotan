@@ -91,7 +91,6 @@ describe("KR-KASA-TUTAR-01-R1 · Hata gizliliği ve demo modunda ilk aylık kay�
     };
     let state: StoredAppState = {
       ...createDefaultState(),
-      isDemoData: false,
       holdings: [],
       cashflows: [entry],
       recurringTemplates: [],
@@ -200,16 +199,15 @@ describe("KR-KASA-TUTAR-01-R1 · Hata gizliliği ve demo modunda ilk aylık kay�
     expect(document.body.querySelector('[data-testid="cashflow-add-sheet"] [role="alert"]')).toBeNull();
   });
 
-  it("demo modunda geçersiz 1.500 formda hata verir, demo onayı açmaz; Vazgeç ve Temiz Başla / Yanına Ekle ilk aylık gideri korur", async () => {
+  it("boş başlangıçta geçersiz 1.500 formda hata verir, toast açmaz; geçerli 123,45 tek adımda kaydedilir", async () => {
     const showToast = vi.fn();
     let ctx!: { store: StoreApi; feedback: FeedbackApi };
     await mountFeedbackHarness((c) => {
       ctx = c;
     }, showToast);
 
-    expect(ctx.store.isDemoData).toBe(true);
-    const demoCashflowCount = ctx.store.state.cashflows.length;
-    const demoTemplateCount = (ctx.store.state.recurringTemplates ?? []).length;
+    expect(ctx.store.state.cashflows).toHaveLength(0);
+    expect(ctx.store.state.recurringTemplates ?? []).toHaveLength(0);
 
     const mountSheet = async (onClose: () => void) => {
       const host = document.createElement("div");
@@ -231,7 +229,7 @@ describe("KR-KASA-TUTAR-01-R1 · Hata gizliliği ve demo modunda ilk aylık kay�
       return root;
     };
 
-    // 1) Demo modunda geçersiz 1.500 → formda hata, demo onayı açılmaz, toast yok
+    // 1) Geçersiz 1.500 → formda hata, toast yok, kayıt eklenmez
     let closed = 0;
     const r1 = await mountSheet(() => {
       closed += 1;
@@ -247,67 +245,43 @@ describe("KR-KASA-TUTAR-01-R1 · Hata gizliliği ve demo modunda ilk aylık kay�
       btn1.click();
     });
     expect(closed).toBe(0);
-    expect(ctx.feedback.demoConfirmOpen).toBe(false);
     expect(showToast).not.toHaveBeenCalled();
-    expect(ctx.store.isDemoData).toBe(true);
-    expect(ctx.store.state.cashflows).toHaveLength(demoCashflowCount);
-    expect(ctx.store.state.recurringTemplates ?? []).toHaveLength(demoTemplateCount);
+    expect(ctx.store.state.cashflows).toHaveLength(0);
+    expect(ctx.store.state.recurringTemplates ?? []).toHaveLength(0);
     expect(document.body.querySelector('[data-testid="cashflow-add-sheet"] [role="alert"]')?.textContent).toContain("1500,00");
-
-    // 2) Geçerli 123,45 aylık gider → Vazgeç hiçbir şeyi değiştirmemeli
-    await act(async () => {
-      setInputValue(amt1, "123,45");
-    });
-    await act(async () => {
-      btn1.click();
-    });
-    expect(ctx.feedback.demoConfirmOpen).toBe(true);
-    act(() => ctx.feedback.cancelDemoConfirm());
-    expect(ctx.feedback.demoConfirmOpen).toBe(false);
-    expect(ctx.store.isDemoData).toBe(true);
-    expect(ctx.store.state.cashflows).toHaveLength(demoCashflowCount);
-    expect(ctx.store.state.recurringTemplates ?? []).toHaveLength(demoTemplateCount);
     await act(async () => r1.unmount());
 
-    // 3) Temiz Başla → tek onayla tam 1 yeni gider (123.45) + 1 yeni şablon (123.45), örnekler temiz
+    // 2) Geçerli 123,45 aylık gider → demo sorusu olmadan tek adımda 1 gider + 1 şablon
     const r2 = await mountSheet(() => undefined);
     await act(async () => {
       document.body.querySelector<HTMLInputElement>('[data-testid="cashflow-repeat-monthly"]')!.click();
       setInputValue(document.body.querySelector<HTMLInputElement>('[data-testid="cashflow-amount-input"]')!, "123,45");
-      setInputValue(document.body.querySelector<HTMLInputElement>('[data-testid="cashflow-note-input"]')!, "Demo Temiz Aylık");
+      setInputValue(document.body.querySelector<HTMLInputElement>('[data-testid="cashflow-note-input"]')!, "İlk Aylık Gider");
     });
     await act(async () => {
       document.body.querySelector<HTMLButtonElement>('[data-testid="cashflow-submit-btn"]')!.click();
     });
-    expect(ctx.feedback.demoConfirmOpen).toBe(true);
-    act(() => ctx.feedback.confirmCleanStart());
-    expect(ctx.store.isDemoData).toBe(false);
     expect(ctx.store.state.cashflows).toHaveLength(1);
     expect(ctx.store.state.cashflows[0]?.amount).toBe("123.45");
     expect(ctx.store.state.recurringTemplates ?? []).toHaveLength(1);
     expect(ctx.store.state.recurringTemplates?.[0]?.revisions[0]?.amount).toBe("123.45");
     await act(async () => r2.unmount());
 
-    // 4) Demo'ya dön → Örneklerin Yanına Ekle → örnekler korunur + 1 yeni gider + 1 yeni şablon
-    act(() => ctx.store.resetToDemo());
-    expect(ctx.store.isDemoData).toBe(true);
+    // 3) Mevcut kaydın yanına ek aylık gider → önceki korunur + 1 yeni gider + 1 yeni şablon
     const r3 = await mountSheet(() => undefined);
     await act(async () => {
       document.body.querySelector<HTMLInputElement>('[data-testid="cashflow-repeat-monthly"]')!.click();
       setInputValue(document.body.querySelector<HTMLInputElement>('[data-testid="cashflow-amount-input"]')!, "123,45");
-      setInputValue(document.body.querySelector<HTMLInputElement>('[data-testid="cashflow-note-input"]')!, "Demo Yanına Aylık");
+      setInputValue(document.body.querySelector<HTMLInputElement>('[data-testid="cashflow-note-input"]')!, "İkinci Aylık Gider");
     });
     await act(async () => {
       document.body.querySelector<HTMLButtonElement>('[data-testid="cashflow-submit-btn"]')!.click();
     });
-    expect(ctx.feedback.demoConfirmOpen).toBe(true);
-    act(() => ctx.feedback.confirmKeepDemo());
-    expect(ctx.store.isDemoData).toBe(false);
-    expect(ctx.store.state.cashflows).toHaveLength(demoCashflowCount + 1);
-    const added = ctx.store.state.cashflows.find((c) => c.note === "Demo Yanına Aylık");
+    expect(ctx.store.state.cashflows).toHaveLength(2);
+    const added = ctx.store.state.cashflows.find((c) => c.note === "İkinci Aylık Gider");
     expect(added?.amount).toBe("123.45");
-    expect(ctx.store.state.recurringTemplates ?? []).toHaveLength(demoTemplateCount + 1);
-    const addedTpl = (ctx.store.state.recurringTemplates ?? []).find((t) => t.note === "Demo Yanına Aylık");
+    expect(ctx.store.state.recurringTemplates ?? []).toHaveLength(2);
+    const addedTpl = (ctx.store.state.recurringTemplates ?? []).find((t) => t.note === "İkinci Aylık Gider");
     expect(addedTpl?.revisions[0]?.amount).toBe("123.45");
     await act(async () => r3.unmount());
   });

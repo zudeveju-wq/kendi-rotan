@@ -203,12 +203,10 @@ export function ToolsLegalGroup() {
 export function ToolsDataImportGroup({
   state,
   onCommitBulkAssets,
-  onResetToDemo,
   onClearAll,
 }: {
   state: StoredAppState;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
-  onResetToDemo: () => void;
   onClearAll: () => void;
 }) {
   return (
@@ -227,14 +225,6 @@ export function ToolsDataImportGroup({
       <div className="space-y-2 border-t border-slate-100 pt-3">
         <p className="text-xs text-slate-600">{tr.tools.dataControls.resetHint}</p>
         <div className="flex flex-wrap gap-2">
-          <InlineConfirmButton
-            label={tr.tools.dataControls.resetToDemoBtn}
-            confirmLabel={tr.tools.dataControls.resetToDemoConfirm}
-            onConfirm={onResetToDemo}
-            testId="tools-reset-demo-btn"
-            confirmTestId="tools-reset-demo-confirm"
-            className="kr-btn-secondary kr-touch-btn text-xs"
-          />
           <InlineConfirmButton
             label={tr.tools.dataControls.clearAllBtn}
             confirmLabel={tr.tools.dataControls.clearAllConfirm}

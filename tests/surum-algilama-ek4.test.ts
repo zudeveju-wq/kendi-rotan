@@ -73,14 +73,12 @@ describe("KR-PWA-SURUM-01-EK4 kabul testleri: T05-CSV ve BES-FORM-LOCK-2", () =>
 
     const toastRef: { current: ActionToastItem | null } = { current: null };
     let api: ReturnType<typeof useDashboardFeedbackActions> | null = null;
-    let storeApi: ReturnType<typeof usePortfolioStore> | null = null;
 
     function CsvHarness({ viaQuickEntry = false }: { viaQuickEntry?: boolean }) {
       const store = usePortfolioStore();
       const { toast, showToast } = useActionToast();
       const fb = useDashboardFeedbackActions(store, showToast);
       toastRef.current = toast;
-      storeApi = store;
       api = fb;
       if (viaQuickEntry) {
         return React.createElement(QuickEntryPanel, { onCommitBulkAssets: fb.addBulkAssets });
@@ -92,23 +90,19 @@ describe("KR-PWA-SURUM-01-EK4 kabul testleri: T05-CSV ve BES-FORM-LOCK-2", () =>
       });
     }
 
-    // 1) CSV demo onayi -> tam 1 basari bildirimi (toast-1) ve panel metni ("CSV'den aktarıldı")
-    const hostDemo = mount(React.createElement(ActionToastProvider, null, React.createElement(CsvHarness)));
-    expect(storeApi!.isDemoData).toBe(true);
+    // 1) CSV boş başlangıçta tek adımda -> tam 1 basari bildirimi (toast-1) ve panel metni ("CSV'den aktarıldı")
+    const hostFirst = mount(React.createElement(ActionToastProvider, null, React.createElement(CsvHarness)));
     await act(async () => {
-      hostDemo.querySelector<HTMLButtonElement>('[data-testid="csv-commit-button"]')!.click();
+      hostFirst.querySelector<HTMLButtonElement>('[data-testid="csv-commit-button"]')!.click();
       await Promise.resolve();
     });
-    expect(api!.demoConfirmOpen).toBe(true);
-    await act(async () => { api!.confirmCleanStart(); await Promise.resolve(); });
     expect(toastRef.current?.id).toBe("toast-1");
     expect(toastRef.current?.tone).toBe("success");
     expect(toastRef.current?.message).toContain("CSV'den aktarıldı");
     expect(document.body.querySelector('[data-testid="action-toast-message"]')?.textContent).toContain("CSV'den aktarıldı");
 
-    // 2) CSV normal kayit (demo kapali) -> tam 1 basari bildirimi (yeni provider -> toast-1)
+    // 2) CSV ikinci kayit -> tam 1 basari bildirimi (yeni provider -> toast-1)
     const hostNormal = mount(React.createElement(ActionToastProvider, null, React.createElement(CsvHarness)));
-    expect(storeApi!.isDemoData).toBe(false);
     await act(async () => {
       hostNormal.querySelector<HTMLButtonElement>('[data-testid="csv-commit-button"]')!.click();
       await Promise.resolve();

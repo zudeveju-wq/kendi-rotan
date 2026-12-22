@@ -73,7 +73,6 @@ function makeRealState(): StoredAppState {
   return {
     ...base,
     deviceId: "44444444-4444-4444-8444-444444444444",
-    isDemoData: false,
     holdings: [
       {
         id: "h-sec-1",

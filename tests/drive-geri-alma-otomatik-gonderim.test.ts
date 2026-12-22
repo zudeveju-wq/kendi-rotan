@@ -35,7 +35,6 @@ function makeState(usdTryRate: string): StoredAppState {
   return {
     ...createDefaultState(),
     deviceId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-    isDemoData: false,
     usdTryRate,
     holdings: [
       {

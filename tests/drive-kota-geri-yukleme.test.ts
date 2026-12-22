@@ -40,7 +40,6 @@ function buildRealState(): StoredAppState {
   return {
     ...createDefaultState(),
     version: 1,
-    isDemoData: false,
     deviceId: "11111111-1111-4111-8111-111111111111",
     usdTryRate: "35.00",
     holdings: [],
@@ -64,7 +63,6 @@ function buildDemoState(): StoredAppState {
   return {
     ...createDefaultState(),
     version: 1,
-    isDemoData: true,
     deviceId: "11111111-1111-4111-8111-111111111111",
     usdTryRate: "35.00",
   };

@@ -26,7 +26,8 @@ import { DashboardSyncBadge } from "./DashboardSyncBadge";
 import { DriveSyncAttentionBar, openBackupSettingsSection } from "./DriveSyncAttentionBar";
 import { MarketRefreshBadge } from "./MarketRefreshBadge";
 import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays";
-import { DemoDataBanner } from "./DemoDataBanner";
+import { LEGACY_DEMO_MIGRATION_TOAST } from "./demoDataMode";
+import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE } from "./externalAdoptionSignal";
 import { StorageProtectionBanner } from "./StorageProtectionBanner";
 import { useVersionMonitor } from "@/components/pwa/useVersionMonitor";
 import { useDeferredOnCurrentVersion } from "@/components/pwa/useDeferredOnCurrentVersion";
@@ -54,7 +55,10 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
   const [activePortfolioId, setActivePortfolioId] = useState<PortfolioFilterId>(PORTFOLIO_FILTER_ALL);
   const [portfolioTimeframe, setPortfolioTimeframe] = useState<ChartTimeframe>("1A");
   const { showToast } = useActionToast();
-  const store = usePortfolioStore();
+  const store = usePortfolioStore({
+    onDemoMigrated: () => showToast(LEGACY_DEMO_MIGRATION_TOAST, "info"),
+    onUnadoptedWriteBlocked: () => showToast(EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, "info"),
+  });
   const feedback = useDashboardFeedbackActions(store, showToast);
   const {
     state, hydrated, pricesReady, reconciledHoldings, cashflowModels,
@@ -75,7 +79,6 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
   const hasOpenDraftUi =
     quickAddOpen ||
     overviewSheet !== null ||
-    feedback.demoConfirmOpen ||
     driveAutoSync.pendingRemotePreview !== null;
   const versionSignal = useVersionMonitor({
     hasOpenUi: hasOpenDraftUi,
@@ -90,12 +93,11 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
   useWidgetUrlNavigation({ initialTab, isVaultLocked: false, setActiveTab, setOverviewSheet, setQuickAddOpen });
   useMobileBackGuard({
     isAndroidApp,
-    hasOpenOverlay: quickAddOpen || overviewSheet !== null || feedback.demoConfirmOpen,
+    hasOpenOverlay: quickAddOpen || overviewSheet !== null,
     activeTab,
     onCloseTopOverlay: () => {
       if (quickAddOpen) return setQuickAddOpen(false);
       if (overviewSheet !== null) return setOverviewSheet(null);
-      if (feedback.demoConfirmOpen) return feedback.cancelDemoConfirm();
       if (typeof document !== "undefined") {
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
       }
@@ -164,9 +166,6 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
         ) : null}
         {hydrated && store.storageProtectionLocked ? (
           <StorageProtectionBanner onOpenBackupSettings={openSyncPanel} />
-        ) : null}
-        {hydrated && store.isDemoData && !store.storageProtectionLocked ? (
-          <DemoDataBanner onClearDemoAndStart={feedback.clearDemoAndStart} />
         ) : null}
 
         {!hydrated || !pricesReady ? (
@@ -295,7 +294,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 state={state} displayCurrency={displayCurrency}
                 isAndroidApp={isAndroidApp}
                 onToggleCurrency={store.toggleCurrency}
-                onResetToDemo={feedback.resetToDemo} onClearAll={feedback.clearAllData}
+                onClearAll={feedback.clearAllData}
                 onRestoreState={feedback.restoreState}
                 onCommitBulkAssets={feedback.addBulkAssets} driveAutoSync={driveAutoSync}
                 storageProtectionLocked={store.storageProtectionLocked}
@@ -326,10 +325,6 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
         onDeleteQuickEntry={feedback.deleteQuickEntry} onCommitBulkAssets={feedback.addBulkAssets}
         onCreatePortfolio={feedback.createPortfolio}
         onCreatedPortfolio={(created) => setActivePortfolioId(created.id)}
-        demoConfirmOpen={feedback.demoConfirmOpen}
-        onConfirmDemoCleanStart={feedback.confirmCleanStart}
-        onConfirmDemoKeep={feedback.confirmKeepDemo}
-        onCancelDemoConfirm={feedback.cancelDemoConfirm}
       />
     </div>
   );

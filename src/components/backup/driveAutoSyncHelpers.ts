@@ -18,7 +18,6 @@ export function isBrowserOnline(): boolean {
 
 export function buildStateChangeSignature(state: StoredAppState): string {
   return JSON.stringify({
-    isDemoData: state.isDemoData === true,
     portfolios: state.portfolios ?? [],
     holdings: state.holdings.map((h) => ({
       id: h.id,

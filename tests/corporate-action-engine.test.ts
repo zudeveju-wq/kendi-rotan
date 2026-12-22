@@ -285,7 +285,7 @@ describe("Kurumsal işlem motoru (bedelsiz / bölünme / bedelli)", () => {
       unitPrice: "55.00",
     };
 
-    const baseState = { ...createDefaultState(), isDemoData: false, holdings: [legacyHolding] };
+    const baseState = { ...createDefaultState(), holdings: [legacyHolding] };
     // Eski yedekte corporateActions yok -> hatasız açılmalı
     const legacyEnv = await createBackupEnvelope(baseState);
     const parsedLegacy = await parseAndValidateBackupEnvelope(serializeBackupEnvelope(legacyEnv));

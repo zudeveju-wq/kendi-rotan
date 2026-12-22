@@ -68,12 +68,7 @@ test.describe("Kritik Akış Trace Smoke (Mobil + Masaüstü)", () => {
     await expect(page.getByTestId("trade-impact-preview")).toContainText("WAC");
     await page.getByTestId("trade-entry-submit").click();
     await expect(tradeSheet).toBeHidden();
-
-    const demoConfirm = page.getByTestId("demo-start-confirm-dialog");
-    if (await demoConfirm.isVisible().catch(() => false)) {
-      await page.getByTestId("demo-confirm-clean-start").click();
-      await expect(demoConfirm).toBeHidden();
-    }
+    await expect(page.getByTestId("demo-start-confirm-dialog")).toHaveCount(0);
 
     // Portföy listesinde görünür ve toplam değerde NaN / undefined oluşmaz
     await openTab(page, "Varlıklarım");

@@ -74,7 +74,6 @@ function makeRealState(overrides: Partial<StoredAppState> = {}): StoredAppState 
   return {
     ...base,
     deviceId: "55555555-5555-4555-8555-555555555555",
-    isDemoData: false,
     usdTryRate: "39.80",
     holdings: [
       {

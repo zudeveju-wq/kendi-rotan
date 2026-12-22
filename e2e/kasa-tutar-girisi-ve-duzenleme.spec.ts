@@ -133,26 +133,15 @@ test.describe("KR-KASA-TUTAR-01-R3 · İlk ay tek sayım, gizlilik, düzenleme v
     await expect(addAlert).not.toContainText("987.654");
     await expectNoOverflow(page);
 
-    // 2) Geçerli 123,45 aylık gider → Vazgeç hiçbir şeyi değiştirmemeli
+    // 2) Geçerli 123,45 aylık gider → demo onayı çıkmadan tek adımda 1 gider (123.45) + 1 bağlı şablon → görünür Gider 123,45, Net -123,45
     await page.getByTestId("cashflow-amount-input").fill("123,45");
-    await page.getByTestId("cashflow-note-input").fill("Demo Aylık Gider");
+    await page.getByTestId("cashflow-note-input").fill("İlk Aylık Gider");
     await page.getByTestId("cashflow-submit-btn").click();
-    await expect(page.getByTestId("demo-confirm-cancel")).toBeVisible();
-    await page.getByTestId("demo-confirm-cancel").click();
-    await expect(page.getByTestId("demo-confirm-cancel")).toBeHidden();
-    expect((await readStore(page)).cashflows.some((c) => c.note === "Demo Aylık Gider")).toBe(false);
-
-    // 3) Temiz Başla → tek onayla tam 1 gider (123.45) + 1 bağlı şablon → görünür Gider 123,45, Net -123,45
-    await page.getByTestId("budget-add-cashflow-btn").click();
-    await page.getByTestId("cashflow-repeat-monthly").check();
-    await page.getByTestId("cashflow-amount-input").fill("123,45");
-    await page.getByTestId("cashflow-note-input").fill("Demo Temiz Gider");
-    await page.getByTestId("cashflow-submit-btn").click();
-    await page.getByTestId("demo-confirm-clean-start").click();
+    await expect(page.getByTestId("demo-start-confirm-dialog")).toHaveCount(0);
 
     await expect.poll(async () => (await readStore(page)).cashflows.length).toBe(1);
     const cleanStore = await readStore(page);
-    expect(cleanStore.isDemoData).toBe(false);
+    expect(cleanStore.isDemoData).toBeUndefined();
     expect(cleanStore.cashflows[0]?.amount).toBe("123.45");
     expect(cleanStore.recurringTemplates).toHaveLength(1);
     expect(cleanStore.recurringTemplates[0]?.firstOccurrenceCashflowId).toBe(cleanStore.cashflows[0]?.id);
@@ -285,7 +274,7 @@ test.describe("KR-KASA-TUTAR-01-R3 · İlk ay tek sayım, gizlilik, düzenleme v
     }
   });
 
-  test("demo modunda Örneklerin Yanına Ekle tek onayla örnekleri korur + 1 bağlı gider/şablon ekler", async ({
+  test("boş başlangıçta aylık gider demo onayı olmadan tek adımda kaydedilir ve F5 sonrası korunur", async ({
     page,
   }) => {
     await page.clock.install({ time: new Date("2026-12-14T12:00:00.000Z") });
@@ -296,17 +285,17 @@ test.describe("KR-KASA-TUTAR-01-R3 · İlk ay tek sayım, gizlilik, düzenleme v
     await page.getByTestId("budget-add-cashflow-btn").click();
     await page.getByTestId("cashflow-repeat-monthly").check();
     await page.getByTestId("cashflow-amount-input").fill("123,45");
-    await page.getByTestId("cashflow-note-input").fill("Demo Yanına Gider");
+    await page.getByTestId("cashflow-note-input").fill("Tek Adım Aylık Gider");
     await page.getByTestId("cashflow-submit-btn").click();
-    await page.getByTestId("demo-confirm-keep-demo").click();
+    await expect(page.getByTestId("demo-start-confirm-dialog")).toHaveCount(0);
 
     await expect
-      .poll(async () => (await readStore(page)).cashflows.some((c) => c.note === "Demo Yanına Gider"))
+      .poll(async () => (await readStore(page)).cashflows.some((c) => c.note === "Tek Adım Aylık Gider"))
       .toBe(true);
     const keepStore = await readStore(page);
-    expect(keepStore.isDemoData).toBe(false);
-    const added = keepStore.cashflows.find((c) => c.note === "Demo Yanına Gider");
-    const addedTpl = keepStore.recurringTemplates.find((t) => t.note === "Demo Yanına Gider");
+    expect(keepStore.isDemoData).toBeUndefined();
+    const added = keepStore.cashflows.find((c) => c.note === "Tek Adım Aylık Gider");
+    const addedTpl = keepStore.recurringTemplates.find((t) => t.note === "Tek Adım Aylık Gider");
     expect(added?.amount).toBe("123.45");
     expect(addedTpl?.revisions[0]?.amount).toBe("123.45");
     expect(addedTpl?.firstOccurrenceCashflowId).toBe(added?.id);
