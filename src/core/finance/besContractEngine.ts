@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { BES_MONEY_SCALE, summarizeBesWeights } from "./besAllocationBasket";
-import { BES_STATE_MATCH_RATE } from "./besEngine";
+import { getBesStateMatchRateForYear, resolveBesAnnualGrossMinWage } from "./besYearRules";
 import {
   calculateBesSettlementDate,
   calculateContractContributionPlan as buildContributionPlan,
@@ -40,7 +40,6 @@ import {
 
 const ZERO = new Decimal(0);
 const HUNDRED = new Decimal(100);
-const MATCH_RATE = new Decimal(BES_STATE_MATCH_RATE);
 
 export * from "./besContractTypes";
 export {
@@ -294,9 +293,15 @@ export function calculateContractVesting(input: {
 export function summarizePersonAnnualBesCap(
   input: BesPersonAnnualCapInput,
 ): BesPersonAnnualCapSummary {
-  const minWage = requirePositiveDecimal(input.annualGrossMinimumWage, "Yıllık brüt asgari ücret");
+  const stateMatchRate = getBesStateMatchRateForYear(input.year);
+  const matchRate = new Decimal(stateMatchRate);
+  const wageResolution = resolveBesAnnualGrossMinWage({
+    year: input.year,
+    storedAnnualGrossMinimumWage: input.annualGrossMinimumWage,
+  });
+  const minWage = new Decimal(wageResolution.annualGrossMinimumWage);
   const annualStateMatchCap = minWage
-    .mul(MATCH_RATE)
+    .mul(matchRate)
     .toDecimalPlaces(BES_MONEY_SCALE, Decimal.ROUND_HALF_UP);
   const totalsByContract = new Map<string, Decimal>();
   for (const contract of input.contracts) {
@@ -319,7 +324,7 @@ export function summarizePersonAnnualBesCap(
       (totalsByContract.get(entry.contractId) ?? ZERO).plus(amount),
     );
   }
-  const rawStateMatch = totalContribution.mul(MATCH_RATE);
+  const rawStateMatch = totalContribution.mul(matchRate);
   const eligibleStateMatch = Decimal.min(rawStateMatch, annualStateMatchCap);
   const cappedOutStateMatch = rawStateMatch.minus(eligibleStateMatch);
   const remainingStateMatchCap = Decimal.max(ZERO, annualStateMatchCap.minus(eligibleStateMatch));
@@ -330,6 +335,9 @@ export function summarizePersonAnnualBesCap(
 
   return {
     year: input.year ?? null,
+    stateMatchRate,
+    resolvedWageYear: wageResolution.resolvedFromYear,
+    isWageFallback: wageResolution.isFallbackToLatest,
     annualGrossMinimumWage: formatScale(minWage, BES_MONEY_SCALE),
     annualContributionLimitTry: formatScale(minWage, BES_MONEY_SCALE),
     annualStateMatchCapTry: formatScale(annualStateMatchCap, BES_MONEY_SCALE),
@@ -352,6 +360,7 @@ export function summarizePersonAnnualBesCap(
 export function calculateContractContributionPlan(input: {
   contract: BesContract;
   contributionDate: string;
+  paymentDate?: string;
   amountTry: DecimalInput;
   unitPricesBySymbol?: Record<string, DecimalInput | null | undefined>;
   fundNamesBySymbol?: Record<string, string>;

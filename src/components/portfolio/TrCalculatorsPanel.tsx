@@ -2,15 +2,16 @@
 
 import React, { useMemo, useState } from "react";
 import type { BulkHoldingCommitInput } from "@/components/dashboard/bulkAssetCommit";
+import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import { SimpleCsvImportPanel } from "@/components/entry/SimpleCsvImportPanel";
 import type { BulkCommitOptions, BulkCommitStatus } from "@/components/entry/csvCommitOutcome";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
 import { tr } from "@/content/tr";
 import {
-  BES_2026_ANNUAL_GROSS_MIN_WAGE,
   calculateBesContribution,
   calculateIpoCeilingScenarios,
   calculateRealPortfolioReturn,
+  getBesAnnualGrossMinWageForYear,
   getBesVestingRate,
   type CsvGroupHoldingLike,
   type CustomPortfolio,
@@ -50,9 +51,12 @@ export function TrCalculatorsPanel({
   const [ipoDays, setIpoDays] = useState("5");
   const [ipoComm, setIpoComm] = useState("0.001");
 
-  // BES %20 (2026) state
+  // BES %20 yillik tavan state
+  const currentYear = Number(getTodayIsoDate().slice(0, 4));
   const [besAmount, setBesAmount] = useState("60000");
-  const [besMinWage, setBesMinWage] = useState(BES_2026_ANNUAL_GROSS_MIN_WAGE);
+  const [besMinWage, setBesMinWage] = useState(
+    () => getBesAnnualGrossMinWageForYear(currentYear).annualGrossMinimumWage,
+  );
   const [besPrior, setBesPrior] = useState("0");
   const [besYears, setBesYears] = useState("4");
   const [besRetired, setBesRetired] = useState(false);
@@ -85,13 +89,14 @@ export function TrCalculatorsPanel({
         contributionAmount: besAmount,
         annualGrossMinimumWage: besMinWage,
         priorYearContributions: besPrior,
+        year: currentYear,
       });
       const vestingRate = getBesVestingRate(besYears, besRetired);
       return { ok: true as const, calc, vestingRate };
     } catch (err) {
       return { ok: false as const, error: (err as Error).message };
     }
-  }, [besAmount, besMinWage, besPrior, besYears, besRetired]);
+  }, [besAmount, besMinWage, besPrior, besYears, besRetired, currentYear]);
 
   const cpiState = useMemo(() => {
     try {

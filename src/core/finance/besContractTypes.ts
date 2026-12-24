@@ -117,12 +117,15 @@ export interface BesContractAnnualContributionSummary {
 export interface BesPersonAnnualCapInput {
   contracts: ReadonlyArray<Pick<BesContract, "id" | "provider" | "label">>;
   contributionsInYear: ReadonlyArray<BesAnnualContributionEntry>;
-  annualGrossMinimumWage: DecimalInput;
+  annualGrossMinimumWage?: DecimalInput;
   year?: number;
 }
 
 export interface BesPersonAnnualCapSummary {
   year: number | null;
+  stateMatchRate: NumericString;
+  resolvedWageYear: number;
+  isWageFallback: boolean;
   annualGrossMinimumWage: NumericString;
   annualContributionLimitTry: NumericString;
   annualStateMatchCapTry: NumericString;

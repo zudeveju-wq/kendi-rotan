@@ -3,7 +3,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Faz3Dashboard } from "@/components/dashboard/Faz3Dashboard";
-import { createDefaultState, STORAGE_KEY } from "@/components/dashboard/portfolioStoreDefaults";
+import { createDefaultState, getTodayIsoDate, STORAGE_KEY } from "@/components/dashboard/portfolioStoreDefaults";
 import { usePortfolioStore } from "@/components/dashboard/usePortfolioStore";
 import { BesContractsSection } from "@/components/portfolio/BesContractsSection";
 import { pickBesActions } from "@/components/portfolio/besUiHelpers";
@@ -300,7 +300,7 @@ describe("BES V2 — Adım 2: Sade Sözleşme Bazlı Arayüz ve Entegrasyon", ()
   });
 
   it("Gizlilik Modu tüm BES TL tutarlarını maskeler ve Faz3Dashboard açılışta vadesi gelen düzenli ödemeyi idempotent senkronlar", async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayIsoDate();
     const contract = createBesContract({
       id: "c-due",
       provider: "AgeSA",

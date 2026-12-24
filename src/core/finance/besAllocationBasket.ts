@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import type { AssetClass, AssetSubType } from "./assetClasses";
-import { BES_STATE_MATCH_RATE } from "./besEngine";
+import { getBesStateMatchRateForDate } from "./besYearRules";
 import { parseFiniteDecimal } from "./fireEngine";
 import type { DecimalInput } from "./index";
 import { formatScale, requireIsoDate, requirePositiveDecimal, requireSymbolOrId } from "./trValidation";
@@ -8,7 +8,6 @@ import type { CurrencyCode, NumericString } from "./types";
 
 const ZERO = new Decimal(0);
 const HUNDRED = new Decimal(100);
-const MATCH_RATE = new Decimal(BES_STATE_MATCH_RATE);
 
 export const BES_MONEY_SCALE = 2;
 export const BES_SHARE_SCALE = 6;
@@ -258,6 +257,7 @@ function buildStateLine(
   katki: Decimal,
   funds: ReadonlyArray<PreparedFund>,
   state: BesStateContributionInput | undefined,
+  matchRate: Decimal,
 ): BesAllocationSlice | null {
   if (!state) {
     throw new Error("Devlet katkısı için fon sembolü ve birim fiyatı girilmelidir.");
@@ -266,13 +266,13 @@ function buildStateLine(
   if (funds.some((fund) => fund.symbol === symbol)) {
     throw new Error("Devlet katkısı fonu dağılım listesinde tekrar edemez.");
   }
-  const amount = katki.mul(MATCH_RATE).toDecimalPlaces(BES_MONEY_SCALE, Decimal.ROUND_HALF_UP);
+  const amount = katki.mul(matchRate).toDecimalPlaces(BES_MONEY_SCALE, Decimal.ROUND_HALF_UP);
   const priceDate = state.priceDate ? requireIsoDate(state.priceDate, "Devlet katkısı fiyat tarihi") : null;
   return toSlice(
     {
       symbol,
       name: state.name?.trim() || symbol,
-      weight: MATCH_RATE.mul(HUNDRED),
+      weight: matchRate.mul(HUNDRED),
       unitPrice: readUnitPrice(state.unitPrice, "Devlet katkısı birim fiyatı"),
       priceDate,
     },
@@ -285,6 +285,8 @@ export function calculateMonthlyBesContribution(
   input: BesMonthlyContributionInput,
 ): BesMonthlyContributionPlan {
   const contributionDate = requireIsoDate(input.contributionDate, "Katkı tarihi");
+  const stateMatchRate = getBesStateMatchRateForDate(contributionDate);
+  const matchRate = new Decimal(stateMatchRate);
   const katki = readMoney(input.katkiTL, "Katkı tutarı");
   const funds = prepareFunds(input.funds);
   const amounts = allocateTry(katki, funds.map((fund) => fund.weight));
@@ -294,12 +296,12 @@ export function calculateMonthlyBesContribution(
     throw new Error("Katkı dağıtımı kuruş mutabakatını sağlamadı.");
   }
   const stateContributionLine = input.includeStateContribution
-    ? buildStateLine(katki, funds, input.stateContribution)
+    ? buildStateLine(katki, funds, input.stateContribution, matchRate)
     : null;
   return {
     contributionDate,
     katkiTL: formatScale(katki, BES_MONEY_SCALE),
-    stateMatchRate: BES_STATE_MATCH_RATE,
+    stateMatchRate,
     stateMatchTry: formatScale(stateContributionLine ? new Decimal(stateContributionLine.amountTry) : ZERO, BES_MONEY_SCALE),
     participantTotalTry: formatScale(participantTotal, BES_MONEY_SCALE),
     lines,

@@ -382,6 +382,7 @@ export function settlePendingBesContributionToState(
   const plan = calculateContractContributionPlan({
     contract,
     contributionDate: input.asOfDate,
+    paymentDate: settledItem.paymentDate,
     amountTry: settledItem.amountTry,
     unitPricesBySymbol: input.unitPricesBySymbol,
     fundNamesBySymbol: input.fundNamesBySymbol,

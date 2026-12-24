@@ -33,7 +33,7 @@
    - Yalnız şablona bağlı ilk işlem başlangıç ayı içinde taşınabilir. Bağımsız işlemlerin ayı değiştirilebilir. Örnek kabul ölçütü, Aralık ayında 123,45 TL tutarını 234,56 TL yaptıktan sonra Ocakta 123,45 TL görülmesidir. Tarih hatası için DESIGN.md §3, veri bağı için MIMARI_ANAYASA.md §2 geçerlidir.
 4. **Gizlilik Modu (`****`):** Tek dokunuşla tüm parasal tutarları `****` olarak maskeler (toplu taşıma, ekran paylaşımı ve yan göz koruması); oran ve yüzdeler isteğe bağlı görünür kalabilir.
 5. **Temettü Takibi:** Hisse/ETF temettü ödemeleri, yıllık temettü verimi, aylık ortalama pasif gelir projeksiyonu ve FIRE hedefine katkısı izlenir.
-6. **BES %30 Devlet Katkısı:** Bireysel Emeklilik katkı payları üzerinden %30 devlet katkısı, yıllık brüt asgari ücret tavanı ve hak ediş oranları hesaplanır.
+6. **BES Devlet Katkısı:** Bireysel Emeklilik katkı payları üzerinden ödeme yılına göre devlet katkısı (2026 ve 2027'de %20), yıllık brüt asgari ücret tavanı ve hak ediş oranları hesaplanır.
 7. **TÜFE Reel Getiri:** Nominal portföy getirisi, dönemsel TÜFE verileriyle arındırılarak gerçek satın alma gücü değişimi (reel getiri) gösterilir.
 8. **CSV / Excel Toplu Aktarım:** Banka ve aracı kurum işlem ekstrelerinin CSV/XLSX formatında idempotent içe aktarılması (önizleme + doğrulama) ve şifreli tek tıkla dışa aktarılması desteklenir.
 9. **Halka Arz Tavan Hesaplayıcı:** Dağıtım adedi, halka arz fiyatı ve T+1..T+N tavan serisi senaryoları için net kâr, tavan bozma başabaş noktası ve portföy etkisi hesaplanır.
@@ -49,8 +49,8 @@
 ## 6. Faz kapsamı (Faz 0 – V2)
 Bu liste ürün kapsamını tanımlar. Uygulama sırası ve kabul durumu yerel yol haritasında tutulur.
 - **Faz 0 — Anayasa ve Kalite Kapısı:** Git dal disiplini, `PRD.md`, `MIMARI_ANAYASA.md`, `AGENTS.md`, hook korumaları, kod haritası üreticisi, temiz Next.js iskeleti ve mimari kural testleri.
-- **Faz 1 — Saf Finans Çekirdeği (`src/core/finance/`):** `decimal.js` tabanlı tarihsel USD/TRY maliyet, FIRE %4, tasarruf oranı, temettü, BES %30, TÜFE reel getiri ve halka arz tavan hesaplama modülleri + kapsamlı birim testler.
+- **Faz 1 — Saf Finans Çekirdeği (`src/core/finance/`):** `decimal.js` tabanlı tarihsel USD/TRY maliyet, FIRE %4, tasarruf oranı, temettü, BES ödeme yılına göre devlet katkısı (2026 ve 2027'de %20), TÜFE reel getiri ve halka arz tavan hesaplama modülleri + kapsamlı birim testler.
 - **Faz 2 — Veritabanı ve Anonim Oturum:** Neon Postgres şeması (`NUMERIC` kolonlar, `stale_since`), cihaz/kurtarma kodu akışı (`kendi-rotan/recovery/v1`) ve `/api/*` doğrulamalı uç noktalar.
 - **Faz 3 — Temel Arayüz ve Gizlilik Modu:** Portföy özeti, işlem girişi, gelir-gider/tasarruf oranı, FIRE göstergesi ve küresel `****` Gizlilik Modu.
-- **Faz 4 — İleri Modüller:** Temettü takvimi, BES %30 simülatörü, TÜFE reel getiri grafiği, Halka Arz tavan hesaplayıcı ve CSV/Excel toplu aktarım sihirbazı.
+- **Faz 4 — İleri Modüller:** Temettü takvimi, BES ödeme yılına göre devlet katkısı (2026 ve 2027'de %20) simülatörü, TÜFE reel getiri grafiği, Halka Arz tavan hesaplayıcı ve CSV/Excel toplu aktarım sihirbazı.
 - **Faz 5 — V2 Vizyon, Güvenlik, Veri Mimarisi ve Calm Fintech Anayasa Kilidi:** V2 E2EE (`AES-256-GCM`, `Argon2id`, `ML-KEM-768`), PWA+TWA, $0/ay sıfır reklam/paywall, TradingView `lightweight-charts` ve Calm Fintech kurallarının `PRD.md`, `MIMARI_ANAYASA.md` ve otomatik bekçi testleriyle kilitlenmesi.

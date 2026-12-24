@@ -1,6 +1,7 @@
 "use client";
 
 import Decimal from "decimal.js";
+import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import {
   isBesHolding,
@@ -108,7 +109,7 @@ export function formatBesFundLabel(symbol: string, name?: string | null): string
 }
 
 export function getTodayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return getTodayIsoDate();
 }
 
 export function formatIsoToTrDate(iso: string): string {

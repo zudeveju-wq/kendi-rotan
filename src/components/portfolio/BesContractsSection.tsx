@@ -8,7 +8,7 @@ import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/compone
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { tr } from "@/content/tr";
 import {
-  BES_2026_ANNUAL_GROSS_MIN_WAGE,
+  formatBesWageFallbackNote,
   summarizePersonAnnualBesCap,
   type BesContract,
   type BesPendingContribution,
@@ -51,10 +51,15 @@ export function BesContractsSection({
     return summarizePersonAnnualBesCap({
       contracts,
       contributionsInYear,
-      annualGrossMinimumWage: besSettings?.annualGrossMinimumWage ?? BES_2026_ANNUAL_GROSS_MIN_WAGE,
+      annualGrossMinimumWage: besSettings?.annualGrossMinimumWage,
       year: currentYear,
     });
   }, [besSettings?.annualGrossMinimumWage, contracts, currentYear, pendingContributions]);
+  const wageFallbackNote = formatBesWageFallbackNote({
+    requestedYear: currentYear,
+    resolvedFromYear: annualCap.resolvedWageYear,
+    isFallbackToLatest: annualCap.isWageFallback,
+  });
 
   const balancesById = useMemo(() => {
     const map: Record<string, { participantTry: string; stateTry: string; totalTry: string }> = {};
@@ -149,6 +154,11 @@ export function BesContractsSection({
             <MaskedAmount amount={annualCap.remainingStateMatchCapTry} currency="TRY" />
           </span>
         </div>
+        {wageFallbackNote ? (
+          <p className="text-[11px] text-slate-500" data-testid="bes-cap-wage-fallback-note">
+            {wageFallbackNote}
+          </p>
+        ) : null}
       </div>
 
       {feedback ? (
