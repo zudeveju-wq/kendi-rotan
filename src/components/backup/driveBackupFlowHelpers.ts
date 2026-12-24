@@ -2,41 +2,42 @@ import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaul
 import { hasPersonalVaultData } from "@/components/dashboard/vaultConflictMerge";
 import {
   BackupError,
-  createBackupEnvelope,
   summarizeBackupEnvelope,
   type BackupEnvelope,
 } from "@/lib/backup/backupEnvelope";
-import type { DriveWriteBlockReason } from "@/lib/backup/driveBackupModePolicy";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
+import type { EncryptedDriveBackupPackage } from "@/lib/backup/encryptedDriveBackup";
 import {
-  MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH,
-  createEncryptedDriveBackup,
-  isEncryptedDriveBackup,
-  type EncryptedDriveBackupPackage,
-} from "@/lib/backup/encryptedDriveBackup";
+  captureDriveAuthSessionStamp,
+  DRIVE_AUTH_SESSION_CHANGED_MESSAGE,
+  isDriveAuthSessionStampMatch,
+  type DriveAuthSessionStamp,
+} from "@/lib/backup/driveAuthSessionStamp";
 import {
-  authorizeGoogleDrive,
-  clearGoogleDriveToken,
-  disconnectGoogleDrive,
-  downloadBackupFromDrive,
-  inspectRemoteDriveBackupState,
-  trySilentAccessToken,
+  authorizeGoogleDrive, clearGoogleDriveToken, disconnectGoogleDrive,
+  downloadBackupFromDrive, GoogleDriveError, inspectRemoteDriveBackupState, trySilentAccessToken,
   type DriveAuthResult,
 } from "@/lib/backup/googleDriveBackup";
+import { savePendingDriveIntent, type PendingRestorePreview } from "./backupUiHelpers";
 import {
-  savePendingDriveIntent,
-  type PendingRestorePreview,
-} from "./backupUiHelpers";
-import {
-  enableDriveAutoSyncOnFirstConnect,
-  isLocalDataNewerThanBackup,
-  markDriveDisconnected,
-  readDriveSyncMeta,
-  resetDriveAccountSessionMeta,
-  updateDriveSyncMeta,
+  enableDriveAutoSyncOnFirstConnect, isLocalDataNewerThanBackup, markDriveDisconnected,
+  readDriveSyncMeta, resetDriveAccountSessionMeta, updateDriveSyncMeta,
 } from "./driveAutoSyncState";
+import {
+  buildDriveBackupPayload,
+  mapBlockReasonToBackupError,
+  syncDriveE2eeMetaAfterUpload,
+  validateManualDriveBackupPreflight,
+} from "./driveBackupPayloadHelpers";
+import { computeDriveSyncContentFingerprint, isDriveSessionStampValid, toVersionRefs } from "./driveContinueHelpers";
 import { lockDriveSessionPassphrase } from "./driveSessionMemory";
 import { prepareVersionedDriveUpload } from "./driveVersionedWriteHelper";
+
+export {
+  buildDriveBackupPayload,
+  syncDriveE2eeMetaAfterUpload,
+  validateManualDriveBackupPreflight,
+};
 
 export type DriveRestoreOutcome =
   | {
@@ -74,21 +75,41 @@ export function performDriveSwitchAccount(
   clearGoogleDriveToken();
   resetDriveAccountSessionMeta();
   updateDriveSyncMeta({ accountSwitchInProgress: true });
-  savePendingDriveIntent("switch");
+  const startStamp = captureDriveAuthSessionStamp();
+  savePendingDriveIntent("switch", Date.now(), { sessionStamp: startStamp });
   const disconnectTask = disconnectGoogleDrive().catch(() => undefined);
   return authorizeGoogleDrive({
     prompt: "select_account consent",
     beforeExchange: () => disconnectTask,
+    expectedStamp: startStamp,
     ...(preferRedirect ? { preferRedirect: true } : {}),
   });
 }
 
 /** Sessiz token varsa onu, yoksa popup/redirect ile yeni access token dondurur (redirecting ise null). */
-export async function resolveDriveAccessToken(preferRedirect: boolean): Promise<string | null> {
-  const silentToken = preferRedirect ? null : await trySilentAccessToken();
-  if (silentToken) return silentToken;
-  const auth = await authorizeGoogleDrive(preferRedirect ? { preferRedirect: true } : undefined);
-  return auth.status === "redirecting" ? null : auth.accessToken;
+export async function resolveDriveAccessToken(
+  preferRedirect: boolean,
+  expectedStamp?: DriveAuthSessionStamp,
+): Promise<string | null> {
+  const startStamp = expectedStamp ?? captureDriveAuthSessionStamp();
+  const silentToken = preferRedirect || startStamp.switchInProgress ? null : await trySilentAccessToken();
+  if (silentToken) {
+    if (!isDriveAuthSessionStampMatch(startStamp)) {
+      throw new GoogleDriveError("AUTH_FAILED", DRIVE_AUTH_SESSION_CHANGED_MESSAGE);
+    }
+    return silentToken;
+  }
+  const auth = await authorizeGoogleDrive({
+    ...(preferRedirect ? { preferRedirect: true } : {}),
+    expectedStamp: startStamp,
+  });
+  if (auth.status === "redirecting") return null;
+  if (!isDriveAuthSessionStampMatch(startStamp)) {
+    clearGoogleDriveToken();
+    throw new GoogleDriveError("AUTH_FAILED", DRIVE_AUTH_SESSION_CHANGED_MESSAGE);
+  }
+  updateDriveSyncMeta({ accountSwitchInProgress: false, sessionNeedsRefresh: false });
+  return auth.accessToken;
 }
 
 /** Oturum yenileme sonrasi bekleyen yerel degisiklikleri gonderir ve bildirim gosterir. */
@@ -98,7 +119,7 @@ export async function completeDriveRefresh(
   showToast: (message: string, variant: "success" | "info" | "warning") => void,
 ): Promise<void> {
   enableDriveAutoSyncOnFirstConnect();
-  updateDriveSyncMeta({ sessionNeedsRefresh: false });
+  updateDriveSyncMeta({ sessionNeedsRefresh: false, accountSwitchInProgress: false });
   const pushed = await flushPendingPushNow(accessToken);
   showToast(
     pushed ? "Bekleyen değişiklikler Google Drive'a yedeklendi." : "Google Drive oturumu yenilendi.",
@@ -112,59 +133,9 @@ export function completeDriveSwitch(
   showToast: (message: string, variant: "success" | "info" | "warning") => void,
 ): void {
   enableDriveAutoSyncOnFirstConnect();
-  updateDriveSyncMeta({ sessionNeedsRefresh: false });
+  updateDriveSyncMeta({ sessionNeedsRefresh: false, accountSwitchInProgress: false });
   showToast("Yeni Google Drive hesabı bağlandı.", "success");
   void triggerSmartPullCheck(true);
-}
-
-/**
- * B secenegi (iki mod): parola verilirse veya requireEncrypted ise AES-256-GCM + Argon2id E2EE paketi,
- * aksi halde Standart (Google saglayici korumali) SHA-256 yedek zarfi uretir.
- */
-export async function buildDriveBackupPayload(
-  state: StoredAppState,
-  passphrase?: string,
-  options: { requireEncrypted?: boolean } = {},
-): Promise<BackupEnvelope | EncryptedDriveBackupPackage> {
-  const trimmed = passphrase?.trim() ?? "";
-  if (trimmed.length > 0) {
-    if (trimmed.length < MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH) {
-      throw new BackupError(
-        "INVALID_PASSPHRASE",
-        `Yedek parolası en az ${MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakter olmalıdır.`,
-      );
-    }
-    return createEncryptedDriveBackup(state, trimmed);
-  }
-  if (options.requireEncrypted) {
-    throw new BackupError(
-      "PASSPHRASE_REQUIRED",
-      `Gelişmiş Gizlilik (şifreli) yedekleme için en az ${MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakterlik kasa parolası gereklidir.`,
-    );
-  }
-  return createBackupEnvelope(state);
-}
-
-function mapBlockReasonToBackupError(reason: DriveWriteBlockReason, message: string): BackupError {
-  switch (reason) {
-    case "e2ee_passphrase_required":
-      return new BackupError("PASSPHRASE_REQUIRED", message);
-    case "invalid_passphrase":
-      return new BackupError("INVALID_PASSPHRASE", message);
-    case "remote_passphrase_unverified":
-      return new BackupError("DECRYPTION_FAILED", message);
-    case "remote_overwrite_blocked":
-      return new BackupError("REMOTE_OVERWRITE_BLOCKED", message);
-    case "remote_unsupported_format":
-      return new BackupError("UNSUPPORTED_VERSION", message);
-    case "remote_conflict_newer":
-    case "remote_unverified_account_or_conflict":
-    case "remote_conflict_branches":
-    case "mode_conflict":
-      return new BackupError("CHECKSUM_MISMATCH", message);
-    default:
-      return new BackupError("INVALID_STRUCTURE", message);
-  }
 }
 
 export interface PreparedDriveUpload {
@@ -191,6 +162,7 @@ export async function prepareManualDriveBackupUpload(input: {
     input.state.holdings.length > 0 ||
     input.state.cashflows.length > 0;
   const localMeta = readDriveSyncMeta();
+  const startedEpoch = localMeta.syncSessionEpoch ?? 0;
   const prepared = await prepareVersionedDriveUpload({
     accessToken: input.accessToken,
     state: input.state,
@@ -202,16 +174,18 @@ export async function prepareManualDriveBackupUpload(input: {
 
   if (!prepared.ok) {
     const { decision } = prepared;
-    if (decision.markE2eePaused) {
-      updateDriveSyncMeta({
-        e2eeEnabled: true,
-        e2eeSyncPaused: true,
-        lastSyncErrorAt: new Date().toISOString(),
-      });
-    } else if (decision.reason === "remote_conflict_branches") {
-      updateDriveSyncMeta({ hasRemoteConflict: true, lastSyncErrorAt: null });
-    } else {
-      updateDriveSyncMeta({ lastSyncErrorAt: new Date().toISOString() });
+    if (isDriveSessionStampValid(startedEpoch)) {
+      if (decision.markE2eePaused) {
+        updateDriveSyncMeta({
+          e2eeEnabled: true,
+          e2eeSyncPaused: true,
+          lastSyncErrorAt: new Date().toISOString(),
+        });
+      } else if (decision.reason === "remote_conflict_branches") {
+        updateDriveSyncMeta({ hasRemoteConflict: true, lastSyncErrorAt: null });
+      } else {
+        updateDriveSyncMeta({ lastSyncErrorAt: new Date().toISOString() });
+      }
     }
     throw mapBlockReasonToBackupError(decision.reason, decision.message);
   }
@@ -227,43 +201,22 @@ export async function prepareManualDriveBackupUpload(input: {
   };
 }
 
-/** Manuel yedekleme oncesi yerel on-denetim (kisa parola veya aktif E2EE parolasiz). */
-export function validateManualDriveBackupPreflight(
-  effectivePassphrase: string,
-  localE2eeActive: boolean,
-): BackupError | null {
-  if (effectivePassphrase.length > 0 && effectivePassphrase.length < MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH) {
-    return new BackupError(
-      "INVALID_PASSPHRASE",
-      `Yedek parolası en az ${MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakter olmalıdır.`,
-    );
+function updateDriveMetaIfSessionValid(startedEpoch: number, patch: Parameters<typeof updateDriveSyncMeta>[0]): void {
+  if (isDriveSessionStampValid(startedEpoch)) {
+    updateDriveSyncMeta(patch);
   }
-  if (localE2eeActive && effectivePassphrase.length === 0) {
-    return new BackupError(
-      "PASSPHRASE_REQUIRED",
-      `Gelişmiş Gizlilik (şifreli) yedekleme aktif. Devam etmek için en az ${MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakterlik kasa parolanızı girin.`,
-    );
-  }
-  return null;
 }
 
-/** Manuel yedekleme sonrasinda E2EE ve basari meta bayraklarini gunceller. */
-export function syncDriveE2eeMetaAfterUpload(pkg: BackupEnvelope | EncryptedDriveBackupPackage): void {
-  if (isEncryptedDriveBackup(pkg)) {
-    updateDriveSyncMeta({
-      e2eeEnabled: true,
-      e2eeSyncPaused: false,
-      lastSyncErrorAt: null,
-      accountSwitchInProgress: false,
-    });
-  } else {
-    updateDriveSyncMeta({
-      e2eeEnabled: false,
-      e2eeSyncPaused: false,
-      lastSyncErrorAt: null,
-      accountSwitchInProgress: false,
-    });
-  }
+function finalizeRestoreSessionMeta(
+  startedEpoch: number,
+  enableE2ee: boolean,
+): void {
+  if (!isDriveSessionStampValid(startedEpoch)) return;
+  enableDriveAutoSyncOnFirstConnect();
+  updateDriveSyncMeta({
+    sessionNeedsRefresh: false,
+    ...(enableE2ee ? { e2eeEnabled: true, e2eeSyncPaused: false } : {}),
+  });
 }
 
 /** Drive yedegini (veya secili onceki/cakisan surumu) indirir; yeni cihazda yerel veri varsa onay onizlemesi dondurur. */
@@ -282,7 +235,7 @@ export async function resolveDriveRestoreOutcome(
     const remote = await inspectRemoteDriveBackupState(accessToken);
     if (!options.fileId) preinspected = remote;
     if (remote.kind === "conflict_branches") {
-      updateDriveSyncMeta({ hasRemoteConflict: true });
+      updateDriveMetaIfSessionValid(startedEpoch, { hasRemoteConflict: true });
       if (!options.fileId) {
         return {
           kind: "conflict_branches",
@@ -329,20 +282,17 @@ export async function resolveDriveRestoreOutcome(
     });
   } catch (error) {
     if (error instanceof BackupError && (error.code === "PASSPHRASE_REQUIRED" || error.code === "DECRYPTION_FAILED")) {
-      updateDriveSyncMeta({ e2eeEnabled: true, e2eeSyncPaused: true });
+      updateDriveMetaIfSessionValid(startedEpoch, { e2eeEnabled: true, e2eeSyncPaused: true });
     }
     throw error;
   }
   const remoteModifiedTime = capturedModifiedTime ?? envelope.exportedAt;
   const remoteChecksum = capturedChecksum ?? envelope.checksumSha256;
   const summary = summarizeBackupEnvelope(envelope);
-  enableDriveAutoSyncOnFirstConnect();
-  updateDriveSyncMeta({
-    sessionNeedsRefresh: false,
-    ...(capturedMode === "encrypted_v1" || writeBaseline?.hasEncryptedHistory || passphrase?.trim()
-      ? { e2eeEnabled: true, e2eeSyncPaused: false }
-      : {}),
-  });
+  finalizeRestoreSessionMeta(
+    startedEpoch,
+    Boolean(capturedMode === "encrypted_v1" || writeBaseline?.hasEncryptedHistory),
+  );
 
   const requireExplicitPreview = Boolean(options.fileId || options.isHistoricalRollback || options.fromConflict || options.forcePreview);
   if (!requireExplicitPreview && !hasPersonalVaultData(currentState)) {
@@ -361,6 +311,7 @@ export async function resolveDriveRestoreOutcome(
     state: currentState,
     meta: readDriveSyncMeta(),
   });
+  const syncedContentFingerprint = await computeDriveSyncContentFingerprint(envelope.payload);
   return {
     kind: "preview",
     previousVersions,
@@ -371,6 +322,8 @@ export async function resolveDriveRestoreOutcome(
       remoteFileId: capturedFileId,
       remoteModifiedTime,
       remoteChecksum,
+      syncedContentFingerprint,
+      knownAncestors: toVersionRefs(previousVersions),
       writeBaseline,
       startedEpoch,
       isHistoricalRollback: options.isHistoricalRollback === true,

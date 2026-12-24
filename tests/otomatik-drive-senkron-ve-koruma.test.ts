@@ -332,15 +332,10 @@ describe("Otomatik Google Drive Senkronu ve Eski Yedek Ezme Koruması", () => {
     );
     await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
 
-    const banner = mountA.host.querySelector('[data-testid="drive-newer-backup-banner"]');
-    expect(banner?.textContent).toContain("Diğer cihazdan daha yeni bir yedek bulundu");
-    expect(banner?.textContent).toContain("Tek Tıkla Yükle");
-    await act(async () => {
-      mountA.host.querySelector<HTMLButtonElement>('[data-testid="drive-newer-backup-load-btn"]')!.click();
-      await new Promise((r) => setTimeout(r, 40));
-    });
+    // KR-DRIVE-DEVAM-01 H: yeni bos cihazda taban ve temizleme isareti yokken sormadan yuklenir
     expect(onRestoreA).toHaveBeenCalledTimes(1);
     expect(onRestoreA.mock.calls[0]?.[0]).toMatchObject({ usdTryRate: "42.75" });
+    expect(mountA.host.querySelector('[data-testid="drive-newer-backup-banner"]')).toBeNull();
 
     act(() => { mountA.root.unmount(); });
     mountA.host.remove();

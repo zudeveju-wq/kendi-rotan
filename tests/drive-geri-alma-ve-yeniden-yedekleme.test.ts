@@ -220,6 +220,7 @@ describe("KR-DRIVE-02-R1 — Önceki sürüme dönüşten sonra yeniden yedeklem
       const startMeta = readDriveSyncMeta();
       const prepared = await prepareManualDriveBackupUpload({ accessToken: "ya29.r1", state: state42, passphrase });
       const uploaded = await uploadBackupToDrive("ya29.r1", prepared.pkg, {
+        writeGate: { startedEpoch: startMeta.syncSessionEpoch ?? 0, intent: passphrase ? "manual_encrypted" : "manual_standard" },
         expectedRemoteModifiedTime: prepared.expectedRemoteModifiedTime,
         pregeneratedFileId: prepared.pregeneratedFileId,
         parentFileId: prepared.parentFileId,
@@ -295,6 +296,7 @@ describe("KR-DRIVE-02-R1 — Önceki sürüme dönüşten sonra yeniden yedeklem
     const headBeforeOtherDevice = readDriveSyncMeta();
     const otherPrep = await prepareManualDriveBackupUpload({ accessToken: "ya29.other", state: makeState("43.00") });
     await uploadBackupToDrive("ya29.other", otherPrep.pkg, {
+      writeGate: { startedEpoch: readDriveSyncMeta().syncSessionEpoch ?? 0, intent: "manual_standard" },
       pregeneratedFileId: otherPrep.pregeneratedFileId,
       parentFileId: otherPrep.parentFileId,
       parentChecksumSha256: otherPrep.parentChecksumSha256,
@@ -323,6 +325,7 @@ describe("KR-DRIVE-02-R1 — Önceki sürüme dönüşten sonra yeniden yedeklem
       passphrase: PASS,
     });
     const f1Meta = await uploadBackupToDrive("ya29.r1", f1Prep.pkg, {
+      writeGate: { startedEpoch: readDriveSyncMeta().syncSessionEpoch ?? 0, intent: "manual_encrypted" },
       pregeneratedFileId: f1Prep.pregeneratedFileId,
       parentFileId: f1Prep.parentFileId,
       parentChecksumSha256: f1Prep.parentChecksumSha256,

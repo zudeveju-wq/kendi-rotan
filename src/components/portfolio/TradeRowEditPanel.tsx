@@ -5,6 +5,7 @@ import { fetchHistoricalUsdTryRate } from "@/components/dashboard/historicalFxCl
 import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
 import type { PortfolioTradeEditPatch } from "@/components/dashboard/recordTypes";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
+import { useRegisterOpenUi } from "@/components/ui/openUiGuardSignal";
 import { FX_KEEP_NOTE, FX_LOADING_LABEL } from "@/components/records/holdingEditFx";
 import { PrivateNumberInput, pickDraft } from "@/components/records/recordUi";
 import { toDecimal, type CurrencyCode, type PortfolioTradeRecord } from "@/core/finance";
@@ -31,6 +32,7 @@ export interface TradeRowEditPanelProps {
 }
 
 export function TradeRowEditPanel({ trade, onCancel, onSave }: TradeRowEditPanelProps) {
+  useRegisterOpenUi(true);
   const { isPrivacyMode } = usePrivacy();
   const [tradeDate, setTradeDate] = useState(trade.tradeDate);
   const [currency, setCurrency] = useState<CurrencyCode>(trade.currency === "USD" ? "USD" : "TRY");

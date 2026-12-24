@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCloseOnExternalAdopt } from "@/components/dashboard/useCloseOnExternalAdopt";
+import { useRegisterOpenUi } from "./openUiGuardSignal";
 
 export interface BottomSheetShellProps {
   open?: boolean;
@@ -38,6 +39,7 @@ export function BottomSheetShell({
   children,
 }: BottomSheetShellProps) {
   useCloseOnExternalAdopt(onClose, open && closeOnExternalAdopt);
+  useRegisterOpenUi(open);
   const [mounted, setMounted] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const backdropPressedRef = useRef(false);

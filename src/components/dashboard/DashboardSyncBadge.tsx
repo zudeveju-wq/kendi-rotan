@@ -7,6 +7,7 @@ export interface DashboardSyncBadgeProps {
   isAutoSyncing: boolean;
   e2eeSyncPaused?: boolean;
   hasConflict?: boolean;
+  hasNewerRemote?: boolean;
   sessionNeedsRefresh?: boolean;
   lastSyncErrorAt?: string | null;
   lastSuccessAt?: string | null;
@@ -32,7 +33,7 @@ function formatShortTimeTr(iso?: string | null): string | null {
 
 export function resolveSyncBadgePresentation(props: Omit<DashboardSyncBadgeProps, "onClick">): {
   tone: SyncBadgeTone;
-  stateKey: "off" | "syncing" | "locked" | "conflict" | "refresh" | "failed" | "pending" | "synced" | "connected_empty";
+  stateKey: "off" | "syncing" | "locked" | "conflict" | "newer_remote" | "refresh" | "failed" | "pending" | "synced" | "connected_empty";
   mobileLabel: string | null;
   desktopLabel: string;
   ariaLabel: string;
@@ -70,7 +71,16 @@ export function resolveSyncBadgePresentation(props: Omit<DashboardSyncBadgeProps
       stateKey: "conflict",
       mobileLabel: "Çakışma",
       desktopLabel: "Yedek çakışması",
-      ariaLabel: "Google Drive'da farklı veya daha yeni bir yedek var. Kontrol etmek için dokunun.",
+      ariaLabel: "Google Drive'da çakışan yedek sürümleri var. Kontrol etmek için dokunun.",
+    };
+  }
+  if (props.hasNewerRemote) {
+    return {
+      tone: "warning",
+      stateKey: "newer_remote",
+      mobileLabel: "Yeni yedek",
+      desktopLabel: "Yeni yedek var",
+      ariaLabel: "Google Drive'da daha yeni bir yedek var. Kontrol etmek için dokunun.",
     };
   }
   if (props.sessionNeedsRefresh) {

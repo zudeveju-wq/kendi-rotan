@@ -8,6 +8,7 @@ import {
 import type { ActionToastTone } from "@/components/ui/ActionToastProvider";
 import type { BulkCommitOptions, BulkCommitStatus } from "@/components/entry/csvCommitOutcome";
 import type { CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
+import type { DriveRestoreOptions } from "@/components/backup/driveContinueExecution";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import { formatHistoricalFxRefreshToast } from "./historicalFxReprice";
 import type { RenewTermDepositPayload } from "./termDepositWrites";
@@ -282,8 +283,8 @@ export function useDashboardFeedbackActions(
           "info",
         );
       },
-      restoreState: (nextState: Partial<StoredAppState>): boolean => {
-        const persisted = store.restoreState(nextState);
+      restoreState: (nextState: Partial<StoredAppState>, restoreOptions?: DriveRestoreOptions): boolean => {
+        const persisted = store.restoreState(nextState, restoreOptions);
         if (persisted === false) {
           emitToast(
             store.getLastRestoreError() ??
@@ -292,7 +293,9 @@ export function useDashboardFeedbackActions(
           );
           return false;
         }
-        emitToast("Yedek verileri geri yüklendi.", "success");
+        if (!restoreOptions?.skipEmergencySnapshot) {
+          emitToast("Yedek verileri geri yüklendi.", "success");
+        }
         return true;
       },
     }), showToast);

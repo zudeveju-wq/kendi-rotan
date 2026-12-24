@@ -6,14 +6,23 @@ import { readBoundedDriveText } from "./driveUploadRecovery";
 import {
   buildVersionedBackupFileName,
   resolveDriveVersionGraph,
+  type DriveVersionSummary,
   type ParsedDriveVersionNode,
 } from "./driveVersionChain";
 import {
-  decryptEncryptedDriveBackup,
   isEncryptedDriveBackup,
   validateEncryptedDriveBackupPackage,
   type EncryptedDriveBackupPackage,
 } from "./encryptedDriveBackup";
+import { decodeDriveBackupText } from "./driveBackupDecode";
+import {
+  DRIVE_AUTH_SESSION_CHANGED_MESSAGE,
+  isPlainUploadAllowedByExitGate,
+  readDriveExitGateMeta,
+  type DriveUploadWriteGate,
+  type DriveUploadWriteIntent,
+} from "./driveAuthSessionStamp";
+export type { DriveUploadWriteGate, DriveUploadWriteIntent };
 import {
   DRIVE_BACKUP_FILE_NAME,
   GoogleDriveError,
@@ -102,10 +111,17 @@ export async function inspectRemoteDriveBackupState(
   if (listed.files.length === 0) {
     return { kind: "empty" };
   }
-  const nodes: ParsedDriveVersionNode[] = [];
-  for (const metadata of listed.files) {
-    nodes.push(await parseRemoteDriveNode(accessToken, metadata));
-  }
+  const nodes: ParsedDriveVersionNode[] = new Array(listed.files.length);
+  const concurrency = Math.min(6, listed.files.length);
+  let nextIdx = 0;
+  await Promise.all(
+    Array.from({ length: concurrency }, async () => {
+      while (nextIdx < listed.files.length) {
+        const currentIdx = nextIdx++;
+        nodes[currentIdx] = await parseRemoteDriveNode(accessToken, listed.files[currentIdx]);
+      }
+    }),
+  );
   const graph = resolveDriveVersionGraph(nodes);
   if (graph.kind === "empty") return { kind: "empty" };
   if (graph.kind === "unsupported_v2") return { kind: "unsupported_v2", metadata: graph.metadata };
@@ -147,23 +163,43 @@ export async function inspectRemoteDriveBackupState(
 }
 
 export interface UploadBackupToDriveOptions {
+  writeGate: DriveUploadWriteGate;
   expectedRemoteModifiedTime?: string | null;
   pregeneratedFileId?: string;
   parentFileId?: string | null;
   parentChecksumSha256?: string | null;
   fileName?: string;
+  beforePostCheck?: () => void;
 }
 
-/**
- * Dogrulanmis Standart (backup/v2) veya Gelismis Gizlilik (backup-e2ee/v1) yedegini
- * ayri dosya olarak POST ile yukler ve ayni kimlikten bayt bazli geri okuyarak dogrular.
- * - Kosulsuz PATCH asla gonderilmez; dogrulanmis ust bag olmadan mevcut dosya uzerine yazim engellenir.
- * - 409 veya yanit kaybi tek basina basari sayilmaz; ayni kimlikte birebir bayt eslesmesi zorunludur.
- */
+function assertPrePostUploadGuards(
+  isEncrypted: boolean,
+  writeGate: DriveUploadWriteGate,
+  beforePostCheck?: () => void,
+): void {
+  const prePostGate = evaluateVersionWriteGate();
+  if (prePostGate.blocked) {
+    throw new GoogleDriveError("VERSION_STALE", prePostGate.message ?? VERSION_STALE_BLOCK_MESSAGE);
+  }
+  const exitMeta = readDriveExitGateMeta();
+  if (exitMeta.epoch !== writeGate.startedEpoch || exitMeta.switchInProgress) {
+    throw new GoogleDriveError("AUTH_FAILED", DRIVE_AUTH_SESSION_CHANGED_MESSAGE);
+  }
+  if (!isEncrypted && (exitMeta.e2eeEnabled || exitMeta.pendingEncryptionRequest)) {
+    if (!isPlainUploadAllowedByExitGate(writeGate, exitMeta)) {
+      throw new BackupError(
+        "PASSPHRASE_REQUIRED",
+        "Şifreli yedekleme aktif veya beklemede olduğu için düz metin yedek gönderimi engellendi.",
+      );
+    }
+  }
+  beforePostCheck?.();
+}
+
 export async function uploadBackupToDrive(
   accessToken: string,
   envelope: BackupEnvelope | EncryptedDriveBackupPackage | unknown,
-  options: UploadBackupToDriveOptions = {},
+  options: UploadBackupToDriveOptions,
 ): Promise<DriveBackupMetadata> {
   if (isUnifiedVaultEnvelopeV2(envelope)) {
     throw new BackupError(
@@ -232,8 +268,7 @@ export async function uploadBackupToDrive(
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n` +
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${json}\r\n--${boundary}--`;
 
-  const prePostGate = evaluateVersionWriteGate();
-  if (prePostGate.blocked) throw new GoogleDriveError("VERSION_STALE", prePostGate.message ?? VERSION_STALE_BLOCK_MESSAGE);
+  assertPrePostUploadGuards(isEncrypted, options.writeGate, options.beforePostCheck);
   try {
     const response = await driveFetch(`${DRIVE_UPLOAD_URL}?uploadType=multipart&fields=id,modifiedTime`, accessToken, {
       method: "POST",
@@ -278,38 +313,7 @@ export async function isRemoteDriveBackupEncrypted(accessToken: string): Promise
 export interface DownloadDriveBackupMetadata extends DriveBackupMetadata {
   remoteChecksum?: string;
   mode?: "standard_plain" | "encrypted_v1";
-}
-
-async function decodeDriveBackupText(
-  text: string,
-  expectedFileId: string,
-  passphrase?: string,
-): Promise<{ envelope: BackupEnvelope; remoteChecksum: string; mode: "standard_plain" | "encrypted_v1" }> {
-  if (isUnifiedVaultEnvelopeV2(text)) {
-    throw new BackupError(
-      "UNSUPPORTED_VERSION",
-      "Bu Drive yedeği henüz bu sürümde etkin olmayan v2 kasa biçimindedir. Mevcut verileriniz korundu.",
-    );
-  }
-  if (isEncryptedDriveBackup(text)) {
-    const pkg = await validateEncryptedDriveBackupPackage(text);
-    if (pkg.driveChain && pkg.driveChain.fileId !== expectedFileId) {
-      throw new BackupError("CHECKSUM_MISMATCH", "Şifreli Drive yedeğinin dosya kimliği doğrulanamadı.");
-    }
-    if (!passphrase || passphrase.trim() === "") {
-      throw new BackupError(
-        "PASSPHRASE_REQUIRED",
-        "Bu Google Drive yedeği parola ile şifrelenmiş. Geri yüklemek için yedek parolanızı girin.",
-      );
-    }
-    const envelope = await decryptEncryptedDriveBackup(text, passphrase);
-    return { envelope, remoteChecksum: pkg.integritySha256, mode: "encrypted_v1" };
-  }
-  const envelope = await parseAndValidateBackupEnvelope(text);
-  if (envelope.driveChain && envelope.driveChain.fileId !== expectedFileId) {
-    throw new BackupError("CHECKSUM_MISMATCH", "Drive yedeğinin dosya kimliği doğrulanamadı.");
-  }
-  return { envelope, remoteChecksum: envelope.checksumSha256, mode: "standard_plain" };
+  previousVersions?: DriveVersionSummary[];
 }
 
 /** Drive yedegini (veya secili surum kimligini) indirir ve SHA-256 / E2EE dogrular. */
@@ -383,6 +387,7 @@ export async function downloadBackupFromDrive(
       ...remote.metadata,
       remoteChecksum: decoded.remoteChecksum,
       mode: decoded.mode,
+      previousVersions: remote.previousVersions ?? [],
     });
     return decoded.envelope;
   } catch (error) {

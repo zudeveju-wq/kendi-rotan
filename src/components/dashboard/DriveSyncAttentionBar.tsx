@@ -35,14 +35,19 @@ export function DriveSyncAttentionBar({
   syncMeta,
   onOpenBackupSettings,
 }: DriveSyncAttentionBarProps) {
-  if (!autoSyncEnabled || isAutoSyncing) return null;
+  if (
+    (!autoSyncEnabled && !syncMeta.accountSwitchInProgress && !syncMeta.pendingEncryptionRequest) ||
+    isAutoSyncing
+  ) {
+    return null;
+  }
 
   let title: string | null = null;
   let detail: string | null = null;
   let actionLabel = "Yedeklemeyi Aç";
   let stateKind: "locked" | "conflict" | "refresh" | "failed" | null = null;
 
-  if (syncMeta.e2eeSyncPaused) {
+  if (syncMeta.e2eeSyncPaused || syncMeta.pendingEncryptionRequest) {
     stateKind = "locked";
     title = "Şifreli yedekleme parola bekliyor";
     detail = "Mevcut şifreli yedeğiniz korundu. Devam etmek için yedek parolanızı girin.";
@@ -52,7 +57,7 @@ export function DriveSyncAttentionBar({
     title = "Google Drive'da çakışan yedek sürümleri var";
     detail = "İki sürüm de korundu. Yedekleme ekranından inceleyip seçebilirsiniz.";
     actionLabel = "Sürümleri Gör";
-  } else if (syncMeta.sessionNeedsRefresh) {
+  } else if (syncMeta.sessionNeedsRefresh || syncMeta.accountSwitchInProgress) {
     stateKind = "refresh";
     title = "Google Drive oturumu yenileme bekliyor";
     detail = "Değişiklikleriniz cihazda saklandı. Yedeklemeye devam etmek için oturumu yenileyin.";

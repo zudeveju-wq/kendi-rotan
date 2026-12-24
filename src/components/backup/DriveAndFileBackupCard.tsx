@@ -22,6 +22,19 @@ export interface DriveAndFileBackupCardProps {
   storageProtectionLocked?: boolean;
 }
 
+function DriveConflictCopyRow({ conflictCopy, disabled, onPreview }: { conflictCopy: { savedAt: string } | null; disabled: boolean; onPreview: () => void }) {
+  if (!conflictCopy) return null;
+  return (
+    <div data-testid="drive-conflict-copy-row" className="rounded-md border border-slate-200 bg-white p-3 flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs font-medium text-slate-800 kr-tabular">Yükleme öncesi cihaz kopyası ({formatBackupDateTimeTr(conflictCopy.savedAt)})</p>
+      <button type="button" disabled={disabled} onClick={onPreview} data-testid="drive-conflict-copy-preview-btn" className="kr-btn-secondary kr-touch-btn min-h-[48px] px-3 py-1.5 text-xs font-semibold">Önizle ve Geri Yükle</button>
+    </div>
+  );
+}
+
+const shouldShowE2eePausedBadge = (m: DriveAutoSyncController["syncMeta"]) => Boolean(m.e2eeSyncPaused || m.pendingEncryptionRequest);
+const shouldShowRefreshBadge = (a: DriveAutoSyncController) => Boolean((a.autoSyncEnabled && a.syncMeta.sessionNeedsRefresh) || a.syncMeta.accountSwitchInProgress);
+
 /**
  * Tek tıkla Google Drive (gizli appDataFolder) ve Cihaza / iCloud'a Dosya (.json) Yedekleme kartı.
  */
@@ -144,7 +157,7 @@ export function DriveAndFileBackupCard({
                 </span>
               ) : null}
 
-              {autoSync.syncMeta.e2eeSyncPaused ? (
+              {shouldShowE2eePausedBadge(autoSync.syncMeta) ? (
                 <span
                   role="status"
                   data-testid="drive-e2ee-sync-paused-badge"
@@ -154,7 +167,7 @@ export function DriveAndFileBackupCard({
                 </span>
               ) : null}
 
-              {autoSync.autoSyncEnabled && autoSync.syncMeta.sessionNeedsRefresh ? (
+              {shouldShowRefreshBadge(autoSync) ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     role="status"
@@ -190,6 +203,12 @@ export function DriveAndFileBackupCard({
           onPreviewPrevious={(fileId) =>
             backup.handlePreviewDriveVersion(fileId, { isHistoricalRollback: true })
           }
+        />
+
+        <DriveConflictCopyRow
+          conflictCopy={backup.conflictCopy}
+          disabled={backup.isBusy}
+          onPreview={backup.handlePreviewConflictCopy}
         />
 
         {!backup.driveConfigured ? (
@@ -232,8 +251,12 @@ export function DriveAndFileBackupCard({
           passphraseOpen={backup.passphraseOpen}
           onTogglePassphraseOpen={() => backup.setPassphraseOpen((prev) => !prev)}
           e2eeEnabled={autoSync.syncMeta.e2eeEnabled === true}
+          e2eeSyncPaused={autoSync.syncMeta.e2eeSyncPaused === true}
           sessionUnlocked={backup.sessionUnlocked}
           onLockSession={backup.handleLockDriveSession}
+          onUnlockSession={backup.handleUnlockDrivePassphrase}
+          unlockBusy={backup.busyAction === "drive_unlock"}
+          unlockDisabled={backup.driveDisabled}
         />
 
         <div className="flex flex-wrap items-center gap-2">

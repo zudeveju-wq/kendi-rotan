@@ -14,8 +14,8 @@ import { withVersionBusy } from "@/components/pwa/versionBusyGuard";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
+import { captureDriveAuthSessionStamp } from "@/lib/backup/driveAuthSessionStamp";
 import {
-  GoogleDriveError,
   isEmbeddedWebView,
   isGoogleDriveConfigured,
   loadGoogleIdentityScript,
@@ -24,19 +24,19 @@ import {
   clearPendingDriveIntent, formatBackupErrorMessage, readLastDriveBackupAt,
   savePendingDriveIntent, type DrivePendingIntent, type PendingRestorePreview,
 } from "./backupUiHelpers";
-import { DRIVE_SYNC_META_EVENT, readDriveSyncMeta, updateDriveSyncMeta } from "./driveAutoSyncState";
-import {
-  completeDriveRefresh, completeDriveSwitch, performDriveDisconnect,
-  performDriveSwitchAccount, resolveDriveAccessToken, validateManualDriveBackupPreflight,
-} from "./driveBackupFlowHelpers";
+import { readDriveSyncMeta, updateDriveSyncMeta } from "./driveAutoSyncState";
+import { subscribeDriveMetaAndCrossTabStorage } from "./driveAutoSyncHelpers";
+import { buildConflictCopyPreview, readDriveConflictCopy, type DriveConflictCopyRecord } from "./driveConflictCopy";
+import { performDriveDisconnect, resolveDriveAccessToken } from "./driveBackupFlowHelpers";
+import { executeDriveIntentAction } from "./driveBackupIntentRunner";
 import {
   confirmPendingRestoreAction, runManualDriveBackupWithToken, runManualDriveRestoreWithToken,
 } from "./driveManualBackupActions";
+import { runUnlockDrivePassphraseAction } from "./drivePassphraseUnlock";
 import {
   getUnlockedDriveSessionPassphrase, isDriveSessionUnlocked,
   lockDriveSessionPassphrase, subscribeDriveSessionLock,
 } from "./driveSessionMemory";
-import { computeSemanticStateFingerprint } from "./redirectRestoreFingerprint";
 import { useDriveAutoSync, type DriveAutoSyncController } from "./useDriveAutoSync";
 import { useDriveRedirectCallback } from "./useDriveRedirectCallback";
 import { createFileBackupActions } from "./useFileBackupActions";
@@ -44,6 +44,7 @@ import { createFileBackupActions } from "./useFileBackupActions";
 export type BackupBusyAction =
   | "drive_backup"
   | "drive_restore"
+  | "drive_unlock"
   | "file_export"
   | "file_import"
   | null;
@@ -79,6 +80,7 @@ export function useDriveAndFileBackup(
   const [sessionUnlocked, setSessionUnlocked] = useState<boolean>(() => isDriveSessionUnlocked());
   const [localConflictBranches, setLocalConflictBranches] = useState<DriveVersionSummary[]>([]);
   const [localPreviousVersions, setLocalPreviousVersions] = useState<DriveVersionSummary[]>([]);
+  const [conflictCopy, setConflictCopy] = useState<DriveConflictCopyRecord | null>(null);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -86,6 +88,8 @@ export function useDriveAndFileBackup(
   showToastRef.current = showToast;
   const passphraseRef = useRef(drivePassphrase);
   passphraseRef.current = drivePassphrase;
+  const unlockSeqRef = useRef(0);
+  const lastMetaEpochRef = useRef(readDriveSyncMeta().syncSessionEpoch ?? 0);
   const resolveEffectivePassphrase = useCallback((): string => {
     const typed = passphraseRef.current.trim();
     if (typed.length > 0) return typed;
@@ -116,26 +120,45 @@ export function useDriveAndFileBackup(
   };
 
   const executeDriveBackupWithToken = useCallback(
-    async (accessToken: string) => runManualDriveBackupWithToken(accessToken, manualDeps),
+    async (
+      accessToken: string,
+      opts?: { encryptionRequested?: boolean; startedEpoch?: number; startedEncryptionRequestSeq?: number },
+    ) => runManualDriveBackupWithToken(accessToken, manualDeps, opts),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [resolveEffectivePassphrase, showToast],
   );
 
   const executeDriveRestoreWithToken = useCallback(
-    async (accessToken: string, opts?: { startedAdoptionSeq?: number; forcePreview?: boolean }) =>
-      runManualDriveRestoreWithToken(accessToken, manualDeps, opts),
+    async (
+      accessToken: string,
+      opts?: { startedAdoptionSeq?: number; forcePreview?: boolean; startedEpoch?: number },
+    ) => runManualDriveRestoreWithToken(accessToken, manualDeps, opts),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [resolveEffectivePassphrase, showToast],
   );
 
   useEffect(() => {
     setLastDriveBackupAt(readLastDriveBackupAt());
+    setConflictCopy(readDriveConflictCopy());
     setSessionUnlocked(isDriveSessionUnlocked());
     const embedded = isEmbeddedWebView();
     setIsWebView(embedded);
     if (driveConfigured && !embedded) void loadGoogleIdentityScript().catch(() => undefined);
 
-    const onMetaChange = () => setLastDriveBackupAt(readLastDriveBackupAt());
+    const onMetaChange = () => {
+      setLastDriveBackupAt(readLastDriveBackupAt());
+      setConflictCopy(readDriveConflictCopy());
+      const nextEpoch = readDriveSyncMeta().syncSessionEpoch ?? 0;
+      if (nextEpoch !== lastMetaEpochRef.current) {
+        lastMetaEpochRef.current = nextEpoch;
+        unlockSeqRef.current += 1;
+        lockDriveSessionPassphrase();
+        setSessionUnlocked(false);
+        setDrivePassphrase("");
+        if (pendingRestoreRef.current?.source === "drive") setPendingRestore(null);
+      }
+    };
+    const unsubscribeMeta = subscribeDriveMetaAndCrossTabStorage(onMetaChange);
     const unsubscribeSession = subscribeDriveSessionLock(() => {
       setSessionUnlocked(isDriveSessionUnlocked());
     });
@@ -145,22 +168,16 @@ export function useDriveAndFileBackup(
       setErrorMsg(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
       showToastRef.current(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
     });
-    if (typeof window !== "undefined") window.addEventListener(DRIVE_SYNC_META_EVENT, onMetaChange);
     return () => {
+      unsubscribeMeta();
       unsubscribeSession();
       unsubscribeAdopt();
-      if (typeof window !== "undefined") window.removeEventListener(DRIVE_SYNC_META_EVENT, onMetaChange);
     };
   }, [driveConfigured]);
 
   useDriveRedirectCallback({
     stateRef, autoSyncRef, executeDriveBackupWithToken, executeDriveRestoreWithToken, setErrorMsg, showToast,
   });
-
-  const notifyAdopted = (msg: string) => {
-    setErrorMsg(msg);
-    showToast(msg, "info");
-  };
 
   const runDriveIntent = (intent: DrivePendingIntent, preferRedirect = false) => {
     const versionGate = evaluateVersionWriteGate();
@@ -176,57 +193,15 @@ export function useDriveAndFileBackup(
       return;
     }
     void driveGuard.runGuarded(async () => {
-      await withVersionBusy(async () => {
-        const action = beginGuardedAction(stateRef.current);
-        autoSyncRef.current.cancelPendingPush?.();
-        setErrorMsg(null);
-        setPendingRestore(null);
-        setLastFailedIntent(null);
-        if (intent === "backup") {
-          const preflightErr = validateManualDriveBackupPreflight(
-            resolveEffectivePassphrase(),
-            readDriveSyncMeta().e2eeEnabled === true,
-          );
-          if (preflightErr) {
-            setPassphraseOpen(true);
-            const message = formatBackupErrorMessage(preflightErr, preflightErr.message);
-            setErrorMsg(message);
-            showToast(message, "warning");
-            return;
-          }
-        }
-        const stateFingerprint =
-          intent === "restore" ? await computeSemanticStateFingerprint(action.startState) : undefined;
-        if (intent === "restore" && !action.assertNotAdopted(() => notifyAdopted(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE))) {
-          return;
-        }
-        savePendingDriveIntent(intent, Date.now(), stateFingerprint ? { stateFingerprint } : undefined);
-        setBusyAction(intent === "backup" ? "drive_backup" : intent === "restore" ? "drive_restore" : null);
-        try {
-          if (intent === "switch") {
-            autoSyncRef.current.cancelPendingPush?.();
-            setLastDriveBackupAt(null); setLocalConflictBranches([]); setLocalPreviousVersions([]);
-            const auth = await performDriveSwitchAccount(preferRedirect);
-            if (auth.status === "redirecting") return;
-            clearPendingDriveIntent();
-            completeDriveSwitch(autoSyncRef.current.triggerSmartPullCheck, showToast);
-            return;
-          }
-          const accessToken = await resolveDriveAccessToken(preferRedirect);
-          if (!accessToken) return;
-          clearPendingDriveIntent();
-          if (intent === "backup") await executeDriveBackupWithToken(accessToken);
-          else if (intent === "restore") await executeDriveRestoreWithToken(accessToken, { startedAdoptionSeq: action.startSeq });
-          else await completeDriveRefresh(autoSyncRef.current.flushPendingPushNow, accessToken, showToast);
-        } catch (error) {
-          clearPendingDriveIntent();
-          if (!preferRedirect && error instanceof GoogleDriveError && error.code === "AUTH_FAILED") setLastFailedIntent(intent);
-          const message = formatBackupErrorMessage(error, "Google Drive oturumu açılamadı. Mevcut verileriniz korundu.");
-          setErrorMsg(message); showToast(message, "warning");
-        } finally {
-          setBusyAction(null);
-        }
-      });
+      await withVersionBusy(() =>
+        executeDriveIntentAction(intent, preferRedirect, {
+          stateRef, autoSyncRef, unlockSeqRef, resolveEffectivePassphrase,
+          setBusyAction, setErrorMsg, setPendingRestore, setLastFailedIntent,
+          setPassphraseOpen, setDrivePassphrase, setLastDriveBackupAt,
+          setLocalConflictBranches, setLocalPreviousVersions,
+          executeDriveBackupWithToken, executeDriveRestoreWithToken, showToast,
+        }),
+      );
     });
   };
 
@@ -249,14 +224,20 @@ export function useDriveAndFileBackup(
       setBusyAction("drive_restore");
       await withVersionBusy(async () => {
         try {
-          const accessToken = await resolveDriveAccessToken(false);
+          const previewStamp = captureDriveAuthSessionStamp();
+          savePendingDriveIntent("connect", Date.now(), { sessionStamp: previewStamp });
+          const accessToken = await resolveDriveAccessToken(false, previewStamp);
           if (!accessToken) return;
+          clearPendingDriveIntent();
           const headFileId = readDriveSyncMeta().lastKnownRemoteFileId ?? undefined;
           await runManualDriveRestoreWithToken(accessToken, manualDeps, {
             fileId, isHistoricalRollback: opts.isHistoricalRollback,
-            headFileId, fromConflict: opts.fromConflict, startedAdoptionSeq: action.startSeq,
+            headFileId, fromConflict: opts.fromConflict,
+            startedAdoptionSeq: action.startSeq,
+            startedEpoch: previewStamp.epoch,
           });
         } catch (error) {
+          clearPendingDriveIntent();
           const message = formatBackupErrorMessage(error, "Seçilen Drive sürümü okunamadı. Mevcut verileriniz korundu.");
           setErrorMsg(message); showToast(message, "warning");
         } finally {
@@ -267,6 +248,8 @@ export function useDriveAndFileBackup(
   };
 
   const handleDriveDisconnect = () => {
+    unlockSeqRef.current += 1;
+    setDrivePassphrase("");
     void driveGuard.runGuarded(async () => {
       autoSyncRef.current.cancelPendingPush?.();
       setErrorMsg(null);
@@ -286,33 +269,45 @@ export function useDriveAndFileBackup(
   };
 
   const { handleFileExport, handleFileSelected } = createFileBackupActions({
-    stateRef,
-    isStorageProtectionLocked: isStorageBackupBlocked,
-    runFileGuarded: fileGuard.runGuarded,
-    setBusyAction,
-    setErrorMsg,
-    setLastFailedIntent,
-    setPendingRestore,
-    showToast,
+    stateRef, isStorageProtectionLocked: isStorageBackupBlocked, runFileGuarded: fileGuard.runGuarded,
+    setBusyAction, setErrorMsg, setLastFailedIntent, setPendingRestore, showToast,
   });
 
   const handleLockDriveSession = () => {
+    unlockSeqRef.current += 1;
     lockDriveSessionPassphrase();
     setDrivePassphrase("");
     setSessionUnlocked(false);
     showToast("Yedekleme oturumu kilitlendi. Yeni yedek için tekrar parola gerekecek.", "info");
   };
 
+  const handleUnlockDrivePassphrase = () => {
+    unlockSeqRef.current += 1;
+    const seq = unlockSeqRef.current;
+    void runUnlockDrivePassphraseAction({
+      passphrase: passphraseRef.current,
+      isCancelled: () => unlockSeqRef.current !== seq,
+      setBusy: (busy) => setBusyAction(busy ? "drive_unlock" : null),
+      setErrorMsg, setDrivePassphrase, setSessionUnlocked, showToast,
+      triggerSmartPullCheck: autoSyncRef.current.triggerSmartPullCheck,
+    });
+  };
+
+  const handlePreviewConflictCopy = () => {
+    void buildConflictCopyPreview(stateRef.current)
+      .then((preview) => {
+        if (preview) setPendingRestore(preview);
+      })
+      .catch(() => setErrorMsg("Yükleme öncesi cihaz kopyası okunamadı."));
+  };
+
   const handleConfirmRestore = () => {
     if (!pendingRestore) return;
     confirmPendingRestoreAction(pendingRestore, {
-      onRestoreRef,
-      autoSyncRef,
-      setPendingRestore,
-      setErrorMsg,
-      setLastDriveBackupAt,
-      showToast,
-      updateLocalMeta: (iso) => updateDriveSyncMeta({ dirtyAt: null, localUpdatedAt: iso }),
+      onRestoreRef, autoSyncRef, isStorageProtectionLocked: isStorageBackupBlocked,
+      setPendingRestore, setErrorMsg, setLastDriveBackupAt, showToast,
+      updateLocalMeta: (iso) =>
+        updateDriveSyncMeta({ dirtyAt: null, localUpdatedAt: iso, clearedLocalDataAt: null }),
     });
   };
 
@@ -336,12 +331,15 @@ export function useDriveAndFileBackup(
     pendingRestore,
     conflictBranches,
     previousVersions,
+    conflictCopy,
+    handlePreviewConflictCopy,
     drivePassphrase,
     setDrivePassphrase,
     passphraseOpen,
     setPassphraseOpen,
     sessionUnlocked,
     handleLockDriveSession,
+    handleUnlockDrivePassphrase,
     autoSync,
     hasExternalAutoSync: Boolean(externalAutoSync),
     handleDriveBackup: () => runDriveIntent("backup"),

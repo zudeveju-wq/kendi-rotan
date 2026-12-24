@@ -9,8 +9,54 @@ export interface DrivePassphraseSectionProps {
   passphraseOpen: boolean;
   onTogglePassphraseOpen: () => void;
   e2eeEnabled: boolean;
+  e2eeSyncPaused?: boolean;
   sessionUnlocked: boolean;
   onLockSession: () => void;
+  onUnlockSession?: () => void;
+  unlockBusy?: boolean;
+  unlockDisabled?: boolean;
+}
+
+function PassphraseInputRow(props: {
+  drivePassphrase: string;
+  onChangePassphrase: (value: string) => void;
+  showUnlock: boolean;
+  canUnlock: boolean;
+  unlockBusy: boolean;
+  onUnlockSession?: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <input
+        type="password"
+        autoComplete="new-password"
+        aria-label="Gelişmiş gizlilik yedek parolası"
+        minLength={MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH}
+        value={props.drivePassphrase}
+        onChange={(e) => props.onChangePassphrase(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && props.canUnlock) {
+            e.preventDefault();
+            props.onUnlockSession?.();
+          }
+        }}
+        placeholder={`İsteğe bağlı: en az ${MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakterlik şifreleme parolası`}
+        data-testid="drive-e2ee-passphrase-input"
+        className="min-w-[200px] flex-1 min-h-[48px] rounded-md border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900"
+      />
+      {props.showUnlock ? (
+        <button
+          type="button"
+          disabled={!props.canUnlock}
+          onClick={props.onUnlockSession}
+          data-testid="drive-e2ee-unlock-btn"
+          className="kr-btn-primary kr-touch-btn min-h-[48px] px-4 py-2 text-xs font-semibold"
+        >
+          {props.unlockBusy ? "Doğrulanıyor..." : "Kilidi aç"}
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 export function DrivePassphraseSection({
@@ -19,12 +65,22 @@ export function DrivePassphraseSection({
   passphraseOpen,
   onTogglePassphraseOpen,
   e2eeEnabled,
+  e2eeSyncPaused = false,
   sessionUnlocked,
   onLockSession,
+  onUnlockSession,
+  unlockBusy = false,
+  unlockDisabled = false,
 }: DrivePassphraseSectionProps) {
   const trimmedLen = drivePassphrase.trim().length;
   const isPassphraseTooShort =
     trimmedLen > 0 && trimmedLen < MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH;
+  const canUnlock =
+    !sessionUnlocked &&
+    Boolean(onUnlockSession) &&
+    !unlockBusy &&
+    !unlockDisabled &&
+    trimmedLen >= MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH;
 
   return (
     <div className="rounded-md border border-slate-200 bg-white p-3.5 sm:p-4 space-y-2.5">
@@ -70,16 +126,13 @@ export function DrivePassphraseSection({
 
       {passphraseOpen ? (
         <div className="space-y-2 pt-0.5">
-          <input
-            type="password"
-            autoComplete="new-password"
-            aria-label="Gelişmiş gizlilik yedek parolası"
-            minLength={MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH}
-            value={drivePassphrase}
-            onChange={(e) => onChangePassphrase(e.target.value)}
-            placeholder={`İsteğe bağlı: en az ${MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakterlik şifreleme parolası`}
-            data-testid="drive-e2ee-passphrase-input"
-            className="w-full min-h-[48px] rounded-md border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900"
+          <PassphraseInputRow
+            drivePassphrase={drivePassphrase}
+            onChangePassphrase={onChangePassphrase}
+            showUnlock={!sessionUnlocked && Boolean(onUnlockSession) && (e2eeEnabled || e2eeSyncPaused)}
+            canUnlock={canUnlock}
+            unlockBusy={unlockBusy}
+            onUnlockSession={onUnlockSession}
           />
           {isPassphraseTooShort ? (
             <p

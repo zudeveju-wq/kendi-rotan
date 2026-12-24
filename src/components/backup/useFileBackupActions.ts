@@ -18,6 +18,7 @@ import {
   type DrivePendingIntent,
   type PendingRestorePreview,
 } from "./backupUiHelpers";
+import { captureRestoreGuardSnapshot } from "./driveRestoreGuards";
 import type { BackupBusyAction } from "./useDriveAndFileBackup";
 
 export interface UseFileBackupActionsParams {
@@ -100,12 +101,16 @@ export function createFileBackupActions({
           showToast(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
           return;
         }
+        const snap = captureRestoreGuardSnapshot(stateRef.current);
         setPendingRestore({
           source: "file",
           envelope: result.envelope,
           summary: result.summary,
           fileName: file.name,
           capturedAdoptionSeq: startedAdoptionSeq,
+          capturedChangeSeq: snap.startedChangeSeq,
+          capturedExpectedRaw: snap.capturedExpectedRaw,
+          capturedContentSignature: snap.capturedContentSignature,
         });
       } catch (error) {
         setErrorMsg(

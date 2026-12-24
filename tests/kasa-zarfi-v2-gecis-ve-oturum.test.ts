@@ -213,7 +213,7 @@ describe("Paket 3.2.1-1 — Eski Yedek Uyumu, Gecis ve Izolasyon (12, 13, 14, 21
     });
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
-    await expect(uploadBackupToDrive("ya29.tok", v2.envelope)).rejects.toMatchObject({
+    await expect(uploadBackupToDrive("ya29.tok", v2.envelope, { writeGate: { startedEpoch: 0, intent: "manual_encrypted" } })).rejects.toMatchObject({
       code: "UNSUPPORTED_VERSION",
     });
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -288,7 +288,7 @@ describe("Paket 3.2.1-1 — Iki Modlu Drive Korumasi (B Secenegi) ve Hata Koruma
 
     const pkg = await createEncryptedDriveBackup(state, "UzakYedekParola10!", { kdfParams: FAST_KDF });
     // Mevcut uzak yedek varken tek dosya uzerine PATCH durdurulur; mevcut uzak yedek ve yerel veri korunur
-    await expect(uploadBackupToDrive("ya29.tok", pkg)).rejects.toMatchObject({ code: "REMOTE_OVERWRITE_BLOCKED" });
+    await expect(uploadBackupToDrive("ya29.tok", pkg, { writeGate: { startedEpoch: 0, intent: "manual_encrypted" } })).rejects.toMatchObject({ code: "REMOTE_OVERWRITE_BLOCKED" });
 
     // Yerel durum, son yedek tarihi ve uzak yedek degismeden korunur
     expect(window.localStorage.getItem("kendi_rotan_state_v1")).toBe(JSON.stringify(state));

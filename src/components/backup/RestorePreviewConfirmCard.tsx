@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useRegisterOpenUi } from "@/components/ui/openUiGuardSignal";
 import {
   formatBackupDateTimeTr,
   type PendingRestorePreview,
@@ -23,6 +24,7 @@ export function RestorePreviewConfirmCard({
   onConfirm,
   onCancel,
 }: RestorePreviewConfirmCardProps) {
+  useRegisterOpenUi(true);
   const sourceLabel =
     preview.source === "drive"
       ? "Google Drive yedeği"
