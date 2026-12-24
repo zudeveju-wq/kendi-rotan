@@ -1,9 +1,10 @@
+import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import { canonicalLocaleDecimal } from "@/components/dashboard/recordSanitizers";
 import type { AssetClass, CurrencyCode } from "@/core/finance";
 import { calculateShareQuantityFromTryAmount } from "@/core/finance/besAllocationBasket";
 
 export function getTodayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return getTodayIsoDate();
 }
 
 export function defaultCurrencyForClass(assetClass: AssetClass): CurrencyCode {

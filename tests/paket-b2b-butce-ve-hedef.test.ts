@@ -87,6 +87,7 @@ afterEach(async () => {
     }
   }
   document.body.innerHTML = "";
+  vi.useRealTimers();
 });
 
 describe("Paket B2-B — Bütçe & Hedef Calm Fintech Sadeleştirme", () => {
@@ -319,6 +320,8 @@ describe("Paket B2-B — Bütçe & Hedef Calm Fintech Sadeleştirme", () => {
       flowDate: "2026-12-05",
     });
 
+    // Grafik "bugun"e bagli: test hangi gun kosarsa kossun Aralik 2026 sinanir.
+    vi.setSystemTime(new Date("2026-12-20T12:00:00.000Z"));
     const { host } = await mountPanel({
       cashflows: [decEntry, jan27Entry],
     });

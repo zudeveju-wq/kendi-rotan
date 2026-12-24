@@ -1,4 +1,10 @@
 import Decimal from "decimal.js";
+import {
+  BES_DEFAULT_RULE_YEAR,
+  getBesAnnualGrossMinWageForYear,
+  getBesStateMatchRateForYear,
+  resolveBesAnnualGrossMinWage,
+} from "./besYearRules";
 import type { DecimalInput } from "./index";
 import {
   formatScale,
@@ -11,21 +17,23 @@ import type { NumericString } from "./types";
 
 const ZERO = new Decimal(0);
 const HUNDRED = new Decimal(100);
-/** 2026 Turkiye mevzuati: brut asgari ucret 33.030,00 TL/ay (396.360,00 TL/yil), devlet katkisi %20, tavan 79.272,00 TL/yil. */
+/** 2026 Turkiye mevzuati geriye donuk sabitler; hesaplamalarda yila gore fonksiyonlar kullanilir. */
 export const BES_2026_MONTHLY_GROSS_MIN_WAGE = "33030.00";
 export const BES_2026_ANNUAL_GROSS_MIN_WAGE = "396360.00";
 export const BES_STATE_MATCH_RATE = "0.20";
 export const BES_2026_ANNUAL_STATE_MATCH_CAP = "79272.00";
-const MATCH_RATE = new Decimal(BES_STATE_MATCH_RATE);
 
 export interface BesContributionInput {
   contributionAmount: DecimalInput;
   annualGrossMinimumWage?: DecimalInput;
   priorYearContributions?: DecimalInput;
+  year?: number;
+  contributionDate?: string;
 }
 
 export interface BesContributionCalculation {
   contributionAmount: NumericString;
+  stateMatchRate: NumericString;
   stateMatchRatePct: NumericString;
   rawStateMatch: NumericString;
   eligibleStateMatch: NumericString;
@@ -50,6 +58,7 @@ export interface BesContributionRecord {
 
 export interface BesYearSummary {
   year: number;
+  stateMatchRate: NumericString;
   annualGrossMinimumWage: NumericString;
   annualStateMatchCap: NumericString;
   totalContribution: NumericString;
@@ -123,27 +132,34 @@ export function createBesContributionRecord(
 }
 
 /**
- * Tekil BES katki payi icin %20 devlet katkisi ve yillik tavan hesabini yapar.
+ * Tekil BES katki payi icin yila gore devlet katkisi ve yillik tavan hesabini yapar.
  */
 export function calculateBesContribution(
   input: BesContributionInput,
 ): BesContributionCalculation {
   const contribution = requirePositiveDecimal(input.contributionAmount, "BES katki tutari");
-  const minWage = requirePositiveDecimal(
-    input.annualGrossMinimumWage ?? BES_2026_ANNUAL_GROSS_MIN_WAGE,
-    "Yillik brut asgari ucret",
-  );
+  const resolvedYear =
+    input.year ??
+    (input.contributionDate
+      ? Number(requireIsoDate(input.contributionDate, "BES katki tarihi").slice(0, 4))
+      : BES_DEFAULT_RULE_YEAR);
+  const stateMatchRate = getBesStateMatchRateForYear(resolvedYear);
+  const matchRate = new Decimal(stateMatchRate);
+  const minWage =
+    input.annualGrossMinimumWage !== undefined
+      ? requirePositiveDecimal(input.annualGrossMinimumWage, "Yillik brut asgari ucret")
+      : new Decimal(getBesAnnualGrossMinWageForYear(resolvedYear).annualGrossMinimumWage);
   const prior =
     input.priorYearContributions === undefined
       ? ZERO
       : requireNonNegativeDecimal(input.priorYearContributions, "Onceki yil katkilari");
 
-  const annualCap = minWage.mul(MATCH_RATE);
-  const priorRawMatch = prior.mul(MATCH_RATE);
+  const annualCap = minWage.mul(matchRate);
+  const priorRawMatch = prior.mul(matchRate);
   const priorEligible = Decimal.min(priorRawMatch, annualCap);
   const availableCap = Decimal.max(ZERO, annualCap.minus(priorEligible));
 
-  const rawMatch = contribution.mul(MATCH_RATE);
+  const rawMatch = contribution.mul(matchRate);
   const eligible = Decimal.min(rawMatch, availableCap);
   const cappedOut = rawMatch.minus(eligible);
   const remainingCap = availableCap.minus(eligible);
@@ -152,7 +168,8 @@ export function calculateBesContribution(
 
   return {
     contributionAmount: formatScale(contribution, 2),
-    stateMatchRatePct: formatScale(MATCH_RATE.mul(HUNDRED), 2),
+    stateMatchRate,
+    stateMatchRatePct: formatScale(matchRate.mul(HUNDRED), 2),
     rawStateMatch: formatScale(rawMatch, 2),
     eligibleStateMatch: formatScale(eligible, 2),
     cappedOutStateMatch: formatScale(cappedOut, 2),
@@ -163,16 +180,12 @@ export function calculateBesContribution(
 }
 
 /**
- * Tum BES katkilarini yil bazinda %20 devlet katkisi tavanina gore ozetler ve hak edisi hesaplar.
+ * Tum BES katkilarini yil bazinda odeme yilina gore devlet katkisi tavanina gore ozetler ve hak edisi hesaplar.
  */
 export function summarizeBesPortfolio(
   records: ReadonlyArray<BesContributionRecord>,
   options: BesPortfolioSummaryOptions,
 ): BesPortfolioSummary {
-  const defaultMinWage = requirePositiveDecimal(
-    options.defaultAnnualGrossMinimumWage ?? BES_2026_ANNUAL_GROSS_MIN_WAGE,
-    "Varsayilan yillik brut asgari ucret",
-  );
   const vestingRate = new Decimal(
     getBesVestingRate(options.tenureYears ?? "0", options.isRetired ?? false),
   );
@@ -194,11 +207,17 @@ export function summarizeBesPortfolio(
       const yearMinWage =
         yearMinWageRaw !== undefined
           ? requirePositiveDecimal(yearMinWageRaw, `${year} yillik brut asgari ucret`)
-          : defaultMinWage;
+          : new Decimal(
+              resolveBesAnnualGrossMinWage({
+                year,
+                storedAnnualGrossMinimumWage: options.defaultAnnualGrossMinimumWage,
+              }).annualGrossMinimumWage,
+            );
 
       const calc = calculateBesContribution({
         contributionAmount: yearTotal,
         annualGrossMinimumWage: yearMinWage,
+        year,
       });
 
       const eligible = new Decimal(calc.eligibleStateMatch);
@@ -210,6 +229,7 @@ export function summarizeBesPortfolio(
 
       return {
         year,
+        stateMatchRate: calc.stateMatchRate,
         annualGrossMinimumWage: formatScale(yearMinWage, 2),
         annualStateMatchCap: calc.annualStateMatchCap,
         totalContribution: formatScale(yearTotal, 2),

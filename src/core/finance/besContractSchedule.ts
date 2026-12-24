@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { BES_MONEY_SCALE, BES_SHARE_SCALE } from "./besAllocationBasket";
-import { BES_STATE_MATCH_RATE } from "./besEngine";
+import { getBesStateMatchRateForDate } from "./besYearRules";
 import {
   DEFAULT_BANK_SETTLEMENT_DAYS,
   DEFAULT_CARD_SETTLEMENT_DAYS,
@@ -27,7 +27,6 @@ import {
 const ZERO = new Decimal(0);
 const ONE = new Decimal(1);
 const HUNDRED = new Decimal(100);
-const MATCH_RATE = new Decimal(BES_STATE_MATCH_RATE);
 
 export function requireBesPaymentMethod(method: string): BesPaymentMethod {
   if (method !== "BANK_ACCOUNT" && method !== "CREDIT_CARD") {
@@ -254,6 +253,7 @@ export function calculateContractContributionPlan(
   input: {
     contract: BesContract;
     contributionDate: string;
+    paymentDate?: string;
     amountTry: DecimalInput;
     unitPricesBySymbol?: Record<string, DecimalInput | null | undefined>;
     fundNamesBySymbol?: Record<string, string>;
@@ -262,6 +262,9 @@ export function calculateContractContributionPlan(
   validateFunds: (funds: ReadonlyArray<BesContractFundInput>) => BesContractFund[],
 ): BesContractContributionPlan {
   const contributionDate = requireIsoDate(input.contributionDate, "Katkı tarihi");
+  const rateDate = input.paymentDate ? requireIsoDate(input.paymentDate, "Ödeme tarihi") : contributionDate;
+  const stateMatchRate = getBesStateMatchRateForDate(rateDate);
+  const matchRate = new Decimal(stateMatchRate);
   const total = requirePositiveDecimal(input.amountTry, "Katkı tutarı").toDecimalPlaces(
     BES_MONEY_SCALE,
     Decimal.ROUND_HALF_UP,
@@ -284,14 +287,14 @@ export function calculateContractContributionPlan(
   let stateContributionLine: BesContractSlice | null = null;
   if (includeState) {
     const stateAmount = total
-      .mul(MATCH_RATE)
+      .mul(matchRate)
       .toDecimalPlaces(BES_MONEY_SCALE, Decimal.ROUND_HALF_UP);
     const stateSymbol = input.contract.stateSymbol?.trim().toUpperCase() || "BES-DK";
     stateContributionLine = buildContractSlice({
       contractId: input.contract.id,
       symbol: stateSymbol,
       name: input.fundNamesBySymbol?.[stateSymbol]?.trim() || `${input.contract.label} Devlet Katkısı`,
-      weightPercent: MATCH_RATE.mul(HUNDRED),
+      weightPercent: matchRate.mul(HUNDRED),
       amount: stateAmount,
       rawUnitPrice: input.unitPricesBySymbol?.[stateSymbol],
       isStateContribution: true,
@@ -302,7 +305,7 @@ export function calculateContractContributionPlan(
     contractId: input.contract.id,
     contributionDate,
     amountTry: formatScale(total, BES_MONEY_SCALE),
-    stateMatchRate: BES_STATE_MATCH_RATE,
+    stateMatchRate,
     stateMatchTry: stateContributionLine
       ? stateContributionLine.amountTry
       : formatScale(ZERO, BES_MONEY_SCALE),

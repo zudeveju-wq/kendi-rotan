@@ -124,14 +124,14 @@ describe("2. BES %20 Devlet Katkisi ve Hak Edis Modulu", () => {
       tenureYears: "6.5",
     });
 
-    // 2025: 100k * 0.20 = 20k (tavan 40k)
-    // 2026: 300k * 0.20 = 60k -> tavan 48k, tavan disi 12k
+    // 2025 (%30): 100k * 0.30 = 30k (tavan 60k)
+    // 2026 (%20): 300k * 0.20 = 60k -> tavan 48k, tavan disi 12k
     expect(summary.totalContribution).toBe("400000.00");
-    expect(summary.totalEligibleStateMatch).toBe("68000.00");
+    expect(summary.totalEligibleStateMatch).toBe("78000.00");
     expect(summary.totalCappedOutStateMatch).toBe("12000.00");
     expect(summary.vestingRatePct).toBe("35.00");
-    expect(summary.vestedStateMatch).toBe("23800.00");
-    expect(summary.totalWithVestedMatch).toBe("423800.00");
+    expect(summary.vestedStateMatch).toBe("27300.00");
+    expect(summary.totalWithVestedMatch).toBe("427300.00");
   });
 });
 

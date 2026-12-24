@@ -1,5 +1,4 @@
 import {
-  BES_2026_ANNUAL_GROSS_MIN_WAGE,
   calculateBesNetWorthBreakdown,
   calculateIpoCeilingScenarios,
   calculateRealPortfolioReturn,
@@ -100,7 +99,7 @@ export function buildDashboardInsights(annualExpense: string): DashboardInsights
           amount: "50000",
         }),
       ],
-      { defaultAnnualGrossMinimumWage: BES_2026_ANNUAL_GROSS_MIN_WAGE, tenureYears: "4" },
+      { tenureYears: "4" },
     ),
     realReturn: calculateRealPortfolioReturn({
       initialValueTry: "1000000",

@@ -16,7 +16,7 @@ import { computeDriveSyncContentFingerprint } from "@/components/backup/driveCon
 import { resetDriveStartupGateForTests } from "@/components/backup/driveStartupGateSignal";
 import { resetDriveSyncLockForTests } from "@/components/backup/driveSyncLock";
 import { useDriveAutoSync, type DriveAutoSyncController } from "@/components/backup/useDriveAutoSync";
-import { createDefaultState, STORAGE_KEY, type StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { createDefaultState, getTodayIsoDate, STORAGE_KEY, type StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { usePortfolioStore } from "@/components/dashboard/usePortfolioStore";
 import { createBackupEnvelope, serializeBackupEnvelope } from "@/lib/backup/backupEnvelope";
 import { clearGoogleDriveToken } from "@/lib/backup/googleDriveBackup";
@@ -45,7 +45,7 @@ function makeStateWithDueDebt(): StoredAppState {
     debts: [createDebtRecord({
       id: "debt-auto-1", title: "Telefon Taksiti", kind: "installment", currency: "TRY",
       remainingAmount: "12000", totalInstallments: 12, monthlyPayment: "1000",
-      dueDay: 1, autoPayEnabled: true, autoPostToCashflow: false, firstDueDate: "2026-12-01",
+      dueDay: 1, autoPayEnabled: true, autoPostToCashflow: false, firstDueDate: `${getTodayIsoDate().slice(0, 7)}-01`,
     })],
   };
 }

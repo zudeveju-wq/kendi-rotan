@@ -20,7 +20,7 @@ import {
 } from "@/components/backup/driveStartupGateSignal";
 import { resetDriveSyncLockForTests } from "@/components/backup/driveSyncLock";
 import { useDriveAutoSync, type DriveAutoSyncController } from "@/components/backup/useDriveAutoSync";
-import { createDefaultState, STORAGE_KEY, type StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import { createDefaultState, getTodayIsoDate, STORAGE_KEY, type StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { usePortfolioStore } from "@/components/dashboard/usePortfolioStore";
 import { createBackupEnvelope, serializeBackupEnvelope } from "@/lib/backup/backupEnvelope";
 import { createEncryptedDriveBackup } from "@/lib/backup/encryptedDriveBackup";
@@ -44,7 +44,7 @@ function makeState(symbol: string, costTry: string, withDueDebt = false): Stored
     debts: withDueDebt ? [createDebtRecord({
       id: "debt-ek1-1", title: "Taksit", kind: "installment", currency: "TRY",
       remainingAmount: "12000", totalInstallments: 12, monthlyPayment: "1000",
-      dueDay: 1, autoPayEnabled: true, autoPostToCashflow: false, firstDueDate: "2026-12-01",
+      dueDay: 1, autoPayEnabled: true, autoPostToCashflow: false, firstDueDate: `${getTodayIsoDate().slice(0, 7)}-01`,
     })] : [],
   };
 }

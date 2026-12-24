@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { MaskedAmount, MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
@@ -37,8 +38,8 @@ export interface CorporateActionSheetProps {
   onApply: (input: CorporateActionInput) => void;
 }
 
-function defaultIsoToday(): string {
-  return new Date().toISOString().slice(0, 10);
+export function defaultIsoToday(): string {
+  return getTodayIsoDate();
 }
 
 /**

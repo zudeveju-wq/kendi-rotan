@@ -1,6 +1,7 @@
 export * from "./portfolioHistoryEngine";
 export * from "./portfolioCurveMetrics";
 export * from "./besContractEngine";
+export * from "./besYearRules";
 export * from "./dailyPerformanceEngine";
 export * from "./customPortfolios";
 export * from "./importAssetMeta";

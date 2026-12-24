@@ -21,6 +21,7 @@ import {
   BES_2026_ANNUAL_STATE_MATCH_CAP,
   BES_STATE_MATCH_RATE,
   calculateBesContribution,
+  getBesAnnualGrossMinWageForYear,
   computeBenchmarkComparison,
   type BenchmarkId,
   type OhlcPoint,
@@ -269,7 +270,6 @@ describe("Yayın öncesi — işlem sekmeleri, benchmark teyit ve PWA ilk boya",
     expect(panel).toContain('tabButton("BES", "BES %20")');
     expect(panel).not.toContain("BES %30");
     expect(panel).not.toContain("%30");
-    expect(panel).toContain("BES_2026_ANNUAL_GROSS_MIN_WAGE");
     expect(tools).toContain("BES %20");
     expect(tools).not.toContain("BES %30");
 
@@ -287,6 +287,10 @@ describe("Yayın öncesi — işlem sekmeleri, benchmark teyit ve PWA ilk boya",
     await mount(createElement(TrCalculatorsPanel, { initialTab: "BES" }));
     const besTab = Array.from(document.querySelectorAll("button")).find((btn) => btn.textContent === "BES %20");
     expect(besTab).toBeTruthy();
+    const wageInput = Array.from(document.querySelectorAll("label"))
+      .find((label) => label.textContent?.includes("Yıllık Brüt Asgari Ücret"))
+      ?.querySelector("input") as HTMLInputElement | null;
+    expect(wageInput?.value).toBe(getBesAnnualGrossMinWageForYear(new Date().getFullYear()).annualGrossMinimumWage);
     expect(document.body.textContent).toContain("Hak Edilen %20 Katkı");
     expect(document.body.textContent).not.toContain("BES %30");
   });
