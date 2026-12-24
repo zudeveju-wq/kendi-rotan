@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -337,7 +338,7 @@ describe("KR-DRIVE-DEVAM-01 Tur 2 · Madde 1 (K/L Geri al), Madde 2 (M kapı), M
         localUpdatedAt: metaStart.localUpdatedAt,
         capturedEpoch: metaStart.syncSessionEpoch ?? 0,
         capturedChangeSeq: metaStart.pendingChangeSeq ?? 0,
-        capturedAdoptionSeq: 0,
+        capturedAdoptionSeq: getExternalAdoptionSeq(),
         capturedExpectedRaw: window.localStorage.getItem(STORAGE_KEY),
       },
       stateRef: { current: stateLocal },
@@ -345,6 +346,7 @@ describe("KR-DRIVE-DEVAM-01 Tur 2 · Madde 1 (K/L Geri al), Madde 2 (M kapı), M
       lastSignatureRef: { current: null },
     });
 
+    expect(switched).toBe(true);
     expect(res.status).not.toBe("done");
     expect(onRestore).not.toHaveBeenCalled();
     expect(readDriveSyncMeta().lastKnownRemoteFileId).toBeNull();

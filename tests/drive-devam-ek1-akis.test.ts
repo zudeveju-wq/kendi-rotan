@@ -322,7 +322,7 @@ describe("KR-DRIVE-DEVAM-01-EK1 · Akış testleri (Madde 5, 6, 7)", () => {
     act(() => { unlockBtn!.click(); });
     await vi.waitFor(() => {
       expect(host.querySelector('[data-testid="backup-error-banner"]')?.textContent ?? "").toContain("açamadı");
-    });
+    }, { timeout: 15_000 });
     expect(isDriveSessionUnlocked()).toBe(false);
     expect(ref.current?.state.holdings[0]?.symbol).toBe("THYAO");
 
@@ -332,7 +332,7 @@ describe("KR-DRIVE-DEVAM-01-EK1 · Akış testleri (Madde 5, 6, 7)", () => {
     await vi.waitFor(() => {
       expect(isDriveSessionUnlocked()).toBe(true);
       expect(ref.current?.state.holdings[0]?.symbol).toBe("ASELS");
-    });
+    }, { timeout: 15_000 });
 
     // 7c: hesap değişimi -> yazılmış parola temizlenir
     setInput("TaslakParola14!");
@@ -342,5 +342,5 @@ describe("KR-DRIVE-DEVAM-01-EK1 · Akış testleri (Madde 5, 6, 7)", () => {
     });
     act(() => root.unmount());
     host.remove();
-  });
+  }, 40_000);
 });

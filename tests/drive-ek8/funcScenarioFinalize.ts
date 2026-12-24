@@ -151,8 +151,9 @@ export async function finalizeFuncScenarioK4(ctx: FuncScenarioCtx): Promise<void
   ctx.world.autoFlushNet = true;
   ctx.world.nextPopupMode = "cancel";
   await ctx.world.flushAll();
-  for (let i = 0; i < 40 && (isDriveSyncLockHeld() || ctx.inFlightOps > ctx.world.pendingRedirect.length); i += 1) {
-    await new Promise((r) => setImmediate(r));
+  const settleDeadline = performance.now() + 5_000;
+  while ((isDriveSyncLockHeld() || ctx.inFlightOps > ctx.world.pendingRedirect.length) && performance.now() < settleDeadline) {
+    await new Promise((r) => setTimeout(r, 1));
     await ctx.world.flushAll();
   }
   await checkFuncInvariants(ctx, "post_flush");
