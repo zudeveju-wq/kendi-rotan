@@ -1,3 +1,4 @@
+import type { DriveAuthSessionStamp } from "./driveAuthSessionStamp";
 import {
   GoogleDriveError,
   clearGoogleDriveToken,
@@ -162,6 +163,10 @@ function scrubOAuthCallbackUrl(): void {
 export async function handleRedirectAuthCallback(
   search: string,
   now: number = Date.now(),
+  options?: {
+    beforeExchange?: () => DriveAuthSessionStamp | void;
+    expectedStamp?: DriveAuthSessionStamp;
+  },
 ): Promise<string | null> {
   const params = new URLSearchParams(search.replace(/^\?/, ""));
   const returnedState = params.get("state");
@@ -199,8 +204,9 @@ export async function handleRedirectAuthCallback(
     throw new GoogleDriveError("AUTH_FAILED", "Yalnızca drive.appdata yedek izni kabul edilir.");
   }
 
+  const resolvedStamp = options?.beforeExchange?.() ?? options?.expectedStamp;
   return exchangeAuthorizationCode(code, now, {
     codeVerifier: session.codeVerifier,
     redirectUri: session.redirectUri,
-  });
+  }, resolvedStamp);
 }

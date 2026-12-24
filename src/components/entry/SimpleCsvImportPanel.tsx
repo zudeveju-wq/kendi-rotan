@@ -8,6 +8,7 @@ import { fetchHistoricalUsdTryRates } from "@/components/dashboard/historicalFxC
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import { MaskedUnitPrice } from "@/components/privacy/MaskedAmount";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
+import { useRegisterOpenUi } from "@/components/ui/openUiGuardSignal";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { tr } from "@/content/tr";
 import {
@@ -75,6 +76,7 @@ export function SimpleCsvImportPanel({
       : resolveFallbackPortfolioId(safePortfolios);
 
   const [csvText, setCsvText] = useState(initialCsvText);
+  useRegisterOpenUi(csvText.trim().length > 0);
   const [selectedPortfolioId, setSelectedPortfolioId] = useState<string>(initialPortfolio);
   const [committedFingerprints, setCommittedFingerprints] = useState<string[]>([]);
   const [committedFiles, setCommittedFiles] = useState<string[]>([]);

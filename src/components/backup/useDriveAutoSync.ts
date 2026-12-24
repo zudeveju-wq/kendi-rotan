@@ -5,90 +5,54 @@ import {
   EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE,
   subscribeExternalAdoption,
 } from "@/components/dashboard/externalAdoptionSignal";
-import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
+import { hasActiveOpenUi, subscribeOpenUiGuard } from "@/components/ui/openUiGuardSignal";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
-import { authorizeGoogleDrive } from "@/lib/backup/googleDriveBackup";
+import type { PendingRestorePreview } from "./backupUiHelpers";
+import { canAutoPushState, runDriveAutoPush, runDriveSmartPullCheck } from "./driveAutoSyncEngine";
+import { runConfirmRemotePreview, runLoadNewerRemoteBackup } from "./driveAutoSyncRemoteActions";
 import {
-  formatBackupErrorMessage,
-  savePendingDriveIntent,
-  type PendingRestorePreview,
-} from "./backupUiHelpers";
-import {
-  canAutoPushState,
-  runDriveAutoPush,
-  runDriveSmartPullCheck,
-} from "./driveAutoSyncEngine";
-import {
-  runConfirmRemotePreview,
-  runLoadNewerRemoteBackup,
-} from "./driveAutoSyncRemoteActions";
-import {
-  DEFAULT_DRIVE_SYNC_META,
-  DRIVE_AUTO_PUSH_DEBOUNCE_MS,
-  DRIVE_PULL_THROTTLE_MS,
-  DRIVE_SYNC_META_EVENT,
-  clearDriveDisconnectedFlag,
-  enableDriveAutoSyncOnFirstConnect,
-  getDriveWriteBrakeRemainingMs,
-  isDriveWriteBrakeActive,
-  readDriveAutoSyncEnabled,
-  readDriveSyncMeta,
-  updateDriveSyncMeta,
-  writeDriveAutoSyncEnabled,
-  type DriveSyncMeta,
+  DEFAULT_DRIVE_SYNC_META, DRIVE_AUTO_PUSH_DEBOUNCE_MS, DRIVE_AUTO_SYNC_ENABLED_KEY,
+  DRIVE_DISCONNECTED_FLAG_KEY, DRIVE_PULL_THROTTLE_MS, DRIVE_SYNC_META_EVENT,
+  DRIVE_SYNC_META_STORAGE_KEY, clearDriveDisconnectedFlag,
+  getDriveWriteBrakeRemainingMs, isDriveWriteBrakeActive, readDriveAutoSyncEnabled,
+  readDriveSyncMeta, updateDriveSyncMeta, writeDriveAutoSyncEnabled, type DriveSyncMeta,
 } from "./driveAutoSyncState";
-import { getUnlockedDriveSessionPassphrase } from "./driveSessionMemory";
+import { releaseStartupGateIfOtherLockBusy, resolveNextRecheckDecision, runDriveSessionRefreshAction } from "./driveSessionRefreshAction";
+import {
+  dispatchSmartPullOutcome,
+  type AutoLoadedUndoRecord,
+  type DriveContinuePrompt,
+} from "./driveContinueAutoLoad";
+import type {
+  DriveAutoSyncController,
+  NewerRemoteDriveBackup,
+  UseDriveAutoSyncOptions,
+} from "./driveAutoSyncTypes";
+import {
+  getDriveStartupGateSnapshot,
+  markDriveStartupCheckPending,
+  markDriveStartupGateReady,
+} from "./driveStartupGateSignal";
+import { tryAcquireDriveSyncLock } from "./driveSyncLock";
+import { getUnlockedDriveSessionPassphrase, lockDriveSessionPassphrase } from "./driveSessionMemory";
 import {
   applyManualDriveSyncComplete,
   useDriveAutoSyncLifecycle,
   type ManualSyncCompleteOptions,
 } from "./useDriveAutoSyncLifecycle";
+import { useDriveContinueActions } from "./useDriveContinueActions";
 
-export interface NewerRemoteDriveBackup {
-  modifiedTime: string;
-  isDeviceDemoOrEmpty: boolean;
-}
-
-export interface UseDriveAutoSyncOptions {
-  state: StoredAppState;
-  hydrated: boolean;
-  userMutationSeq?: number;
-  storageProtectionLocked?: boolean;
-  onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void;
-  debounceMs?: number;
-  pullThrottleMs?: number;
-  active?: boolean;
-}
-
-export interface DriveAutoSyncController {
-  autoSyncEnabled: boolean;
-  syncMeta: DriveSyncMeta;
-  isAutoSyncing: boolean;
-  newerRemoteBackup: NewerRemoteDriveBackup | null;
-  conflictBranches?: DriveVersionSummary[];
-  previousVersions?: DriveVersionSummary[];
-  pendingRemotePreview: PendingRestorePreview | null;
-  remoteActionBusy: boolean;
-  remoteActionError: string | null;
-  toggleAutoSync: (enabled: boolean) => void;
-  refreshDriveSession: () => Promise<void>;
-  dismissNewerRemoteBackup: () => void;
-  loadNewerRemoteBackup: () => Promise<void>;
-  confirmRemotePreview: () => void;
-  cancelRemotePreview: () => void;
-  notifyManualSyncComplete: (
-    savedAt: string,
-    options?: ManualSyncCompleteOptions,
-  ) => void;
-  triggerSmartPullCheck: (force?: boolean) => Promise<void>;
-  flushPendingPushNow: (accessTokenOverride?: string) => Promise<boolean>;
-  cancelPendingPush?: () => void;
-}
+export type {
+  DriveAutoSyncController,
+  NewerRemoteDriveBackup,
+  UseDriveAutoSyncOptions,
+};
 
 export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyncController {
   const {
-    state, hydrated, userMutationSeq, storageProtectionLocked = false, onRestoreState,
+    state, hydrated, userMutationSeq, autoInstallmentMutationSeq,
+    storageProtectionLocked = false, hasOpenUi = false, onRestoreState,
     debounceMs = DRIVE_AUTO_PUSH_DEBOUNCE_MS,
     pullThrottleMs = DRIVE_PULL_THROTTLE_MS,
     active = true,
@@ -113,10 +77,14 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
   showToastRef.current = showToast;
   const storageProtectionLockedRef = useRef(storageProtectionLocked);
   storageProtectionLockedRef.current = storageProtectionLocked;
+  const hasOpenUiRef = useRef(hasOpenUi);
+  hasOpenUiRef.current = hasOpenUi;
+  const deferredPullPendingRef = useRef(false);
   const onRestoreRef = useRef(onRestoreState);
   onRestoreRef.current = onRestoreState;
   const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inFlightRef = useRef(false);
+  const recheckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const consecutiveRecheckCountRef = useRef(0);
   const pendingFollowUpPushRef = useRef(false);
   const consecutiveFollowUpCountRef = useRef(0);
   const lastPullAtRef = useRef(0);
@@ -124,19 +92,55 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
   const dismissedRemoteTimeRef = useRef<string | null>(null);
   const lastHandledMutationSeqRef = useRef<number | undefined>(userMutationSeq);
   const lastSignatureRef = useRef<string | null>(null);
+  const lastKnownEpochRef = useRef<number>(readDriveSyncMeta().syncSessionEpoch ?? 0);
+  const continueActionsRef = useRef<{
+    setPendingContinuePrompt: (v: DriveContinuePrompt | null) => void;
+    registerAutoLoadedUndo: (v: AutoLoadedUndoRecord | null) => void;
+    hasOpenPrompt: () => boolean;
+  }>({ setPendingContinuePrompt: () => {}, registerAutoLoadedUndo: () => {}, hasOpenPrompt: () => false });
 
   const cancelPendingPush = useCallback(() => {
     if (pushTimerRef.current !== null) {
       clearTimeout(pushTimerRef.current);
       pushTimerRef.current = null;
     }
+    if (recheckTimerRef.current !== null) {
+      clearTimeout(recheckTimerRef.current);
+      recheckTimerRef.current = null;
+      consecutiveRecheckCountRef.current = 0;
+      if (!continueActionsRef.current.hasOpenPrompt() && getDriveStartupGateSnapshot().phase === "waiting") {
+        markDriveStartupGateReady(false);
+      }
+    }
   }, []);
 
   const syncFromStorage = useCallback(() => {
     const enabled = readDriveAutoSyncEnabled();
+    let meta = readDriveSyncMeta();
+    const nextEpoch = meta.syncSessionEpoch ?? 0;
+    const epochChanged = nextEpoch !== lastKnownEpochRef.current;
+    if (epochChanged) {
+      lastKnownEpochRef.current = nextEpoch;
+      lockDriveSessionPassphrase();
+      cancelPendingPush();
+      setNewerRemoteBackup(null);
+      setPendingRemotePreview(null);
+      continueActionsRef.current.setPendingContinuePrompt(null);
+      continueActionsRef.current.registerAutoLoadedUndo(null);
+      if (enabled && getDriveStartupGateSnapshot().phase === "prompt_open") markDriveStartupCheckPending();
+    }
+    if (meta.accountSwitchInProgress && !meta.sessionNeedsRefresh) {
+      meta = updateDriveSyncMeta({ sessionNeedsRefresh: true });
+    }
     setAutoSyncEnabled(enabled);
-    if (!enabled) { cancelPendingPush(); setNewerRemoteBackup(null); }
-    setSyncMeta(readDriveSyncMeta());
+    if (!enabled) {
+      cancelPendingPush();
+      setNewerRemoteBackup(null);
+      setPendingRemotePreview(null);
+      continueActionsRef.current.setPendingContinuePrompt(null);
+      markDriveStartupGateReady();
+    }
+    setSyncMeta(meta);
   }, [cancelPendingPush]);
 
   useEffect(() => {
@@ -148,21 +152,26 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
       showToastRef.current(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
     });
     if (typeof window === "undefined") return () => unsubscribeAdopt();
+    const onCrossTabStorage = (event: StorageEvent) => {
+      const k = event.key;
+      if (k === null || k === DRIVE_AUTO_SYNC_ENABLED_KEY || k === DRIVE_DISCONNECTED_FLAG_KEY || k === DRIVE_SYNC_META_STORAGE_KEY) {
+        syncFromStorage();
+      }
+    };
     window.addEventListener(DRIVE_SYNC_META_EVENT, syncFromStorage);
+    window.addEventListener("storage", onCrossTabStorage);
     return () => {
       unsubscribeAdopt();
       window.removeEventListener(DRIVE_SYNC_META_EVENT, syncFromStorage);
+      window.removeEventListener("storage", onCrossTabStorage);
       cancelPendingPush();
     };
   }, [cancelPendingPush, syncFromStorage]);
 
   const flushPendingPushNow = useCallback(async (accessTokenOverride?: string): Promise<boolean> => {
     if (!active || (!accessTokenOverride && isDriveWriteBrakeActive())) return false;
-    if (inFlightRef.current) {
-      pendingFollowUpPushRef.current = true;
-      return false;
-    }
-    inFlightRef.current = true;
+    const releaseLock = tryAcquireDriveSyncLock("auto_push");
+    if (!releaseLock) { pendingFollowUpPushRef.current = true; return false; }
     setIsAutoSyncing(true);
     let shouldScheduleFollowUp = false;
     try {
@@ -176,33 +185,22 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
         setConflictBranches([]);
         if (!result.needsFollowUpPush) consecutiveFollowUpCountRef.current = 0;
       }
-      if (result.needsFollowUpPush && !result.pausedReason) {
-        shouldScheduleFollowUp = true;
-      }
-      if (result.pausedReason || !result.pushed) {
-        pendingFollowUpPushRef.current = false;
-      }
+      if (result.needsFollowUpPush && !result.pausedReason) shouldScheduleFollowUp = true;
+      if (result.pausedReason || !result.pushed) pendingFollowUpPushRef.current = false;
       return result.pushed;
     } finally {
-      inFlightRef.current = false;
+      releaseLock();
       setIsAutoSyncing(false);
       const followUpRequested = pendingFollowUpPushRef.current || shouldScheduleFollowUp;
       pendingFollowUpPushRef.current = false;
       if (
-        followUpRequested &&
-        consecutiveFollowUpCountRef.current < 5 &&
-        readDriveAutoSyncEnabled() &&
-        !isDriveWriteBrakeActive() &&
-        readDriveSyncMeta().dirtyAt !== null &&
+        followUpRequested && consecutiveFollowUpCountRef.current < 5 &&
+        readDriveAutoSyncEnabled() && !isDriveWriteBrakeActive() && readDriveSyncMeta().dirtyAt !== null &&
         canAutoPushState(stateRef.current, { storageProtectionLocked: storageProtectionLockedRef.current })
       ) {
         consecutiveFollowUpCountRef.current += 1;
         cancelPendingPush();
-        const delayMs = Math.max(debounceMs, getDriveWriteBrakeRemainingMs());
-        pushTimerRef.current = setTimeout(() => {
-          pushTimerRef.current = null;
-          void flushPendingPushNow();
-        }, delayMs);
+        pushTimerRef.current = setTimeout(() => { pushTimerRef.current = null; void flushPendingPushNow(); }, Math.max(debounceMs, getDriveWriteBrakeRemainingMs()));
       }
     }
   }, [active, cancelPendingPush, debounceMs]);
@@ -222,47 +220,87 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
     }, delayMs);
   }, [active, cancelPendingPush, debounceMs, flushPendingPushNow]);
 
-  const triggerSmartPullCheck = useCallback(async (force = false) => {
-    if (!active || !hydrated || inFlightRef.current) return;
+  const isAnyOpenUiNow = () =>
+    hasOpenUiRef.current || pendingRemotePreviewRef.current !== null || hasActiveOpenUi();
+
+  const isPromptGateActive = () =>
+    continueActionsRef.current.hasOpenPrompt() || getDriveStartupGateSnapshot().phase === "prompt_open";
+
+  const runSmartPullAttempt = useCallback(async (force = false, isRecheckRetry = false) => {
+    if (!active || !hydrated) return;
+    if (!isRecheckRetry) consecutiveRecheckCountRef.current = 0;
     const now = Date.now();
-    if (!force && lastPullAtRef.current > 0 && now - lastPullAtRef.current < pullThrottleMs) {
+    if (!force && lastPullAtRef.current > 0 && now - lastPullAtRef.current < pullThrottleMs) return;
+    const releaseLock = tryAcquireDriveSyncLock("smart_pull");
+    if (!releaseLock) {
+      releaseStartupGateIfOtherLockBusy(isPromptGateActive());
       return;
     }
     lastPullAtRef.current = now;
-    inFlightRef.current = true;
-    let shouldPushToken: string | null = null;
+    if (!isPromptGateActive()) markDriveStartupCheckPending();
+    let dispatchResult = {
+      shouldPushToken: null as string | null, shouldRecheck: false,
+      keepPromptOpen: false, promptClosed: false, keepDeferred: false, autoLoaded: false,
+    };
+    let scheduleDeferredRecheck = false;
     try {
       const outcome = await runDriveSmartPullCheck(stateRef.current, {
         storageProtectionLocked: storageProtectionLockedRef.current,
+        hasOpenUi: isAnyOpenUiNow(),
       });
-      if (outcome.status === "conflict_branches") {
-        setNewerRemoteBackup(null);
-        setConflictBranches(outcome.branches);
-      } else if (outcome.status === "remote_newer") {
-        setConflictBranches([]);
-        setPreviousVersions(outcome.previousVersions);
-        if (dismissedRemoteTimeRef.current !== outcome.modifiedTime) {
-          setNewerRemoteBackup({
-            modifiedTime: outcome.modifiedTime,
-            isDeviceDemoOrEmpty: outcome.isDeviceDemoOrEmpty,
-          });
-        }
-      } else if (outcome.status === "should_push_local") {
-        setNewerRemoteBackup(null);
-        setConflictBranches([]);
-        shouldPushToken = outcome.accessToken;
-      } else if (outcome.status === "in_sync") {
-        setNewerRemoteBackup(null);
-        setConflictBranches([]);
-        if (outcome.previousVersions) setPreviousVersions(outcome.previousVersions);
-      }
+      dispatchResult = dispatchSmartPullOutcome({
+        outcome, stateRef, onRestoreRef, lastSignatureRef, dismissedRemoteTimeRef, deferredPullPendingRef,
+        storageProtectionLocked: storageProtectionLockedRef.current, hasOpenUi: isAnyOpenUiNow(),
+        setNewerRemoteBackup, setConflictBranches, setPreviousVersions,
+        setPendingContinuePrompt: continueActionsRef.current.setPendingContinuePrompt,
+        registerAutoLoadedUndo: continueActionsRef.current.registerAutoLoadedUndo,
+      });
+      scheduleDeferredRecheck = resolveNextRecheckDecision(dispatchResult.shouldRecheck, consecutiveRecheckCountRef);
     } finally {
-      inFlightRef.current = false;
+      releaseLock();
+      const promptStillOpen =
+        dispatchResult.keepPromptOpen || (!dispatchResult.promptClosed && continueActionsRef.current.hasOpenPrompt());
+      if (!promptStillOpen && !dispatchResult.keepDeferred && !scheduleDeferredRecheck) {
+        markDriveStartupGateReady(dispatchResult.autoLoaded);
+      }
     }
-    if (shouldPushToken) {
-      await flushPendingPushNow(shouldPushToken);
+    if (scheduleDeferredRecheck) {
+      if (recheckTimerRef.current !== null) clearTimeout(recheckTimerRef.current);
+      recheckTimerRef.current = setTimeout(() => { recheckTimerRef.current = null; void runSmartPullAttempt(true, true); }, 0);
+    } else if (dispatchResult.shouldPushToken) {
+      await flushPendingPushNow(dispatchResult.shouldPushToken);
     }
   }, [active, flushPendingPushNow, hydrated, pullThrottleMs]);
+
+  const triggerSmartPullCheck = useCallback(
+    async (force = false) => runSmartPullAttempt(force, false),
+    [runSmartPullAttempt],
+  );
+
+  const continueActions = useDriveContinueActions({
+    stateRef, onRestoreRef, lastSignatureRef, storageProtectionLockedRef,
+    userMutationSeq, autoInstallmentMutationSeq,
+    setConflictBranches, setPreviousVersions, setRemoteActionBusy, setRemoteActionError,
+    scheduleDebouncedPush, triggerSmartPullCheck, showToast,
+  });
+  continueActionsRef.current = {
+    setPendingContinuePrompt: continueActions.setPendingContinuePrompt,
+    registerAutoLoadedUndo: continueActions.registerAutoLoadedUndo,
+    hasOpenPrompt: continueActions.hasOpenPrompt,
+  };
+
+  useEffect(() => {
+    const maybeResumeDeferred = () => {
+      if (!isAnyOpenUiNow() && deferredPullPendingRef.current) {
+        deferredPullPendingRef.current = false;
+        void triggerSmartPullCheck(true);
+      }
+    };
+    maybeResumeDeferred();
+    return subscribeOpenUiGuard((open) => {
+      if (!open) maybeResumeDeferred();
+    });
+  }, [hasOpenUi, pendingRemotePreview, triggerSmartPullCheck]);
 
   useDriveAutoSyncLifecycle({
     active, hydrated, state, stateRef, userMutationSeq, storageProtectionLocked, storageProtectionLockedRef,
@@ -276,6 +314,8 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
     if (!enabled) {
       cancelPendingPush();
       setNewerRemoteBackup(null);
+      continueActionsRef.current.setPendingContinuePrompt(null);
+      markDriveStartupGateReady();
       return;
     }
     const meta = readDriveSyncMeta();
@@ -286,59 +326,33 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
     }
   }, [cancelPendingPush, flushPendingPushNow, triggerSmartPullCheck]);
 
-  const refreshDriveSession = useCallback(async () => {
-    setRemoteActionBusy(true);
-    setRemoteActionError(null);
-    savePendingDriveIntent("refresh");
-    try {
-      const auth = await authorizeGoogleDrive();
-      if (auth.status === "redirecting") return;
-      enableDriveAutoSyncOnFirstConnect();
-      updateDriveSyncMeta({ sessionNeedsRefresh: false });
-      const meta = readDriveSyncMeta();
-      if (meta.dirtyAt && canAutoPushState(stateRef.current, { storageProtectionLocked: storageProtectionLockedRef.current })) {
-        const pushed = await flushPendingPushNow(auth.accessToken);
-        if (pushed) showToast("Bekleyen değişiklikler Google Drive'a yedeklendi.", "success");
-      } else {
-        showToast("Google Drive oturumu yenilendi.", "success");
-        await triggerSmartPullCheck(true);
-      }
-    } catch (error) {
-      setRemoteActionError(
-        formatBackupErrorMessage(error, "Google Drive oturumu yenilenemedi. Mevcut verileriniz korundu."),
-      );
-    } finally {
-      setRemoteActionBusy(false);
-    }
-  }, [flushPendingPushNow, showToast, triggerSmartPullCheck]);
-
-  const loadNewerRemoteBackup = useCallback(
+  const refreshDriveSession = useCallback(
     () =>
-      runLoadNewerRemoteBackup({
+      runDriveSessionRefreshAction({
         stateRef,
-        onRestoreRef,
-        lastSignatureRef,
-        newerRemoteBackup,
-        setNewerRemoteBackup,
-        setPendingRemotePreview,
+        storageProtectionLockedRef,
         setRemoteActionBusy,
         setRemoteActionError,
+        flushPendingPushNow,
+        triggerSmartPullCheck,
         showToast,
       }),
+    [flushPendingPushNow, showToast, triggerSmartPullCheck],
+  );
+
+  const loadNewerRemoteBackup = useCallback(
+    () => runLoadNewerRemoteBackup({
+      stateRef, onRestoreRef, lastSignatureRef, newerRemoteBackup, setNewerRemoteBackup,
+      setPendingRemotePreview, setRemoteActionBusy, setRemoteActionError, showToast,
+    }),
     [newerRemoteBackup, showToast],
   );
 
   const confirmRemotePreview = useCallback(() => {
     if (!pendingRemotePreview) return;
     runConfirmRemotePreview(pendingRemotePreview, {
-      stateRef,
-      onRestoreRef,
-      lastSignatureRef,
-      newerRemoteBackup,
-      setNewerRemoteBackup,
-      setPendingRemotePreview,
-      setRemoteActionError,
-      showToast,
+      stateRef, onRestoreRef, lastSignatureRef, newerRemoteBackup, setNewerRemoteBackup,
+      setPendingRemotePreview, setRemoteActionError, showToast,
     });
   }, [newerRemoteBackup, pendingRemotePreview, showToast]);
 
@@ -364,9 +378,18 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
   );
 
   return {
-    autoSyncEnabled, syncMeta, isAutoSyncing, newerRemoteBackup, conflictBranches, previousVersions, pendingRemotePreview,
+    autoSyncEnabled, syncMeta, isAutoSyncing, newerRemoteBackup,
+    pendingContinuePrompt: continueActions.pendingContinuePrompt,
+    autoLoadedUndo: continueActions.autoLoadedUndo,
+    conflictBranches, previousVersions, pendingRemotePreview,
     remoteActionBusy, remoteActionError, toggleAutoSync, refreshDriveSession,
     dismissNewerRemoteBackup, loadNewerRemoteBackup, confirmRemotePreview,
-    cancelRemotePreview, notifyManualSyncComplete, triggerSmartPullCheck, flushPendingPushNow, cancelPendingPush,
+    cancelRemotePreview,
+    acceptConflictRemote: continueActions.acceptConflictRemote,
+    acceptConflictDevice: continueActions.acceptConflictDevice,
+    dismissContinuePrompt: continueActions.dismissContinuePrompt,
+    undoAutoLoadedBackup: continueActions.undoAutoLoadedBackup,
+    dismissAutoLoadedUndo: continueActions.dismissAutoLoadedUndo,
+    notifyManualSyncComplete, triggerSmartPullCheck, flushPendingPushNow, cancelPendingPush,
   };
 }

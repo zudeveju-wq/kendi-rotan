@@ -321,7 +321,7 @@ describe("5) E2EE Parola (>=10), Yukleme Oncesi Butunluk ve Oto-Senkron Kilidi",
     });
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const tamperedPkg = { ...validPkg, integritySha256: "f".repeat(64) };
-    await expect(uploadBackupToDrive("ya29.tok", tamperedPkg)).rejects.toMatchObject({
+    await expect(uploadBackupToDrive("ya29.tok", tamperedPkg, { writeGate: { startedEpoch: 0, intent: "manual_encrypted" } })).rejects.toMatchObject({
       code: "CHECKSUM_MISMATCH",
     });
     expect(fetchSpy).not.toHaveBeenCalled();

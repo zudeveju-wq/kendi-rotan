@@ -54,28 +54,47 @@
 - `src/app/manifest.ts` (68 satir): _sembol yok_
 - `src/app/page.tsx` (10 satir): _sembol yok_
 - `src/app/veri-silme/page.tsx` (112 satir): `metadata`
-- `src/components/backup/DriveAndFileBackupCard.tsx` (366 satir): `DriveAndFileBackupCardProps`, `DriveAndFileBackupCard`
-- `src/components/backup/DriveNewerBackupBanner.tsx` (108 satir): `DriveNewerBackupBannerProps`, `DriveNewerBackupBanner`
-- `src/components/backup/DrivePassphraseSection.tsx` (102 satir): `DrivePassphraseSectionProps`, `DrivePassphraseSection`
+- `src/components/backup/DriveAndFileBackupCard.tsx` (389 satir): `DriveAndFileBackupCardProps`, `DriveAndFileBackupCard`
+- `src/components/backup/DriveContinuePromptCard.tsx` (118 satir): `DriveContinuePromptCardProps`, `DriveContinuePromptCard`
+- `src/components/backup/DriveNewerBackupBanner.tsx` (141 satir): `DriveNewerBackupBannerProps`, `DriveNewerBackupBanner`
+- `src/components/backup/DrivePassphraseSection.tsx` (155 satir): `DrivePassphraseSectionProps`, `DrivePassphraseSection`
 - `src/components/backup/DriveVersionHistoryPanel.tsx` (116 satir): `DriveVersionHistoryPanelProps`, `DriveVersionHistoryPanel`
-- `src/components/backup/RestorePreviewConfirmCard.tsx` (126 satir): `RestorePreviewConfirmCardProps`, `RestorePreviewConfirmCard`
+- `src/components/backup/RestorePreviewConfirmCard.tsx` (128 satir): `RestorePreviewConfirmCardProps`, `RestorePreviewConfirmCard`
 - `src/components/backup/VaultRecoverySetupPreview.tsx` (194 satir): `VaultRecoverySetupPreviewProps`, `VaultRecoverySetupPreview`
-- `src/components/backup/backupUiHelpers.ts` (230 satir): `DRIVE_LAST_BACKUP_STORAGE_KEY`, `DRIVE_PENDING_INTENT_STORAGE_KEY`, `STORAGE_QUOTA_RESTORE_WARNING`, `DrivePendingIntent`, `PendingDriveIntentRecord`, `VerifiedDriveWriteBaseline`, `PendingRestorePreview`, `readLastDriveBackupAt`, `writeLastDriveBackupAt`, `savePendingDriveIntent`, `clearPendingDriveIntent`, `consumePendingDriveIntentRecord`, `consumePendingDriveIntent`, `formatBackupDateTimeTr`, `formatBackupErrorMessage`, `resolveFileExportFeedback`, `buildSystemBrowserSettingsUrl`
-- `src/components/backup/driveAutoSyncEngine.ts` (359 satir): `canAutoPushState`, `DriveAutoPushResult`, `runDriveAutoPush`, `DriveSmartPullOutcome`, `runDriveSmartPullCheck`
-- `src/components/backup/driveAutoSyncHelpers.ts` (87 satir): `isBrowserOnline`, `buildStateChangeSignature`, `recordDriveRestoreSynced`
-- `src/components/backup/driveAutoSyncRemoteActions.ts` (173 satir): `DriveAutoSyncRemoteDeps`, `runLoadNewerRemoteBackup`, `runConfirmRemotePreview`
-- `src/components/backup/driveAutoSyncState.ts` (331 satir): `DRIVE_AUTO_SYNC_ENABLED_KEY`, `DRIVE_DISCONNECTED_FLAG_KEY`, `DRIVE_SYNC_META_STORAGE_KEY`, `DRIVE_WRITE_BRAKE_UNTIL_KEY`, `DRIVE_SYNC_META_EVENT`, `DRIVE_AUTO_PUSH_DEBOUNCE_MS`, `DRIVE_PULL_THROTTLE_MS`, `PORTFOLIO_DELETE_UNDO_WINDOW_MS`, `DriveSyncMeta`, `DriveFreshnessStatus`, `DEFAULT_DRIVE_SYNC_META`, `dispatchDriveSyncMetaEvent`, `readDriveAutoSyncEnabled`, `hasDriveAutoSyncPreference`, `clearDriveDisconnectedFlag`, `markDriveDisconnected`, `writeDriveAutoSyncEnabled`, `enableDriveAutoSyncOnFirstConnect`, `readDriveSyncMeta`, `updateDriveSyncMeta`, `markLocalDataUpdatedAt`, `resetDriveAccountSessionMeta`, `clearDriveSyncTracking`, `readDriveWriteBrakeUntil`, `getDriveWriteBrakeRemainingMs`, `isDriveWriteBrakeActive`, `engageDriveWriteBrake`, `clearDriveWriteBrake`, `isLocalDataNewerThanBackup`
-- `src/components/backup/driveBackupFlowHelpers.ts` (382 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `buildDriveBackupPayload`, `PreparedDriveUpload`, `prepareManualDriveBackupUpload`, `validateManualDriveBackupPreflight`, `syncDriveE2eeMetaAfterUpload`, `resolveDriveRestoreOutcome`
-- `src/components/backup/driveManualBackupActions.ts` (348 satir): `ManualDriveActionDeps`, `runManualDriveBackupWithToken`, `runManualDriveRestoreWithToken`, `confirmPendingRestoreAction`
+- `src/components/backup/backupUiHelpers.ts` (282 satir): `DRIVE_LAST_BACKUP_STORAGE_KEY`, `DRIVE_PENDING_INTENT_STORAGE_KEY`, `STORAGE_QUOTA_RESTORE_WARNING`, `DrivePendingIntent`, `PendingDriveIntentRecord`, `VerifiedDriveWriteBaseline`, `PendingRestorePreview`, `readLastDriveBackupAt`, `writeLastDriveBackupAt`, `savePendingDriveIntent`, `clearPendingDriveIntent`, `consumePendingDriveIntentRecord`, `consumePendingDriveIntent`, `formatBackupDateTimeTr`, `formatBackupErrorMessage`, `resolveFileExportFeedback`, `buildSystemBrowserSettingsUrl`
+- `src/components/backup/driveAutoSyncEngine.ts` (310 satir): `canAutoPushState`, `DriveAutoPushResult`, `runDriveAutoPush`, `runDriveSmartPullCheck`
+- `src/components/backup/driveAutoSyncHelpers.ts` (122 satir): `subscribeDriveMetaAndCrossTabStorage`, `isBrowserOnline`, `buildStateChangeSignature`, `recordDriveRestoreSynced`
+- `src/components/backup/driveAutoSyncRemoteActions.ts` (233 satir): `DriveAutoSyncRemoteDeps`, `runLoadNewerRemoteBackup`, `runConfirmRemotePreview`
+- `src/components/backup/driveAutoSyncState.ts` (398 satir): `DRIVE_AUTO_SYNC_ENABLED_KEY`, `DRIVE_DISCONNECTED_FLAG_KEY`, `DRIVE_SYNC_META_STORAGE_KEY`, `DRIVE_WRITE_BRAKE_UNTIL_KEY`, `DRIVE_SYNC_META_EVENT`, `DRIVE_AUTO_PUSH_DEBOUNCE_MS`, `DRIVE_PULL_THROTTLE_MS`, `PORTFOLIO_DELETE_UNDO_WINDOW_MS`, `DriveSyncAncestorRef`, `DriveSyncMeta`, `DriveFreshnessStatus`, `DEFAULT_DRIVE_SYNC_META`, `dispatchDriveSyncMetaEvent`, `readDriveAutoSyncEnabled`, `hasDriveAutoSyncPreference`, `clearDriveDisconnectedFlag`, `markDriveDisconnected`, `writeDriveAutoSyncEnabled`, `enableDriveAutoSyncOnFirstConnect`, `readDriveSyncMeta`, `updateDriveSyncMeta`, `writeDriveSyncMetaVerified`, `markLocalDataUpdatedAt`, `resetDriveAccountSessionMeta`, `clearDriveSyncTracking`, `readDriveWriteBrakeUntil`, `getDriveWriteBrakeRemainingMs`, `isDriveWriteBrakeActive`, `engageDriveWriteBrake`, `clearDriveWriteBrake`, `isLocalDataNewerThanBackup`
+- `src/components/backup/driveAutoSyncTypes.ts` (65 satir): `NewerRemoteDriveBackup`, `UseDriveAutoSyncOptions`, `DriveAutoSyncController`
+- `src/components/backup/driveBackupFlowHelpers.ts` (335 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `PreparedDriveUpload`, `prepareManualDriveBackupUpload`, `resolveDriveRestoreOutcome`
+- `src/components/backup/driveBackupIntentRunner.ts` (209 satir): `DriveIntentRunnerDeps`, `executeDriveIntentAction`
+- `src/components/backup/driveBackupPayloadHelpers.ts` (112 satir): `buildDriveBackupPayload`, `mapBlockReasonToBackupError`, `validateManualDriveBackupPreflight`, `syncDriveE2eeMetaAfterUpload`
+- `src/components/backup/driveConfirmRestoreAction.ts` (66 satir): `confirmPendingRestoreAction`
+- `src/components/backup/driveConflictCopy.ts` (143 satir): `DRIVE_CONFLICT_COPY_STORAGE_KEY`, `DriveConflictCopyRecord`, `saveDriveConflictCopy`, `readDriveConflictCopy`, `clearDriveConflictCopy`, `buildConflictCopyPreview`
+- `src/components/backup/driveContinueAutoLoad.ts` (297 satir): `DriveRestoreOptions`, `DriveContinuePrompt`, `AutoLoadedUndoRecord`, `AutoLoadApplyResult`, `applyAutoLoadOutcome`, `PullDispatchResult`, `dispatchSmartPullOutcome`
+- `src/components/backup/driveContinueDecision.ts` (233 satir): `DriveVersionRef`, `DriveHeadRef`, `DriveBaselineRef`, `DriveContinueRemoteKind`, `DriveContinueDecisionInput`, `DriveContinueAction`, `DriveContinueReason`, `DriveContinueDecision`, `isBaselineAncestorOfRemote`, `isRemoteHeadAncestorOfBaseline`, `hasPendingLocalChanges`, `decideDriveContinue`
+- `src/components/backup/driveContinueExecution.ts` (390 satir): `ConflictChoiceResult`, `executeConflictLoadRemote`, `executeConflictUseDevice`
+- `src/components/backup/driveContinueHelpers.ts` (180 satir): `computeDriveSyncContentFingerprint`, `extractBaselineFromMeta`, `toVersionRefs`, `buildAncestorsAfterUpload`, `readRawPersistedAppState`, `isDriveSessionStampValid`, `isDriveLocalMutationStampValid`, `isPersistedRawSemanticallyUnchanged`, `validatePromptLocalContent`
+- `src/components/backup/driveContinuePull.ts` (393 satir): `DriveSmartPullOutcome`, `executeDriveSmartPullCheck`
+- `src/components/backup/driveManualBackupActions.ts` (386 satir): `ManualDriveActionDeps`, `runManualDriveBackupWithToken`, `runManualDriveRestoreWithToken`
+- `src/components/backup/drivePassphraseUnlock.ts` (157 satir): `DrivePassphraseUnlockResult`, `executeDrivePassphraseUnlock`, `runUnlockDrivePassphraseAction`
+- `src/components/backup/driveRestoreGuards.ts` (229 satir): `RestoreGuardSnapshot`, `ImmediateRestoreGateResult`, `PreviewConfirmGateResult`, `buildRestoreSemanticSignature`, `captureRestoreGuardSnapshot`, `evaluateImmediateRestoreGate`, `evaluatePreviewConfirmGate`, `buildGuardedDrivePreview`, `resolveConfirmRestoreToast`
 - `src/components/backup/driveSessionMemory.ts` (74 satir): `setDriveSessionInactivityTimeoutForTests`, `unlockDriveSessionPassphrase`, `getUnlockedDriveSessionPassphrase`, `isDriveSessionUnlocked`, `lockDriveSessionPassphrase`, `subscribeDriveSessionLock`
+- `src/components/backup/driveSessionRefreshAction.ts` (79 satir): `releaseStartupGateIfOtherLockBusy`, `resolveNextRecheckDecision`, `runDriveSessionRefreshAction`
+- `src/components/backup/driveStartupGateSignal.ts` (70 satir): `DriveStartupGatePhase`, `DriveStartupGateSnapshot`, `DRIVE_STARTUP_GATE_TIMEOUT_MS`, `getDriveStartupGateSnapshot`, `markDriveStartupCheckPending`, `markDriveStartupPromptOpen`, `markDriveStartupGateReady`, `subscribeDriveStartupGate`, `resetDriveStartupGateForTests`
+- `src/components/backup/driveStateConsistency.ts` (47 satir): `STALE_LIVE_STATE_BACKUP_MESSAGE`, `markLocalDiskWriteFailed`, `clearLocalDiskWriteFailed`, `isLiveStateConsistentWithPersistedRaw`
 - `src/components/backup/driveSyncFreshness.ts` (119 satir): `parseValidIsoMs`, `findLatestStateRecordTimestamp`, `evaluateDriveSyncFreshness`, `isLocalDataNewerThanBackup`
+- `src/components/backup/driveSyncLock.ts` (50 satir): `isDriveSyncLockHeld`, `getActiveDriveSyncLockOwner`, `tryAcquireDriveSyncLock`, `runWithDriveSyncLock`, `resetDriveSyncLockForTests`
+- `src/components/backup/driveUndoInvalidationSignal.ts` (21 satir): `notifyLocalDataReplaced`, `subscribeLocalDataReplaced`
 - `src/components/backup/driveVersionedWriteHelper.ts` (172 satir): `PrepareVersionedDriveUploadResult`, `prepareVersionedDriveUpload`
 - `src/components/backup/redirectRestoreFingerprint.ts` (153 satir): `EXTERNAL_ADOPT_REDIRECT_RESTORE_CANCEL_MESSAGE`, `SEMANTIC_SIGNATURE_EXCLUDED_TOP_LEVEL_KEYS`, `SEMANTIC_SIGNATURE_EXCLUDED_HOLDING_KEYS`, `buildSemanticRestoreSignature`, `computeSemanticStateFingerprint`, `readCurrentPersistedSemanticFingerprint`
-- `src/components/backup/useDriveAndFileBackup.ts` (359 satir): `BackupBusyAction`, `useDriveAndFileBackup`
-- `src/components/backup/useDriveAutoSync.ts` (372 satir): `NewerRemoteDriveBackup`, `UseDriveAutoSyncOptions`, `DriveAutoSyncController`, `useDriveAutoSync`
-- `src/components/backup/useDriveAutoSyncLifecycle.ts` (172 satir): `ManualSyncCompleteOptions`, `applyManualDriveSyncComplete`, `UseDriveAutoSyncLifecycleParams`, `useDriveAutoSyncLifecycle`
-- `src/components/backup/useDriveRedirectCallback.ts` (134 satir): `UseDriveRedirectCallbackParams`, `useDriveRedirectCallback`
-- `src/components/backup/useFileBackupActions.ts` (125 satir): `UseFileBackupActionsParams`, `createFileBackupActions`
+- `src/components/backup/useDriveAndFileBackup.ts` (357 satir): `BackupBusyAction`, `useDriveAndFileBackup`
+- `src/components/backup/useDriveAutoSync.ts` (395 satir): `useDriveAutoSync`
+- `src/components/backup/useDriveAutoSyncLifecycle.ts` (192 satir): `ManualSyncCompleteOptions`, `applyManualDriveSyncComplete`, `UseDriveAutoSyncLifecycleParams`, `useDriveAutoSyncLifecycle`
+- `src/components/backup/useDriveContinueActions.ts` (290 satir): `UseDriveContinueActionsParams`, `useDriveContinueActions`
+- `src/components/backup/useDriveRedirectCallback.ts` (194 satir): `UseDriveRedirectCallbackParams`, `useDriveRedirectCallback`
+- `src/components/backup/useFileBackupActions.ts` (130 satir): `UseFileBackupActionsParams`, `createFileBackupActions`
 - `src/components/charts/BenchmarkCompareChartSvg.tsx` (278 satir): `BENCHMARK_PORTFOLIO_COLOR`, `BENCHMARK_TARGET_COLOR`, `BENCHMARK_ZERO_COLOR`, `BENCHMARK_SVG_FRAME`, `BenchmarkHoverReadout`, `formatBenchmarkQuoteTr`, `formatSignedPctTr`, `formatAxisPctTr`, `BenchmarkCompareChartSvgProps`, `BenchmarkCompareChartSvg`
 - `src/components/charts/BenchmarkSummaryReadout.tsx` (129 satir): `BenchmarkSummaryReadout`
 - `src/components/charts/ChartRangeMinMaxBar.tsx` (79 satir): `ChartPeriodRange`, `computeChartPeriodRange`, `ChartRangeMinMaxBarProps`, `ChartRangeMinMaxBar`
@@ -92,9 +111,9 @@
 - `src/components/dashboard/DashboardChrome.tsx` (208 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (70 satir): `DashboardHydratingSkeleton`
 - `src/components/dashboard/DashboardOverlays.tsx` (259 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
-- `src/components/dashboard/DashboardSyncBadge.tsx` (159 satir): `DashboardSyncBadgeProps`, `SyncBadgeTone`, `resolveSyncBadgePresentation`, `DashboardSyncBadge`
-- `src/components/dashboard/DriveSyncAttentionBar.tsx` (90 satir): `openBackupSettingsSection`, `DriveSyncAttentionBarProps`, `DriveSyncAttentionBar`
-- `src/components/dashboard/Faz3Dashboard.tsx` (343 satir): `Faz3Dashboard`
+- `src/components/dashboard/DashboardSyncBadge.tsx` (169 satir): `DashboardSyncBadgeProps`, `SyncBadgeTone`, `resolveSyncBadgePresentation`, `DashboardSyncBadge`
+- `src/components/dashboard/DriveSyncAttentionBar.tsx` (95 satir): `openBackupSettingsSection`, `DriveSyncAttentionBarProps`, `DriveSyncAttentionBar`
+- `src/components/dashboard/Faz3Dashboard.tsx` (346 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (240 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (57 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewCompassCard.tsx` (168 satir): `OverviewCompassCardProps`, `OverviewCompassCard`
@@ -138,6 +157,7 @@
 - `src/components/dashboard/marketPriceSync.ts` (378 satir): `MarketSyncInfo`, `syncMarketPricesFromApi`
 - `src/components/dashboard/portfolioStoreDefaults.ts` (194 satir): `DisplayCurrency`, `BesSettings`, `DEFAULT_BES_SETTINGS`, `BesBasketFundTemplate`, `BesBasketTemplate`, `StoredAppState`, `getTodayIsoDate`, `convertTryToDisplay`, `STORAGE_KEY`, `SSR_PLACEHOLDER_DEVICE_ID`, `createDefaultState`, `derivePortfolioMetrics`
 - `src/components/dashboard/portfolioStoreHydration.ts` (235 satir): `UsePortfolioStoreOptions`, `MigrationSyncDeps`, `StorageForegroundGuardOptions`, `InitialHydrationDeps`, `hydrateStoredAppState`, `hasUnadoptedExternalStorageData`, `adoptExistingStorageIfPresent`, `applyLegacyDemoMigration`, `runInitialHydration`, `installStorageForegroundGuard`
+- `src/components/dashboard/portfolioStorePersistHelper.ts` (32 satir): `hasBlockedPersistFlag`, `writePortfolioStateWithDiskTracking`
 - `src/components/dashboard/portfolioStoreStorage.ts` (390 satir): `PRE_RESTORE_BACKUP_STORAGE_KEY`, `PreRestoreEmergencySnapshot`, `PersistStateResult`, `ParsedAppStateMeta`, `generateDeviceId`, `parseStoredAppStateWithMeta`, `parseStoredAppState`, `hasRealPersistedState`, `isPersistedStorageUnreadable`, `writeStoredAppState`, `savePreRestoreEmergencySnapshot`, `readPreRestoreEmergencySnapshot`, `quarantineCorruptStoredRaw`, `buildDurableRestoredState`
 - `src/components/dashboard/recordCost.ts` (140 satir): `ResolvedHoldingCost`, `assertPositive`, `assertTradeDate`, `suggestUnitPrice`, `resolveHoldingCost`
 - `src/components/dashboard/recordCrud.ts` (383 satir): `sumMarketValueTry`, `sumSnapshotNetWorth`, `applyHoldingUpdate`, `applyCashflowUpdate`, `applySnapshotUpdate`, `applyQuickEntryUpdate`, `appendQuickEntry`
@@ -159,13 +179,13 @@
 - `src/components/dashboard/useCloseOnExternalAdopt.ts` (47 satir): `useCloseOnExternalAdopt`
 - `src/components/dashboard/useCustomPortfolioActions.ts` (287 satir): `useCustomPortfolioActions`
 - `src/components/dashboard/useDashboardDerivedData.ts` (194 satir): `useDashboardDerivedData`
-- `src/components/dashboard/useDashboardFeedbackActions.ts` (300 satir): `useDashboardFeedbackActions`
-- `src/components/dashboard/useDebtActions.ts` (110 satir): `useDebtActions`
+- `src/components/dashboard/useDashboardFeedbackActions.ts` (303 satir): `useDashboardFeedbackActions`
+- `src/components/dashboard/useDebtActions.ts` (172 satir): `useDebtActions`
 - `src/components/dashboard/useMacroCpiData.ts` (74 satir): `buildDefaultMacroCpiPayload`, `clearMacroCpiClientCache`, `useMacroCpiData`
 - `src/components/dashboard/useMarketPriceRefresh.ts` (263 satir): `useMarketPriceRefresh`
 - `src/components/dashboard/useMobileBackGuard.ts` (294 satir): `DOUBLE_BACK_EXIT_WINDOW_MS`, `MOBILE_BACK_EXIT_PROMPT`, `MobileBackDecisionInput`, `MobileBackDecision`, `resolveMobileBackAction`, `isStandaloneAppMode`, `MobileBackGuardRuntimeOptions`, `attachMobileBackGuard`, `UseMobileBackGuardOptions`, `useMobileBackGuard`
 - `src/components/dashboard/usePortfolioCoreWrites.ts` (145 satir): `UsePortfolioCoreWritesDeps`, `usePortfolioCoreWrites`
-- `src/components/dashboard/usePortfolioStore.ts` (383 satir): `usePortfolioStore`
+- `src/components/dashboard/usePortfolioStore.ts` (399 satir): `usePortfolioStore`
 - `src/components/dashboard/useRecordActions.ts` (189 satir): `useRecordActions`
 - `src/components/dashboard/useStorageProtectionLock.ts` (97 satir): `StorageProtectionLockController`, `useStorageProtectionLock`
 - `src/components/dashboard/useTermDepositActions.ts` (75 satir): `useTermDepositActions`
@@ -184,14 +204,14 @@
 - `src/components/debt/DebtUpcomingStrip.tsx` (75 satir): `DebtUpcomingStripProps`, `DebtUpcomingStrip`
 - `src/components/debt/debtProgress.ts` (43 satir): `PartialProgress`, `computePartialProgress`
 - `src/components/debt/debtReminders.ts` (135 satir): `DEBT_REMINDER_ENABLED_KEY`, `DEBT_REMINDER_LAST_DATE_KEY`, `isDebtLocalReminderEnabled`, `setDebtLocalReminderEnabled`, `maybeSendCalmDebtReminder`, `exportDebtIcsCalendar`
-- `src/components/entry/BulkAssetEntryForm.tsx` (376 satir): `BulkEntryMode`, `BulkAssetEntryFormProps`, `BulkAssetEntryForm`
+- `src/components/entry/BulkAssetEntryForm.tsx` (384 satir): `BulkEntryMode`, `BulkAssetEntryFormProps`, `BulkAssetEntryForm`
 - `src/components/entry/BulkDraftListSection.tsx` (96 satir): `BulkDraftListSectionProps`, `BulkDraftListSection`
 - `src/components/entry/BulkPasteSection.tsx` (96 satir): `BulkPasteSectionProps`, `BulkPasteSection`
 - `src/components/entry/ImportIssuePanel.tsx` (70 satir): `ImportIssuePanelProps`, `ImportIssuePanel`
 - `src/components/entry/QuickAssetAddSheet.tsx` (112 satir): `QuickAssetAddSheetProps`, `QuickAssetAddSheet`
 - `src/components/entry/QuickEntryPanel.tsx` (268 satir): `QuickEntryPanelProps`, `QuickEntryPanel`
 - `src/components/entry/QuickRecordEditor.tsx` (93 satir): `SnapshotEditSheet`, `QuickEntryEditSheet`
-- `src/components/entry/SimpleCsvImportPanel.tsx` (366 satir): `SimpleCsvImportPanelProps`, `triggerSampleCsvDownload`, `SimpleCsvImportPanel`
+- `src/components/entry/SimpleCsvImportPanel.tsx` (368 satir): `SimpleCsvImportPanelProps`, `triggerSampleCsvDownload`, `SimpleCsvImportPanel`
 - `src/components/entry/csvCommitOutcome.ts` (127 satir): `BulkCommitStatus`, `BulkCommitOptions`, `executeBulkEntryCommit`, `CsvCommitFinalizerParams`, `createCsvCommitFinalizer`, `applyCsvCommitOutcome`
 - `src/components/entry/localImportVault.ts` (75 satir): `MAX_LOCAL_IMPORT_VAULT_RECORDS`, `sealVaultImportPlan`
 - `src/components/fire/BudgetUnifiedListCard.tsx` (173 satir): `BudgetUnifiedListCardProps`, `BudgetUnifiedListCard`
@@ -225,11 +245,11 @@
 - `src/components/portfolio/BesContractForm.tsx` (380 satir): `BesContractFormProps`, `BesContractForm`
 - `src/components/portfolio/BesContractModal.tsx` (208 satir): `BesModalMode`, `BesContractModalProps`, `BesContractModal`
 - `src/components/portfolio/BesContractsSection.tsx` (293 satir): `BesContractsSectionProps`, `BesContractsSection`
-- `src/components/portfolio/BesExtraContributionForm.tsx` (305 satir): `BesExtraContributionFormProps`, `BesExtraContributionForm`
+- `src/components/portfolio/BesExtraContributionForm.tsx` (307 satir): `BesExtraContributionFormProps`, `BesExtraContributionForm`
 - `src/components/portfolio/BesFundRowsEditor.tsx` (253 satir): `BesFundRowDraft`, `BesFundRowsEditorProps`, `safeSummarizeFundRowWeights`, `isValidFundRows`, `BesFundRowsEditor`
 - `src/components/portfolio/BesOpeningBalanceForm.tsx` (395 satir): `BesOpeningBalanceFormProps`, `BesOpeningBalanceForm`
 - `src/components/portfolio/BesStateContributionFields.tsx` (138 satir): `BesStateContributionFieldsProps`, `BesStateContributionFields`
-- `src/components/portfolio/BesStateContributionUpdateForm.tsx` (197 satir): `BesStateContributionUpdateFormProps`, `BesStateContributionUpdateForm`
+- `src/components/portfolio/BesStateContributionUpdateForm.tsx` (199 satir): `BesStateContributionUpdateFormProps`, `BesStateContributionUpdateForm`
 - `src/components/portfolio/CategoryPortfolioFilterBar.tsx` (272 satir): `CategoryPortfolioBucket`, `buildCategoryPortfolioBuckets`, `CategoryPortfolioFilterBarProps`, `CategoryPortfolioFilterBar`
 - `src/components/portfolio/ClosedHoldingsList.tsx` (65 satir): `ClosedHoldingsList`
 - `src/components/portfolio/CorporateActionSheet.tsx` (379 satir): `CorporateActionSheetProps`, `CorporateActionSheet`
@@ -246,7 +266,7 @@
 - `src/components/portfolio/HoldingSparkline.tsx` (122 satir): `HoldingSparklineProps`, `HoldingSparkline`
 - `src/components/portfolio/HoldingTradeHistorySection.tsx` (222 satir): `HoldingTradeHistorySectionProps`, `HoldingTradeHistorySection`
 - `src/components/portfolio/HoldingsMarketList.tsx` (285 satir): `HoldingsMarketListProps`, `HoldingsMarketList`
-- `src/components/portfolio/PortfolioActionPanels.tsx` (187 satir): `PortfolioActionPanelsProps`, `PortfolioActionPanels`
+- `src/components/portfolio/PortfolioActionPanels.tsx` (189 satir): `PortfolioActionPanelsProps`, `PortfolioActionPanels`
 - `src/components/portfolio/PortfolioAllocationStrip.tsx` (129 satir): `PortfolioAllocationStripProps`, `PortfolioAllocationStrip`
 - `src/components/portfolio/PortfolioBesGrossBanner.tsx` (41 satir): `PortfolioBesGrossBannerProps`, `PortfolioBesGrossBanner`
 - `src/components/portfolio/PortfolioCategoryGroup.tsx` (373 satir): `PortfolioCategoryGroupProps`, `PortfolioCategoryGroup`
@@ -264,7 +284,7 @@
 - `src/components/portfolio/TradeEntrySheet.tsx` (136 satir): `TradeSheetMode`, `TradeEntrySheetProps`, `TradeEntrySheet`
 - `src/components/portfolio/TradeEntrySingleForm.tsx` (392 satir): `TradeEntrySingleFormProps`, `TradeEntrySingleForm`
 - `src/components/portfolio/TradeImpactPreview.tsx` (191 satir): `useHistoricalFxLookup`, `TradeFxInputField`, `TradeImpactPreview`
-- `src/components/portfolio/TradeRowEditPanel.tsx` (249 satir): `TradeRowEditPanelProps`, `TradeRowEditPanel`
+- `src/components/portfolio/TradeRowEditPanel.tsx` (251 satir): `TradeRowEditPanelProps`, `TradeRowEditPanel`
 - `src/components/portfolio/allocationChartHelpers.ts` (203 satir): `CATEGORICAL_PALETTE`, `OTHER_SLICE_COLOR`, `STRIP_VISIBLE_LIMIT`, `STRIP_OTHER_KEY`, `allocationSegmentColor`, `AllocationStripItem`, `AllocationStripModel`, `CategoryPortfolioSelection`, `buildAllocationStripModel`
 - `src/components/portfolio/besFundPrice.ts` (176 satir): `BesFundPriceRow`, `CachedQuote`, `quoteUnitPrice`, `priceFromQuoteCache`, `loadMarketPriceCache`, `resolveBefasUnitPrice`, `useBesFundPriceAutofill`
 - `src/components/portfolio/besStateFundSuggestions.ts` (44 satir): `BesStateFundProviderSuggestion`, `BES_STATE_FUND_SUGGESTIONS`, `isBlockedTefasFreeFund`, `getStateFundSuggestionsForProvider`
@@ -273,7 +293,7 @@
 - `src/components/portfolio/portfolioPresentation.ts` (361 satir): `PortfolioViewMode`, `DONUT_VISIBLE_LIMIT`, `DONUT_OTHER_KEY`, `DONUT_OTHER_LABEL`, `DonutSliceSource`, `DonutSlice`, `portfolioHoldingTitle`, `HoldingDetailHeading`, `holdingDetailHeading`, `dailyChangeLabel`, `formatTrDecimal`, `formatTrQuantity`, `formatTrRate`, `unitPriceTry`, `unrealizedPnl`, `buildDonutSlices`, `holdingDisplaySymbol`, `holdingQuoteSuffix`, `tryToUsd`, `MetricTone`, `metricTone`, `signedPctLabel`, `holdingPortfolioSharePct`, `holdingCategorySharePct`, `formatSharePctLabel`, `formatCompactPct`, `STALE_PRICE_THRESHOLD_MS`, `STALE_FUND_THRESHOLD_MS`, `STALE_PRICE_LABEL`, `isHoldingPriceStale24h`
 - `src/components/portfolio/termDepositAllocation.ts` (81 satir): `TERM_DEPOSIT_ALLOCATION_KEY`, `TERM_DEPOSIT_ALLOCATION_LABEL`, `TermDepositActions`, `appendTermDepositToAllocation`
 - `src/components/portfolio/tradeFormHelpers.ts` (30 satir): `getTodayIso`, `defaultCurrencyForClass`, `resolveTradeQuantity`
-- `src/components/portfolio/useBesFormGate.ts` (14 satir): `useBesFormGate`
+- `src/components/portfolio/useBesFormGate.ts` (16 satir): `useBesFormGate`
 - `src/components/portfolio/useDailyMarketChanges.ts` (239 satir): `DailyMarketQuote`, `DailyChangeIndex`, `HoldingDailyChange`, `GroupDailySummary`, `DailyHoldingLike`, `EMPTY_DAILY_CHANGE_INDEX`, `extractQuoteChangePct`, `indexDailyChangeQuotes`, `resolveHoldingDailyChange`, `summarizeGroupDailyChange`, `buildDailyChangeQueryItems`, `useDailyMarketChanges`
 - `src/components/privacy/MaskedAmount.tsx` (133 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedUnitPriceProps`, `MaskedUnitPrice`, `MaskedMetricProps`, `MaskedMetric`
 - `src/components/privacy/PrivacyProvider.tsx` (155 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
@@ -299,10 +319,11 @@
 - `src/components/theme/themeTokens.ts` (199 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
 - `src/components/ui/ActionToastProvider.tsx` (144 satir): `ActionToastTone`, `ActionToastItem`, `ActionToastContextValue`, `ActionToastBannerProps`, `ActionToastBanner`, `ActionToastProviderProps`, `ActionToastProvider`, `useActionToast`
 - `src/components/ui/AppErrorBoundary.tsx` (98 satir): `AppErrorBoundaryProps`, `AppErrorBoundary`
-- `src/components/ui/BottomSheetShell.tsx` (177 satir): `BottomSheetShellProps`, `BottomSheetShell`
+- `src/components/ui/BottomSheetShell.tsx` (179 satir): `BottomSheetShellProps`, `BottomSheetShell`
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
 - `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
 - `src/components/ui/SheetModeTabs.tsx` (38 satir): `SheetModeTab`, `SheetModeTabsProps`, `SheetModeTabs`
+- `src/components/ui/openUiGuardSignal.ts` (49 satir): `hasActiveOpenUi`, `subscribeOpenUiGuard`, `useRegisterOpenUi`, `resetOpenUiGuardForTests`
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
 - `src/content/tr.ts` (358 satir): `tr`, `TrDictionary`
 - `src/content/trBes.ts` (18 satir): `trBesExtra`
@@ -420,19 +441,23 @@
 - `src/lib/backup/backupEnvelope.ts` (390 satir): `BACKUP_FORMAT`, `BACKUP_SCHEMA_VERSION`, `MAX_BACKUP_BYTES`, `MAX_JSON_DEPTH`, `MAX_BACKUP_ARRAY_ITEMS`, `BackupPayload`, `BackupEnvelope`, `BackupSummary`, `CreateBackupOptions`, `validateBackupPayload`, `canonicalStringify`, `computePayloadChecksum`, `createBackupEnvelope`, `serializeBackupEnvelope`, `parseAndValidateBackupEnvelope`, `summarizeBackupEnvelope`
 - `src/lib/backup/backupErrors.ts` (21 satir): `BackupErrorCode`, `BackupError`
 - `src/lib/backup/debtBackupValidator.ts` (128 satir): `validateDebtsInBackup`
+- `src/lib/backup/driveAuthSessionStamp.ts` (195 satir): `DRIVE_AUTH_SESSION_CHANGED_MESSAGE`, `DriveAuthSessionStamp`, `readDriveAuthSessionStamp`, `captureDriveAuthSessionStamp`, `isDriveAuthSessionStampMatch`, `isValidDriveAuthSessionStamp`, `DriveUploadWriteIntent`, `DriveUploadWriteGate`, `DriveExitGateMeta`, `readDriveExitGateMeta`, `isPlainUploadAllowedByExitGate`, `markDriveAuthSessionUntrusted`, `markDriveAuthSessionNeedsRefresh`
+- `src/lib/backup/driveBackupDecode.ts` (47 satir): `decodeDriveBackupText`
 - `src/lib/backup/driveBackupModePolicy.ts` (327 satir): `RemoteDriveInspection`, `DriveWritePolicyMeta`, `ResolveDriveWriteModeInput`, `DriveWriteBlockReason`, `DriveWriteDecision`, `resolveDriveWriteMode`
 - `src/lib/backup/driveOAuthCookie.ts` (168 satir): `DRIVE_REFRESH_COOKIE_NAME`, `DRIVE_REFRESH_COOKIE_PATH`, `DRIVE_REFRESH_COOKIE_MAX_AGE`, `GOOGLE_OAUTH_TIMEOUT_MS`, `DriveOAuthServerConfig`, `DriveOAuthServerConfigMissing`, `DriveOAuthServerConfigResult`, `parseDriveCookieSecretKey`, `getDriveOAuthServerConfig`, `encryptDriveRefreshToken`, `decryptDriveRefreshToken`, `setDriveRefreshCookie`, `clearDriveRefreshCookie`, `isGoogleOAuthTimeoutError`, `driveAuthJsonResponse`
 - `src/lib/backup/driveUploadRecovery.ts` (92 satir): `PendingLogicalDriveSubmission`, `findPendingLogicalSubmission`, `rememberPendingLogicalSubmission`, `clearPendingLogicalSubmission`, `clearAllPendingLogicalSubmissions`, `matchesUploadedBytes`, `readBoundedDriveText`
 - `src/lib/backup/driveVersionChain.ts` (300 satir): `DRIVE_VERSIONED_BACKUP_PREFIX`, `DRIVE_FILE_ID_PATTERN`, `DRIVE_SHA256_PATTERN`, `DriveBackupChainMeta`, `DriveVersionSummary`, `ParsedDriveVersionNode`, `ValidDriveVersionNode`, `DriveVersionGraphResolution`, `buildVersionedBackupFileName`, `isDriveBackupFileName`, `validateDriveBackupChainMeta`, `isSameDriveChainMeta`, `computeDriveChainIntegrity`, `verifyOptionalDriveChain`, `getNodeChecksum`, `toDriveVersionSummary`, `resolveDriveVersionGraph`
 - `src/lib/backup/encryptedDriveBackup.ts` (198 satir): `ENCRYPTED_DRIVE_BACKUP_FORMAT`, `ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION`, `MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH`, `EncryptedDriveBackupPackage`, `isEncryptedDriveBackup`, `createEncryptedDriveBackup`, `validateEncryptedDriveBackupPackage`, `decryptEncryptedDriveBackup`
 - `src/lib/backup/fileBackup.ts` (173 satir): `BACKUP_FILE_PREFIX`, `REVOKE_DELAY_MS`, `FileBackupExportStatus`, `FileBackupExportResult`, `FileBackupReadResult`, `buildBackupFileName`, `exportBackupToFile`, `readBackupFromFile`
-- `src/lib/backup/googleDriveAuth.ts` (398 satir): `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`, `exchangeAuthorizationCode`, `disconnectGoogleDrive`, `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`, `trySilentAccessToken`, `authorizeGoogleDrive`
-- `src/lib/backup/googleDriveBackup.ts` (392 satir): `inspectRemoteDriveBackupState`, `UploadBackupToDriveOptions`, `uploadBackupToDrive`, `isRemoteDriveBackupEncrypted`, `DownloadDriveBackupMetadata`, `downloadBackupFromDrive`
+- `src/lib/backup/googleDriveAuth.ts` (293 satir): `DRIVE_BACKUP_FILE_NAME`, `GoogleDriveErrorCode`, `GoogleDriveError`, `DriveBackupMetadata`, `DriveAuthResult`, `isGoogleDriveConfigured`, `requireGoogleClientId`, `exchangeAuthorizationCode`, `disconnectGoogleDrive`, `trySilentAccessToken`, `authorizeGoogleDrive`
+- `src/lib/backup/googleDriveBackup.ts` (397 satir): `inspectRemoteDriveBackupState`, `UploadBackupToDriveOptions`, `uploadBackupToDrive`, `isRemoteDriveBackupEncrypted`, `DownloadDriveBackupMetadata`, `downloadBackupFromDrive`
 - `src/lib/backup/googleDriveClient.ts` (215 satir): `DRIVE_FILES_URL`, `DRIVE_UPLOAD_URL`, `DriveBackupCandidateList`, `driveFetch`, `assertFileId`, `toMetadata`, `newBoundary`, `generateDriveBackupFileId`, `listDriveBackupCandidates`, `getDriveBackupMetadata`, `verifyUploadedDriveFileById`
+- `src/lib/backup/googleDriveGisPopup.ts` (150 satir): `loadGoogleIdentityScript`, `requestAccessTokenWithPopup`
 - `src/lib/backup/googleDriveNativeBridge.ts` (131 satir): `AndroidDriveTokenPayload`, `AndroidDriveTokenRaw`, `KendiRotanAndroidBridge`, `AndroidDriveTokenResult`, `hasAndroidDriveBridge`, `requestAndroidDriveAccessToken`
 - `src/lib/backup/googleDrivePlatform.ts` (62 satir): `PlatformEnv`, `readPlatformEnv`, `isEmbeddedWebView`, `shouldUseRedirectAuth`
-- `src/lib/backup/googleDriveRedirect.ts` (206 satir): `OAUTH_STATE_STORAGE_KEY`, `generateOAuthState`, `generatePkceCodeVerifier`, `derivePkceCodeChallenge`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`
+- `src/lib/backup/googleDriveRedirect.ts` (212 satir): `OAUTH_STATE_STORAGE_KEY`, `generateOAuthState`, `generatePkceCodeVerifier`, `derivePkceCodeChallenge`, `buildRedirectAuthUrl`, `startRedirectAuth`, `handleRedirectAuthCallback`
 - `src/lib/backup/googleDriveScope.ts` (27 satir): `DRIVE_APPDATA_SCOPE`, `isStrictDriveAppDataScope`
+- `src/lib/backup/googleDriveTokenStore.ts` (51 satir): `storeGoogleDriveToken`, `clearGoogleDriveToken`, `getCachedAccessToken`
 - `src/lib/backup/legacyVaultStrip.ts` (17 satir): `LEGACY_VAULT_FIELDS`, `stripLegacyVaultFields`
 - `src/lib/backup/termDepositBackupValidator.ts` (66 satir): `validateTermDepositsInBackup`
 - `src/lib/backup/vaultV2Migration.ts` (166 satir): `FORBIDDEN_LEGACY_V2_TARGETS`, `assertVaultV2TargetIsolated`, `VaultV2MigrationResult`, `migrateLegacyPlainBackupToVaultV2`, `migrateEncryptedDriveV1ToVaultV2`, `migrateRecoveryV1ToVaultV2`
@@ -482,14 +507,44 @@
 - `tests/depolama-koruma-kilidi-ek6.test.ts` (352 satir): _sembol yok_
 - `tests/depolama-koruma-kilidi.test.ts` (349 satir): _sembol yok_
 - `tests/dinamik-dagilim-ve-butce-grafik.test.ts` (315 satir): _sembol yok_
-- `tests/drive-ardisik-surum-zinciri.test.ts` (390 satir): _sembol yok_
-- `tests/drive-geri-alma-ek-kanitlar.test.ts` (342 satir): _sembol yok_
+- `tests/drive-ardisik-surum-zinciri.test.ts` (392 satir): _sembol yok_
+- `tests/drive-devam-duzeltme-senkron.test.ts` (325 satir): _sembol yok_
+- `tests/drive-devam-duzeltme-tur2.test.ts` (352 satir): _sembol yok_
+- `tests/drive-devam-duzeltme-ui.test.ts` (318 satir): _sembol yok_
+- `tests/drive-devam-ek1-akis.test.ts` (346 satir): _sembol yok_
+- `tests/drive-devam-ek1-koruma.test.ts` (346 satir): _sembol yok_
+- `tests/drive-devam-ek10-k1.test.ts` (144 satir): _sembol yok_
+- `tests/drive-devam-ek10-k2.test.ts` (282 satir): _sembol yok_
+- `tests/drive-devam-ek10-koruma.test.ts` (222 satir): _sembol yok_
+- `tests/drive-devam-ek2.test.ts` (398 satir): _sembol yok_
+- `tests/drive-devam-ek3.test.ts` (350 satir): _sembol yok_
+- `tests/drive-devam-ek4.test.ts` (261 satir): _sembol yok_
+- `tests/drive-devam-ek5-auth.test.ts` (386 satir): _sembol yok_
+- `tests/drive-devam-ek5-sync.test.ts` (282 satir): _sembol yok_
+- `tests/drive-devam-ek6.test.ts` (347 satir): _sembol yok_
+- `tests/drive-devam-ek7-k1.test.ts` (220 satir): _sembol yok_
+- `tests/drive-devam-ek7-k2.test.ts` (195 satir): _sembol yok_
+- `tests/drive-devam-ek7-k3.test.ts` (346 satir): _sembol yok_
+- `tests/drive-devam-ek8-kapi.test.ts` (181 satir): _sembol yok_
+- `tests/drive-devam-ek8-senaryo.test.ts` (100 satir): _sembol yok_
+- `tests/drive-devam-ek9-bug.test.ts` (142 satir): _sembol yok_
+- `tests/drive-devam-kanca-ek.test.ts` (386 satir): _sembol yok_
+- `tests/drive-devam-kanca.test.ts` (399 satir): _sembol yok_
+- `tests/drive-devam-karar.test.ts` (311 satir): _sembol yok_
+- `tests/drive-ek8/asyncFakeWorld.ts` (288 satir): `AccountId`, `FakeDriveFile`, `PostObservation`, `PendingNetOp`, `mulberry32`, `makeState`, `extractSymbolsFromBody`, `AsyncFakeWorld`, `createAsyncFakeWorld`
+- `tests/drive-ek8/funcScenarioFinalize.ts` (223 satir): `checkFuncInvariants`, `finalizeFuncScenarioK4`
+- `tests/drive-ek8/funcScenarioRunner.ts` (205 satir): `runAsyncFuncScenario`
+- `tests/drive-ek8/funcScenarioSteps.ts` (296 satir): `FUNC_ACTION_POOL`, `FuncAction`, `dispatchFuncStep`
+- `tests/drive-ek8/funcScenarioTypes.ts` (51 satir): `EK9_PASS`, `FuncScenarioResult`, `FuncScenarioCtx`
+- `tests/drive-ek8/hookScenarioRunner.ts` (284 satir): `runAsyncHookScenario`
+- `tests/drive-ek8/storageQuotaTestHelper.ts` (81 satir): `StorageQuotaController`, `installStorageQuotaGuard`
+- `tests/drive-geri-alma-ek-kanitlar.test.ts` (343 satir): _sembol yok_
 - `tests/drive-geri-alma-otomatik-gonderim.test.ts` (345 satir): _sembol yok_
-- `tests/drive-geri-alma-ve-yeniden-yedekleme.test.ts` (360 satir): _sembol yok_
+- `tests/drive-geri-alma-ve-yeniden-yedekleme.test.ts` (363 satir): _sembol yok_
 - `tests/drive-hesap-degistir-ve-tek-tik-geri-yukle.test.ts` (383 satir): _sembol yok_
 - `tests/drive-kota-geri-yukleme.test.ts` (218 satir): _sembol yok_
 - `tests/drive-oauth-code-flow-ve-cerez.test.ts` (380 satir): _sembol yok_
-- `tests/drive-surum-cakisma-ve-olumsuz.test.ts` (394 satir): _sembol yok_
+- `tests/drive-surum-cakisma-ve-olumsuz.test.ts` (397 satir): _sembol yok_
 - `tests/drive-ve-dosya-yedekleme-arayuzu.test.ts` (394 satir): _sembol yok_
 - `tests/engellenen-yazma-bildirimi.test.ts` (243 satir): _sembol yok_
 - `tests/eski-sekme-yazma-kilidi.test.ts` (363 satir): _sembol yok_
@@ -541,7 +596,7 @@
 - `tests/kalici-islem-ekle.test.ts` (187 satir): _sembol yok_
 - `tests/kara-kutu-ve-geri-bildirim.test.ts` (383 satir): _sembol yok_
 - `tests/karisik-para-birimi-islem-ve-duzenleme.test.ts` (384 satir): _sembol yok_
-- `tests/kasa-iki-mod-ve-durum-rozeti.test.ts` (364 satir): _sembol yok_
+- `tests/kasa-iki-mod-ve-durum-rozeti.test.ts` (365 satir): _sembol yok_
 - `tests/kasa-mod-b-duzeltme-1.test.ts` (293 satir): _sembol yok_
 - `tests/kasa-mod-b-gecikmis-basari-ve-rozet.test.ts` (351 satir): _sembol yok_
 - `tests/kasa-silme-kaydi-tombstone.test.ts` (158 satir): _sembol yok_
@@ -564,7 +619,7 @@
 - `tests/odeme-ilerleme-ve-gizlilik.test.ts` (333 satir): _sembol yok_
 - `tests/oklch-cekmeceler-ve-ozet.test.ts` (255 satir): _sembol yok_
 - `tests/ortak-gunluk-hesap-motoru.test.ts` (258 satir): _sembol yok_
-- `tests/otomatik-drive-senkron-ve-koruma.test.ts` (394 satir): _sembol yok_
+- `tests/otomatik-drive-senkron-ve-koruma.test.ts` (389 satir): _sembol yok_
 - `tests/overview-and-transparency.test.ts` (279 satir): _sembol yok_
 - `tests/ozet-pano-kartlari.test.ts` (171 satir): _sembol yok_
 - `tests/ozet-rota-notlari-ve-son-islemler.test.ts` (383 satir): _sembol yok_

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useRegisterOpenUi } from "@/components/ui/openUiGuardSignal";
 import { tr } from "@/content/tr";
 import type { CustomPortfolio } from "@/core/finance";
 
@@ -41,6 +42,7 @@ export function PortfolioActionPanels({
   onDeleteConfirm,
   onCancel,
 }: PortfolioActionPanelsProps) {
+  useRegisterOpenUi(mode !== "idle");
   if (!activePortfolio) return null;
 
   if (mode === "rename") {

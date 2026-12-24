@@ -1,10 +1,36 @@
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { writeLastDriveBackupAt } from "./backupUiHelpers";
 import {
+  DRIVE_AUTO_SYNC_ENABLED_KEY,
+  DRIVE_DISCONNECTED_FLAG_KEY,
+  DRIVE_SYNC_META_EVENT,
+  DRIVE_SYNC_META_STORAGE_KEY,
   parseValidIsoMs,
   readDriveSyncMeta,
   updateDriveSyncMeta,
+  type DriveSyncAncestorRef,
 } from "./driveAutoSyncState";
+
+export function subscribeDriveMetaAndCrossTabStorage(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (event: StorageEvent) => {
+    const k = event.key;
+    if (
+      k === null ||
+      k === DRIVE_SYNC_META_STORAGE_KEY ||
+      k === DRIVE_AUTO_SYNC_ENABLED_KEY ||
+      k === DRIVE_DISCONNECTED_FLAG_KEY
+    ) {
+      onChange();
+    }
+  };
+  window.addEventListener(DRIVE_SYNC_META_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(DRIVE_SYNC_META_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
 
 export function isBrowserOnline(): boolean {
   const nav =
@@ -55,6 +81,8 @@ export function recordDriveRestoreSynced(input: {
   remoteFileId?: string | null;
   remoteModifiedTime?: string | null;
   checksumSha256?: string | null;
+  syncedContentFingerprint?: string | null;
+  knownAncestors?: DriveSyncAncestorRef[];
   isHistoricalRollback?: boolean;
   keepConflictFlag?: boolean;
   preserveEncryptedMode?: boolean;
@@ -78,7 +106,14 @@ export function recordDriveRestoreSynced(input: {
     lastKnownRemoteModifiedAt: syncedAt,
     lastSyncErrorAt: null,
     accountSwitchInProgress: false,
+    clearedLocalDataAt: null,
     ...(input.checksumSha256 ? { lastSyncedRemoteChecksum: input.checksumSha256 } : {}),
+    ...(input.syncedContentFingerprint !== undefined
+      ? { lastSyncedContentFingerprint: input.syncedContentFingerprint }
+      : {}),
+    ...(input.knownAncestors !== undefined
+      ? { lastKnownAncestors: input.knownAncestors }
+      : {}),
     ...(input.preserveEncryptedMode ? { e2eeEnabled: true } : {}),
     hasRemoteConflict: input.keepConflictFlag === true,
     sessionNeedsRefresh: false,

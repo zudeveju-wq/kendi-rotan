@@ -73,7 +73,7 @@ describe("KR-PWA-SURUM-01-EK1 kabul testleri (F01-F05, CSV-1, BES-1, BM-1, FX-1,
       new Response(JSON.stringify({ files: [] }), { status: 200, headers: { "Content-Type": "application/json" } }),
     );
 
-    await expect(uploadBackupToDrive("tok-1", env)).rejects.toThrow(VERSION_STALE_BLOCK_MESSAGE);
+    await expect(uploadBackupToDrive("tok-1", env, { writeGate: { startedEpoch: 0, intent: "manual_standard" } })).rejects.toThrow(VERSION_STALE_BLOCK_MESSAGE);
     const postCalls = fetchSpy.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "POST");
     expect(postCalls).toHaveLength(0);
   });

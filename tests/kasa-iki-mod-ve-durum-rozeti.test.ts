@@ -138,6 +138,7 @@ describe("B Secenegi — Standart (Varsayilan) ve Gelismis Gizlilik Ortak Mod Po
     const prepared = await prepareManualDriveBackupUpload({ accessToken: "ya29.std", state });
     expect(prepared.mode).toBe("standard_plain");
     await uploadBackupToDrive("ya29.std", prepared.pkg, {
+      writeGate: { startedEpoch: 0, intent: "manual_standard" },
       expectedRemoteModifiedTime: prepared.expectedRemoteModifiedTime,
     });
     expect(uploadCount).toBe(1);
@@ -283,7 +284,7 @@ describe("B Secenegi — Standart (Varsayilan) ve Gelismis Gizlilik Ortak Mod Po
       return new Response(serializeBackupEnvelope(plainEnv), { status: 200 });
     });
     await expect(
-      uploadBackupToDrive("ya29.tok", plainEnv, { expectedRemoteModifiedTime: "2026-12-13T14:00:00.000Z" }),
+      uploadBackupToDrive("ya29.tok", plainEnv, { writeGate: { startedEpoch: 0, intent: "manual_standard" }, expectedRemoteModifiedTime: "2026-12-13T14:00:00.000Z" }),
     ).rejects.toMatchObject({ code: "CHECKSUM_MISMATCH" });
     expect(patchCalls).toBe(0);
   });

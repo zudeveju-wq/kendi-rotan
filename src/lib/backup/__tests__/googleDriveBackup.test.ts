@@ -261,7 +261,7 @@ describe("Drive API v3 islemleri", () => {
       if (reason === "partial") return new Response(original, { status: 206 });
       return new Response(reason === "short" ? original.slice(0, -1) : serializeBackupEnvelope(other));
     });
-    await expect(uploadBackupToDrive(TOKEN, envelope)).rejects.toMatchObject({
+    await expect(uploadBackupToDrive(TOKEN, envelope, { writeGate: { startedEpoch: 0, intent: "manual_standard" } })).rejects.toMatchObject({
       code: reason === "offline" ? "NETWORK" : "CHECKSUM_MISMATCH",
     });
     expect(calls[2].init.cache).toBe("no-store");
@@ -285,14 +285,14 @@ describe("Drive API v3 islemleri", () => {
         ? json({ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" })
         : json({ files: [] });
     });
-    const stdMeta = await uploadBackupToDrive(TOKEN, envelope);
+    const stdMeta = await uploadBackupToDrive(TOKEN, envelope, { writeGate: { startedEpoch: 0, intent: "manual_standard" } });
     expect(stdMeta).toEqual({ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" });
     const stdPost = calls[1];
     expect(stdPost.init.method).toBe("POST");
     expect(String(stdPost.init.body)).toContain(serializeBackupEnvelope(envelope));
 
     calls = [];
-    const meta = await uploadBackupToDrive(TOKEN, encryptedPkg);
+    const meta = await uploadBackupToDrive(TOKEN, encryptedPkg, { writeGate: { startedEpoch: 0, intent: "manual_encrypted" } });
     expect(meta).toEqual({ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" });
     const post = calls[1];
     const url = new URL(post.url);
@@ -315,8 +315,8 @@ describe("Drive API v3 islemleri", () => {
       }
       return json({ files: [{ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" }] });
     });
-    await expect(uploadBackupToDrive(TOKEN, envelope)).rejects.toMatchObject({ code: "REMOTE_OVERWRITE_BLOCKED" });
-    await expect(uploadBackupToDrive(TOKEN, encryptedPkg)).rejects.toMatchObject({ code: "REMOTE_OVERWRITE_BLOCKED" });
+    await expect(uploadBackupToDrive(TOKEN, envelope, { writeGate: { startedEpoch: 0, intent: "manual_standard" } })).rejects.toMatchObject({ code: "REMOTE_OVERWRITE_BLOCKED" });
+    await expect(uploadBackupToDrive(TOKEN, encryptedPkg, { writeGate: { startedEpoch: 0, intent: "manual_encrypted" } })).rejects.toMatchObject({ code: "REMOTE_OVERWRITE_BLOCKED" });
     expect(patchOrPostCount).toBe(0);
   });
 
@@ -329,14 +329,14 @@ describe("Drive API v3 islemleri", () => {
       }
       return json({ files: [{ id: FILE_ID, modifiedTime: "2026-12-08T15:00:00.000Z" }] });
     });
-    await expect(uploadBackupToDrive(TOKEN, encryptedPkg)).rejects.toMatchObject({ code: "REMOTE_OVERWRITE_BLOCKED" });
+    await expect(uploadBackupToDrive(TOKEN, encryptedPkg, { writeGate: { startedEpoch: 0, intent: "manual_encrypted" } })).rejects.toMatchObject({ code: "REMOTE_OVERWRITE_BLOCKED" });
     expect(patchCalls).toBe(0);
   });
 
   it("bozulmus zarfi Drive'a yuklemeden once reddeder", async () => {
     mockFetch(() => json({ files: [] }));
     const broken = { ...encryptedPkg, integritySha256: "0".repeat(64) };
-    await expect(uploadBackupToDrive(TOKEN, broken)).rejects.toMatchObject({ code: "CHECKSUM_MISMATCH" });
+    await expect(uploadBackupToDrive(TOKEN, broken, { writeGate: { startedEpoch: 0, intent: "manual_encrypted" } })).rejects.toMatchObject({ code: "CHECKSUM_MISMATCH" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -228,6 +228,7 @@ describe("KR-DRIVE-02 — Ardışık Drive yedekleri (40,50 -> 41,00)", () => {
         passphrase,
       });
       const upload1Promise = uploadBackupToDrive("ya29.tok", prepared1.pkg, {
+        writeGate: { startedEpoch: startMeta1.syncSessionEpoch ?? 0, intent: passphrase ? "manual_encrypted" : "manual_standard" },
         expectedRemoteModifiedTime: prepared1.expectedRemoteModifiedTime,
         pregeneratedFileId: prepared1.pregeneratedFileId,
         parentFileId: prepared1.parentFileId,
@@ -274,6 +275,7 @@ describe("KR-DRIVE-02 — Ardışık Drive yedekleri (40,50 -> 41,00)", () => {
         passphrase,
       });
       const meta2 = await uploadBackupToDrive("ya29.tok", prepared2.pkg, {
+        writeGate: { startedEpoch: startMeta2.syncSessionEpoch ?? 0, intent: passphrase ? "manual_encrypted" : "manual_standard" },
         expectedRemoteModifiedTime: prepared2.expectedRemoteModifiedTime,
         pregeneratedFileId: prepared2.pregeneratedFileId,
         parentFileId: prepared2.parentFileId,

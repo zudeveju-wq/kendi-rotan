@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
 import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
+import { useRegisterOpenUi } from "@/components/ui/openUiGuardSignal";
 import { tr } from "@/content/tr";
 import {
   calculateBesSettlementDate,
@@ -41,6 +42,7 @@ export function BesExtraContributionForm({
   onSubmitExtra,
   onCancel,
 }: BesExtraContributionFormProps) {
+  useRegisterOpenUi(true);
   const initialContract =
     contracts.find((c) => c.id === lockedContractId) ?? contracts[0] ?? null;
 

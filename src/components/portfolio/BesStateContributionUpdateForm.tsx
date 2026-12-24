@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { EXTERNAL_ADOPT_ACTION_CANCEL_MESSAGE, getExternalAdoptionSeq, runIfNotAdopted } from "@/components/dashboard/externalAdoptionSignal";
 import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 import { useActionToast } from "@/components/ui/ActionToastProvider";
+import { useRegisterOpenUi } from "@/components/ui/openUiGuardSignal";
 import { tr } from "@/content/tr";
 import type { BesContract } from "@/core/finance";
 import { quoteUnitPrice, useBesFundPriceAutofill } from "./besFundPrice";
@@ -30,6 +31,7 @@ export function BesStateContributionUpdateForm({
   onSaveStateUpdate,
   onCancel,
 }: BesStateContributionUpdateFormProps) {
+  useRegisterOpenUi(true);
   const [asOfDate, setAsOfDate] = useState(getTodayIso);
   const [stateAmountTry, setStateAmountTry] = useState(() =>
     currentStateTry && Number(currentStateTry) > 0 ? currentStateTry : "0",

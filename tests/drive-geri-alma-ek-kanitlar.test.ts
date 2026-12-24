@@ -313,6 +313,7 @@ describe("KR-DRIVE-02-R3 — Yerel dosya geri yükleme, izole oturum/kapalı mod
       // Baska cihaz F1 uzerine 43,00 yazar
       const otherPrep = await prepareManualDriveBackupUpload({ accessToken: "ya29.other", state: makeState("43.00") });
       await uploadBackupToDrive("ya29.other", otherPrep.pkg, {
+        writeGate: { startedEpoch: readDriveSyncMeta().syncSessionEpoch ?? 0, intent: "manual_standard" },
         pregeneratedFileId: otherPrep.pregeneratedFileId,
         parentFileId: otherPrep.parentFileId,
         parentChecksumSha256: otherPrep.parentChecksumSha256,

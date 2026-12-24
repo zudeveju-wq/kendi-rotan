@@ -188,12 +188,14 @@ describe("KR-DRIVE-02 — İki cihaz çatışması, eski kök geçişi ve geri d
     const prepB = await prepareManualDriveBackupUpload({ accessToken: "ya29.b", state: makeState("42.20", "dev-b") });
 
     await uploadBackupToDrive("ya29.a", prepA.pkg, {
+      writeGate: { startedEpoch: readDriveSyncMeta().syncSessionEpoch ?? 0, intent: "manual_standard" },
       pregeneratedFileId: prepA.pregeneratedFileId,
       parentFileId: prepA.parentFileId,
       parentChecksumSha256: prepA.parentChecksumSha256,
       fileName: prepA.fileName,
     });
     await uploadBackupToDrive("ya29.b", prepB.pkg, {
+      writeGate: { startedEpoch: readDriveSyncMeta().syncSessionEpoch ?? 0, intent: "manual_standard" },
       pregeneratedFileId: prepB.pregeneratedFileId,
       parentFileId: prepB.parentFileId,
       parentChecksumSha256: prepB.parentChecksumSha256,
@@ -385,10 +387,11 @@ describe("KR-DRIVE-02 — Olumsuz senaryolar (incompleteSearch, kopuk/dongulu ba
       prepareManualDriveBackupUpload({ accessToken: "ya29.tok", state: makeState("42.50"), passphrase: "YanlisParola14!" }),
     ).rejects.toMatchObject({ code: "DECRYPTION_FAILED" });
 
-    // Smart pull cakisma tespiti
+    // Smart pull: sifreli yedek parola kilitliyken yukleme yapmaz, parola ister (KR-DRIVE-DEVAM-01 O)
     resetDriveAccountSessionMeta();
     writeDriveAutoSyncEnabled(true);
     const pullRes = await runDriveSmartPullCheck(makeState("42.50"));
-    expect(pullRes.status).toBe("remote_newer");
+    expect(pullRes.status).toBe("passphrase_required");
+    expect(readDriveSyncMeta().e2eeSyncPaused).toBe(true);
   });
 });

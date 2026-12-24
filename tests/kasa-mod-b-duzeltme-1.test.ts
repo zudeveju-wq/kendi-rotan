@@ -104,10 +104,10 @@ describe("Duzeltme 1 — Bulgu 1: Ortak Tek Dosyada Kosulsuz PATCH Ezme Engeli",
 
     markLocalDataUpdatedAt("2026-12-13T15:10:00.000Z", { markDriveDirty: true });
     const nextStd = await createBackupEnvelope(makeState({ usdTryRate: "41.00" }));
-    await expect(uploadBackupToDrive("ya29.tok", nextStd)).rejects.toMatchObject({
+    await expect(uploadBackupToDrive("ya29.tok", nextStd, { writeGate: { startedEpoch: 0, intent: "manual_standard" } })).rejects.toMatchObject({
       code: "REMOTE_OVERWRITE_BLOCKED",
     });
-    await expect(uploadBackupToDrive("ya29.tok", existingEnc)).rejects.toMatchObject({
+    await expect(uploadBackupToDrive("ya29.tok", existingEnc, { writeGate: { startedEpoch: 0, intent: "manual_encrypted" } })).rejects.toMatchObject({
       code: "REMOTE_OVERWRITE_BLOCKED",
     });
     expect(patchCalls).toBe(0);
@@ -119,7 +119,7 @@ describe("Duzeltme 1 — Bulgu 1: Ortak Tek Dosyada Kosulsuz PATCH Ezme Engeli",
 
     // Gercekten bos yeni hedefe guvenli POST acik kalir
     remoteHasFile = false;
-    const created = await uploadBackupToDrive("ya29.tok", nextStd, { expectedRemoteModifiedTime: null });
+    const created = await uploadBackupToDrive("ya29.tok", nextStd, { writeGate: { startedEpoch: 0, intent: "manual_standard" }, expectedRemoteModifiedTime: null });
     expect(created.id).toBe("file_new_post");
     expect(postCalls).toBe(1);
     expect(patchCalls).toBe(0);

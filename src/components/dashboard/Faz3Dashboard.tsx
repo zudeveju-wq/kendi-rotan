@@ -70,15 +70,17 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
       ? activePortfolioId
       : resolveFallbackPortfolioId(portfolios);
 
+  const hasOpenOverlayUi = quickAddOpen || overviewSheet !== null;
   const driveAutoSync = useDriveAutoSync({
     state, hydrated, userMutationSeq: store.userMutationSeq,
+    autoInstallmentMutationSeq: store.autoInstallmentMutationSeq,
     storageProtectionLocked: store.storageProtectionLocked,
+    hasOpenUi: hasOpenOverlayUi,
     onRestoreState: feedback.restoreState,
   });
 
   const hasOpenDraftUi =
-    quickAddOpen ||
-    overviewSheet !== null ||
+    hasOpenOverlayUi ||
     driveAutoSync.pendingRemotePreview !== null;
   const versionSignal = useVersionMonitor({
     hasOpenUi: hasOpenDraftUi,
@@ -145,7 +147,8 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
             autoSyncEnabled={driveAutoSync.autoSyncEnabled}
             isAutoSyncing={driveAutoSync.isAutoSyncing}
             e2eeSyncPaused={driveAutoSync.syncMeta.e2eeSyncPaused}
-            hasConflict={Boolean(driveAutoSync.syncMeta.hasRemoteConflict || (driveAutoSync.conflictBranches?.length ?? 0) > 0 || driveAutoSync.newerRemoteBackup || driveAutoSync.pendingRemotePreview)}
+            hasConflict={Boolean(driveAutoSync.syncMeta.hasRemoteConflict || (driveAutoSync.conflictBranches?.length ?? 0) > 0)}
+            hasNewerRemote={Boolean(driveAutoSync.newerRemoteBackup || driveAutoSync.pendingContinuePrompt || driveAutoSync.pendingRemotePreview)}
             sessionNeedsRefresh={driveAutoSync.syncMeta.sessionNeedsRefresh}
             lastSyncErrorAt={driveAutoSync.syncMeta.lastSyncErrorAt}
             lastSuccessAt={driveAutoSync.syncMeta.lastAutoSyncAt}

@@ -10,6 +10,7 @@ import {
   SymbolAutocomplete,
   type SymbolSuggestionItem,
 } from "@/components/portfolio/SymbolAutocomplete";
+import { useRegisterOpenUi } from "@/components/ui/openUiGuardSignal";
 import { useSubmitGuard } from "@/components/ui/useSubmitGuard";
 import { executeBulkEntryCommit, type BulkCommitOptions, type BulkCommitStatus } from "./csvCommitOutcome";
 import { tr } from "@/content/tr";
@@ -59,6 +60,13 @@ export function BulkAssetEntryForm({
   const [tradeDate, setTradeDate] = useState(defaultTradeDate);
   const [drafts, setDrafts] = useState<BulkAssetDraftItem[]>([]);
   const [pasteText, setPasteText] = useState("");
+  useRegisterOpenUi(
+    drafts.length > 0 ||
+      symbol.trim().length > 0 ||
+      quantity.trim().length > 0 ||
+      unitPrice.trim().length > 0 ||
+      pasteText.trim().length > 0,
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const { isSubmitting, runGuarded, resetGuard } = useSubmitGuard();

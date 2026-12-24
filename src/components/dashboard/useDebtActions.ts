@@ -3,6 +3,14 @@
 import { useCallback, useEffect, useRef, type MutableRefObject, type SetStateAction } from "react";
 import type { DebtInput, DebtRecord } from "@/core/finance";
 import { evaluateVersionWriteGate, subscribeVersionSignal } from "@/components/pwa/versionStaleSignal";
+import { isBrowserOnline } from "@/components/backup/driveAutoSyncHelpers";
+import { readDriveAutoSyncEnabled } from "@/components/backup/driveAutoSyncState";
+import {
+  DRIVE_STARTUP_GATE_TIMEOUT_MS,
+  getDriveStartupGateSnapshot,
+  subscribeDriveStartupGate,
+} from "@/components/backup/driveStartupGateSignal";
+import { isEmbeddedWebView, isGoogleDriveConfigured } from "@/lib/backup/googleDriveBackup";
 import { getTodayIsoDate, type StoredAppState } from "./portfolioStoreDefaults";
 import {
   addDebtToState,
@@ -18,30 +26,84 @@ export function useDebtActions(
   latestStateRef: MutableRefObject<StoredAppState>,
   setUserState: (updater: SetStateAction<StoredAppState>) => void,
   hydrated = false,
+  setAutoPayState?: (updater: SetStateAction<StoredAppState>) => void,
 ) {
-  const autoPayRanRef = useRef(false);
+  const lastRunGenerationRef = useRef(-1);
 
   useEffect(() => {
-    if (!hydrated || autoPayRanRef.current) return;
-    const runDueAutoPay = () => {
-      if (autoPayRanRef.current) return;
+    if (!hydrated) return;
+    const applyState = setAutoPayState ?? setUserState;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    const clearGateTimer = () => {
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
+    const runDueAutoPay = (generation: number) => {
+      if (lastRunGenerationRef.current >= generation) return;
       const gate = evaluateVersionWriteGate();
       if (gate.blocked) return;
-      autoPayRanRef.current = true;
+      lastRunGenerationRef.current = generation;
       const todayIso = getTodayIsoDate();
       const nowIso = new Date().toISOString();
       const preview = processDueAutoPayDebts(latestStateRef.current, todayIso, nowIso);
       if (preview.processedCount > 0 || preview.addedCashflowCount > 0) {
         latestStateRef.current = preview.state;
-        setUserState((prev) => processDueAutoPayDebts(prev, todayIso, nowIso).state);
+        applyState((prev) => processDueAutoPayDebts(prev, todayIso, nowIso).state);
       }
     };
-    runDueAutoPay();
-    if (autoPayRanRef.current) return;
-    return subscribeVersionSignal((snap) => {
-      if (snap.status === "current") runDueAutoPay();
+
+    const shouldWaitForDrive =
+      readDriveAutoSyncEnabled() &&
+      isGoogleDriveConfigured() &&
+      !isEmbeddedWebView() &&
+      isBrowserOnline();
+
+    const armGateTimer = () => {
+      clearGateTimer();
+      timerId = setTimeout(() => {
+        timerId = null;
+        if (getDriveStartupGateSnapshot().phase === "waiting") {
+          runDueAutoPay(getDriveStartupGateSnapshot().generation);
+        }
+      }, DRIVE_STARTUP_GATE_TIMEOUT_MS);
+    };
+
+    const handleGateSnapshot = () => {
+      const snap = getDriveStartupGateSnapshot();
+      if (snap.phase === "prompt_open") {
+        clearGateTimer();
+        return;
+      }
+      if (snap.phase === "ready") {
+        clearGateTimer();
+        runDueAutoPay(snap.generation);
+        return;
+      }
+      armGateTimer();
+    };
+
+    if (!shouldWaitForDrive) {
+      runDueAutoPay(0);
+    } else {
+      handleGateSnapshot();
+    }
+
+    const unsubscribeGate = subscribeDriveStartupGate(() => handleGateSnapshot());
+    const unsubscribeVersion = subscribeVersionSignal((snap) => {
+      if (snap.status === "current") {
+        if (!shouldWaitForDrive) runDueAutoPay(Math.max(0, getDriveStartupGateSnapshot().generation));
+        else handleGateSnapshot();
+      }
     });
-  }, [hydrated, latestStateRef, setUserState]);
+    return () => {
+      clearGateTimer();
+      unsubscribeGate();
+      unsubscribeVersion();
+    };
+  }, [hydrated, latestStateRef, setAutoPayState, setUserState]);
 
   const addDebt = useCallback(
     (input: Omit<DebtInput, "id"> & { id?: string }): DebtRecord => {

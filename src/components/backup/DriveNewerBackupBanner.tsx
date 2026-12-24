@@ -2,6 +2,7 @@
 
 import React from "react";
 import { formatBackupDateTimeTr } from "./backupUiHelpers";
+import { DriveContinuePromptCard } from "./DriveContinuePromptCard";
 import { RestorePreviewConfirmCard } from "./RestorePreviewConfirmCard";
 import type { DriveAutoSyncController } from "./useDriveAutoSync";
 
@@ -9,6 +10,8 @@ export interface DriveNewerBackupBannerProps {
   driveAutoSync: Pick<
     DriveAutoSyncController,
     | "newerRemoteBackup"
+    | "pendingContinuePrompt"
+    | "autoLoadedUndo"
     | "pendingRemotePreview"
     | "remoteActionBusy"
     | "remoteActionError"
@@ -16,6 +19,11 @@ export interface DriveNewerBackupBannerProps {
     | "dismissNewerRemoteBackup"
     | "confirmRemotePreview"
     | "cancelRemotePreview"
+    | "acceptConflictRemote"
+    | "acceptConflictDevice"
+    | "dismissContinuePrompt"
+    | "undoAutoLoadedBackup"
+    | "dismissAutoLoadedUndo"
   >;
 }
 
@@ -26,6 +34,8 @@ export interface DriveNewerBackupBannerProps {
 export function DriveNewerBackupBanner({ driveAutoSync }: DriveNewerBackupBannerProps) {
   const {
     newerRemoteBackup,
+    pendingContinuePrompt = null,
+    autoLoadedUndo = null,
     pendingRemotePreview,
     remoteActionBusy,
     remoteActionError,
@@ -33,15 +43,36 @@ export function DriveNewerBackupBanner({ driveAutoSync }: DriveNewerBackupBanner
     dismissNewerRemoteBackup,
     confirmRemotePreview,
     cancelRemotePreview,
+    acceptConflictRemote,
+    acceptConflictDevice,
+    dismissContinuePrompt,
+    undoAutoLoadedBackup,
+    dismissAutoLoadedUndo,
   } = driveAutoSync;
 
-  if (!newerRemoteBackup && !pendingRemotePreview && !remoteActionError) {
+  if (
+    !newerRemoteBackup &&
+    !pendingContinuePrompt &&
+    !autoLoadedUndo &&
+    !pendingRemotePreview &&
+    !remoteActionError
+  ) {
     return null;
   }
 
   return (
     <div className="space-y-2">
-      {newerRemoteBackup && !pendingRemotePreview ? (
+      <DriveContinuePromptCard
+        prompt={pendingContinuePrompt}
+        autoLoadedUndo={autoLoadedUndo}
+        busy={remoteActionBusy}
+        onAcceptRemote={() => void acceptConflictRemote?.()}
+        onAcceptDevice={() => void acceptConflictDevice?.()}
+        onDismissPrompt={() => dismissContinuePrompt?.()}
+        onUndoAutoLoad={() => undoAutoLoadedBackup?.()}
+        onDismissUndo={() => dismissAutoLoadedUndo?.()}
+      />
+      {newerRemoteBackup && !pendingRemotePreview && !pendingContinuePrompt ? (
         <section
           role="status"
           aria-label="Yeni Google Drive yedeği bildirimi"
@@ -59,7 +90,9 @@ export function DriveNewerBackupBanner({ driveAutoSync }: DriveNewerBackupBanner
             <p className="text-xs text-slate-600">
               {newerRemoteBackup.isDeviceDemoOrEmpty
                 ? "Bu cihaz şu an boş veya örnek veri modunda. Tek tıkla kendi güncel portföyünüzü yükleyebilirsiniz."
-                : "Bu cihazda gönderilmemiş yeni değişiklik bulunmuyor. Güncel yedeği güvenle önizleyip yükleyebilirsiniz."}
+                : newerRemoteBackup.hasPendingLocalChanges
+                  ? "Bu cihazda da gönderilmemiş değişiklikler var. Güncel yedeği önizleyip karşılaştırabilirsiniz."
+                  : "Bu cihazda gönderilmemiş yeni değişiklik bulunmuyor. Güncel yedeği güvenle önizleyip yükleyebilirsiniz."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

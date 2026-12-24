@@ -9,6 +9,7 @@ import {
   readDriveAutoSyncEnabled,
   readDriveSyncMeta,
   updateDriveSyncMeta,
+  type DriveSyncAncestorRef,
 } from "./driveAutoSyncState";
 
 export interface ManualSyncCompleteOptions {
@@ -20,8 +21,41 @@ export interface ManualSyncCompleteOptions {
   remoteFileId?: string | null;
   remoteModifiedTime?: string | null;
   checksumSha256?: string | null;
+  syncedContentFingerprint?: string | null;
+  knownAncestors?: DriveSyncAncestorRef[];
   startedEpoch?: number;
   startedChangeSeq?: number;
+}
+
+function buildManualUploadMetaPatch(
+  savedAt: string,
+  opts: ManualSyncCompleteOptions | undefined,
+  currentMeta: ReturnType<typeof readDriveSyncMeta>,
+) {
+  const hasNewerLocalMutation =
+    opts?.startedChangeSeq !== undefined &&
+    (currentMeta.pendingChangeSeq ?? 0) > opts.startedChangeSeq;
+  const dirtyPatch =
+    opts?.clearDirty !== false && !hasNewerLocalMutation
+      ? { dirtyAt: null }
+      : hasNewerLocalMutation
+        ? { dirtyAt: currentMeta.dirtyAt ?? new Date().toISOString() }
+        : {};
+  return {
+    ...dirtyPatch,
+    lastAutoSyncAt: savedAt,
+    ...(opts?.remoteFileId ? { lastKnownRemoteFileId: opts.remoteFileId } : {}),
+    lastKnownRemoteModifiedAt: savedAt,
+    ...(opts?.checksumSha256 ? { lastSyncedRemoteChecksum: opts.checksumSha256 } : {}),
+    ...(opts?.syncedContentFingerprint !== undefined
+      ? { lastSyncedContentFingerprint: opts.syncedContentFingerprint }
+      : {}),
+    ...(opts?.knownAncestors !== undefined ? { lastKnownAncestors: opts.knownAncestors } : {}),
+    clearedLocalDataAt: null,
+    lastSyncErrorAt: null,
+    hasRemoteConflict: false,
+    sessionNeedsRefresh: false,
+  };
 }
 
 /**
@@ -45,29 +79,15 @@ export function applyManualDriveSyncComplete(
       remoteFileId: opts.remoteFileId,
       remoteModifiedTime: opts.remoteModifiedTime ?? savedAt,
       checksumSha256: opts.checksumSha256,
+      syncedContentFingerprint: opts.syncedContentFingerprint,
+      knownAncestors: opts.knownAncestors,
       isHistoricalRollback: opts.isHistoricalRollback,
       keepConflictFlag: opts.keepConflictFlag,
       preserveEncryptedMode: opts.preserveEncryptedMode,
     });
     return true;
   }
-  const hasNewerLocalMutation =
-    opts?.startedChangeSeq !== undefined &&
-    (currentMeta.pendingChangeSeq ?? 0) > opts.startedChangeSeq;
-  updateDriveSyncMeta({
-    ...(opts?.clearDirty !== false && !hasNewerLocalMutation
-      ? { dirtyAt: null }
-      : hasNewerLocalMutation
-        ? { dirtyAt: currentMeta.dirtyAt ?? new Date().toISOString() }
-        : {}),
-    lastAutoSyncAt: savedAt,
-    ...(opts?.remoteFileId ? { lastKnownRemoteFileId: opts.remoteFileId } : {}),
-    lastKnownRemoteModifiedAt: savedAt,
-    ...(opts?.checksumSha256 ? { lastSyncedRemoteChecksum: opts.checksumSha256 } : {}),
-    lastSyncErrorAt: null,
-    hasRemoteConflict: false,
-    sessionNeedsRefresh: false,
-  });
+  updateDriveSyncMeta(buildManualUploadMetaPatch(savedAt, opts, currentMeta));
   return true;
 }
 

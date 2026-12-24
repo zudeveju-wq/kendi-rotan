@@ -5,6 +5,10 @@ import { isValidDeviceId } from "@/core/finance/anonymousSession";
 import {
   markLocalDataUpdatedAt, readDriveSyncMeta, updateDriveSyncMeta,
 } from "@/components/backup/driveAutoSyncState";
+import { clearDriveConflictCopy } from "@/components/backup/driveConflictCopy";
+import type { DriveRestoreOptions } from "@/components/backup/driveContinueExecution";
+import { clearLocalDiskWriteFailed } from "@/components/backup/driveStateConsistency";
+import { notifyLocalDataReplaced } from "@/components/backup/driveUndoInvalidationSignal";
 import { evaluateVersionWriteGate, isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { publishCrossTabMessage } from "./crossTabSync";
 import { bumpExternalAdoptionSeq } from "./externalAdoptionSignal";
@@ -16,8 +20,9 @@ import { useBesBasketBridge } from "./useBesBasketBridge";
 import { useDebtActions } from "./useDebtActions";
 import {
   buildDurableRestoredState, parseStoredAppStateWithMeta,
-  savePreRestoreEmergencySnapshot, writeStoredAppState,
+  savePreRestoreEmergencySnapshot,
 } from "./portfolioStoreStorage";
+import { writePortfolioStateWithDiskTracking } from "./portfolioStorePersistHelper";
 import {
   adoptExistingStorageIfPresent, applyLegacyDemoMigration,
   hasUnadoptedExternalStorageData, installStorageForegroundGuard,
@@ -50,6 +55,7 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
   const [state, setState] = useState<StoredAppState>(createDefaultState);
   const [hydrated, setHydrated] = useState(false);
   const [userMutationSeq, setUserMutationSeq] = useState(0);
+  const [autoInstallmentMutationSeq, setAutoInstallmentMutationSeq] = useState(0);
   const [externalAdoptSeq, setExternalAdoptSeq] = useState(0);
   const storageLock = useStorageProtectionLock();
   const skipNextPersistRef = useRef(false);
@@ -69,7 +75,10 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
   useEffect(() => {
     latestHoldingsRef.current = state.holdings;
     latestUsdTryRef.current = state.usdTryRate;
-  }, [state.holdings, state.usdTryRate]);
+    if (hydrated && hasAnyVaultRecords(state) && readDriveSyncMeta().clearedLocalDataAt) {
+      updateDriveSyncMeta({ clearedLocalDataAt: null });
+    }
+  }, [hydrated, state]);
 
   const setStateAtomic = useCallback((updater: SetStateAction<StoredAppState>) => {
     setState((prev) => {
@@ -86,6 +95,7 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
   }, []);
 
   const applyAdoptedState = useCallback((next: StoredAppState, raw: string) => {
+    clearLocalDiskWriteFailed();
     lastPersistedRawRef.current = raw;
     skipNextPersistRef.current = true;
     syncRefs(next);
@@ -102,10 +112,7 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
   }), [applyAdoptedState, storageLock]);
 
   const adoptExisting = useCallback(
-    () =>
-      adoptExistingStorageIfPresent(getMigrationDeps(), {
-        acceptEmptyValidState: lastPersistedRawRef.current !== null,
-      }),
+    () => adoptExistingStorageIfPresent(getMigrationDeps(), { acceptEmptyValidState: lastPersistedRawRef.current !== null }),
     [getMigrationDeps],
   );
   const applyMigratedDemoState = useCallback(
@@ -114,19 +121,20 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
   );
 
   const persistSynchronously = useCallback(
-    (nextState: StoredAppState, allowEmptyOverwrite = false, allowCorruptOverwrite = false) => {
-      if (isVersionWriteBlocked()) {
-        return { written: false, serialized: null, blockedEmptyOverwrite: false, blockedStaleVersion: true };
-      }
+    (nextState: StoredAppState, allowEmptyOverwrite = false, allowCorruptOverwrite = false, expectedRaw?: string | null) => {
+      if (isVersionWriteBlocked()) return { written: false, serialized: null, blockedEmptyOverwrite: false, blockedStaleVersion: true };
       if (shouldBlockCorruptStorageWrite({ storageProtectionLocked: storageLock.lockedRef.current, isExistingUnreadable: false, allowCorruptOverwrite })) {
         return { written: false, serialized: null, blockedEmptyOverwrite: false, blockedCorruptOverwrite: true };
       }
       skipNextPersistRef.current = false;
-      const requireAdoptedExisting =
-        !allowEmptyOverwrite && hasUnadoptedExternalStorageData(lastPersistedRawRef.current);
-      const result = writeStoredAppState(nextState, { allowEmptyOverwrite, allowCorruptOverwrite, requireAdoptedExisting });
+      const requireAdoptedExisting = !allowEmptyOverwrite && hasUnadoptedExternalStorageData(lastPersistedRawRef.current);
+      const persistOpts = {
+        allowEmptyOverwrite, allowCorruptOverwrite, requireAdoptedExisting,
+        ...(expectedRaw !== undefined ? { expectedRaw } : {}),
+      };
+      const result = writePortfolioStateWithDiskTracking(nextState, persistOpts, lastPersistedRawRef.current);
       storageLock.syncFromPersistResult(result, allowCorruptOverwrite);
-      if (result.blockedEmptyOverwrite || result.blockedUnadoptedOverwrite) {
+      if (result.blockedEmptyOverwrite || result.blockedUnadoptedOverwrite || result.blockedConcurrentChange) {
         adoptExisting();
         onUnadoptedWriteBlockedRef.current?.();
         return result;
@@ -188,7 +196,7 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
       const serialized = JSON.stringify(state);
       if (serialized === lastPersistedRawRef.current) return;
       const requireAdoptedExisting = hasUnadoptedExternalStorageData(lastPersistedRawRef.current);
-      const result = writeStoredAppState(state, { emptyOverwriteExpectedRaw, requireAdoptedExisting });
+      const result = writePortfolioStateWithDiskTracking(state, { emptyOverwriteExpectedRaw, requireAdoptedExisting }, lastPersistedRawRef.current);
       storageLock.syncFromPersistResult(result, false);
       if (result.blockedEmptyOverwrite || result.blockedUnadoptedOverwrite) {
         adoptExisting();
@@ -265,35 +273,30 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
   }, [applyAdoptedState, applyMigratedDemoState, hydrated, persistSynchronously, storageLock]);
 
   const coreWrites = usePortfolioCoreWrites({
-    latestStateRef,
-    setUserState,
-    persistSynchronously,
-    syncRefs,
-    refreshMarketPrices,
+    latestStateRef, setUserState, persistSynchronously, syncRefs, refreshMarketPrices,
   });
   const trades = useTradeActions(latestStateRef, setUserState, refreshMarketPrices, records.registerUndo);
   const budgetTr = useBudgetAndTrActions(setUserState, latestStateRef);
   const besContractsActions = useBesContractActions(setUserState, latestStateRef);
   const termDepositActions = useTermDepositActions(latestStateRef, setUserState);
-  const debtActions = useDebtActions(latestStateRef, setUserState, hydrated);
+  const setAutoPayState = useCallback((updater: SetStateAction<StoredAppState>) => {
+    setUserState((prev) => (typeof updater === "function" ? updater(prev) : updater));
+    setAutoInstallmentMutationSeq((seq) => seq + 1);
+  }, [setUserState]);
+  const debtActions = useDebtActions(latestStateRef, setUserState, hydrated, setAutoPayState);
   const customPortfolios = useCustomPortfolioActions(latestStateRef, setUserState, state.portfolios, records.registerUndo);
 
   const toggleCurrency = useCallback(() => {
     setStateAtomic((prev) => ({ ...prev, displayCurrency: prev.displayCurrency === "TRY" ? "USD" : "TRY" }));
   }, [setStateAtomic]);
-
   const setVaultVersion = useCallback((nextVersion: number, syncedVaultDeviceId?: string) => {
     if (!Number.isInteger(nextVersion) || nextVersion < 0) return;
     const normalizedVaultId = syncedVaultDeviceId && isValidDeviceId(syncedVaultDeviceId)
-      ? syncedVaultDeviceId.toLowerCase()
-      : undefined;
+      ? syncedVaultDeviceId.toLowerCase() : undefined;
     setStateAtomic((prev) => ({
-      ...prev,
-      vaultVersion: nextVersion,
-      ...(normalizedVaultId ? { syncedVaultDeviceId: normalizedVaultId } : {}),
+      ...prev, vaultVersion: nextVersion, ...(normalizedVaultId ? { syncedVaultDeviceId: normalizedVaultId } : {}),
     }));
   }, [setStateAtomic]);
-
   const updateFireSettings = useCallback(
     (patch: Partial<StoredAppState["fireSettings"]>) => {
       setUserState((prev) => ({ ...prev, fireSettings: { ...prev.fireSettings, ...patch } }));
@@ -309,7 +312,9 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
     updateDriveSyncMeta({
       syncSessionEpoch: (curMeta.syncSessionEpoch ?? 0) + 1,
       dirtyAt: null,
+      clearedLocalDataAt: new Date().toISOString(),
     });
+    clearDriveConflictCopy();
     const cleared = clearVaultRecords(latestStateRef.current);
     persistSynchronously(cleared, true, true);
     setStateAtomic((prev) => clearVaultRecords(prev));
@@ -320,35 +325,45 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
       markLocalDataUpdatedAt();
     }
     records.dismissUndo();
+    notifyLocalDataReplaced();
   }, [persistSynchronously, records, setStateAtomic]);
 
   const saveBesBasketTemplate = useBesBasketBridge(state.besBasketTemplate, latestStateRef, setUserState);
 
-  const restoreState = useCallback((incoming: Partial<StoredAppState>): boolean => {
-    storageLock.clearRestoreError();
-    const versionGate = evaluateVersionWriteGate();
-    if (versionGate.blocked) {
-      storageLock.recordRestoreBuildError(new Error(versionGate.message ?? ""));
-      return false;
-    }
-    let durable: StoredAppState;
-    try {
-      durable = buildDurableRestoredState(latestStateRef.current, incoming);
-    } catch (err) {
-      storageLock.recordRestoreBuildError(err);
-      return false;
-    }
-    hasMutatedBeforeHydrateRef.current = true;
-    savePreRestoreEmergencySnapshot(latestStateRef.current);
-    const persisted = persistSynchronously(durable, true, true);
-    if (!persisted.written) {
-      storageLock.recordRestorePersistFailure(persisted);
-      return false;
-    }
-    setStateAtomic((prev) => buildDurableRestoredState(prev, incoming));
-    records.dismissUndo();
-    return true;
-  }, [persistSynchronously, records, setStateAtomic, storageLock]);
+  const restoreState = useCallback(
+    (incoming: Partial<StoredAppState>, restoreOptions?: DriveRestoreOptions): boolean => {
+      storageLock.clearRestoreError();
+      const versionGate = evaluateVersionWriteGate();
+      if (versionGate.blocked) {
+        storageLock.recordRestoreBuildError(new Error(versionGate.message ?? ""));
+        return false;
+      }
+      let durable: StoredAppState;
+      try {
+        durable = buildDurableRestoredState(latestStateRef.current, incoming);
+      } catch (err) {
+        storageLock.recordRestoreBuildError(err);
+        return false;
+      }
+      hasMutatedBeforeHydrateRef.current = true;
+      if (!restoreOptions?.skipEmergencySnapshot) {
+        savePreRestoreEmergencySnapshot(latestStateRef.current);
+      }
+      const expectedRaw = restoreOptions?.requireSameTabBaseline
+        ? lastPersistedRawRef.current
+        : restoreOptions?.expectedRaw;
+      const persisted = persistSynchronously(durable, true, true, expectedRaw);
+      if (!persisted.written) {
+        storageLock.recordRestorePersistFailure(persisted);
+        return false;
+      }
+      setStateAtomic((prev) => buildDurableRestoredState(prev, incoming));
+      records.dismissUndo();
+      if (!restoreOptions?.preserveAutoLoadUndo) notifyLocalDataReplaced();
+      return true;
+    },
+    [persistSynchronously, records, setStateAtomic, storageLock],
+  );
 
   const mergeRemoteVaultState = useCallback(
     (remote: StoredAppState, isLocalDirty = true, mergeOptions?: { keepDirty?: boolean }) => {
@@ -365,7 +380,8 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
   const derived = derivePortfolioMetrics(state);
 
   return {
-    state, hydrated, pricesReady, storageProtectionLocked: storageLock.locked, userMutationSeq, externalAdoptSeq,
+    state, hydrated, pricesReady, storageProtectionLocked: storageLock.locked, userMutationSeq,
+    autoInstallmentMutationSeq, externalAdoptSeq,
     getLastRestoreError: storageLock.getLastRestoreError,
     ...derived, marketSyncInfo, refreshMarketPrices, toggleCurrency, ...coreWrites,
     recordTrade: trades.recordTrade, updateTrade: trades.updateTrade, deleteTrade: trades.deleteTrade,

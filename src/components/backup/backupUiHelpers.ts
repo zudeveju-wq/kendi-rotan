@@ -7,6 +7,11 @@ import {
   type BackupSummary,
 } from "@/lib/backup/backupEnvelope";
 import type { FileBackupExportResult } from "@/lib/backup/fileBackup";
+import {
+  captureDriveAuthSessionStamp,
+  isValidDriveAuthSessionStamp,
+  type DriveAuthSessionStamp,
+} from "@/lib/backup/driveAuthSessionStamp";
 import { GoogleDriveError } from "@/lib/backup/googleDriveAuth";
 
 export const DRIVE_LAST_BACKUP_STORAGE_KEY = "kendi_rotan_drive_last_backup_at";
@@ -15,11 +20,14 @@ export const STORAGE_QUOTA_RESTORE_WARNING =
   "Tarayıcı depolama kotası dolu olduğu için yedek cihaza kaydedilemedi. Eski verileri veya tarayıcı depolama alanını boşaltıp tekrar deneyin.";
 const PENDING_INTENT_TTL_MS = 10 * 60 * 1000;
 
-export type DrivePendingIntent = "backup" | "restore" | "refresh" | "switch";
+export type DrivePendingIntent = "backup" | "restore" | "refresh" | "switch" | "connect";
 
 export interface PendingDriveIntentRecord {
   intent: DrivePendingIntent;
   stateFingerprint?: string;
+  sessionStamp?: DriveAuthSessionStamp;
+  encryptionRequested?: boolean;
+  encryptionRequestSeq?: number;
 }
 
 export interface VerifiedDriveWriteBaseline {
@@ -37,6 +45,8 @@ export interface PendingRestorePreview {
   remoteFileId?: string | null;
   remoteModifiedTime?: string | null;
   remoteChecksum?: string | null;
+  syncedContentFingerprint?: string | null;
+  knownAncestors?: Array<{ id: string; checksum: string }>;
   writeBaseline?: VerifiedDriveWriteBaseline | null;
   startedEpoch?: number;
   isHistoricalRollback?: boolean;
@@ -44,6 +54,9 @@ export interface PendingRestorePreview {
   localNewerWarning?: boolean;
   localUpdatedAt?: string | null;
   capturedAdoptionSeq?: number;
+  capturedChangeSeq?: number;
+  capturedExpectedRaw?: string | null;
+  capturedContentSignature?: string | null;
 }
 
 function safeLocalStorage(): Storage | null {
@@ -85,7 +98,12 @@ export function writeLastDriveBackupAt(iso: string): void {
 export function savePendingDriveIntent(
   intent: DrivePendingIntent,
   now: number = Date.now(),
-  options?: { stateFingerprint?: string },
+  options?: {
+    stateFingerprint?: string;
+    sessionStamp?: DriveAuthSessionStamp;
+    encryptionRequested?: boolean;
+    encryptionRequestSeq?: number;
+  },
 ): void {
   const storage = safeSessionStorage();
   if (!storage) return;
@@ -94,9 +112,23 @@ export function savePendingDriveIntent(
       typeof options?.stateFingerprint === "string" && options.stateFingerprint.length > 0
         ? options.stateFingerprint
         : undefined;
+    const sessionStamp = options?.sessionStamp ?? captureDriveAuthSessionStamp();
+    const encSeq =
+      typeof options?.encryptionRequestSeq === "number" &&
+      Number.isInteger(options.encryptionRequestSeq) &&
+      options.encryptionRequestSeq >= 0
+        ? options.encryptionRequestSeq
+        : undefined;
     storage.setItem(
       DRIVE_PENDING_INTENT_STORAGE_KEY,
-      JSON.stringify({ intent, createdAt: now, ...(fingerprint ? { stateFingerprint: fingerprint } : {}) }),
+      JSON.stringify({
+        intent,
+        createdAt: now,
+        sessionStamp,
+        ...(fingerprint ? { stateFingerprint: fingerprint } : {}),
+        ...(options?.encryptionRequested === true ? { encryptionRequested: true } : {}),
+        ...(encSeq !== undefined ? { encryptionRequestSeq: encSeq } : {}),
+      }),
     );
   } catch {
     // Depolama kısıtlı ortamlarda sessizce devam et.
@@ -133,12 +165,16 @@ export function consumePendingDriveIntentRecord(
       intent?: unknown;
       createdAt?: unknown;
       stateFingerprint?: unknown;
+      sessionStamp?: unknown;
+      encryptionRequested?: unknown;
+      encryptionRequestSeq?: unknown;
     };
     const validIntent =
       parsed.intent === "backup" ||
       parsed.intent === "restore" ||
       parsed.intent === "refresh" ||
-      parsed.intent === "switch";
+      parsed.intent === "switch" ||
+      parsed.intent === "connect";
     const validTime =
       typeof parsed.createdAt === "number" &&
       now - parsed.createdAt >= 0 &&
@@ -148,7 +184,23 @@ export function consumePendingDriveIntentRecord(
       typeof parsed.stateFingerprint === "string" && parsed.stateFingerprint.length > 0
         ? parsed.stateFingerprint
         : undefined;
-    return { intent: parsed.intent as DrivePendingIntent, ...(stateFingerprint ? { stateFingerprint } : {}) };
+    const sessionStamp = isValidDriveAuthSessionStamp(parsed.sessionStamp)
+      ? parsed.sessionStamp
+      : undefined;
+    const encryptionRequested = parsed.encryptionRequested === true ? true : undefined;
+    const encryptionRequestSeq =
+      typeof parsed.encryptionRequestSeq === "number" &&
+      Number.isInteger(parsed.encryptionRequestSeq) &&
+      parsed.encryptionRequestSeq >= 0
+        ? parsed.encryptionRequestSeq
+        : undefined;
+    return {
+      intent: parsed.intent as DrivePendingIntent,
+      ...(stateFingerprint ? { stateFingerprint } : {}),
+      ...(sessionStamp ? { sessionStamp } : {}),
+      ...(encryptionRequested ? { encryptionRequested } : {}),
+      ...(encryptionRequestSeq !== undefined ? { encryptionRequestSeq } : {}),
+    };
   } catch {
     return null;
   }
