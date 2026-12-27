@@ -68,13 +68,15 @@ export function PwaInstallBar() {
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleInstall}
-      data-testid="pwa-install-button"
-      className="kr-touch-target kr-btn-positive rounded-lg px-3 py-2 text-xs font-semibold"
-    >
-      Telefona Kur
-    </button>
+    <div className="flex w-full justify-end px-3 pt-2">
+      <button
+        type="button"
+        onClick={handleInstall}
+        data-testid="pwa-install-button"
+        className="kr-touch-target kr-btn-positive rounded-lg px-3 py-2 text-xs font-semibold"
+      >
+        Telefona Kur
+      </button>
+    </div>
   );
 }

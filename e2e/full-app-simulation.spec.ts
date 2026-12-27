@@ -77,7 +77,10 @@ test("nakit akışı, tekrarlayan bütçe, FIRE ve sheet sürükleme", async ({ 
   await page.getByTestId("cashflow-edit-sheet").getByLabel("Kısa Not").fill("Sim Kart Düzenlendi");
   await page.getByTestId("cashflow-edit-save").click();
   await expect(list).toContainText("Sim Kart Düzenlendi");
-  await list.locator("li").filter({ hasText: "Sim Kart Düzenlendi" }).getByRole("button", { name: /sil/i }).click();
+  const editedRow = list.locator("li").filter({ hasText: "Sim Kart Düzenlendi" });
+  await editedRow.getByRole("button", { name: /sil/i }).click();
+  await expect(editedRow.getByRole("button", { name: "Evet, sil" })).toBeVisible();
+  await editedRow.getByRole("button", { name: "Evet, sil" }).click();
   await expect(list).not.toContainText("Sim Kart Düzenlendi");
   await page.getByTestId("undo-delete-button").click();
   await expect(list).toContainText("Sim Kart Düzenlendi");

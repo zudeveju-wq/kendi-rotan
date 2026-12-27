@@ -353,7 +353,8 @@ describe("B Secenegi — Ana Durum Gostergesi ve Kapali Ayarlar Disi Erişilebil
     const badge = host.querySelector('[data-testid="header-backup-status-button"]');
     expect(badge?.getAttribute("data-sync-state")).toBe("locked");
     expect(badge?.querySelector(".kr-status-dot")?.getAttribute("data-tone")).toBe("warning");
-    expect(badge?.textContent).toContain("Kilitli");
+    expect(badge?.querySelector('[data-sync-indicator="lock"]')).toBeTruthy();
+    expect(badge?.textContent).toContain("Yedek kilitli");
 
     const bar = host.querySelector('[data-testid="drive-sync-attention-bar"]');
     expect(bar?.textContent).toContain("Şifreli yedekleme parola bekliyor");

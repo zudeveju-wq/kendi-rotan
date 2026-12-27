@@ -214,8 +214,10 @@ test.describe("KR-KASA-TUTAR-01-R3 · İlk ay tek sayım, gizlilik, düzenleme v
     expect(afterDateEdit.recurringTemplates[0]?.startMonth).toBe("2026-12");
     expect(afterDateEdit.recurringTemplates[0]?.firstOccurrenceCashflowId).toBe(createdId);
 
-    // 5) Sil → görünür Gider tam 0,00 TL (geri doğmaz) → Geri Al → 234,56 TL; Sonraki ay (Ocak 2027) 123,45 TL
+    // 5) Sil (iki adımlı onay: KR-GORSEL-01 G2) → görünür Gider tam 0,00 TL (geri doğmaz) → Geri Al → 234,56 TL; Sonraki ay (Ocak 2027) 123,45 TL
     await page.getByTestId(`cashflow-delete-${createdId}`).click();
+    await expect(page.getByTestId(`cashflow-delete-${createdId}-confirm`)).toBeVisible();
+    await page.getByTestId(`cashflow-delete-${createdId}-confirm`).click();
     await expect.poll(() => readBudgetMetric(page, "Gider")).toBe("0,00 TL");
     await page.getByTestId("undo-delete-button").click();
     await expect.poll(() => readBudgetMetric(page, "Gider")).toBe("234,56 TL");

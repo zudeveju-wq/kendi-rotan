@@ -178,8 +178,13 @@ test("Paket 3.2.1-1: zorunlu E2EE kartı, temalar, kontrast, 48px hedefler, klav
   await expect(headerBadge).toHaveAttribute("data-sync-state", "synced");
   await expect(headerBadge.locator(".kr-status-dot")).toHaveAttribute("data-tone", "positive");
   await expect(headerBadge).toHaveAttribute("aria-label", /Son başarılı yedek \d{2}:\d{2}/);
-  const visibleBadgeText = await headerBadge.evaluate((el) => (el as HTMLElement).innerText.trim());
-  expect(visibleBadgeText).toMatch(/\d{2}:\d{2}/);
+  const isDesktopViewport = (page.viewportSize()?.width ?? 0) >= 640;
+  if (isDesktopViewport) {
+    const visibleBadgeText = await headerBadge.evaluate((el) => (el as HTMLElement).innerText.trim());
+    expect(visibleBadgeText).toMatch(/\d{2}:\d{2}/);
+  } else {
+    await expect(headerBadge.locator('[data-sync-indicator="check"]')).toBeVisible();
+  }
   const syncedBox = await headerBadge.boundingBox();
   expect(syncedBox?.width ?? 0, "synced badge min 48px width").toBeGreaterThanOrEqual(48);
   expect(syncedBox?.height ?? 0, "synced badge min 48px height").toBeGreaterThanOrEqual(48);

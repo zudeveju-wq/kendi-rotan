@@ -16,17 +16,29 @@ export interface CashflowComboChartCardProps {
 
 const ZERO = new Decimal(0);
 
-function formatAxisTry(val: Decimal): string {
+function formatGroupedIntegerTr(digits: string): string {
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+export function formatAxisTry(val: Decimal): string {
   if (val.isZero()) return "0";
   const sign = val.lt(0) ? "-" : "";
   const abs = val.abs();
-  if (abs.gte(1_000_000)) {
-    return `${sign}${abs.div(1_000_000).toDecimalPlaces(1, Decimal.ROUND_HALF_UP).toString()}M`;
+  const roundedInt = abs.toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+  if (roundedInt.isZero()) return "0";
+  if (roundedInt.lt(10_000)) {
+    return `${sign}${formatGroupedIntegerTr(roundedInt.toFixed(0))}`;
   }
-  if (abs.gte(1_000)) {
-    return `${sign}${abs.div(1_000).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toString()}B`;
+  if (abs.lt(1_000_000)) {
+    const thousands = abs.div(1_000).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+    if (thousands.lt(1_000)) {
+      return `${sign}${thousands.toFixed(0)} bin`;
+    }
   }
-  return `${sign}${abs.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toString()}`;
+  const millions = abs.div(1_000_000).toDecimalPlaces(1, Decimal.ROUND_HALF_UP);
+  const [intPart, fracPart] = millions.toString().split(".");
+  const groupedInt = formatGroupedIntegerTr(intPart);
+  return fracPart ? `${sign}${groupedInt},${fracPart} mn` : `${sign}${groupedInt} mn`;
 }
 
 /**
@@ -74,7 +86,7 @@ export function CashflowComboChartCard({
 
   const svgWidth = 540;
   const svgHeight = 196;
-  const leftPad = 48;
+  const leftPad = 60;
   const rightPad = 14;
   const chartTop = 16;
   const chartBottom = 156;

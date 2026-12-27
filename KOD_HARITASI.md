@@ -116,7 +116,7 @@
 - `src/components/dashboard/DashboardChrome.tsx` (208 satir): `DashboardChromeProps`, `DashboardChrome`
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (70 satir): `DashboardHydratingSkeleton`
 - `src/components/dashboard/DashboardOverlays.tsx` (259 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
-- `src/components/dashboard/DashboardSyncBadge.tsx` (169 satir): `DashboardSyncBadgeProps`, `SyncBadgeTone`, `resolveSyncBadgePresentation`, `DashboardSyncBadge`
+- `src/components/dashboard/DashboardSyncBadge.tsx` (238 satir): `DashboardSyncBadgeProps`, `SyncBadgeTone`, `SyncBadgeIndicator`, `resolveSyncBadgePresentation`, `DashboardSyncBadge`
 - `src/components/dashboard/DriveSyncAttentionBar.tsx` (108 satir): `openBackupSettingsSection`, `DriveSyncAttentionBarProps`, `DriveSyncAttentionBar`
 - `src/components/dashboard/Faz3Dashboard.tsx` (348 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (240 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
@@ -223,7 +223,7 @@
 - `src/components/fire/CashflowAddSheet.tsx` (385 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
 - `src/components/fire/CashflowBarAndCategoryCard.tsx` (50 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
 - `src/components/fire/CashflowCategoryBreakdownCard.tsx` (146 satir): `CashflowCategoryBreakdownCardProps`, `CashflowCategoryBreakdownCard`
-- `src/components/fire/CashflowComboChartCard.tsx` (336 satir): `CashflowComboChartCardProps`, `CashflowComboChartCard`
+- `src/components/fire/CashflowComboChartCard.tsx` (348 satir): `CashflowComboChartCardProps`, `formatAxisTry`, `CashflowComboChartCard`
 - `src/components/fire/FireAndCashflowPanel.tsx` (384 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
 - `src/components/fire/FireSettingsSheet.tsx` (118 satir): `FireSettingsSheetProps`, `FireSettingsSheet`
@@ -303,7 +303,7 @@
 - `src/components/privacy/MaskedAmount.tsx` (133 satir): `MaskedAmountProps`, `MaskedAmount`, `MaskedUnitPriceProps`, `MaskedUnitPrice`, `MaskedMetricProps`, `MaskedMetric`
 - `src/components/privacy/PrivacyProvider.tsx` (155 satir): `PRIVACY_STORAGE_KEY`, `PrivacyContextValue`, `PrivacyProviderProps`, `PrivacyProvider`, `usePrivacy`, `PrivacyToggleButtonProps`, `PrivacyToggleButton`
 - `src/components/pwa/OfflineStatusBanner.tsx` (42 satir): `OfflineStatusBanner`
-- `src/components/pwa/PwaInstallBar.tsx` (80 satir): `PwaInstallBar`
+- `src/components/pwa/PwaInstallBar.tsx` (82 satir): `PwaInstallBar`
 - `src/components/pwa/VersionUpdateBanner.tsx` (93 satir): `VersionUpdateBannerProps`, `VersionUpdateBanner`
 - `src/components/pwa/openUiDetector.ts` (12 satir): `hasOpenDraftUiInDom`
 - `src/components/pwa/swLifecycle.ts` (208 satir): `CHUNK_RELOAD_FLAG_KEY`, `SW_UPDATE_RELOAD_FLAG_KEY`, `resolvePwaBuildId`, `buildServiceWorkerUrl`, `isChunkLoadFailure`, `attemptOneTimeChunkReload`, `clearChunkReloadFlag`, `installChunkLoadRecovery`, `attemptOneTimeSwUpdateReload`, `requestWaitingWorkerSkipWaiting`, `registerAndMonitorServiceWorker`
@@ -315,7 +315,7 @@
 - `src/components/records/CashflowEditSheet.tsx` (195 satir): `CashflowEditSheet`
 - `src/components/records/HoldingEditSheet.tsx` (327 satir): `HoldingEditSheet`
 - `src/components/records/holdingEditFx.ts` (90 satir): `FX_LOADING_LABEL`, `FX_KEEP_NOTE`, `UNIT_COST_GAP_NOTE`, `TradeDateFxResult`, `fetchTradeDateFx`, `liveUnitPrice`, `isUnitCostFarFromMarket`
-- `src/components/records/recordUi.tsx` (142 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
+- `src/components/records/recordUi.tsx` (151 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
 - `src/components/term-deposit/TermDepositFormSheet.tsx` (359 satir): `TermDepositFormSheetProps`, `TermDepositFormSheet`
 - `src/components/term-deposit/TermDepositRenewSheet.tsx` (219 satir): `TermDepositRenewSheetProps`, `TermDepositRenewSheet`
 - `src/components/term-deposit/TermDepositSection.tsx` (276 satir): `TermDepositSectionProps`, `TermDepositSection`
@@ -326,7 +326,7 @@
 - `src/components/ui/AppErrorBoundary.tsx` (98 satir): `AppErrorBoundaryProps`, `AppErrorBoundary`
 - `src/components/ui/BottomSheetShell.tsx` (179 satir): `BottomSheetShellProps`, `BottomSheetShell`
 - `src/components/ui/EmptyStateCard.tsx` (57 satir): `EmptyStateCardProps`, `EmptyStateCard`
-- `src/components/ui/InlineConfirmButton.tsx` (72 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
+- `src/components/ui/InlineConfirmButton.tsx` (75 satir): `InlineConfirmButtonProps`, `InlineConfirmButton`
 - `src/components/ui/SheetModeTabs.tsx` (38 satir): `SheetModeTab`, `SheetModeTabsProps`, `SheetModeTabs`
 - `src/components/ui/openUiGuardSignal.ts` (49 satir): `hasActiveOpenUi`, `subscribeOpenUiGuard`, `useRegisterOpenUi`, `resetOpenUiGuardForTests`
 - `src/components/ui/useSubmitGuard.ts` (92 satir): `UseSubmitGuardResult`, `useSubmitGuard`
@@ -605,6 +605,7 @@
 - `tests/fiziki-altin-ve-etf-katalogu.test.ts` (196 satir): _sembol yok_
 - `tests/fon-sozlesme-filtre-cipleri.test.ts` (259 satir): _sembol yok_
 - `tests/geciken-fiyat-degerleme-regresyon.test.ts` (362 satir): _sembol yok_
+- `tests/gorsel-cila-ve-silme-onayi.test.ts` (307 satir): _sembol yok_
 - `tests/grafik-para-birimi-ve-sembol.test.ts` (171 satir): _sembol yok_
 - `tests/grafik-ve-gizlilik.test.ts` (121 satir): _sembol yok_
 - `tests/guncelle-bat-guvenlik.test.ts` (71 satir): _sembol yok_
@@ -616,9 +617,9 @@
 - `tests/kalici-islem-ekle.test.ts` (187 satir): _sembol yok_
 - `tests/kara-kutu-ve-geri-bildirim.test.ts` (383 satir): _sembol yok_
 - `tests/karisik-para-birimi-islem-ve-duzenleme.test.ts` (384 satir): _sembol yok_
-- `tests/kasa-iki-mod-ve-durum-rozeti.test.ts` (365 satir): _sembol yok_
+- `tests/kasa-iki-mod-ve-durum-rozeti.test.ts` (366 satir): _sembol yok_
 - `tests/kasa-mod-b-duzeltme-1.test.ts` (293 satir): _sembol yok_
-- `tests/kasa-mod-b-gecikmis-basari-ve-rozet.test.ts` (351 satir): _sembol yok_
+- `tests/kasa-mod-b-gecikmis-basari-ve-rozet.test.ts` (352 satir): _sembol yok_
 - `tests/kasa-silme-kaydi-tombstone.test.ts` (158 satir): _sembol yok_
 - `tests/kasa-tutar-girisi-ve-duzenleme.test.ts` (340 satir): _sembol yok_
 - `tests/kasa-tutar-gizlilik-ve-demo-aylik.test.ts` (332 satir): _sembol yok_

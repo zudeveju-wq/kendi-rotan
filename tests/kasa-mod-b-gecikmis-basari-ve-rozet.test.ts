@@ -346,6 +346,7 @@ describe("Duzeltme 1 — Bulgu 4: Mobil Gorunum, Son Basari Saati ve 48x48 Hedef
     expect(btn.className).toContain("min-h-[48px]");
     expect(btn.className).toContain("min-w-[48px]");
     expect(btn.getAttribute("aria-label")).toMatch(/Google Drive yedeği güncel\. Son başarılı yedek \d{2}:\d{2}\./);
-    expect(btn.querySelector("span.sm\\:hidden")?.textContent).toMatch(/^\d{2}:\d{2}$/);
+    expect(btn.querySelector('[data-sync-indicator="check"]')).toBeTruthy();
+    expect(btn.querySelector("span.hidden.sm\\:inline")?.textContent).toMatch(/^Yedekli · \d{2}:\d{2}$/);
   });
 });
