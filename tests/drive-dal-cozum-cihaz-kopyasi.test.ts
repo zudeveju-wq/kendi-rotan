@@ -267,8 +267,9 @@ describe("KR-DRIVE-DAL-01-EK2 — Çakışma Cihaz Kopyası Koruması (F1–F12)
     await refreshBranches(h, 2);
     await selectBranch(h, "ek2_branch_X");
     expect(h.getStore().state.cashflows[0]?.id).toBe("cf-X");
-    expect(readDriveConflictCopies()).toHaveLength(1);
-    expect(readDriveConflictCopies()[0].state.cashflows.some((c) => c.amount === "99.00")).toBe(true);
+    const afterReopenCopies = readDriveConflictCopies();
+    expect(afterReopenCopies).toHaveLength(MAX_DRIVE_CONFLICT_COPIES);
+    expect(afterReopenCopies[afterReopenCopies.length - 1]?.state.cashflows.some((c) => c.amount === "99.00")).toBe(true);
 
     expect(saveDriveConflictCopy(makeOnlyCf1("21.00", "Pad-2")).saved).toBe(true);
     expect(saveDriveConflictCopy(makeOnlyCf1("22.00", "Pad-3")).saved).toBe(true);

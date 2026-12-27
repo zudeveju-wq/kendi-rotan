@@ -34,7 +34,7 @@ import {
   evaluateImmediateRestoreGate,
   evaluatePreviewConfirmGate,
 } from "./driveRestoreGuards";
-import { getUnlockedDriveSessionPassphrase } from "./driveSessionMemory";
+import { getDriveSessionLockSeq, getUnlockedDriveSessionPassphrase } from "./driveSessionMemory";
 import { computeSemanticStateFingerprint } from "./redirectRestoreFingerprint";
 import type { NewerRemoteDriveBackup } from "./useDriveAutoSync";
 
@@ -77,6 +77,7 @@ export async function runLoadNewerRemoteBackup(deps: DriveAutoSyncRemoteDeps): P
   }
   const action = beginGuardedAction(deps.stateRef.current);
   const guardSnapshot = captureRestoreGuardSnapshot(deps.stateRef.current);
+  const startedLockSeq = getDriveSessionLockSeq();
   const cancelOnAdopt = () => {
     deps.setRemoteActionError(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE);
     deps.showToast(EXTERNAL_ADOPT_RESTORE_CANCEL_MESSAGE, "info");
@@ -115,6 +116,7 @@ export async function runLoadNewerRemoteBackup(deps: DriveAutoSyncRemoteDeps): P
     let capturedModifiedTime: string | null = null;
     let capturedChecksum: string | null = null;
     let capturedPreviousVersions: DriveVersionSummary[] | undefined;
+    let capturedMode: "standard_plain" | "encrypted_v1" | undefined;
     const envelope = await downloadBackupFromDrive(token, {
       passphrase: getUnlockedDriveSessionPassphrase() ?? undefined,
       onMetadata: (meta) => {
@@ -122,8 +124,12 @@ export async function runLoadNewerRemoteBackup(deps: DriveAutoSyncRemoteDeps): P
         capturedModifiedTime = meta.modifiedTime;
         capturedChecksum = meta.remoteChecksum ?? null;
         capturedPreviousVersions = meta.previousVersions;
+        capturedMode = meta.mode;
       },
     });
+    if (capturedMode === "encrypted_v1" && getDriveSessionLockSeq() !== startedLockSeq) {
+      return;
+    }
     const summary = summarizeBackupEnvelope(envelope);
     const { resolvedModifiedTime, resolvedChecksum, knownAncestors } = resolveRemoteRestoreFields(
       capturedModifiedTime,
@@ -133,6 +139,9 @@ export async function runLoadNewerRemoteBackup(deps: DriveAutoSyncRemoteDeps): P
       envelope,
     );
     const restoredFp = await computeDriveSyncContentFingerprint(envelope.payload);
+    if (capturedMode === "encrypted_v1" && getDriveSessionLockSeq() !== startedLockSeq) {
+      return;
+    }
     const gate = evaluateImmediateRestoreGate({
       snapshot: guardSnapshot,
       liveState: deps.stateRef.current,

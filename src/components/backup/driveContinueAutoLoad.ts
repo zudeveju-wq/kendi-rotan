@@ -2,6 +2,7 @@ import type { MutableRefObject } from "react";
 import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import type { BackupEnvelope } from "@/lib/backup/backupEnvelope";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
 import { writeLastDriveBackupAt } from "./backupUiHelpers";
 import { buildStateChangeSignature } from "./driveAutoSyncHelpers";
@@ -32,6 +33,7 @@ export interface DriveContinuePrompt {
   remoteMode: "standard_plain" | "encrypted_v1";
   remoteHasEncryptedHistory: boolean;
   remoteAncestors: DriveSyncAncestorRef[];
+  remoteEnvelope?: BackupEnvelope | null;
   localUpdatedAt: string | null;
   capturedEpoch: number;
   capturedChangeSeq: number;
@@ -294,6 +296,7 @@ export function dispatchSmartPullOutcome(params: {
       remoteMode: outcome.remoteMode,
       remoteHasEncryptedHistory: outcome.remoteHasEncryptedHistory,
       remoteAncestors: outcome.remoteAncestors,
+      remoteEnvelope: outcome.remoteEnvelope ?? null,
       localUpdatedAt: outcome.localUpdatedAt,
       capturedEpoch: outcome.startedEpoch,
       capturedChangeSeq: outcome.startedChangeSeq,

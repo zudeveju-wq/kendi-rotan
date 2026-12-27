@@ -10,8 +10,13 @@ type SessionListener = () => void;
  */
 let sessionPassphrase: string | null = null;
 let lastActivityMs = 0;
+let sessionLockSeq = 0;
 let inactivityTimeoutMs = DEFAULT_VAULT_INACTIVITY_TIMEOUT_MS;
 const listeners = new Set<SessionListener>();
+
+export function getDriveSessionLockSeq(): number {
+  return sessionLockSeq;
+}
 
 function emit(): void {
   for (const listener of listeners) {
@@ -61,6 +66,7 @@ export function lockDriveSessionPassphrase(): void {
   const hadPassphrase = sessionPassphrase !== null;
   sessionPassphrase = null;
   lastActivityMs = 0;
+  sessionLockSeq += 1;
   if (hadPassphrase) {
     emit();
   }

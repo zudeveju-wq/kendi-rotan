@@ -163,9 +163,10 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
           isAutoSyncing={driveAutoSync.isAutoSyncing}
           syncMeta={driveAutoSync.syncMeta}
           hasManualBackupRecords={hasManualBackupableRecords(state)}
+          hasOpenContinuePrompt={Boolean(driveAutoSync.pendingContinuePrompt)}
           onOpenBackupSettings={openSyncPanel}
         />
-        <DriveNewerBackupBanner driveAutoSync={driveAutoSync} />
+        <DriveNewerBackupBanner currentState={state} driveAutoSync={driveAutoSync} />
         {versionSignal.status === "stale" ? (
           <VersionUpdateBanner hasOpenDraft={hasOpenDraftUi} />
         ) : null}

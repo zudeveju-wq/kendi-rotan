@@ -1,12 +1,14 @@
 "use client";
 
 import React from "react";
+import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { formatBackupDateTimeTr } from "./backupUiHelpers";
 import { DriveContinuePromptCard } from "./DriveContinuePromptCard";
 import { RestorePreviewConfirmCard } from "./RestorePreviewConfirmCard";
 import type { DriveAutoSyncController } from "./useDriveAutoSync";
 
 export interface DriveNewerBackupBannerProps {
+  currentState?: StoredAppState;
   driveAutoSync: Pick<
     DriveAutoSyncController,
     | "newerRemoteBackup"
@@ -31,7 +33,10 @@ export interface DriveNewerBackupBannerProps {
  * Senaryo A: Diğer cihazda daha yeni bir Google Drive yedeği tespit edildiğinde
  * sakin bir bildirim / tek tıkla geri yükleme kartı sunar.
  */
-export function DriveNewerBackupBanner({ driveAutoSync }: DriveNewerBackupBannerProps) {
+export function DriveNewerBackupBanner({
+  currentState,
+  driveAutoSync,
+}: DriveNewerBackupBannerProps) {
   const {
     newerRemoteBackup,
     pendingContinuePrompt = null,
@@ -64,6 +69,7 @@ export function DriveNewerBackupBanner({ driveAutoSync }: DriveNewerBackupBanner
     <div className="space-y-2">
       <DriveContinuePromptCard
         prompt={pendingContinuePrompt}
+        currentState={currentState}
         autoLoadedUndo={autoLoadedUndo}
         busy={remoteActionBusy}
         onAcceptRemote={() => void acceptConflictRemote?.()}
@@ -125,6 +131,7 @@ export function DriveNewerBackupBanner({ driveAutoSync }: DriveNewerBackupBanner
       {pendingRemotePreview ? (
         <RestorePreviewConfirmCard
           preview={pendingRemotePreview}
+          currentState={currentState}
           busy={remoteActionBusy}
           onConfirm={confirmRemotePreview}
           onCancel={cancelRemotePreview}

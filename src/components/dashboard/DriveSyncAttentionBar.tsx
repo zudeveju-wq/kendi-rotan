@@ -24,6 +24,7 @@ export interface DriveSyncAttentionBarProps {
   isAutoSyncing: boolean;
   syncMeta: DriveSyncMeta;
   hasManualBackupRecords?: boolean;
+  hasOpenContinuePrompt?: boolean;
   onOpenBackupSettings: () => void;
 }
 
@@ -36,6 +37,7 @@ export function DriveSyncAttentionBar({
   isAutoSyncing,
   syncMeta,
   hasManualBackupRecords = true,
+  hasOpenContinuePrompt = false,
   onOpenBackupSettings,
 }: DriveSyncAttentionBarProps) {
   if (
@@ -48,7 +50,7 @@ export function DriveSyncAttentionBar({
   let title: string | null = null;
   let detail: string | null = null;
   let actionLabel = "Yedeklemeyi Aç";
-  let stateKind: "locked" | "conflict" | "refresh" | "failed" | "cleared" | null = null;
+  let stateKind: "locked" | "conflict" | "refresh" | "failed" | "cleared" | "prompt" | null = null;
 
   const hasPendingResolution =
     Boolean(syncMeta.pendingConflictResolution) &&
@@ -69,6 +71,11 @@ export function DriveSyncAttentionBar({
     title = "Google Drive oturumu yenileme bekliyor";
     detail = "Değişiklikleriniz cihazda saklandı. Yedeklemeye devam etmek için oturumu yenileyin.";
     actionLabel = "Oturumu Yenile";
+  } else if (hasOpenContinuePrompt && syncMeta.lastSyncErrorAt) {
+    stateKind = "prompt";
+    title = "Google Drive ve cihaz sürümleri seçim bekliyor";
+    detail = "Önce aşağıdaki seçim kartından hangi sürümle devam edeceğinizi belirleyin.";
+    actionLabel = "Seçim Kartına Git";
   } else if (syncMeta.lastSyncErrorAt) {
     stateKind = "failed";
     title = "Son Google Drive yedeklemesi tamamlanamadı";
@@ -84,6 +91,16 @@ export function DriveSyncAttentionBar({
 
   if (!stateKind || !title || !detail) return null;
 
+  const handleAction = () => {
+    if (stateKind === "prompt" && typeof document !== "undefined") {
+      document
+        .querySelector<HTMLElement>('[data-testid="drive-continue-conflict-prompt"]')
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    onOpenBackupSettings();
+  };
+
   return (
     <div
       role="status"
@@ -97,7 +114,7 @@ export function DriveSyncAttentionBar({
       </div>
       <button
         type="button"
-        onClick={onOpenBackupSettings}
+        onClick={handleAction}
         data-testid="drive-sync-attention-action-btn"
         className="kr-btn-secondary kr-touch-btn min-h-[48px] shrink-0 px-3 py-2 text-xs font-semibold"
       >

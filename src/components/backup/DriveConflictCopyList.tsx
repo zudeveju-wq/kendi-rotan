@@ -27,11 +27,16 @@ export function DriveConflictCopyList({
           data-copy-id={copy.id}
           className="rounded-md border border-slate-200 bg-white p-3 flex flex-wrap items-center justify-between gap-2"
         >
-          <p className="text-xs font-medium text-slate-800 kr-tabular">
-            {conflictCopies.length > 1
-              ? `Yükleme öncesi cihaz kopyası ${idx + 1} (${formatBackupDateTimeTr(copy.savedAt)})`
-              : `Yükleme öncesi cihaz kopyası (${formatBackupDateTimeTr(copy.savedAt)})`}
-          </p>
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-xs font-medium text-slate-800 kr-tabular">
+              {conflictCopies.length > 1
+                ? `Yükleme öncesi cihaz kopyası ${idx + 1} (${formatBackupDateTimeTr(copy.savedAt)})`
+                : `Yükleme öncesi cihaz kopyası (${formatBackupDateTimeTr(copy.savedAt)})`}
+            </p>
+            <p className="text-[11px] text-slate-600">
+              Drive&apos;daki sürüm yüklenmeden önce
+            </p>
+          </div>
           <button
             type="button"
             disabled={disabled}
@@ -47,6 +52,9 @@ export function DriveConflictCopyList({
           </button>
         </div>
       ))}
+      <p data-testid="drive-conflict-copy-retention-note" className="text-[11px] text-slate-600">
+        Son 3 kopya yalnız bu cihazda saklanır; yer dolarsa eskiler önce silinir.
+      </p>
     </div>
   );
 }
