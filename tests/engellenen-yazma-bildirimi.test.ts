@@ -204,9 +204,12 @@ describe("KR-DEMO-KALDIR-01-EK2 · Engellenen yazma bildirimi (F1) ve clearAllDa
     expect(tab.toasts[0]?.tone).toBe("success");
   });
 
-  it("F2: clearAllData sonrası korunan kayıt kalıyorsa Drive dirtyAt, pendingChangeSeq ve userMutationSeq güncellenir", () => {
+  it("F2: clearAllData borcu da siler; silme kaydı kalsa bile gönderim işareti (dirtyAt, pendingChangeSeq, userMutationSeq) oluşmaz (27.12 kararı)", () => {
     writeDriveAutoSyncEnabled(true);
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(makeDebtAndHoldingState()));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      ...makeDebtAndHoldingState(),
+      deletedRecords: { "holding:h-silinen": "2026-12-20T09:00:00.000Z" },
+    }));
     const tab = mountTab();
     const metaBefore = readDriveSyncMeta();
     const seqBefore = tab.store.userMutationSeq;
@@ -215,12 +218,12 @@ describe("KR-DEMO-KALDIR-01-EK2 · Engellenen yazma bildirimi (F1) ve clearAllDa
 
     const metaAfter = readDriveSyncMeta();
     expect(tab.store.state.holdings).toEqual([]);
-    expect(tab.store.state.debts).toHaveLength(1);
-    expect(metaAfter.dirtyAt).not.toBeNull();
-    expect(metaAfter.pendingChangeSeq).toBe((metaBefore.pendingChangeSeq ?? 0) + 1);
+    expect(tab.store.state.debts).toEqual([]);
+    expect(Object.keys(tab.store.state.deletedRecords ?? {})).toEqual(["holding:h-silinen"]);
+    expect(metaAfter.dirtyAt).toBeNull();
+    expect(metaAfter.pendingChangeSeq).toBe(metaBefore.pendingChangeSeq ?? 0);
     expect(metaAfter.syncSessionEpoch).toBe((metaBefore.syncSessionEpoch ?? 0) + 1);
-    expect(tab.store.userMutationSeq).toBe(seqBefore + 1);
-    expect(canAutoPushState(tab.store.state)).toBe(true);
+    expect(tab.store.userMutationSeq).toBe(seqBefore);
   });
 
   it("F2: clearAllData sonrası hiç kayıt kalmıyorsa dirtyAt null kalır ve boş durum buluta gönderilmez", () => {

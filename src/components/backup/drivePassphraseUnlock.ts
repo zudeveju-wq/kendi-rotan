@@ -48,11 +48,22 @@ async function verifyRemoteEncryptedHead(
     return true;
   }
   if (remote.kind === "conflict_branches" && remote.hasEncryptedHistory) {
-    const target = remote.heads.find((h) => h.mode === "encrypted_v1");
-    if (target) {
-      await downloadBackupFromDrive(token, { fileId: target.id, passphrase });
-      return true;
+    const encryptedHeads = remote.heads.filter((h) => h.mode === "encrypted_v1");
+    let lastError: unknown = null;
+    for (const target of encryptedHeads) {
+      try {
+        const rawJson = remote.headRawJsons?.[target.id];
+        if (rawJson) {
+          await decryptEncryptedDriveBackup(rawJson, passphrase);
+        } else {
+          await downloadBackupFromDrive(token, { fileId: target.id, passphrase });
+        }
+        return true;
+      } catch (err) {
+        lastError = err;
+      }
     }
+    if (lastError) throw lastError;
   }
   return false;
 }

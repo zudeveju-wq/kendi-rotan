@@ -24,7 +24,8 @@ export const trTools = {
   dataControls: {
     clearAllBtn: "Tüm Verileri Temizle",
     clearAllConfirm: "Evet, Tümünü Sil",
-    resetHint: "Mevcut verilerinizi sıfırlamadan önce yedek almanız önerilir.",
+    resetHint:
+      "Bu cihazdaki kayıtlarınız silinir: varlıklar, nakit akışı, BES, borç, mevduat, portföyler, kategoriler ve finansal özgürlük ayarları. Para birimi ve kur tercihiniz kalır. Google Drive yedeğiniz silinmez; Drive'da yedeğiniz varsa yeni kayıtlarınız, siz Google Drive'a Yedekle'ye basana, yedeği geri yükleyene veya bir sürüm seçene kadar otomatik yedeklenmez. Önce yedek almanız önerilir.",
   },
   appInfo: {
     versionLabel: "Sürüm",

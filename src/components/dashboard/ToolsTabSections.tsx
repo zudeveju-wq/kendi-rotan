@@ -16,6 +16,7 @@ import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { tr } from "@/content/tr";
 import { trLegal } from "@/content/trLegal";
 import { buildMaskedDiagnosticSummary } from "@/core/observability/blackBox";
+import { DRIVE_CLEAR_STORAGE_ERROR_MESSAGE } from "@/components/backup/driveClearHold";
 import { lockDriveSessionPassphrase } from "@/components/backup/driveSessionMemory";
 import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { disconnectGoogleDrive } from "@/lib/backup/googleDriveAuth";
@@ -207,8 +208,9 @@ export function ToolsDataImportGroup({
 }: {
   state: StoredAppState;
   onCommitBulkAssets?: (items: readonly BulkHoldingCommitInput[], options?: BulkCommitOptions) => BulkCommitStatus | unknown;
-  onClearAll: () => void;
+  onClearAll: () => boolean | void;
 }) {
+  const [clearError, setClearError] = useState<string | null>(null);
   return (
     <ToolsAccordionSection
       testId="tools-group-data"
@@ -229,18 +231,28 @@ export function ToolsDataImportGroup({
             label={tr.tools.dataControls.clearAllBtn}
             confirmLabel={tr.tools.dataControls.clearAllConfirm}
             onConfirm={() => {
+              setClearError(null);
               if (isVersionWriteBlocked()) {
                 onClearAll();
                 return;
               }
+              const cleared = onClearAll();
+              if (cleared === false) {
+                setClearError(DRIVE_CLEAR_STORAGE_ERROR_MESSAGE);
+                return;
+              }
               lockDriveSessionPassphrase();
               void disconnectGoogleDrive().catch(() => undefined);
-              onClearAll();
             }}
             testId="tools-clear-all-btn"
             confirmTestId="tools-clear-all-confirm"
           />
         </div>
+        {clearError ? (
+          <p role="alert" data-testid="tools-clear-all-error" className="text-xs font-medium text-rose-700">
+            {clearError}
+          </p>
+        ) : null}
       </div>
       <TrCalculatorsPanel
         deviceId={state.deviceId}

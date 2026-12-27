@@ -1,5 +1,6 @@
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import {
+  BackupError,
   computePayloadChecksum,
   createBackupEnvelope,
   serializeBackupEnvelope,
@@ -12,6 +13,8 @@ import {
   type DriveWritePolicyMeta,
   type RemoteDriveInspection,
 } from "@/lib/backup/driveBackupModePolicy";
+import type { DriveClosedBranchRef } from "@/lib/backup/driveBranchClosure";
+import { doesConflictChoiceMatchHeads } from "@/lib/backup/driveConflictResolutionPolicy";
 import {
   findPendingLogicalSubmission,
   rememberPendingLogicalSubmission,
@@ -27,6 +30,7 @@ import {
   type EncryptedDriveBackupPackage,
 } from "@/lib/backup/encryptedDriveBackup";
 import {
+  downloadBackupFromDrive,
   generateDriveBackupFileId,
   inspectRemoteDriveBackupState,
 } from "@/lib/backup/googleDriveBackup";
@@ -45,9 +49,61 @@ export type PrepareVersionedDriveUploadResult =
       fileName: string;
       parentFileId: string | null;
       parentChecksumSha256: string | null;
+      closedBranches?: DriveClosedBranchRef[];
       expectedRemoteModifiedTime: string | null;
       remoteState: RemoteDriveInspection;
     };
+
+async function verifyHeadPassphrase(
+  accessToken: string,
+  fileId: string,
+  rawJson: string | undefined,
+  passphrase: string,
+): Promise<{ ok: true } | { ok: false; integrityError?: string }> {
+  try {
+    if (rawJson) {
+      await decryptEncryptedDriveBackup(rawJson, passphrase);
+      return { ok: true };
+    }
+    await downloadBackupFromDrive(accessToken, { fileId, passphrase });
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof BackupError && error.code === "CHECKSUM_MISMATCH") {
+      return { ok: false, integrityError: error.message };
+    }
+    return { ok: false };
+  }
+}
+
+async function verifyConflictBranchesPassphrase(params: {
+  accessToken: string;
+  remoteState: Extract<RemoteDriveInspection, { kind: "conflict_branches" }>;
+  localMeta: DriveWritePolicyMeta;
+  trimmedPass: string;
+}): Promise<{ verified: boolean; integrityError?: string }> {
+  const { accessToken, remoteState, localMeta, trimmedPass } = params;
+  if (trimmedPass.length < MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH) return { verified: false };
+  const match = doesConflictChoiceMatchHeads(
+    localMeta.pendingConflictResolution,
+    remoteState.heads,
+    localMeta.syncSessionEpoch ?? 0,
+  );
+  if (!match.matched) return { verified: false };
+  const rawMap = remoteState.headRawJsons;
+  if (match.keepHead.mode === "encrypted_v1") {
+    const res = await verifyHeadPassphrase(accessToken, match.keepHead.id, rawMap?.[match.keepHead.id], trimmedPass);
+    return res.ok ? { verified: true } : { verified: false, integrityError: res.integrityError };
+  }
+  const encryptedClosedHeads = remoteState.heads.filter(
+    (h) => h.id !== match.keepHead.id && h.mode === "encrypted_v1",
+  );
+  for (const head of encryptedClosedHeads) {
+    const res = await verifyHeadPassphrase(accessToken, head.id, rawMap?.[head.id], trimmedPass);
+    if (res.ok) return { verified: true };
+    if (res.integrityError) return { verified: false, integrityError: res.integrityError };
+  }
+  return { verified: false };
+}
 
 /**
  * Elle ve otomatik Drive yedeklemeleri icin ortak surum secme, kimlik uretme,
@@ -60,6 +116,7 @@ export async function prepareVersionedDriveUpload(input: {
   localMeta: DriveWritePolicyMeta & { syncSessionEpoch?: number };
   hasLocalData: boolean;
   explicitManual: boolean;
+  ignoreConflictResolution?: boolean;
 }): Promise<PrepareVersionedDriveUploadResult> {
   const remoteState = await inspectRemoteDriveBackupState(input.accessToken);
   const trimmedPass = input.passphrase?.trim() ?? "";
@@ -72,9 +129,46 @@ export async function prepareVersionedDriveUpload(input: {
     try {
       await decryptEncryptedDriveBackup(remoteState.rawJson, trimmedPass);
       remoteDecryptionVerified = true;
-    } catch {
+    } catch (error) {
+      if (error instanceof BackupError && error.code === "CHECKSUM_MISMATCH") {
+        return {
+          ok: false,
+          decision: {
+            action: "block",
+            reason: "remote_corrupted_or_unknown",
+            message: error.message,
+          },
+          remoteState,
+        };
+      }
       remoteDecryptionVerified = false;
     }
+  }
+
+  let conflictPassphraseVerified = false;
+  if (
+    remoteState.kind === "conflict_branches" &&
+    !input.ignoreConflictResolution &&
+    (remoteState.hasEncryptedHistory || remoteState.heads.some((h) => h.mode === "encrypted_v1"))
+  ) {
+    const conflictVerify = await verifyConflictBranchesPassphrase({
+      accessToken: input.accessToken,
+      remoteState,
+      localMeta: input.localMeta,
+      trimmedPass,
+    });
+    if (conflictVerify.integrityError) {
+      return {
+        ok: false,
+        decision: {
+          action: "block",
+          reason: "remote_corrupted_or_unknown",
+          message: conflictVerify.integrityError,
+        },
+        remoteState,
+      };
+    }
+    conflictPassphraseVerified = conflictVerify.verified;
   }
 
   const decision = resolveDriveWriteMode({
@@ -83,6 +177,8 @@ export async function prepareVersionedDriveUpload(input: {
     localDeviceId: input.state.deviceId,
     passphrase: trimmedPass,
     remoteDecryptionVerified,
+    conflictPassphraseVerified,
+    ignoreConflictResolution: input.ignoreConflictResolution,
     hasLocalData: input.hasLocalData,
     explicitManual: input.explicitManual,
   });
@@ -98,10 +194,12 @@ export async function prepareVersionedDriveUpload(input: {
     JSON.parse(JSON.stringify(input.state)) as StoredAppState,
   );
   const payloadSha256 = await computePayloadChecksum(frozenPayload);
+  const closedBranches = decision.closedBranches;
 
   const pending = findPendingLogicalSubmission({
     syncSessionEpoch,
     parentFileId: decision.parentFileId,
+    closedBranches,
     mode,
     payloadSha256,
   });
@@ -118,6 +216,7 @@ export async function prepareVersionedDriveUpload(input: {
       fileName: pending.fileName,
       parentFileId: pending.parentFileId,
       parentChecksumSha256: pending.parentChecksumSha256,
+      ...(pending.closedBranches ? { closedBranches: pending.closedBranches } : {}),
       expectedRemoteModifiedTime: decision.expectedRemoteModifiedTime,
       remoteState,
     };
@@ -133,8 +232,14 @@ export async function prepareVersionedDriveUpload(input: {
 
   const pkg =
     decision.action === "write_encrypted_v1"
-      ? await createEncryptedDriveBackup(input.state, decision.passphrase, { driveChain })
-      : await createBackupEnvelope(input.state, { driveChain });
+      ? await createEncryptedDriveBackup(input.state, decision.passphrase, {
+          driveChain,
+          ...(closedBranches ? { driveClosedBranches: closedBranches } : {}),
+        })
+      : await createBackupEnvelope(input.state, {
+          driveChain,
+          ...(closedBranches ? { driveClosedBranches: closedBranches } : {}),
+        });
 
   const serializedJson =
     mode === "encrypted_v1"
@@ -151,6 +256,7 @@ export async function prepareVersionedDriveUpload(input: {
     mode,
     parentFileId: decision.parentFileId,
     parentChecksumSha256: decision.parentChecksumSha256,
+    ...(closedBranches ? { closedBranches } : {}),
     payloadSha256,
     syncSessionEpoch,
     serializedJson,
@@ -166,6 +272,7 @@ export async function prepareVersionedDriveUpload(input: {
     fileName,
     parentFileId: decision.parentFileId,
     parentChecksumSha256: decision.parentChecksumSha256,
+    ...(closedBranches ? { closedBranches } : {}),
     expectedRemoteModifiedTime: decision.expectedRemoteModifiedTime,
     remoteState,
   };

@@ -2,12 +2,12 @@ import { isUnifiedVaultEnvelopeV2 } from "@/core/crypto";
 import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/components/pwa/versionStaleSignal";
 import { BackupError, parseAndValidateBackupEnvelope, serializeBackupEnvelope, type BackupEnvelope } from "./backupEnvelope";
 import type { RemoteDriveInspection } from "./driveBackupModePolicy";
+import { isSameDriveClosedBranches, type DriveClosedBranchRef } from "./driveBranchClosure";
+import { inspectRemoteDriveBackupState } from "./driveRemoteInspect";
 import { readBoundedDriveText } from "./driveUploadRecovery";
 import {
   buildVersionedBackupFileName,
-  resolveDriveVersionGraph,
   type DriveVersionSummary,
-  type ParsedDriveVersionNode,
 } from "./driveVersionChain";
 import {
   isEncryptedDriveBackup,
@@ -46,121 +46,10 @@ export * from "./googleDriveAuth";
 export {
   generateDriveBackupFileId,
   getDriveBackupMetadata,
+  inspectRemoteDriveBackupState,
   listDriveBackupCandidates,
   type DriveBackupCandidateList,
 };
-
-async function parseRemoteDriveNode(
-  accessToken: string,
-  metadata: DriveBackupMetadata,
-): Promise<ParsedDriveVersionNode> {
-  const response = await driveFetch(
-    `${DRIVE_FILES_URL}/${encodeURIComponent(metadata.id)}?alt=media`,
-    accessToken,
-    { cache: "no-store" },
-  );
-  const text = await readBoundedDriveText(response);
-  if (isUnifiedVaultEnvelopeV2(text)) {
-    return { kind: "unsupported_v2", metadata };
-  }
-  if (isEncryptedDriveBackup(text)) {
-    try {
-      const pkg = await validateEncryptedDriveBackupPackage(text);
-      return {
-        kind: "encrypted_v1",
-        metadata,
-        exportedAt: pkg.exportedAt,
-        integritySha256: pkg.integritySha256,
-        ...(pkg.driveChain ? { driveChain: pkg.driveChain } : {}),
-        rawJson: text,
-      };
-    } catch {
-      return { kind: "corrupted_or_unknown", metadata };
-    }
-  }
-  try {
-    const env = await parseAndValidateBackupEnvelope(text);
-    return {
-      kind: "standard_plain",
-      metadata,
-      deviceId: env.payload.deviceId,
-      exportedAt: env.exportedAt,
-      checksumSha256: env.checksumSha256,
-      ...(env.driveChain ? { driveChain: env.driveChain } : {}),
-      rawJson: text,
-    };
-  } catch {
-    return { kind: "corrupted_or_unknown", metadata };
-  }
-}
-
-/**
- * appDataFolder icindeki tum yedekleri okuyup topolojik surum grafini fail-closed cozumler.
- * Ag/auth/sunucu hatalari ASLA "empty" sayilmaz; hata firlatir.
- */
-export async function inspectRemoteDriveBackupState(
-  accessToken: string,
-): Promise<RemoteDriveInspection> {
-  const listed = await listDriveBackupCandidates(accessToken);
-  if (listed.hasMore || listed.incompleteSearch) {
-    return { kind: "ambiguous_remote", count: listed.files.length, hasMore: true, reason: "incomplete_list" };
-  }
-  if ((listed.legacyCount ?? 0) > 1) {
-    return { kind: "ambiguous_remote", count: listed.files.length, hasMore: false, reason: "ambiguous" };
-  }
-  if (listed.files.length === 0) {
-    return { kind: "empty" };
-  }
-  const nodes: ParsedDriveVersionNode[] = new Array(listed.files.length);
-  const concurrency = Math.min(6, listed.files.length);
-  let nextIdx = 0;
-  await Promise.all(
-    Array.from({ length: concurrency }, async () => {
-      while (nextIdx < listed.files.length) {
-        const currentIdx = nextIdx++;
-        nodes[currentIdx] = await parseRemoteDriveNode(accessToken, listed.files[currentIdx]);
-      }
-    }),
-  );
-  const graph = resolveDriveVersionGraph(nodes);
-  if (graph.kind === "empty") return { kind: "empty" };
-  if (graph.kind === "unsupported_v2") return { kind: "unsupported_v2", metadata: graph.metadata };
-  if (graph.kind === "corrupted_or_unknown") {
-    return { kind: "corrupted_or_unknown", metadata: graph.metadata, reason: graph.reason };
-  }
-  if (graph.kind === "conflict_branches") {
-    return {
-      kind: "conflict_branches",
-      heads: graph.heads,
-      versions: graph.versions,
-      hasEncryptedHistory: graph.hasEncryptedHistory,
-    };
-  }
-  const { head, previousVersions, hasEncryptedHistory } = graph;
-  if (head.kind === "encrypted_v1") {
-    return {
-      kind: "encrypted_v1",
-      metadata: head.metadata,
-      exportedAt: head.exportedAt,
-      integritySha256: head.integritySha256,
-      rawJson: head.rawJson,
-      ...(head.driveChain ? { driveChain: head.driveChain } : {}),
-      previousVersions,
-      hasEncryptedHistory,
-    };
-  }
-  return {
-    kind: "standard_plain",
-    metadata: head.metadata,
-    deviceId: head.deviceId,
-    exportedAt: head.exportedAt,
-    checksumSha256: head.checksumSha256,
-    rawJson: head.rawJson,
-    ...(head.driveChain ? { driveChain: head.driveChain } : {}),
-    previousVersions,
-    hasEncryptedHistory,
-  };
-}
 
 export interface UploadBackupToDriveOptions {
   writeGate: DriveUploadWriteGate;
@@ -168,6 +57,7 @@ export interface UploadBackupToDriveOptions {
   pregeneratedFileId?: string;
   parentFileId?: string | null;
   parentChecksumSha256?: string | null;
+  closedBranches?: DriveClosedBranchRef[];
   fileName?: string;
   beforePostCheck?: () => void;
 }
@@ -212,9 +102,11 @@ export async function uploadBackupToDrive(
     ? JSON.stringify(envelope)
     : serializeBackupEnvelope(envelope as BackupEnvelope);
 
-  const validatedChain = isEncrypted
-    ? (await validateEncryptedDriveBackupPackage(json)).driveChain
-    : (await parseAndValidateBackupEnvelope(json)).driveChain;
+  const validatedPkg = isEncrypted
+    ? await validateEncryptedDriveBackupPackage(json)
+    : await parseAndValidateBackupEnvelope(json);
+  const validatedChain = validatedPkg.driveChain;
+  const validatedClosed = validatedPkg.driveClosedBranches;
 
   if (options.parentFileId === undefined) {
     const listed = await listDriveBackupCandidates(accessToken);
@@ -249,6 +141,9 @@ export async function uploadBackupToDrive(
     }
     if (options.pregeneratedFileId && validatedChain.fileId !== options.pregeneratedFileId) {
       throw new BackupError("INVALID_STRUCTURE", "Önceden üretilen Drive kimliği sürüm bağıyla eşleşmiyor.");
+    }
+    if (!isSameDriveClosedBranches(validatedClosed, options.closedBranches)) {
+      throw new BackupError("INVALID_STRUCTURE", "Sürümlü Drive yedeğinde kapatılan sürüm listesi eşleşmiyor.");
     }
   }
 

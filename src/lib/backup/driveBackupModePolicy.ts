@@ -1,3 +1,8 @@
+import type { DriveClosedBranchRef } from "./driveBranchClosure";
+import {
+  resolveConflictBranchesWriteDecision,
+  type DriveConflictResolutionChoice,
+} from "./driveConflictResolutionPolicy";
 import type { DriveBackupChainMeta, DriveVersionSummary } from "./driveVersionChain";
 import { MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH } from "./encryptedDriveBackup";
 import type { DriveBackupMetadata } from "./googleDriveAuth";
@@ -15,6 +20,7 @@ export type RemoteDriveInspection =
       heads: DriveVersionSummary[];
       versions: DriveVersionSummary[];
       hasEncryptedHistory: boolean;
+      headRawJsons?: Record<string, string>;
     }
   | {
       kind: "standard_plain";
@@ -47,9 +53,11 @@ export type RemoteDriveInspection =
 export interface DriveWritePolicyMeta {
   e2eeEnabled?: boolean;
   accountSwitchInProgress?: boolean;
+  syncSessionEpoch?: number;
   lastKnownRemoteFileId?: string | null;
   lastKnownRemoteModifiedAt?: string | null;
   lastSyncedRemoteChecksum?: string | null;
+  pendingConflictResolution?: DriveConflictResolutionChoice | null;
 }
 
 export interface ResolveDriveWriteModeInput {
@@ -59,6 +67,10 @@ export interface ResolveDriveWriteModeInput {
   passphrase?: string;
   /** Uzakta mevcut encrypted_v1 varsa girilen parolanin o yedege gercekten erisebildigi teyit edildi mi? */
   remoteDecryptionVerified?: boolean;
+  /** conflict_branches durumunda D4 parola dogrulamasi (tutulan sifreliyse onu, duzse kapatilan sifreliyi acma). */
+  conflictPassphraseVerified?: boolean;
+  /** Tek uc soru karti (executeConflictUseDevice) secim kaydini hic kullanmaz. */
+  ignoreConflictResolution?: boolean;
   hasLocalData: boolean;
   explicitManual: boolean;
 }
@@ -84,6 +96,7 @@ export type DriveWriteDecision =
       expectedRemoteModifiedTime: string | null;
       parentFileId: string | null;
       parentChecksumSha256: string | null;
+      closedBranches?: DriveClosedBranchRef[];
     }
   | {
       action: "write_encrypted_v1";
@@ -91,12 +104,14 @@ export type DriveWriteDecision =
       expectedRemoteModifiedTime: string | null;
       parentFileId: string | null;
       parentChecksumSha256: string | null;
+      closedBranches?: DriveClosedBranchRef[];
     }
   | {
       action: "block";
       reason: DriveWriteBlockReason;
       message: string;
       markE2eePaused?: boolean;
+      invalidateConflictResolution?: boolean;
     };
 
 function verifyExactBaseline(
@@ -173,13 +188,30 @@ export function resolveDriveWriteMode(input: ResolveDriveWriteModeInput): DriveW
     };
   }
 
+  const trimmedPass = typeof input.passphrase === "string" ? input.passphrase.trim() : "";
+  const hasPartialPass = trimmedPass.length > 0 && trimmedPass.length < MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH;
+  const hasValidPass = trimmedPass.length >= MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH;
+
   if (input.remoteState.kind === "conflict_branches") {
-    return {
-      action: "block",
-      reason: "remote_conflict_branches",
-      message:
-        "Google Drive'da birbiriyle çakışan birden fazla yedek sürümü bulundu. Otomatik birleştirme yapılmadı; sürümleriniz korundu.",
-    };
+    if (hasPartialPass) {
+      return {
+        action: "block",
+        reason: "invalid_passphrase",
+        message: `Yedek parolası en az ${MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH} karakter olmalıdır.`,
+      };
+    }
+    return resolveConflictBranchesWriteDecision({
+      heads: input.remoteState.heads,
+      hasEncryptedHistory: input.remoteState.hasEncryptedHistory,
+      choice: input.localMeta.pendingConflictResolution,
+      sessionEpoch: input.localMeta.syncSessionEpoch ?? 0,
+      localProtected: input.localMeta.e2eeEnabled === true,
+      trimmedPass,
+      hasValidPass,
+      conflictPassphraseVerified: input.conflictPassphraseVerified === true,
+      explicitManual: input.explicitManual,
+      ignoreConflictResolution: input.ignoreConflictResolution,
+    });
   }
 
   if (input.remoteState.kind === "unsupported_v2") {
@@ -198,10 +230,6 @@ export function resolveDriveWriteMode(input: ResolveDriveWriteModeInput): DriveW
         "Google Drive'daki yedek geçmişi doğrulanamadı (bozuk, kopuk veya döngülü bağ); yazma engellendi.",
     };
   }
-
-  const trimmedPass = typeof input.passphrase === "string" ? input.passphrase.trim() : "";
-  const hasPartialPass = trimmedPass.length > 0 && trimmedPass.length < MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH;
-  const hasValidPass = trimmedPass.length >= MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH;
 
   if (hasPartialPass) {
     return {

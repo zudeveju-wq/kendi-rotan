@@ -13,6 +13,7 @@ import {
   type DriveContinuePrompt,
   type DriveRestoreOptions,
 } from "./driveContinueExecution";
+import { applyGuardedDriveRestore } from "./driveRestoreGate";
 import { markDriveStartupCheckPending, markDriveStartupGateReady } from "./driveStartupGateSignal";
 import { tryAcquireDriveSyncLock } from "./driveSyncLock";
 import { subscribeLocalDataReplaced } from "./driveUndoInvalidationSignal";
@@ -232,12 +233,21 @@ export function useDriveContinueActions(params: UseDriveContinueActionsParams) {
       const { previousState, loadedHead } = autoLoadedUndo;
       const beforeAdoptSeq = getExternalAdoptionSeq();
       const nextSignature = buildStateChangeSignature({ ...stateRef.current, ...previousState });
-      const restoreResult = onRestoreRef.current(previousState, {
-        requireSameTabBaseline: true,
-        skipEmergencySnapshot: true,
+      const restoreRes = applyGuardedDriveRestore({
+        currentState: stateRef.current,
+        nextState: previousState,
+        onRestoreRef,
+        restoreOptions: {
+          requireSameTabBaseline: true,
+          skipEmergencySnapshot: true,
+        },
+        loadedStateKind: "local",
       });
-      if (restoreResult === false) {
-        if (getExternalAdoptionSeq() !== beforeAdoptSeq) {
+      if (!restoreRes.ok) {
+        if (restoreRes.reason !== "restore_failed") {
+          setRemoteActionError(restoreRes.message);
+          showToast(restoreRes.message, "warning");
+        } else if (getExternalAdoptionSeq() !== beforeAdoptSeq) {
           setAutoLoadedUndo(null);
           setRemoteActionError("Veriler başka bir sekmede değiştiği için Geri al iptal edildi.");
           showToast("Veriler başka bir sekmede değiştiği için Geri al iptal edildi.", "info");

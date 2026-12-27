@@ -8,6 +8,10 @@ import { authorizeGoogleDrive, clearGoogleDriveToken } from "@/lib/backup/google
 import { formatBackupErrorMessage, savePendingDriveIntent } from "./backupUiHelpers";
 import { canAutoPushState } from "./driveAutoSyncEngine";
 import {
+  DRIVE_REFRESH_HELD_AFTER_CLEAR_MESSAGE,
+  isDriveAutoPushHeldAfterClear,
+} from "./driveClearHold";
+import {
   enableDriveAutoSyncOnFirstConnect,
   readDriveSyncMeta,
   updateDriveSyncMeta,
@@ -34,6 +38,46 @@ export function resolveNextRecheckDecision(
   return false;
 }
 
+export function handleAutoLoadCopyFailureNotice(params: {
+  reason?: "storage_error" | "limit_reached";
+  message?: string;
+  autoLoaded: boolean;
+  lastReasonRef: { current: string | null };
+  setRemoteActionError: (error: string | null) => void;
+  showToast: (message: string, variant: "success" | "info" | "warning") => void;
+}): void {
+  if (params.autoLoaded) {
+    params.lastReasonRef.current = null;
+    return;
+  }
+  if (!params.reason || !params.message) return;
+  params.setRemoteActionError(params.message);
+  if (params.lastReasonRef.current !== params.reason) {
+    params.lastReasonRef.current = params.reason;
+    params.showToast(params.message, "warning");
+  }
+}
+
+export function triggerAutoSyncEnableFollowUp(params: {
+  state: StoredAppState;
+  storageProtectionLocked: boolean;
+  flushPendingPushNow: () => Promise<boolean>;
+  triggerSmartPullCheck: (force?: boolean) => Promise<void>;
+}): void {
+  const meta = readDriveSyncMeta();
+  if (
+    meta.dirtyAt &&
+    !isDriveAutoPushHeldAfterClear(meta) &&
+    canAutoPushState(params.state, {
+      storageProtectionLocked: params.storageProtectionLocked,
+    })
+  ) {
+    void params.flushPendingPushNow();
+  } else {
+    void params.triggerSmartPullCheck(true);
+  }
+}
+
 export async function runDriveSessionRefreshAction(params: {
   stateRef: MutableRefObject<StoredAppState>;
   storageProtectionLockedRef: MutableRefObject<boolean>;
@@ -57,7 +101,10 @@ export async function runDriveSessionRefreshAction(params: {
     enableDriveAutoSyncOnFirstConnect();
     updateDriveSyncMeta({ sessionNeedsRefresh: false, accountSwitchInProgress: false });
     const meta = readDriveSyncMeta();
-    if (
+    if (isDriveAutoPushHeldAfterClear(meta)) {
+      params.showToast(DRIVE_REFRESH_HELD_AFTER_CLEAR_MESSAGE, "info");
+      await params.triggerSmartPullCheck(true);
+    } else if (
       meta.dirtyAt &&
       canAutoPushState(params.stateRef.current, {
         storageProtectionLocked: params.storageProtectionLockedRef.current,

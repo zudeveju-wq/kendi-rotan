@@ -1,4 +1,5 @@
 import { MAX_BACKUP_BYTES } from "./backupEnvelope";
+import type { DriveClosedBranchRef } from "./driveBranchClosure";
 import { GoogleDriveError } from "./googleDriveAuth";
 
 export interface PendingLogicalDriveSubmission {
@@ -7,6 +8,7 @@ export interface PendingLogicalDriveSubmission {
   mode: "standard_plain" | "encrypted_v1";
   parentFileId: string | null;
   parentChecksumSha256: string | null;
+  closedBranches?: DriveClosedBranchRef[];
   payloadSha256: string;
   syncSessionEpoch: number;
   serializedJson: string;
@@ -16,18 +18,26 @@ export interface PendingLogicalDriveSubmission {
 
 const pendingByKey = new Map<string, PendingLogicalDriveSubmission>();
 
+function buildClosedBranchesKey(closedBranches?: readonly DriveClosedBranchRef[]): string {
+  if (!closedBranches || closedBranches.length === 0) return "";
+  return closedBranches.map((entry) => `${entry.fileId}:${entry.checksumSha256}`).join(",");
+}
+
 function buildKey(match: {
   syncSessionEpoch: number;
   parentFileId: string | null;
+  closedBranches?: readonly DriveClosedBranchRef[];
   mode: "standard_plain" | "encrypted_v1";
   payloadSha256: string;
 }): string {
-  return `${match.syncSessionEpoch}|${match.parentFileId ?? "ROOT"}|${match.mode}|${match.payloadSha256}`;
+  const closedKey = buildClosedBranchesKey(match.closedBranches);
+  return `${match.syncSessionEpoch}|${match.parentFileId ?? "ROOT"}|${closedKey}|${match.mode}|${match.payloadSha256}`;
 }
 
 export function findPendingLogicalSubmission(match: {
   syncSessionEpoch: number;
   parentFileId: string | null;
+  closedBranches?: readonly DriveClosedBranchRef[];
   mode: "standard_plain" | "encrypted_v1";
   payloadSha256: string;
 }): PendingLogicalDriveSubmission | null {

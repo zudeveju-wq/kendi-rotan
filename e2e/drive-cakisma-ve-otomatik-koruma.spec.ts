@@ -236,108 +236,100 @@ async function addSynthetic12TlExpense(page: Page, note: string) {
   ).toBe(true);
 }
 
-test("KR-DRIVE-02-R3: iki dal çatışmada seçilen dalın yerel kalıcılığı, elle yedek, 12 TL gider ve tam 3000ms otomatik senkron sıfır kimlik/POST ile iki dalı korur", async ({
-  page,
-}) => {
-  const f0 = makeSignedEnvelope("40.00", "2026-12-14T09:00:00.000Z", {
-    fileId: "e2e_conf_f0000", parentFileId: null, parentChecksumSha256: null,
-  });
-  const branch1Record: SyntheticCashflow = {
-    id: "cf-dal-1", flowType: "VARIABLE_EXPENSE", category: "OTHER_EXPENSE", amount: "101.00", currency: "TRY",
-    flowDate: "2026-12-10", isRecurring: false, note: "Sentetik Dal 1 Kaydi", updatedAt: "2026-12-14T09:05:00.000Z",
-  };
-  const branch2Record: SyntheticCashflow = {
-    id: "cf-dal-2", flowType: "VARIABLE_EXPENSE", category: "OTHER_EXPENSE", amount: "202.00", currency: "TRY",
-    flowDate: "2026-12-11", isRecurring: false, note: "Sentetik Dal 2 Kaydi", updatedAt: "2026-12-14T09:06:00.000Z",
-  };
-  const f1 = makeSignedEnvelope("41.10", "2026-12-14T09:05:00.000Z", {
-    fileId: "e2e_conf_f1111", parentFileId: "e2e_conf_f0000", parentChecksumSha256: f0.checksumSha256,
-  }, [branch1Record]);
-  const f2 = makeSignedEnvelope("42.20", "2026-12-14T09:06:00.000Z", {
-    fileId: "e2e_conf_f2222", parentFileId: "e2e_conf_f0000", parentChecksumSha256: f0.checksumSha256,
-  }, [branch2Record]);
-  const f1Raw = JSON.stringify(f1);
-  const f2Raw = JSON.stringify(f2);
+for (const vp of [
+  { label: "masaustu", width: 1440, height: 900 },
+  { label: "mobil", width: 390, height: 844 },
+]) {
+  test(`KR-DRIVE-DAL-01 (${vp.label} ${vp.width}x${vp.height}): seçim öncesi 0 POST korunur; seçim sonrası tek uca iner ve sonraki giderle devam eder`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    const f0 = makeSignedEnvelope("40.00", "2026-12-14T09:00:00.000Z", {
+      fileId: "e2e_conf_f0000", parentFileId: null, parentChecksumSha256: null,
+    });
+    const branch1Record: SyntheticCashflow = {
+      id: "cf-dal-1", flowType: "VARIABLE_EXPENSE", category: "OTHER_EXPENSE", amount: "101.00", currency: "TRY",
+      flowDate: "2026-12-10", isRecurring: false, note: "Sentetik Dal 1 Kaydi", updatedAt: "2026-12-14T09:05:00.000Z",
+    };
+    const branch2Record: SyntheticCashflow = {
+      id: "cf-dal-2", flowType: "VARIABLE_EXPENSE", category: "OTHER_EXPENSE", amount: "202.00", currency: "TRY",
+      flowDate: "2026-12-11", isRecurring: false, note: "Sentetik Dal 2 Kaydi", updatedAt: "2026-12-14T09:06:00.000Z",
+    };
+    const f1 = makeSignedEnvelope("41.10", "2026-12-14T09:05:00.000Z", {
+      fileId: "e2e_conf_f1111", parentFileId: "e2e_conf_f0000", parentChecksumSha256: f0.checksumSha256,
+    }, [branch1Record]);
+    const f2 = makeSignedEnvelope("42.20", "2026-12-14T09:06:00.000Z", {
+      fileId: "e2e_conf_f2222", parentFileId: "e2e_conf_f0000", parentChecksumSha256: f0.checksumSha256,
+    }, [branch2Record]);
+    const f1Raw = JSON.stringify(f1);
+    const f2Raw = JSON.stringify(f2);
 
-  const drive = await setupFullSyntheticDrive(page, [
-    { id: "e2e_conf_f0000", name: "kendi-rotan-yedek-v-e2e_conf_f0000.json", modifiedTime: "2026-12-14T09:00:00.000Z", body: JSON.stringify(f0) },
-    { id: "e2e_conf_f1111", name: "kendi-rotan-yedek-v-e2e_conf_f1111.json", modifiedTime: "2026-12-14T09:05:00.000Z", body: f1Raw },
-    { id: "e2e_conf_f2222", name: "kendi-rotan-yedek-v-e2e_conf_f2222.json", modifiedTime: "2026-12-14T09:06:00.000Z", body: f2Raw },
-  ]);
+    const drive = await setupFullSyntheticDrive(page, [
+      { id: "e2e_conf_f0000", name: "kendi-rotan-yedek-v-e2e_conf_f0000.json", modifiedTime: "2026-12-14T09:00:00.000Z", body: JSON.stringify(f0) },
+      { id: "e2e_conf_f1111", name: "kendi-rotan-yedek-v-e2e_conf_f1111.json", modifiedTime: "2026-12-14T09:05:00.000Z", body: f1Raw },
+      { id: "e2e_conf_f2222", name: "kendi-rotan-yedek-v-e2e_conf_f2222.json", modifiedTime: "2026-12-14T09:06:00.000Z", body: f2Raw },
+    ]);
 
-  const readLocalCashflows = () =>
-    page.evaluate(() => {
-      const st = JSON.parse(localStorage.getItem("kendi_rotan_state_v1") || "{}");
-      return (Array.isArray(st.cashflows) ? st.cashflows : []) as Array<{ id?: string; amount?: string; note?: string }>;
+    const readLocalCashflows = () =>
+      page.evaluate(() => {
+        const st = JSON.parse(localStorage.getItem("kendi_rotan_state_v1") || "{}");
+        return (Array.isArray(st.cashflows) ? st.cashflows : []) as Array<{ id?: string; amount?: string; note?: string }>;
+      });
+
+    await page.addInitScript(({ stateJson, metaJson, seedKey }) => {
+      if (window.sessionStorage.getItem(seedKey)) return;
+      window.sessionStorage.setItem(seedKey, "1");
+      window.localStorage.setItem("kendi_rotan_state_v1", stateJson);
+      window.localStorage.setItem("kendi_rotan_drive_auto_sync_enabled", "1");
+      window.localStorage.setItem("kendi_rotan_drive_sync_meta_v1", metaJson);
+    }, {
+      seedKey: `__kr_dal01_${vp.label}`,
+      stateJson: JSON.stringify(f0.payload),
+      metaJson: JSON.stringify({
+        dirtyAt: null, localUpdatedAt: "2026-12-14T09:00:00.000Z", lastAutoSyncAt: "2026-12-14T09:00:00.000Z",
+        lastKnownRemoteFileId: "e2e_conf_f0000", lastKnownRemoteModifiedAt: "2026-12-14T09:00:00.000Z",
+        lastSyncedRemoteChecksum: f0.checksumSha256, lastSyncErrorAt: null, accountSwitchInProgress: false,
+        syncSessionEpoch: 0, pendingChangeSeq: 1, sessionNeedsRefresh: false,
+        e2eeEnabled: false, e2eeSyncPaused: false, hasRemoteConflict: false,
+      }),
     });
 
-  await page.addInitScript(({ stateJson, metaJson }) => {
-    if (window.sessionStorage.getItem("__kr_r3_conf_seeded")) return;
-    window.sessionStorage.setItem("__kr_r3_conf_seeded", "1");
-    window.localStorage.setItem("kendi_rotan_state_v1", stateJson);
-    window.localStorage.setItem("kendi_rotan_drive_auto_sync_enabled", "1");
-    window.localStorage.setItem("kendi_rotan_drive_sync_meta_v1", metaJson);
-  }, {
-    stateJson: JSON.stringify(f0.payload),
-    metaJson: JSON.stringify({
-      dirtyAt: null, localUpdatedAt: "2026-12-14T09:00:00.000Z", lastAutoSyncAt: "2026-12-14T09:00:00.000Z",
-      lastKnownRemoteFileId: "e2e_conf_f0000", lastKnownRemoteModifiedAt: "2026-12-14T09:00:00.000Z",
-      lastSyncedRemoteChecksum: f0.checksumSha256, lastSyncErrorAt: null, accountSwitchInProgress: false,
-      syncSessionEpoch: 0, pendingChangeSeq: 1, sessionNeedsRefresh: false,
-      e2eeEnabled: false, e2eeSyncPaused: false, hasRemoteConflict: false,
-    }),
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("drive-sync-attention-bar")).toHaveAttribute("data-attention-state", "conflict");
+    await openBackupCard(page);
+    await expect(page.getByTestId("drive-conflict-branches-panel")).toBeVisible();
+
+    // 1) Secim oncesi: elle yedek engelli, 0 generateIds, 0 POST
+    await page.getByTestId("drive-backup-btn").click();
+    await expect(page.getByTestId("backup-error-banner")).toContainText("çakışan");
+    expect(drive.getGenerateIdsCalls()).toBe(0);
+    expect(drive.getUploadPostCalls()).toBe(0);
+
+    // 2) Dal 1 secilir -> bildirim + 1 POST ile M yazilir (Dal 2 kapatilir, A/B bayt bayt korunur)
+    await page.getByTestId("drive-conflict-branch-btn-0").click();
+    await expect(page.getByTestId("backup-restore-confirm-btn")).toBeVisible();
+    await page.getByTestId("backup-restore-confirm-btn").click();
+    await expect(page.getByTestId("action-toast-message")).toContainText("Seçiminiz kaydedildi; Google Drive'a yedekleniyor.");
+
+    await expect.poll(() => drive.getUploadPostCalls(), { timeout: 7000 }).toBe(1);
+    const mergedEnv = JSON.parse(drive.getLastUploadedBody()) as {
+      driveChain?: { parentFileId?: string };
+      driveClosedBranches?: Array<{ fileId: string }>;
+    };
+    expect(mergedEnv.driveChain?.parentFileId).toBe("e2e_conf_f1111");
+    expect(mergedEnv.driveClosedBranches?.map((b) => b.fileId)).toEqual(["e2e_conf_f2222"]);
+    expect(drive.driveFiles.get("e2e_conf_f1111")?.body).toBe(f1Raw);
+    expect(drive.driveFiles.get("e2e_conf_f2222")?.body).toBe(f2Raw);
+    await expect.poll(async () => (await readLocalCashflows()).map((c) => c.id)).toEqual(["cf-dal-1"]);
+
+    // 3) Sonraki 12 TL gider -> 1 POST daha (toplam 2), yine tek uc, yatay tasma yok
+    await addSynthetic12TlExpense(page, `DAL01 Gider 12 ${vp.label}`);
+    await expect.poll(() => drive.getUploadPostCalls(), { timeout: 7000 }).toBe(2);
+    expect(drive.driveFiles.size).toBe(5);
+    const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(hasOverflow).toBe(false);
   });
-
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await openBackupCard(page);
-
-  await expect(page.getByTestId("drive-conflict-branches-panel")).toBeVisible();
-  await page.getByTestId("drive-conflict-branch-btn-0").click();
-  await expect(page.getByTestId("backup-restore-confirm-btn")).toBeVisible();
-  await page.getByTestId("backup-restore-confirm-btn").click();
-  await expect(page.getByTestId("action-toast-message")).toContainText("yalnızca bu cihaza geri yüklendi");
-
-  // 1) Onaydan hemen sonra secilen Dal 1 (cf-dal-1) yerelde kalici, Dal 2 (cf-dal-2) yok
-  await expect.poll(async () => {
-    const cfs = await readLocalCashflows();
-    return cfs.length === 1 && cfs[0]?.id === "cf-dal-1" && cfs[0]?.note === "Sentetik Dal 1 Kaydi";
-  }).toBe(true);
-  expect((await readLocalCashflows()).some((c) => c.id === "cf-dal-2")).toBe(false);
-
-  // 2) Yenileme sonrasi secilen Dal 1 korunur, Dal 2 yok, elle yedek engelli
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("drive-sync-attention-bar")).toHaveAttribute("data-attention-state", "conflict");
-  const afterReloadCfs = await readLocalCashflows();
-  expect(afterReloadCfs.map((c) => c.id)).toEqual(["cf-dal-1"]);
-  await openBackupCard(page);
-  await page.getByTestId("drive-backup-btn").click();
-  await expect(page.getByTestId("backup-error-banner")).toContainText("çakışan");
-  expect(drive.getGenerateIdsCalls()).toBe(0);
-  expect(drive.getUploadPostCalls()).toBe(0);
-
-  // 3) 12 TL gider ekle -> Dal 1 + tekil 12 TL gider yerelde, Dal 2 yok -> kayittan itibaren tam 3000ms + ag bitisi
-  await addSynthetic12TlExpense(page, "R3 Cakisma Gider 12");
-  const persistedAt = Date.now();
-  const afterExpenseCfs = await readLocalCashflows();
-  expect(afterExpenseCfs).toHaveLength(2);
-  expect(afterExpenseCfs.filter((c) => c.id === "cf-dal-1" && c.note === "Sentetik Dal 1 Kaydi")).toHaveLength(1);
-  expect(afterExpenseCfs.some((c) => c.id === "cf-dal-2")).toBe(false);
-  expect(afterExpenseCfs.filter((c) => Number(c.amount) === 12 && c.note === "R3 Cakisma Gider 12")).toHaveLength(1);
-
-  await expect.poll(
-    () => drive.getLastListCompletedAt() >= persistedAt + 2900 && drive.getInFlightDriveRequests() === 0,
-    { timeout: 7000 },
-  ).toBe(true);
-  expect(Date.now() - persistedAt).toBeGreaterThanOrEqual(3000);
-
-  // Catisma surer, sifir kimlik uretimi, sifir yukleme, iki dalin icerigi birebir korunur
-  await expect(page.getByTestId("drive-sync-attention-bar")).toHaveAttribute("data-attention-state", "conflict");
-  expect(drive.getGenerateIdsCalls()).toBe(0);
-  expect(drive.getUploadPostCalls()).toBe(0);
-  expect(drive.driveFiles.size).toBe(3);
-  expect(drive.driveFiles.get("e2e_conf_f1111")?.body).toBe(f1Raw);
-  expect(drive.driveFiles.get("e2e_conf_f2222")?.body).toBe(f2Raw);
-});
+}
 
 test("KR-DRIVE-02-R3 pozitif kontrol: çatışmasız tek tabanda 12 TL gider 3000ms sonra 1 generateIds ve 1 POST üretir", async ({
   page,
@@ -377,4 +369,25 @@ test("KR-DRIVE-02-R3 pozitif kontrol: çatışmasız tek tabanda 12 TL gider 300
     (c) => Number(c.amount) === 12 && c.note === "R3 Pozitif Kontrol 12",
   );
   expect(matching).toHaveLength(1);
+});
+
+test("J8: Tüm Verileri Temizle yazısı ve /veri-silme kapsamı taşmadan görünür", async ({ page }) => {
+  await page.goto("/?tab=araclar", { waitUntil: "domcontentloaded" });
+  const dataGroup = page.getByTestId("tools-group-data");
+  await dataGroup.locator("summary").click();
+  await expect(dataGroup).toContainText("borç, mevduat, portföyler, kategoriler ve finansal özgürlük ayarları");
+  await expect(dataGroup).toContainText("Google Drive'a Yedekle");
+  const hasOverflowSettings = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(hasOverflowSettings).toBe(false);
+
+  await page.goto("/veri-silme", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("main")).toContainText("Ayarlar → Tüm Verileri Temizle");
+  await expect(page.locator("main")).toContainText("borç, mevduat, portföyler, kategoriler ve finansal özgürlük ayarları");
+  await expect(page.locator("main")).toContainText("Google Drive'a Yedekle");
+  const hasOverflowDeletion = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(hasOverflowDeletion).toBe(false);
 });

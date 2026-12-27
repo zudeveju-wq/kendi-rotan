@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
 import { formatBackupDateTimeTr } from "./backupUiHelpers";
 
@@ -8,7 +8,9 @@ export interface DriveVersionHistoryPanelProps {
   conflictBranches: DriveVersionSummary[];
   previousVersions: DriveVersionSummary[];
   disabled: boolean;
+  canUseDeviceRecords?: boolean;
   onPreviewBranch: (fileId: string) => void;
+  onConfirmUseDevice?: () => void;
   onPreviewPrevious: (fileId: string) => void;
 }
 
@@ -20,9 +22,13 @@ export function DriveVersionHistoryPanel({
   conflictBranches,
   previousVersions,
   disabled,
+  canUseDeviceRecords = false,
   onPreviewBranch,
+  onConfirmUseDevice,
   onPreviewPrevious,
 }: DriveVersionHistoryPanelProps) {
+  const [confirmingDeviceUse, setConfirmingDeviceUse] = useState(false);
+
   if (conflictBranches.length === 0 && previousVersions.length === 0) {
     return null;
   }
@@ -41,9 +47,7 @@ export function DriveVersionHistoryPanel({
               Çakışan Drive Yedek Sürümleri ({conflictBranches.length})
             </p>
             <p className="text-[11px] text-amber-900">
-              İki ayrı kayıt tespit edildi. Otomatik birleştirme veya silme yapılmadı; her iki sürüm de
-              korundu. Seçtiğiniz sürüm yalnızca bu cihaza yüklenir; uzaktaki çakışma sürerken yeni
-              Drive yazımı bekletilir.
+              Seçtiğiniz sürüm yeni ana yedek olur; diğer sürümler silinmez, geçmişte kalır.
             </p>
           </div>
           <ul className="space-y-1.5">
@@ -63,7 +67,10 @@ export function DriveVersionHistoryPanel({
                 <button
                   type="button"
                   disabled={disabled}
-                  onClick={() => onPreviewBranch(branch.id)}
+                  onClick={() => {
+                    setConfirmingDeviceUse(false);
+                    onPreviewBranch(branch.id);
+                  }}
                   data-testid={`drive-conflict-branch-btn-${idx}`}
                   className="kr-btn-secondary kr-touch-btn min-h-[48px] px-3 py-1.5 text-xs font-semibold"
                 >
@@ -72,6 +79,56 @@ export function DriveVersionHistoryPanel({
               </li>
             ))}
           </ul>
+          {canUseDeviceRecords && onConfirmUseDevice ? (
+            <div className="rounded border border-amber-200 bg-white px-2.5 py-2 space-y-2">
+              {!confirmingDeviceUse ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] text-slate-700">
+                    Bu cihazdaki mevcut kayıtları yeni ana yedek olarak kullanabilirsiniz.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => setConfirmingDeviceUse(true)}
+                    data-testid="drive-conflict-use-device-btn"
+                    className="kr-btn-secondary kr-touch-btn min-h-[48px] px-3 py-1.5 text-xs font-semibold"
+                  >
+                    Bu cihazdaki kayıtları kullan
+                  </button>
+                </div>
+              ) : (
+                <div data-testid="drive-conflict-use-device-confirm" className="space-y-2">
+                  <p className="text-xs font-medium text-slate-900">
+                    Bu cihazdaki kayıtlar yeni ana yedek olarak Google Drive&apos;a yazılacak;
+                    çakışan diğer sürümler silinmez, geçmişte kalır. Onaylıyor musunuz?
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => {
+                        setConfirmingDeviceUse(false);
+                        onConfirmUseDevice();
+                      }}
+                      data-testid="drive-conflict-use-device-confirm-btn"
+                      className="kr-btn-primary kr-touch-btn min-h-[48px] px-3 py-1.5 text-xs font-semibold"
+                    >
+                      Onayla ve Bu Cihazı Seç
+                    </button>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => setConfirmingDeviceUse(false)}
+                      data-testid="drive-conflict-use-device-cancel-btn"
+                      className="kr-btn-secondary kr-touch-btn min-h-[48px] px-3 py-1.5 text-xs font-medium"
+                    >
+                      Vazgeç
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : null}
         </section>
       ) : null}
 

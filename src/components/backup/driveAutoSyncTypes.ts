@@ -59,6 +59,7 @@ export interface DriveAutoSyncController {
     savedAt: string,
     options?: ManualSyncCompleteOptions,
   ) => void;
+  selectDeviceConflictBranches?: (headsSnapshot: DriveVersionSummary[]) => boolean;
   triggerSmartPullCheck: (force?: boolean) => Promise<void>;
   flushPendingPushNow: (accessTokenOverride?: string) => Promise<boolean>;
   cancelPendingPush?: () => void;

@@ -171,7 +171,12 @@ export function useDriveRedirectCallback({
             });
           }
         } else if (pendingIntent === "refresh") {
-          await completeDriveRefresh(autoSyncRef.current.flushPendingPushNow, token, showToast).catch(
+          await completeDriveRefresh(
+            autoSyncRef.current.flushPendingPushNow,
+            token,
+            showToast,
+            autoSyncRef.current.triggerSmartPullCheck,
+          ).catch(
             (error) => {
               const message = formatBackupErrorMessage(
                 error,

@@ -20,7 +20,6 @@ import {
   trySilentAccessToken,
 } from "@/lib/backup/googleDriveBackup";
 import {
-  STORAGE_QUOTA_RESTORE_WARNING,
   formatBackupErrorMessage,
   savePendingDriveIntent,
   type PendingRestorePreview,
@@ -29,6 +28,7 @@ import { buildStateChangeSignature, recordDriveRestoreSynced } from "./driveAuto
 import { isLocalDataNewerThanBackup, readDriveSyncMeta } from "./driveAutoSyncState";
 import type { DriveRestoreOptions } from "./driveContinueAutoLoad";
 import { computeDriveSyncContentFingerprint, toVersionRefs } from "./driveContinueHelpers";
+import { applyGuardedDriveRestore } from "./driveRestoreGate";
 import {
   captureRestoreGuardSnapshot,
   evaluateImmediateRestoreGate,
@@ -145,9 +145,16 @@ export async function runLoadNewerRemoteBackup(deps: DriveAutoSyncRemoteDeps): P
     }
     if (gate.status === "allow") {
       const nextSignature = buildStateChangeSignature({ ...deps.stateRef.current, ...envelope.payload });
-      if (deps.onRestoreRef.current(envelope.payload, { expectedRaw: gate.expectedRaw }) === false) {
-        deps.setRemoteActionError(STORAGE_QUOTA_RESTORE_WARNING);
-        deps.showToast(STORAGE_QUOTA_RESTORE_WARNING, "warning");
+      const restoreRes = applyGuardedDriveRestore({
+        currentState: deps.stateRef.current,
+        nextState: envelope.payload,
+        onRestoreRef: deps.onRestoreRef,
+        restoreOptions: { expectedRaw: gate.expectedRaw },
+        loadedStateKind: "drive",
+      });
+      if (!restoreRes.ok) {
+        deps.setRemoteActionError(restoreRes.message);
+        deps.showToast(restoreRes.message, "warning");
         return;
       }
       deps.lastSignatureRef.current = nextSignature;
@@ -213,9 +220,16 @@ export function runConfirmRemotePreview(
     return;
   }
   const nextSignature = buildStateChangeSignature({ ...deps.stateRef.current, ...envelope.payload });
-  if (deps.onRestoreRef.current(envelope.payload, { expectedRaw: gate.expectedRaw }) === false) {
-    deps.setRemoteActionError(STORAGE_QUOTA_RESTORE_WARNING);
-    deps.showToast(STORAGE_QUOTA_RESTORE_WARNING, "warning");
+  const restoreRes = applyGuardedDriveRestore({
+    currentState: deps.stateRef.current,
+    nextState: envelope.payload,
+    onRestoreRef: deps.onRestoreRef,
+    restoreOptions: { expectedRaw: gate.expectedRaw },
+    loadedStateKind: "drive",
+  });
+  if (!restoreRes.ok) {
+    deps.setRemoteActionError(restoreRes.message);
+    deps.showToast(restoreRes.message, "warning");
     return;
   }
   deps.lastSignatureRef.current = nextSignature;

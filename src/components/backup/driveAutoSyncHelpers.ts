@@ -1,7 +1,9 @@
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import type { DriveConflictResolutionChoice } from "@/lib/backup/driveConflictResolutionPolicy";
 import { writeLastDriveBackupAt } from "./backupUiHelpers";
 import {
   DRIVE_AUTO_SYNC_ENABLED_KEY,
+  DRIVE_CONFLICT_COPY_STORAGE_KEY,
   DRIVE_DISCONNECTED_FLAG_KEY,
   DRIVE_SYNC_META_EVENT,
   DRIVE_SYNC_META_STORAGE_KEY,
@@ -19,7 +21,8 @@ export function subscribeDriveMetaAndCrossTabStorage(onChange: () => void): () =
       k === null ||
       k === DRIVE_SYNC_META_STORAGE_KEY ||
       k === DRIVE_AUTO_SYNC_ENABLED_KEY ||
-      k === DRIVE_DISCONNECTED_FLAG_KEY
+      k === DRIVE_DISCONNECTED_FLAG_KEY ||
+      k === DRIVE_CONFLICT_COPY_STORAGE_KEY
     ) {
       onChange();
     }
@@ -86,8 +89,10 @@ export function recordDriveRestoreSynced(input: {
   isHistoricalRollback?: boolean;
   keepConflictFlag?: boolean;
   preserveEncryptedMode?: boolean;
+  pendingConflictResolution?: DriveConflictResolutionChoice | null;
 }): string {
   const current = readDriveSyncMeta();
+  const hasResolution = Boolean(input.pendingConflictResolution);
   const remoteMs = parseValidIsoMs(input.remoteModifiedTime);
   const exportedMs = parseValidIsoMs(input.exportedAt);
   const syncedAt =
@@ -98,7 +103,7 @@ export function recordDriveRestoreSynced(input: {
         : input.exportedAt;
   writeLastDriveBackupAt(syncedAt);
   updateDriveSyncMeta({
-    dirtyAt: input.isHistoricalRollback || input.keepConflictFlag ? new Date().toISOString() : null,
+    dirtyAt: input.isHistoricalRollback || input.keepConflictFlag || hasResolution ? new Date().toISOString() : null,
     localUpdatedAt: input.isHistoricalRollback ? new Date().toISOString() : syncedAt,
     pendingChangeSeq: input.isHistoricalRollback ? (current.pendingChangeSeq ?? 0) + 1 : current.pendingChangeSeq,
     lastAutoSyncAt: syncedAt,
@@ -115,7 +120,8 @@ export function recordDriveRestoreSynced(input: {
       ? { lastKnownAncestors: input.knownAncestors }
       : {}),
     ...(input.preserveEncryptedMode ? { e2eeEnabled: true } : {}),
-    hasRemoteConflict: input.keepConflictFlag === true,
+    hasRemoteConflict: hasResolution ? false : input.keepConflictFlag === true,
+    pendingConflictResolution: input.pendingConflictResolution ?? null,
     sessionNeedsRefresh: false,
   });
   return syncedAt;

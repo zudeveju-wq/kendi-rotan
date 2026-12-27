@@ -1,8 +1,16 @@
-import Decimal from "decimal.js";
-import { validatePersistedCollectionIntegrity } from "@/core/finance/collectionIdCollisionValidation";
-import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { BackupError, type BackupErrorCode } from "./backupErrors";
-import { validateDebtsInBackup } from "./debtBackupValidator";
+import {
+  MAX_BACKUP_ARRAY_ITEMS,
+  validateBackupPayload,
+  type BackupPayload,
+} from "./backupPayloadValidation";
+import {
+  computeDriveClosedBranchesIntegrity,
+  sortDriveClosedBranches,
+  validateDriveClosedBranches,
+  verifyOptionalDriveClosedBranches,
+  type DriveClosedBranchRef,
+} from "./driveBranchClosure";
 import {
   computeDriveChainIntegrity,
   validateDriveBackupChainMeta,
@@ -10,8 +18,15 @@ import {
   type DriveBackupChainMeta,
 } from "./driveVersionChain";
 import { LEGACY_VAULT_FIELDS, stripLegacyVaultFields } from "./legacyVaultStrip";
-import { validateTermDepositsInBackup } from "./termDepositBackupValidator";
-export { BackupError, LEGACY_VAULT_FIELDS, stripLegacyVaultFields, type BackupErrorCode };
+export {
+  BackupError,
+  LEGACY_VAULT_FIELDS,
+  MAX_BACKUP_ARRAY_ITEMS,
+  stripLegacyVaultFields,
+  validateBackupPayload,
+  type BackupErrorCode,
+  type BackupPayload,
+};
 
 /**
  * Tasinabilir yedek zarfi (kendi-rotan/backup/v2).
@@ -25,10 +40,6 @@ export const BACKUP_SCHEMA_VERSION = 2 as const;
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 /** Kanonik JSON serilestirme derinlik tavanı (stack overflow korumasi). */
 export const MAX_JSON_DEPTH = 32;
-/** Yedek icindeki tekil dizi alanlari icin ust kayit siniri. */
-export const MAX_BACKUP_ARRAY_ITEMS = 10_000;
-
-export type BackupPayload = StoredAppState;
 
 export interface BackupEnvelope {
   schemaVersion: typeof BACKUP_SCHEMA_VERSION;
@@ -41,6 +52,8 @@ export interface BackupEnvelope {
   /** Ayri surumlu Drive yedekleri icin dogrulanabilir ust-alt surum bagi. */
   driveChain?: DriveBackupChainMeta;
   chainIntegritySha256?: string;
+  driveClosedBranches?: DriveClosedBranchRef[];
+  closedBranchesIntegritySha256?: string;
   payload: BackupPayload;
 }
 
@@ -58,149 +71,11 @@ export interface CreateBackupOptions {
   appVersion?: string;
   now?: Date;
   driveChain?: DriveBackupChainMeta;
+  driveClosedBranches?: DriveClosedBranchRef[];
 }
-
-const MONEY_HOLDING_FIELDS = [
-  "quantity",
-  "marketValueTry",
-  "costTry",
-  "unitPrice",
-  "fxAtTradeDate",
-  "costUsdHistorical",
-  "averageCostTry",
-  "averageCostUsdHistorical",
-  "realizedPnlTry",
-  "realizedPnlUsd",
-] as const;
-
-const OPTIONAL_ARRAY_FIELDS = [
-  "portfolios",
-  "customCashflowCategories",
-  "recurringTemplates",
-  "dividends",
-  "besContracts",
-  "besPendingContributions",
-  "termDeposits",
-  "debts",
-  "quickEntries",
-] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isDecimalString(value: unknown): boolean {
-  if (typeof value !== "string" || value.trim() === "") {
-    return false;
-  }
-  try {
-    return new Decimal(value).isFinite();
-  } catch {
-    return false;
-  }
-}
-
-function assertMoneyString(value: unknown, label: string): void {
-  if (!isDecimalString(value)) {
-    throw new BackupError(
-      "INVALID_STRUCTURE",
-      `Yedek bozuk: ${label} alanı geçerli bir metin (string) tutar olmalıdır.`,
-    );
-  }
-}
-
-function assertArray(value: unknown, label: string): unknown[] {
-  if (!Array.isArray(value)) {
-    throw new BackupError("MISSING_FIELD", `Yedek eksik veya bozuk: "${label}" listesi bulunamadı.`);
-  }
-  if (value.length > MAX_BACKUP_ARRAY_ITEMS) {
-    throw new BackupError(
-      "INVALID_STRUCTURE",
-      `Yedek bozuk: "${label}" listesi en fazla ${MAX_BACKUP_ARRAY_ITEMS} kayıt içerebilir.`,
-    );
-  }
-  return value;
-}
-
-/** Yedek icerigini (payload) yapisal olarak dogrular; mevcut state'e hicbir sekilde dokunmaz. */
-export function validateBackupPayload(payload: unknown): asserts payload is BackupPayload {
-  if (!isRecord(payload)) {
-    throw new BackupError("MISSING_FIELD", 'Yedek eksik: "payload" alanı bulunamadı.');
-  }
-  if (payload.version !== 1) {
-    throw new BackupError(
-      "UNSUPPORTED_VERSION",
-      "Yedek içindeki veri sürümü desteklenmiyor. Uygulamayı güncelleyip tekrar deneyin.",
-    );
-  }
-  if (typeof payload.deviceId !== "string" || payload.deviceId === "") {
-    throw new BackupError("MISSING_FIELD", 'Yedek eksik: "deviceId" alanı bulunamadı.');
-  }
-  if (payload.displayCurrency !== "TRY" && payload.displayCurrency !== "USD") {
-    throw new BackupError("INVALID_STRUCTURE", "Yedek bozuk: görüntüleme para birimi geçersiz.");
-  }
-  assertMoneyString(payload.usdTryRate, "usdTryRate");
-
-  const holdings = assertArray(payload.holdings, "holdings");
-  holdings.forEach((holding, index) => {
-    if (!isRecord(holding) || typeof holding.id !== "string" || typeof holding.symbol !== "string") {
-      throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: ${index + 1}. varlık kaydı okunamadı.`);
-    }
-    for (const field of MONEY_HOLDING_FIELDS) {
-      if (holding[field] !== undefined) {
-        assertMoneyString(holding[field], `holdings[${index}].${field}`);
-      }
-    }
-    if (holding.trades !== undefined) {
-      if (!Array.isArray(holding.trades) || holding.trades.length > MAX_BACKUP_ARRAY_ITEMS) {
-        throw new BackupError(
-          "INVALID_STRUCTURE",
-          `Yedek bozuk: ${index + 1}. varlığın işlem listesi geçersiz veya sınır dışı.`,
-        );
-      }
-    }
-    if (holding.corporateActions !== undefined) {
-      if (!Array.isArray(holding.corporateActions) || holding.corporateActions.length > 100) {
-        throw new BackupError(
-          "INVALID_STRUCTURE",
-          `Yedek bozuk: ${index + 1}. varlığın kurumsal işlem listesi geçersiz veya sınır dışı.`,
-        );
-      }
-    }
-  });
-
-  const cashflows = assertArray(payload.cashflows, "cashflows");
-  cashflows.forEach((entry, index) => {
-    if (!isRecord(entry) || typeof entry.id !== "string") {
-      throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: ${index + 1}. gelir/gider kaydı okunamadı.`);
-    }
-    assertMoneyString(entry.amount, `cashflows[${index}].amount`);
-  });
-
-  assertArray(payload.netWorthSnapshots, "netWorthSnapshots");
-  for (const field of OPTIONAL_ARRAY_FIELDS) {
-    const candidate = payload[field];
-    if (candidate !== undefined && (!Array.isArray(candidate) || candidate.length > MAX_BACKUP_ARRAY_ITEMS)) {
-      throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: "${field}" listesi geçersiz veya sınır dışı.`);
-    }
-  }
-
-  const fire = payload.fireSettings;
-  if (!isRecord(fire)) {
-    throw new BackupError("MISSING_FIELD", 'Yedek eksik: "fireSettings" alanı bulunamadı.');
-  }
-  for (const key of ["annualExpense", "withdrawalRate", "expectedRealReturn"] as const) {
-    assertMoneyString(fire[key], `fireSettings.${key}`);
-  }
-  if (payload.besSettings !== undefined && !isRecord(payload.besSettings)) {
-    throw new BackupError("INVALID_STRUCTURE", "Yedek bozuk: BES ayarları okunamadı.");
-  }
-  validateTermDepositsInBackup(payload.termDeposits);
-  validateDebtsInBackup(payload.debts, payload.includeDebtsInNetWorth);
-  const recurringLinkCheck = validatePersistedCollectionIntegrity(payload);
-  if (!recurringLinkCheck.ok) {
-    throw new BackupError("INVALID_STRUCTURE", `Yedek bozuk: ${recurringLinkCheck.reason}`);
-  }
 }
 
 /** Anahtarlari siralayan kanonik JSON; checksum her ortamda ayni sonucu verir. */
@@ -253,6 +128,14 @@ export async function createBackupEnvelope(
   const chainIntegritySha256 = validatedChain
     ? await computeDriveChainIntegrity(sha256, validatedChain)
     : undefined;
+  const hasClosed = Array.isArray(options.driveClosedBranches) && options.driveClosedBranches.length > 0;
+  const validatedClosed = hasClosed
+    ? validateDriveClosedBranches(sortDriveClosedBranches(options.driveClosedBranches!), validatedChain)
+    : undefined;
+  const closedBranchesIntegritySha256 =
+    validatedClosed && chainIntegritySha256
+      ? await computeDriveClosedBranchesIntegrity(chainIntegritySha256, validatedClosed)
+      : undefined;
   return {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     format: BACKUP_FORMAT,
@@ -261,6 +144,9 @@ export async function createBackupEnvelope(
     checksumSha256: sha256,
     integritySha256: sha256,
     ...(validatedChain && chainIntegritySha256 ? { driveChain: validatedChain, chainIntegritySha256 } : {}),
+    ...(validatedClosed && closedBranchesIntegritySha256
+      ? { driveClosedBranches: validatedClosed, closedBranchesIntegritySha256 }
+      : {}),
     payload: frozen,
   };
 }
@@ -358,6 +244,7 @@ export async function parseAndValidateBackupEnvelope(raw: string | unknown): Pro
   }
   validateBackupPayload(parsed.payload);
   const verifiedChain = await verifyOptionalDriveChain(parsed, parsed.checksumSha256);
+  const verifiedClosed = await verifyOptionalDriveClosedBranches(parsed, verifiedChain);
 
   return {
     schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -369,6 +256,7 @@ export async function parseAndValidateBackupEnvelope(raw: string | unknown): Pro
       ? { integritySha256: parsed.integritySha256 }
       : {}),
     ...(verifiedChain ?? {}),
+    ...(verifiedClosed ?? {}),
     payload: stripLegacyVaultFields(parsed.payload),
   };
 }

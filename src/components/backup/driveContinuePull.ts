@@ -1,4 +1,3 @@
-import { recordBlackBoxEvent } from "@/core/observability/blackBox";
 import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
@@ -8,10 +7,7 @@ import type { RemoteDriveInspection } from "@/lib/backup/driveBackupModePolicy";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
 import { decryptEncryptedDriveBackup, MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH } from "@/lib/backup/encryptedDriveBackup";
 import {
-  GoogleDriveError,
   inspectRemoteDriveBackupState,
-  isEmbeddedWebView,
-  isGoogleDriveConfigured,
   trySilentAccessToken,
 } from "@/lib/backup/googleDriveBackup";
 import { writeLastDriveBackupAt } from "./backupUiHelpers";
@@ -21,11 +17,18 @@ import {
   updateDriveSyncMeta, writeDriveSyncMetaVerified, type DriveSyncAncestorRef,
 } from "./driveAutoSyncState";
 import {
+  canRunPullPreconditions,
+  handlePullError,
+  isRetryableDecision,
+  resolveConflictBranchesPullOutcome,
+} from "./driveConflictPullHelper";
+import {
   decideDriveContinue, hasPendingLocalChanges, isRemoteHeadAncestorOfBaseline, type DriveContinueDecision,
 } from "./driveContinueDecision";
 import {
   computeDriveSyncContentFingerprint, extractBaselineFromMeta, isDriveLocalMutationStampValid,
-  isDriveSessionStampValid, isPersistedRawSemanticallyUnchanged, readRawPersistedAppState, toVersionRefs,
+  isDriveSessionStampValid, isPersistedRawSemanticallyUnchanged, readRawPersistedAppState,
+  toAllVersionRefs, toVersionRefs,
 } from "./driveContinueHelpers";
 import { buildRestoreSemanticSignature } from "./driveRestoreGuards";
 import { getUnlockedDriveSessionPassphrase } from "./driveSessionMemory";
@@ -165,7 +168,7 @@ async function evaluatePullSnapshot(params: {
     hasOpenUi,
     remoteKind: remote.kind,
     remoteHead,
-    remotePreviousVersions: single ? toVersionRefs(single.previousVersions) : [],
+    remotePreviousVersions: single ? toAllVersionRefs(single.previousVersions) : [],
     hasUnlockedPassphrase,
     baseline: extractBaselineFromMeta(meta),
     baselineAncestors: meta.lastKnownAncestors ?? [],
@@ -309,30 +312,6 @@ function mapEvaluatedToOutcome(
   return buildHeadActionOutcome(ctx, ctx.remote, currentState, capture);
 }
 
-function handlePullError(error: unknown, startedEpoch: number): DriveSmartPullOutcome {
-  if (!isSessionStillActive(startedEpoch)) return { status: "skipped" };
-  if (error instanceof GoogleDriveError && error.code === "UNAUTHORIZED") {
-    recordBlackBoxEvent({ code: "KR-DRV-01", module: "drive", severity: "warn" });
-    updateDriveSyncMeta({ sessionNeedsRefresh: true });
-    return { status: "session_refresh_required" };
-  }
-  recordBlackBoxEvent({ code: "KR-DRV-02", module: "drive", severity: "warn" });
-  return { status: "skipped" };
-}
-
-function isRetryableDecision(reason: DriveContinueDecision["reason"]): boolean {
-  return reason === "stale_remote_list" || reason === "unrelated_remote";
-}
-
-function canRunPullPreconditions(): boolean {
-  return (
-    readDriveAutoSyncEnabled() &&
-    isGoogleDriveConfigured() &&
-    !isEmbeddedWebView() &&
-    isBrowserOnline()
-  );
-}
-
 export async function executeDriveSmartPullCheck(
   currentState: StoredAppState,
   canPushNow: boolean,
@@ -367,22 +346,32 @@ export async function executeDriveSmartPullCheck(
     }
     let remote = await inspectRemoteDriveBackupState(token);
     if (!isSessionStillActive(capture.startedEpoch)) return { status: "skipped" };
+    if (remote.kind === "conflict_branches") {
+      updateDriveSyncMeta({ sessionNeedsRefresh: false, accountSwitchInProgress: false, lastSyncErrorAt: null });
+      return resolveConflictBranchesPullOutcome({
+        remote, token, canPushNow,
+        storageProtectionLocked: evalOpts.storageProtectionLocked,
+        passphrase: evalOpts.passphrase,
+        startedEpoch: capture.startedEpoch,
+      });
+    }
     updateDriveSyncMeta({
       sessionNeedsRefresh: false,
       accountSwitchInProgress: false,
       lastSyncErrorAt: null,
-      hasRemoteConflict: remote.kind === "conflict_branches",
+      hasRemoteConflict: false,
     });
-    if (remote.kind === "conflict_branches") {
-      return { status: "conflict_branches", branches: remote.heads, hasEncryptedHistory: remote.hasEncryptedHistory };
-    }
     let evalCtx = await evaluatePullSnapshot({ remote, ...evalOpts });
     if (isRetryableDecision(evalCtx.decision.reason)) {
       remote = await inspectRemoteDriveBackupState(token);
       if (!isSessionStillActive(capture.startedEpoch)) return { status: "skipped" };
       if (remote.kind === "conflict_branches") {
-        updateDriveSyncMeta({ hasRemoteConflict: true });
-        return { status: "conflict_branches", branches: remote.heads, hasEncryptedHistory: remote.hasEncryptedHistory };
+        return resolveConflictBranchesPullOutcome({
+          remote, token, canPushNow,
+          storageProtectionLocked: evalOpts.storageProtectionLocked,
+          passphrase: evalOpts.passphrase,
+          startedEpoch: capture.startedEpoch,
+        });
       }
       evalCtx = await evaluatePullSnapshot({ remote, ...evalOpts });
     }

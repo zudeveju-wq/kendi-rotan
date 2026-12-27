@@ -1,4 +1,8 @@
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
+import {
+  normalizeConflictResolutionChoice,
+  type DriveConflictResolutionChoice,
+} from "@/lib/backup/driveConflictResolutionPolicy";
 import { clearAllPendingLogicalSubmissions } from "@/lib/backup/driveUploadRecovery";
 import { DRIVE_LAST_BACKUP_STORAGE_KEY } from "./backupUiHelpers";
 import {
@@ -7,21 +11,35 @@ import {
   isLocalDataNewerThanBackup as evalLocalNewer,
   parseValidIsoMs,
 } from "./driveSyncFreshness";
+import {
+  DRIVE_WRITE_BRAKE_UNTIL_KEY,
+  PORTFOLIO_DELETE_UNDO_WINDOW_MS,
+  clearDriveWriteBrake as clearWriteBrakeBase,
+  engageDriveWriteBrake as engageWriteBrakeBase,
+  getDriveWriteBrakeRemainingMs,
+  isDriveWriteBrakeActive,
+  readDriveWriteBrakeUntil,
+} from "./driveWriteBrake";
 
 export {
+  DRIVE_WRITE_BRAKE_UNTIL_KEY,
+  PORTFOLIO_DELETE_UNDO_WINDOW_MS,
   evaluateDriveSyncFreshness,
   findLatestStateRecordTimestamp,
+  getDriveWriteBrakeRemainingMs,
+  isDriveWriteBrakeActive,
   parseValidIsoMs,
+  readDriveWriteBrakeUntil,
+  type DriveConflictResolutionChoice,
 };
 
 export const DRIVE_AUTO_SYNC_ENABLED_KEY = "kendi_rotan_drive_auto_sync_enabled";
 export const DRIVE_DISCONNECTED_FLAG_KEY = "kendi_rotan_drive_disconnected";
 export const DRIVE_SYNC_META_STORAGE_KEY = "kendi_rotan_drive_sync_meta_v1";
-export const DRIVE_WRITE_BRAKE_UNTIL_KEY = "kendi_rotan_drive_write_brake_until_ms";
+export const DRIVE_CONFLICT_COPY_STORAGE_KEY = "kendi_rotan_conflict_copy_v1";
 export const DRIVE_SYNC_META_EVENT = "kendi-rotan:drive-sync-meta-changed";
 export const DRIVE_AUTO_PUSH_DEBOUNCE_MS = 3000;
 export const DRIVE_PULL_THROTTLE_MS = 15_000;
-export const PORTFOLIO_DELETE_UNDO_WINDOW_MS = 15_000;
 
 export interface DriveSyncAncestorRef {
   id: string;
@@ -48,6 +66,7 @@ export interface DriveSyncMeta {
   pendingEncryptionRequest?: boolean;
   encryptionRequestSeq?: number;
   hasRemoteConflict?: boolean;
+  pendingConflictResolution?: DriveConflictResolutionChoice | null;
 }
 
 export type DriveFreshnessStatus = "remote_newer" | "local_newer" | "in_sync";
@@ -72,6 +91,7 @@ export const DEFAULT_DRIVE_SYNC_META: DriveSyncMeta = {
   pendingEncryptionRequest: false,
   encryptionRequestSeq: 0,
   hasRemoteConflict: false,
+  pendingConflictResolution: null,
 };
 
 const DEFAULT_META: DriveSyncMeta = DEFAULT_DRIVE_SYNC_META;
@@ -211,6 +231,7 @@ export function readDriveSyncMeta(): DriveSyncMeta {
       pendingEncryptionRequest: parsed.pendingEncryptionRequest === true,
       encryptionRequestSeq: typeof parsed.encryptionRequestSeq === "number" && Number.isInteger(parsed.encryptionRequestSeq) && parsed.encryptionRequestSeq >= 0 ? parsed.encryptionRequestSeq : 0,
       hasRemoteConflict: parsed.hasRemoteConflict === true,
+      pendingConflictResolution: normalizeConflictResolutionChoice(parsed.pendingConflictResolution),
     };
   } catch {
     return { ...DEFAULT_META };
@@ -248,6 +269,10 @@ export function updateDriveSyncMeta(patch: Partial<DriveSyncMeta>): DriveSyncMet
     pendingEncryptionRequest: pickBool(patch.pendingEncryptionRequest, current.pendingEncryptionRequest),
     encryptionRequestSeq: pickSeq(patch.encryptionRequestSeq, current.encryptionRequestSeq),
     hasRemoteConflict: pickBool(patch.hasRemoteConflict, current.hasRemoteConflict),
+    pendingConflictResolution:
+      patch.pendingConflictResolution !== undefined
+        ? normalizeConflictResolutionChoice(patch.pendingConflictResolution)
+        : (current.pendingConflictResolution ?? null),
   };
   const storage = safeLocalStorage();
   if (storage) {
@@ -319,6 +344,7 @@ export function resetDriveAccountSessionMeta(): DriveSyncMeta {
     e2eeEnabled: false,
     e2eeSyncPaused: false,
     hasRemoteConflict: false,
+    pendingConflictResolution: null,
   });
 }
 
@@ -338,51 +364,15 @@ export function clearDriveSyncTracking(): void {
   }
 }
 
-export function readDriveWriteBrakeUntil(): number | null {
-  const storage = safeLocalStorage();
-  if (!storage) return null;
-  const raw = storage.getItem(DRIVE_WRITE_BRAKE_UNTIL_KEY);
-  if (!raw) return null;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
-
-export function getDriveWriteBrakeRemainingMs(nowMs = Date.now()): number {
-  const until = readDriveWriteBrakeUntil();
-  if (until === null) return 0;
-  return Math.max(0, until - nowMs);
-}
-
-export function isDriveWriteBrakeActive(nowMs = Date.now()): boolean {
-  return getDriveWriteBrakeRemainingMs(nowMs) > 0;
-}
-
 export function engageDriveWriteBrake(
   durationMs = PORTFOLIO_DELETE_UNDO_WINDOW_MS,
   nowMs = Date.now(),
 ): number {
-  const until = nowMs + Math.max(0, durationMs);
-  const storage = safeLocalStorage();
-  if (storage) {
-    try {
-      storage.setItem(DRIVE_WRITE_BRAKE_UNTIL_KEY, String(until));
-      dispatchDriveSyncMetaEvent();
-    } catch {
-      // Depolama kisitliysa sessizce devam et.
-    }
-  }
-  return until;
+  return engageWriteBrakeBase(durationMs, nowMs, dispatchDriveSyncMetaEvent);
 }
 
 export function clearDriveWriteBrake(): void {
-  const storage = safeLocalStorage();
-  if (!storage) return;
-  try {
-    storage.removeItem(DRIVE_WRITE_BRAKE_UNTIL_KEY);
-    dispatchDriveSyncMetaEvent();
-  } catch {
-    // Sessizce yoksay.
-  }
+  clearWriteBrakeBase(dispatchDriveSyncMetaEvent);
 }
 
 export function isLocalDataNewerThanBackup(input: {
