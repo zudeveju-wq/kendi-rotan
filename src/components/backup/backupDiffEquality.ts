@@ -1,8 +1,6 @@
+import { toDecimal } from "@/core/finance";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import { decimalsEqual } from "./backupDiffFormatters";
-
-/** Bastaki sifir ("01") kimlik veya nottur; sayi sayilmaz, metin olarak karsilastirilir. */
-const NUMERIC_STRING_RE = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
 
 /**
  * C5: Kural tersine dondu — her kayit turunde butun alanlar karsilastirilir;
@@ -45,6 +43,68 @@ export const DIFF_IGNORED_KEYS = {
   snapshot: new Set<string>(["fingerprint"]),
 } as const;
 
+/**
+ * FARK-SAYI-METIN: Yalniz burada listelenen alanlar Decimal ile karsilastirilir.
+ * Diger metin alanlari (kimlik, not, dis islem no vb.) kirpilmis metin olarak karsilastirilir.
+ */
+export const DIFF_NUMERIC_KEYS = {
+  cashflow: new Set<string>(["amount"]),
+  holding: new Set<string>([
+    "marketValueTry",
+    "quantity",
+    "costTry",
+    "unitPrice",
+    "fxAtTradeDate",
+    "costUsdHistorical",
+  ]),
+  holdingTrade: new Set<string>(["quantity", "unitPrice", "feeAmount", "fxAtTradeDate"]),
+  corporateAction: new Set<string>([
+    "ratioNumerator",
+    "ratioDenominator",
+    "ratePct",
+    "subscriptionPrice",
+    "commission",
+    "usdTryRate",
+    "preQuantity",
+    "postQuantity",
+  ]),
+  debt: new Set<string>([
+    "remainingAmount",
+    "monthlyPayment",
+    "totalInstallments",
+    "remainingInstallments",
+    "dueDay",
+  ]),
+  termDeposit: new Set<string>(["principal", "annualGrossRate", "withholdingTaxRate"]),
+  besContract: new Set<string>([
+    "participantPrincipalTry",
+    "statePrincipalTry",
+    "pendingContributionTry",
+    "recurringPlan.amountTry",
+    "recurringPlan.dayOfMonth",
+    "recurringPlan.settlementDays",
+    "funds[].weightPercent",
+  ]),
+  besPending: new Set<string>(["amountTry", "settlementDays"]),
+  recurringTemplate: new Set<string>(["dayOfMonth", "revisions[].amount"]),
+  dividend: new Set<string>(["grossAmount", "withholdingTax", "fxRateTry"]),
+  portfolio: new Set<string>([]),
+  customCategory: new Set<string>([]),
+  quickEntry: new Set<string>([
+    "amount",
+    "quantity",
+    "unitPrice",
+    "costTry",
+    "fxAtTradeDate",
+    "costUsdHistorical",
+  ]),
+  snapshot: new Set<string>(["netWorth"]),
+} as const;
+
+const EMPTY_NUMERIC_KEYS: ReadonlySet<string> = new Set<string>();
+const NUMERIC_LITERAL_RE = /^-?\d+(?:\.\d+)?$/;
+const SINGLE_COMMA_DECIMAL_RE = /^-?\d+,\d+$/;
+
 export function isActiveRecord(item: unknown): boolean {
   if (!item || typeof item !== "object") return false;
   const rec = item as Record<string, unknown>;
@@ -57,36 +117,68 @@ function isEmptyOptional(value: unknown): boolean {
   return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
 }
 
-function isNumericComparable(value: unknown): value is string | number {
-  if (typeof value === "number") return Number.isFinite(value);
-  return typeof value === "string" && NUMERIC_STRING_RE.test(value.trim());
+function parseExactNumericString(value: unknown): string | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? String(value) : null;
+  }
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (NUMERIC_LITERAL_RE.test(trimmed)) return trimmed;
+  if (SINGLE_COMMA_DECIMAL_RE.test(trimmed)) return trimmed.replace(",", ".");
+  return null;
+}
+
+function exactDecimalsEqual(a: string, b: string): boolean {
+  try {
+    return toDecimal(a).equals(toDecimal(b));
+  } catch {
+    return false;
+  }
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-export function valuesSemanticallyEqual(a: unknown, b: unknown): boolean {
+function areObjectsEqual(
+  a: Record<string, unknown>,
+  b: Record<string, unknown>,
+  fieldPath: string,
+  numericKeys: ReadonlySet<string>,
+): boolean {
+  const keys = new Set<string>([...Object.keys(a), ...Object.keys(b)]);
+  for (const key of keys) {
+    const va = Object.hasOwn(a, key) ? a[key] : undefined;
+    const vb = Object.hasOwn(b, key) ? b[key] : undefined;
+    const nextPath = fieldPath ? `${fieldPath}.${key}` : key;
+    if (!valuesSemanticallyEqual(va, vb, nextPath, numericKeys)) return false;
+  }
+  return true;
+}
+
+export function valuesSemanticallyEqual(
+  a: unknown,
+  b: unknown,
+  fieldPath = "",
+  numericKeys: ReadonlySet<string> = EMPTY_NUMERIC_KEYS,
+): boolean {
   if (Object.is(a, b)) return true;
   if (isEmptyOptional(a) && isEmptyOptional(b)) return true;
   if ((a === false && b === undefined) || (a === undefined && b === false)) return true;
-  if (isNumericComparable(a) && isNumericComparable(b)) {
-    return decimalsEqual(a, b);
+  if (numericKeys.has(fieldPath)) {
+    const numA = parseExactNumericString(a);
+    const numB = parseExactNumericString(b);
+    if (numA !== null && numB !== null) return exactDecimalsEqual(numA, numB);
   }
   if (typeof a === "string" && typeof b === "string") {
     return a.trim() === b.trim();
   }
   if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((item, idx) => valuesSemanticallyEqual(item, b[idx]));
+    const elemPath = fieldPath ? `${fieldPath}[]` : "[]";
+    return a.length === b.length && a.every((item, idx) => valuesSemanticallyEqual(item, b[idx], elemPath, numericKeys));
   }
   if (isPlainObject(a) && isPlainObject(b)) {
-    const keys = new Set<string>([...Object.keys(a), ...Object.keys(b)]);
-    for (const key of keys) {
-      const va = Object.hasOwn(a, key) ? a[key] : undefined;
-      const vb = Object.hasOwn(b, key) ? b[key] : undefined;
-      if (!valuesSemanticallyEqual(va, vb)) return false;
-    }
-    return true;
+    return areObjectsEqual(a, b, fieldPath, numericKeys);
   }
   return false;
 }
@@ -95,6 +187,7 @@ export function areRecordsSemanticallyEqual<T extends object>(
   a: T,
   b: T,
   ignoredKeys: ReadonlySet<string>,
+  numericKeys: ReadonlySet<string> = EMPTY_NUMERIC_KEYS,
 ): boolean {
   const recA = a as unknown as Record<string, unknown>;
   const recB = b as unknown as Record<string, unknown>;
@@ -103,7 +196,7 @@ export function areRecordsSemanticallyEqual<T extends object>(
     if (ignoredKeys.has(key)) continue;
     const va = Object.hasOwn(recA, key) ? recA[key] : undefined;
     const vb = Object.hasOwn(recB, key) ? recB[key] : undefined;
-    if (!valuesSemanticallyEqual(va, vb)) return false;
+    if (!valuesSemanticallyEqual(va, vb, key, numericKeys)) return false;
   }
   return true;
 }
@@ -113,7 +206,7 @@ export function areRecordsSemanticallyEqual<T extends object>(
  * marketValueTry yalniz updatedAt da degismisse (elle deger duzenlemesi) fark sayilir.
  */
 export function areHoldingsSemanticallyEqual(a: HoldingRecord, b: HoldingRecord): boolean {
-  if (!areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.holding)) {
+  if (!areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.holding, DIFF_NUMERIC_KEYS.holding)) {
     return false;
   }
   const valueDiffers = !decimalsEqual(a.marketValueTry, b.marketValueTry);

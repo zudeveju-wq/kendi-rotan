@@ -6,6 +6,9 @@ import {
   calculateHistoricalUsdCost,
   calculateSavingsRate,
 } from "@/core/finance";
+import { checkFileSizes, type FileSizeException } from "../scripts/karmasiklik/dosyaBoyu";
+import { readJsonFile } from "../scripts/karmasiklik/ortak";
+import { BASELINE_FILES } from "../scripts/karmasiklik/sinirDosyalari";
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -80,17 +83,13 @@ describe("Mimari Anayasa Kurallari", () => {
     }
   });
 
-  it("tum kaynak, test ve betik dosyalari <= 400 satirdir", () => {
-    const files = [
-      ...collectFiles("src", new Set([".ts", ".tsx"])),
-      ...collectFiles("tests", new Set([".ts", ".tsx"])),
-      ...collectFiles("scripts", new Set([".py", ".ps1", ".ts"])),
-    ];
-
-    for (const file of files) {
-      const lineCount = fs.readFileSync(file, "utf8").split(/\r?\n/).length;
-      expect(lineCount, `${path.relative(ROOT, file)} 400 satiri asti (${lineCount})`).toBeLessThanOrEqual(400);
-    }
+  it("tum kaynak, test, e2e, cron ve betik dosyalari <= 400 satirdir (istisna listesi ile)", () => {
+    const exceptions = readJsonFile<FileSizeException[]>(
+      path.join(ROOT, BASELINE_FILES.fileSizeExceptions),
+    );
+    const result = checkFileSizes(ROOT, exceptions);
+    expect(result.scannedFiles).toBeGreaterThan(0);
+    expect(result.violations, result.violations.join("\n")).toEqual([]);
   });
 
   it("src/ icinde onRestoreRef.current( cagrisi yalnizca tek kapida (driveRestoreGate.ts) bulunur", () => {

@@ -1,0 +1,8 @@
+{
+  "minLines": 10,
+  "minTokens": 70,
+  "format": ["typescript", "tsx"],
+  "reporters": ["json"],
+  "silent": true,
+  "absolute": false
+}

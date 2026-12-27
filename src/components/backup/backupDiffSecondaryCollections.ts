@@ -9,7 +9,11 @@ import type {
 import type { CustomCashflowCategory } from "@/components/fire/customCashflowCategories";
 import type { QuickEntryRecord } from "@/components/dashboard/recordTypes";
 import { diffByKey, type DiffAccumulator } from "./backupDiffCollections";
-import { areRecordsSemanticallyEqual, DIFF_IGNORED_KEYS } from "./backupDiffEquality";
+import {
+  areRecordsSemanticallyEqual,
+  DIFF_IGNORED_KEYS,
+  DIFF_NUMERIC_KEYS,
+} from "./backupDiffEquality";
 import {
   formatBesContractSummary,
   formatBesPendingSummary,
@@ -42,7 +46,7 @@ export function diffBesCollections(
     curContracts,
     tgtContracts,
     (c) => c.id,
-    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.besContract),
+    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.besContract, DIFF_NUMERIC_KEYS.besContract),
     (c) => {
       const s = formatBesContractSummary(c);
       return {
@@ -75,7 +79,7 @@ export function diffBesCollections(
     curPending,
     tgtPending,
     (p) => p.id,
-    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.besPending),
+    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.besPending, DIFF_NUMERIC_KEYS.besPending),
     (p) => {
       const s = formatBesPendingSummary(p, allContracts);
       return {
@@ -126,7 +130,7 @@ export function diffSecondaryCollections(
     params.curTemplates,
     params.tgtTemplates,
     (t) => t.id,
-    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.recurringTemplate),
+    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.recurringTemplate, DIFF_NUMERIC_KEYS.recurringTemplate),
     (t) => {
       const s = formatRecurringTemplateSummary(t);
       return {
@@ -159,7 +163,7 @@ export function diffSecondaryCollections(
     params.curDividends,
     params.tgtDividends,
     (d) => d.id,
-    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.dividend),
+    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.dividend, DIFF_NUMERIC_KEYS.dividend),
     (d) => {
       const s = formatDividendSummary(d);
       return {
@@ -244,7 +248,7 @@ export function diffSecondaryCollections(
     params.curQuickEntries,
     params.tgtQuickEntries,
     (q) => q.id,
-    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.quickEntry),
+    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.quickEntry, DIFF_NUMERIC_KEYS.quickEntry),
     (q) => {
       const s = formatQuickEntrySummary(q);
       return {
@@ -277,7 +281,7 @@ export function diffSecondaryCollections(
     params.curSnapshots,
     params.tgtSnapshots,
     (s) => s.month,
-    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.snapshot),
+    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.snapshot, DIFF_NUMERIC_KEYS.snapshot),
     (s) => {
       const f = formatSnapshotSummary(s);
       return {

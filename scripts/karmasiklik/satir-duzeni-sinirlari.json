@@ -1,0 +1,334 @@
+{
+  "e2e/gorsel-ust-cubuk-ve-kontrast.spec.ts": {
+    "maxLen": 1,
+    "maxStatementsPerLine": 0
+  },
+  "src/components/backup/DriveAndFileBackupCard.tsx": {
+    "maxLen": 1,
+    "maxStatementsPerLine": 0
+  },
+  "src/components/backup/driveAutoSyncEngine.ts": {
+    "maxLen": 1,
+    "maxStatementsPerLine": 0
+  },
+  "src/components/backup/driveAutoSyncState.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 2
+  },
+  "src/components/backup/driveBackupIntentRunner.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 1
+  },
+  "src/components/backup/useDriveAndFileBackup.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 1
+  },
+  "src/components/backup/useDriveAutoSync.ts": {
+    "maxLen": 1,
+    "maxStatementsPerLine": 3
+  },
+  "src/components/dashboard/OverviewRecentRecordsCard.tsx": {
+    "maxLen": 1,
+    "maxStatementsPerLine": 0
+  },
+  "src/components/dashboard/recordLifecycle.ts": {
+    "maxLen": 2,
+    "maxStatementsPerLine": 0
+  },
+  "src/components/entry/BulkAssetEntryForm.tsx": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 3
+  },
+  "src/components/entry/SimpleCsvImportPanel.tsx": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 2
+  },
+  "src/components/fire/CashflowAddSheet.tsx": {
+    "maxLen": 1,
+    "maxStatementsPerLine": 0
+  },
+  "src/components/portfolio/BesContractModal.tsx": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 2
+  },
+  "src/components/portfolio/CustomPortfolioBar.tsx": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 1
+  },
+  "src/components/portfolio/PortfolioManagerCard.tsx": {
+    "maxLen": 9,
+    "maxStatementsPerLine": 11
+  },
+  "src/components/portfolio/TradeEntryBesTab.tsx": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 1
+  },
+  "src/components/portfolio/TradeEntrySingleForm.tsx": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 1
+  },
+  "src/core/crypto/argon2id.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 11
+  },
+  "src/core/security/csp.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 6
+  },
+  "tests/bekleme-noktasi-benimseme.test.ts": {
+    "maxLen": 1,
+    "maxStatementsPerLine": 74
+  },
+  "tests/bekleme-sonrasi-yazma-ve-otomatik-esitleme.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 20
+  },
+  "tests/bes-v2-arayuz.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 13
+  },
+  "tests/bes-yila-gore-arayuz-ve-saat.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 1
+  },
+  "tests/demo-kaldirma-gocu.test.ts": {
+    "maxLen": 1,
+    "maxStatementsPerLine": 10
+  },
+  "tests/demo-kaldirma-kanca-korumasi.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 7
+  },
+  "tests/depolama-koruma-kilidi-ek5.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 14
+  },
+  "tests/depolama-koruma-kilidi-ek6.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 20
+  },
+  "tests/drive-ardisik-surum-zinciri.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 5
+  },
+  "tests/drive-dal-cozum-cihaz-kopyasi.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 2
+  },
+  "tests/drive-dal-cozum-duran-islem.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 16
+  },
+  "tests/drive-dal-cozum-kanca.test.ts": {
+    "maxLen": 1,
+    "maxStatementsPerLine": 0
+  },
+  "tests/drive-devam-duzeltme-senkron.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 7
+  },
+  "tests/drive-devam-duzeltme-tur2.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 12
+  },
+  "tests/drive-devam-duzeltme-ui.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 17
+  },
+  "tests/drive-devam-ek1-akis.test.ts": {
+    "maxLen": 1,
+    "maxStatementsPerLine": 15
+  },
+  "tests/drive-devam-ek1-koruma.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 8
+  },
+  "tests/drive-devam-ek10-k1.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 4
+  },
+  "tests/drive-devam-ek10-k2.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 14
+  },
+  "tests/drive-devam-ek10-koruma.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 1
+  },
+  "tests/drive-devam-ek2.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 8
+  },
+  "tests/drive-devam-ek3.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 3
+  },
+  "tests/drive-devam-ek4.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 7
+  },
+  "tests/drive-devam-ek5-auth.test.ts": {
+    "maxLen": 1,
+    "maxStatementsPerLine": 24
+  },
+  "tests/drive-devam-ek5-sync.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 8
+  },
+  "tests/drive-devam-ek6.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 23
+  },
+  "tests/drive-devam-ek7-k1.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 11
+  },
+  "tests/drive-devam-ek7-k2.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 14
+  },
+  "tests/drive-devam-ek7-k3.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 9
+  },
+  "tests/drive-devam-kanca-ek.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 9
+  },
+  "tests/drive-devam-kanca.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 4
+  },
+  "tests/drive-ek8/funcScenarioRunner.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 1
+  },
+  "tests/drive-ek8/funcScenarioSteps.ts": {
+    "maxLen": 2,
+    "maxStatementsPerLine": 9
+  },
+  "tests/drive-ek8/hookScenarioRunner.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 30
+  },
+  "tests/drive-geri-alma-ek-kanitlar.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 5
+  },
+  "tests/drive-geri-alma-otomatik-gonderim.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 5
+  },
+  "tests/drive-geri-alma-ve-yeniden-yedekleme.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 4
+  },
+  "tests/drive-ve-dosya-yedekleme-arayuzu.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 15
+  },
+  "tests/engellenen-yazma-bildirimi.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 5
+  },
+  "tests/eski-sekme-yazma-kilidi.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 2
+  },
+  "tests/faz15d-gercek-portfoy-egrisi.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 3
+  },
+  "tests/helpers/yedekFarkArayuzHarness.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 1
+  },
+  "tests/kasa-iki-mod-ve-durum-rozeti.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 2
+  },
+  "tests/kasa-mod-b-gecikmis-basari-ve-rozet.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 8
+  },
+  "tests/kasa-zarfi-v2-gecis-ve-oturum.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 2
+  },
+  "tests/main-bug-taramasi-regresyon.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 13
+  },
+  "tests/otomatik-drive-senkron-ve-koruma.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 11
+  },
+  "tests/portfoy-egrisi-hesaplama-tutarliligi.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 10
+  },
+  "tests/sekmeler-arasi-aninda-ve-yukleme.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 16
+  },
+  "tests/sekmeler-arasi-bos-yazma.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 8
+  },
+  "tests/sekmeler-arasi-yedek-benimseme.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 20
+  },
+  "tests/surum-algilama-ek1.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 28
+  },
+  "tests/surum-algilama-ek2-drive-ve-yollar.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 25
+  },
+  "tests/surum-algilama-ek2.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 12
+  },
+  "tests/surum-algilama-ek3.test.ts": {
+    "maxLen": 4,
+    "maxStatementsPerLine": 48
+  },
+  "tests/surum-algilama-ek4.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 6
+  },
+  "tests/surum-algilama.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 2
+  },
+  "tests/tum-verileri-temizle-depo-dolu.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 5
+  },
+  "tests/tum-verileri-temizle.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 4
+  },
+  "tests/yedek-fark-ek2-arayuz.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 11
+  },
+  "tests/yedek-fark-ek2-kilit-ve-c2.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 37
+  },
+  "tests/yedek-fark-onizleme-ve-soru.test.ts": {
+    "maxLen": 5,
+    "maxStatementsPerLine": 17
+  },
+  "tests/yedek-kopya-omru-ve-kota.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 2
+  },
+  "tests/yonlendirme-parmak-izi-koruma.test.ts": {
+    "maxLen": 0,
+    "maxStatementsPerLine": 19
+  }
+}

@@ -18,6 +18,7 @@ import {
   areHoldingsSemanticallyEqual,
   areRecordsSemanticallyEqual,
   DIFF_IGNORED_KEYS,
+  DIFF_NUMERIC_KEYS,
   isActiveRecord,
 } from "./backupDiffEquality";
 import {
@@ -85,7 +86,7 @@ export function diffCashflows(
     current,
     target,
     (c) => c.id,
-    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.cashflow),
+    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.cashflow, DIFF_NUMERIC_KEYS.cashflow),
     (cf) => {
       const f = formatCashflowLabel(cf, allCategories);
       return {
@@ -138,7 +139,7 @@ function diffHoldingTradesAndActions(
     curTrades,
     tgtTrades,
     (x) => `${x.holdingId}:${x.trade.id}`,
-    (a, b) => areRecordsSemanticallyEqual(a.trade, b.trade, DIFF_IGNORED_KEYS.holdingTrade),
+    (a, b) => areRecordsSemanticallyEqual(a.trade, b.trade, DIFF_IGNORED_KEYS.holdingTrade, DIFF_NUMERIC_KEYS.holdingTrade),
     (x) => {
       const s = formatTradeSummary(x.symbol, x.trade);
       return {
@@ -172,7 +173,7 @@ function diffHoldingTradesAndActions(
     curActions,
     tgtActions,
     (x) => `${x.holdingId}:${x.action.id}`,
-    (a, b) => areRecordsSemanticallyEqual(a.action, b.action, DIFF_IGNORED_KEYS.corporateAction),
+    (a, b) => areRecordsSemanticallyEqual(a.action, b.action, DIFF_IGNORED_KEYS.corporateAction, DIFF_NUMERIC_KEYS.corporateAction),
     (x) => {
       const s = formatCorporateActionSummary(x.symbol, x.action);
       return {
@@ -250,7 +251,7 @@ export function diffDebtsAndTermDeposits(
     curDebts,
     tgtDebts,
     (d) => d.id,
-    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.debt),
+    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.debt, DIFF_NUMERIC_KEYS.debt),
     (d) => {
       const s = formatDebtSummary(d);
       return {
@@ -283,7 +284,7 @@ export function diffDebtsAndTermDeposits(
     curTermDeposits,
     tgtTermDeposits,
     (td) => td.id,
-    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.termDeposit),
+    (a, b) => areRecordsSemanticallyEqual(a, b, DIFF_IGNORED_KEYS.termDeposit, DIFF_NUMERIC_KEYS.termDeposit),
     (td) => {
       const s = formatTermDepositSummary(td);
       return {

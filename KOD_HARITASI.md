@@ -28,7 +28,16 @@
 - `scripts/gizli_anahtar_tara.py` (289 satir): `main`
 - `scripts/istatistik_sorgula.ps1` (128 satir): _sembol yok_
 - `scripts/kalite_kapisi.ps1` (69 satir): _sembol yok_
-- `scripts/kanca_koruma.py` (153 satir): `main`
+- `scripts/kanca_koruma.py` (175 satir): `main`
+- `scripts/karmasiklik/dosyaBoyu.ts` (129 satir): `DEFAULT_MAX_FILE_LINES`, `HARD_MAX_FILE_LINES`, `FileSizeException`, `FileSizeTarget`, `FILE_SIZE_TARGETS`, `FileSizeCheckResult`, `checkFileSizes`
+- `scripts/karmasiklik/guncelle.ts` (29 satir): _sembol yok_
+- `scripts/karmasiklik/karmasiklikOlcum.ts` (160 satir): `MAX_NEW_COMPLEXITY`, `UPDATE_CMD`, `ComplexityMeasurement`, `parseComplexityValue`, `extractComplexityValuesFromResult`, `measureComplexity`, `checkComplexity`, `lowerComplexityBaseline`
+- `scripts/karmasiklik/klasorBaglari.ts` (78 satir): `FolderPairsMeasurement`, `measureFolderPairs`, `checkFolderPairs`, `lowerFolderPairsBaseline`
+- `scripts/karmasiklik/kopyaKod.ts` (111 satir): `DuplicateBaseline`, `DuplicateMeasurement`, `measureDuplicates`, `checkDuplicates`, `lowerDuplicatesBaseline`
+- `scripts/karmasiklik/madge.d.ts` (16 satir): _sembol yok_
+- `scripts/karmasiklik/ortak.ts` (46 satir): `normalizeRelPath`, `countLines`, `collectFilesWithExt`, `readJsonFile`, `writeJsonFile`, `assertPositiveScan`
+- `scripts/karmasiklik/satirDuzeni.ts` (145 satir): `MAX_LINE_LENGTH`, `FileLineCounts`, `LineRulesMeasurement`, `measureLineRules`, `checkLineRules`, `lowerLineRulesBaseline`
+- `scripts/karmasiklik/sinirDosyalari.ts` (96 satir): `BASELINE_FILES`, `UpdateBaselineInput`, `UpdateBaselineResult`, `applyMonotonicBaselineUpdate`, `runBaselineUpdate`
 - `scripts/kod_haritasi_uret.py` (97 satir): `harita_uret`, `main`
 - `src/app/.well-known/assetlinks.json/assetLinksService.ts` (46 satir): `DigitalAssetLinkStatement`, `buildAssetLinksPayload`
 - `src/app/.well-known/assetlinks.json/route.ts` (19 satir): `dynamic`, `GET`
@@ -63,13 +72,13 @@
 - `src/components/backup/RestoreDiffList.tsx` (219 satir): `RestoreDiffListProps`, `RestoreDiffList`
 - `src/components/backup/RestorePreviewConfirmCard.tsx` (132 satir): `RestorePreviewConfirmCardProps`, `RestorePreviewConfirmCard`
 - `src/components/backup/VaultRecoverySetupPreview.tsx` (194 satir): `VaultRecoverySetupPreviewProps`, `VaultRecoverySetupPreview`
-- `src/components/backup/backupDiffCollections.ts` (313 satir): `DiffAccumulator`, `diffByKey`, `diffCashflows`, `diffHoldings`, `diffDebtsAndTermDeposits`
+- `src/components/backup/backupDiffCollections.ts` (314 satir): `DiffAccumulator`, `diffByKey`, `diffCashflows`, `diffHoldings`, `diffDebtsAndTermDeposits`
 - `src/components/backup/backupDiffEngine.ts` (262 satir): `computeBackupStateDiff`
-- `src/components/backup/backupDiffEquality.ts` (122 satir): `DIFF_IGNORED_KEYS`, `isActiveRecord`, `valuesSemanticallyEqual`, `areRecordsSemanticallyEqual`, `areHoldingsSemanticallyEqual`
+- `src/components/backup/backupDiffEquality.ts` (215 satir): `DIFF_IGNORED_KEYS`, `DIFF_NUMERIC_KEYS`, `isActiveRecord`, `valuesSemanticallyEqual`, `areRecordsSemanticallyEqual`, `areHoldingsSemanticallyEqual`
 - `src/components/backup/backupDiffFieldChanges.ts` (385 satir): `DiffNameContext`, `describeCashflowChanges`, `describeHoldingChanges`, `describeTradeChanges`, `describeCorporateActionChanges`, `describeDebtChanges`, `describeTermDepositChanges`, `describeBesContractChanges`, `describeBesPendingChanges`, `describeTemplateChanges`, `describeDividendChanges`, `describePortfolioChanges`, `describeCategoryChanges`, `describeQuickEntryChanges`, `describeBesBasketChanges`, `describeFireSettingsChanges`, `describeBesSettingsChanges`
 - `src/components/backup/backupDiffFieldValues.ts` (102 satir): `FieldSpec`, `text`, `yesNo`, `percent`, `money`, `unitPrice`, `quantity`, `describeMonthListChange`, `dateText`, `compareFields`
 - `src/components/backup/backupDiffFormatters.ts` (244 satir): `BES_PENDING_STATUS_LABELS`, `CORPORATE_ACTION_LABELS`, `portfolioTypeLabel`, `normalizeDecimalForDiff`, `decimalsEqual`, `formatCashflowLabel`, `formatHoldingSummary`, `formatTradeSummary`, `formatCorporateActionSummary`, `formatDebtSummary`, `formatTermDepositSummary`, `formatBesContractSummary`, `formatBesPendingSummary`, `formatRecurringTemplateSummary`, `formatDividendSummary`, `formatPortfolioSummary`, `formatQuickEntrySummary`, `formatSnapshotSummary`, `formatFundsText`, `formatBesBasketText`
-- `src/components/backup/backupDiffSecondaryCollections.ts` (306 satir): `diffBesCollections`, `diffSecondaryCollections`
+- `src/components/backup/backupDiffSecondaryCollections.ts` (310 satir): `diffBesCollections`, `diffSecondaryCollections`
 - `src/components/backup/backupDiffTypes.ts` (61 satir): `BackupDiffEntityKind`, `BackupDiffAmountValue`, `BackupDiffFieldValue`, `BackupDiffFieldChange`, `BackupDiffEntry`, `BackupDiffResult`
 - `src/components/backup/backupUiHelpers.ts` (284 satir): `DRIVE_LAST_BACKUP_STORAGE_KEY`, `DRIVE_PENDING_INTENT_STORAGE_KEY`, `STORAGE_QUOTA_RESTORE_WARNING`, `DrivePendingIntent`, `PendingDriveIntentRecord`, `VerifiedDriveWriteBaseline`, `PendingRestorePreview`, `readLastDriveBackupAt`, `writeLastDriveBackupAt`, `savePendingDriveIntent`, `clearPendingDriveIntent`, `consumePendingDriveIntentRecord`, `consumePendingDriveIntent`, `formatBackupDateTimeTr`, `formatBackupErrorMessage`, `resolveFileExportFeedback`, `buildSystemBrowserSettingsUrl`
 - `src/components/backup/driveAutoSyncEngine.ts` (342 satir): `canAutoPushState`, `DriveAutoPushResult`, `runDriveAutoPush`, `runDriveSmartPullCheck`
@@ -632,6 +641,8 @@
 - `tests/kalici-islem-ekle.test.ts` (187 satir): _sembol yok_
 - `tests/kara-kutu-ve-geri-bildirim.test.ts` (383 satir): _sembol yok_
 - `tests/karisik-para-birimi-islem-ve-duzenleme.test.ts` (384 satir): _sembol yok_
+- `tests/karmasiklik-freni-sentetik.test.ts` (313 satir): _sembol yok_
+- `tests/karmasiklik-freni.test.ts` (70 satir): _sembol yok_
 - `tests/kasa-iki-mod-ve-durum-rozeti.test.ts` (366 satir): _sembol yok_
 - `tests/kasa-mod-b-duzeltme-1.test.ts` (293 satir): _sembol yok_
 - `tests/kasa-mod-b-gecikmis-basari-ve-rozet.test.ts` (352 satir): _sembol yok_
@@ -649,7 +660,7 @@
 - `tests/kr03-tasima-esdegerligi.test.ts` (306 satir): _sembol yok_
 - `tests/kullanici-akislari-ve-onay-zirhi.test.ts` (300 satir): _sembol yok_
 - `tests/main-bug-taramasi-regresyon.test.ts` (337 satir): _sembol yok_
-- `tests/mimari-kurallar.test.ts` (215 satir): _sembol yok_
+- `tests/mimari-kurallar.test.ts` (214 satir): _sembol yok_
 - `tests/mobil-header-ve-drive-senkron-cila.test.ts` (230 satir): _sembol yok_
 - `tests/oauth21-pkce-e2ee-guvenlik.test.ts` (382 satir): _sembol yok_
 - `tests/odeme-ilerleme-ve-gizlilik.test.ts` (333 satir): _sembol yok_
@@ -725,8 +736,9 @@
 - `tests/yedek-fark-alan-ve-gizlilik.test.ts` (118 satir): _sembol yok_
 - `tests/yedek-fark-ek2-arayuz.test.ts` (202 satir): _sembol yok_
 - `tests/yedek-fark-ek2-kilit-ve-c2.test.ts` (291 satir): _sembol yok_
-- `tests/yedek-fark-motoru.test.ts` (194 satir): _sembol yok_
+- `tests/yedek-fark-motoru.test.ts` (243 satir): _sembol yok_
 - `tests/yedek-fark-onizleme-ve-soru.test.ts` (395 satir): _sembol yok_
+- `tests/yedek-fark-sayisal-alanlar.test.ts` (121 satir): _sembol yok_
 - `tests/yedek-fark-tablo.test.ts` (370 satir): _sembol yok_
 - `tests/yedek-kopya-omru-ve-kota.test.ts` (392 satir): _sembol yok_
 - `tests/yonlendirme-donusu-geri-yukleme.test.ts` (363 satir): _sembol yok_

@@ -72,7 +72,7 @@ Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, re
 
 ## Çalışma Disiplini
 1. Tüm işleri özellik dalında yap; `main` dalına doğrudan commit veya force-push atma.
-2. Her kaynak, test ve betik dosyasını `<= 400` satırda tut (`KOD_HARITASI.md` hariç); sınırı aşan dosyayı modüllere böl.
+2. Her kaynak, test, `e2e`, `cron` ve betik dosyasını `<= 400` satırda tut (`KOD_HARITASI.md` hariç; kayıtlı istisna `<= 500`); sınırı aşan dosyayı modüllere böl.
 3. `.env*`, gizli anahtar veya canlı bağlantı bilgisi üretme, okuma veya commit etme.
 4. Geçici çalışma klasörü `.work/` git tarafından takip edilmez (`.gitignore` altında kilitlidir).
 5. `.\scripts\kalite_kapisi.ps1` ve CI kapısı yeşil yanmadan görevi tamamlanmış sayma.

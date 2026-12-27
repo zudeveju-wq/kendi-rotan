@@ -191,4 +191,53 @@ describe("KR-DRIVE-FARK-01 — Fark Motoru Kabul Testleri (L1, L3, L4)", () => {
     expect(diff.otherChanges).toHaveLength(0);
     expect(diff.unchangedCount).toBeGreaterThan(0);
   });
+
+  it("K8: sayısal karşılaştırma yalnız izinli alanlarda Decimal kullanır; kimlik ve not kırpılmış metin olarak karşılaştırılır", () => {
+    const base = makeRichState();
+    const holding = base.holdings[0]!;
+    const trade = holding.trades![0]!;
+    const besc = base.besContracts![0]!;
+
+    // 1) dis islem no "1" -> "1.0": metin alani, fark var
+    const extDiff = computeBackupStateDiff(
+      { ...base, holdings: [{ ...holding, trades: [{ ...trade, externalId: "1" }] }] },
+      { ...base, holdings: [{ ...holding, trades: [{ ...trade, externalId: "1.0" }] }] },
+    );
+    expect(extDiff.changed.some((e) => e.key === "trade:h-1:tr-1"), "externalId 1->1.0").toBe(true);
+
+    // 2) not "1" -> "1.0": metin alani, fark var
+    const noteDiff = computeBackupStateDiff(
+      { ...base, cashflows: [{ ...base.cashflows[0]!, note: "1" }] },
+      { ...base, cashflows: [{ ...base.cashflows[0]!, note: "1.0" }] },
+    );
+    expect(noteDiff.changed.some((e) => e.key === "cashflow:cf-1"), "note 1->1.0").toBe(true);
+
+    // 3) komisyon "01.00" -> "1.00": sayisal alan, fark yok
+    const feeDiff = computeBackupStateDiff(
+      { ...base, holdings: [{ ...holding, trades: [{ ...trade, feeAmount: "01.00" }] }] },
+      { ...base, holdings: [{ ...holding, trades: [{ ...trade, feeAmount: "1.00" }] }] },
+    );
+    expect(feeDiff.hasVisibleChanges, "feeAmount 01.00->1.00").toBe(false);
+
+    // 4) adet "1" -> "1.0": sayisal alan, fark yok
+    const qtyDiff = computeBackupStateDiff(
+      { ...base, holdings: [{ ...holding, trades: [{ ...trade, quantity: "1" }] }] },
+      { ...base, holdings: [{ ...holding, trades: [{ ...trade, quantity: "1.0" }] }] },
+    );
+    expect(qtyDiff.hasVisibleChanges, "quantity 1->1.0").toBe(false);
+
+    // 5) ic ice tutar "100" -> "100.00": sayisal alan, fark yok
+    const nestedDiff = computeBackupStateDiff(
+      { ...base, besContracts: [{ ...besc, recurringPlan: { ...besc.recurringPlan, amountTry: "100" } }] },
+      { ...base, besContracts: [{ ...besc, recurringPlan: { ...besc.recurringPlan, amountTry: "100.00" } }] },
+    );
+    expect(nestedDiff.hasVisibleChanges, "recurringPlan.amountTry 100->100.00").toBe(false);
+
+    // 6) tutar "100" -> "100.01": sayisal alan, fark var
+    const amtDiff = computeBackupStateDiff(
+      { ...base, cashflows: [{ ...base.cashflows[0]!, amount: "100" }] },
+      { ...base, cashflows: [{ ...base.cashflows[0]!, amount: "100.01" }] },
+    );
+    expect(amtDiff.changed.some((e) => e.key === "cashflow:cf-1"), "amount 100->100.01").toBe(true);
+  });
 });

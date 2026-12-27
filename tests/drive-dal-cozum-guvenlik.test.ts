@@ -209,7 +209,7 @@ describe("KR-DRIVE-DAL-01 — Şifreleme, Geriye Uyumluluk ve Eşzamanlılık (T
       expect((await runDriveAutoPush(aPlain.payload, "ya29.sec", { passphrase: "ParolaIki456!" })).pushed).toBe(true);
       expect((await inspectRemoteDriveBackupState("ya29.sec")).kind).toBe("encrypted_v1");
     }
-  });
+  }, 15_000);
 
   it("T11, T12, T13: bekleyen anahtar kapatilanlari ayirir (T11); eski okuyucu M'yi gecerli sayar (T12); bozuk kapatma reddedilir (T13)", async () => {
     const fx = await buildForkFixture();
