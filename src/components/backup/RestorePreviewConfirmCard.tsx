@@ -1,14 +1,21 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
+import {
+  createDefaultState,
+  type StoredAppState,
+} from "@/components/dashboard/portfolioStoreDefaults";
 import { useRegisterOpenUi } from "@/components/ui/openUiGuardSignal";
+import { computeBackupStateDiff } from "./backupDiffEngine";
 import {
   formatBackupDateTimeTr,
   type PendingRestorePreview,
 } from "./backupUiHelpers";
+import { RestoreDiffList } from "./RestoreDiffList";
 
 export interface RestorePreviewConfirmCardProps {
   preview: PendingRestorePreview;
+  currentState?: StoredAppState;
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -20,6 +27,7 @@ export interface RestorePreviewConfirmCardProps {
  */
 export function RestorePreviewConfirmCard({
   preview,
+  currentState,
   busy = false,
   onConfirm,
   onCancel,
@@ -33,6 +41,17 @@ export function RestorePreviewConfirmCard({
         : "Yedek dosyası (.json)";
 
   const { summary } = preview;
+  const diffResult = useMemo(() => {
+    try {
+      const diff = computeBackupStateDiff(
+        currentState ?? createDefaultState(),
+        preview.envelope.payload,
+      );
+      return { ok: true as const, diff };
+    } catch {
+      return { ok: false as const, diff: null };
+    }
+  }, [currentState, preview.envelope.payload]);
 
   return (
     <div
@@ -40,7 +59,7 @@ export function RestorePreviewConfirmCard({
       aria-modal="false"
       aria-label="Geri yükleme önizleme ve onay"
       data-testid="backup-restore-preview"
-      className="rounded-lg border border-amber-300 bg-amber-50 p-4 space-y-3"
+      className="rounded-lg border border-amber-300 bg-amber-50 p-4 space-y-3 min-w-0"
     >
       <div className="space-y-1">
         <p className="text-sm font-semibold text-slate-900">
@@ -70,38 +89,23 @@ export function RestorePreviewConfirmCard({
         </div>
       ) : null}
 
-      <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-        <div className="rounded-md border border-slate-200 bg-white px-2.5 py-2 sm:col-span-2">
-          <dt className="text-slate-500">Yedek Tarihi</dt>
-          <dd data-testid="restore-preview-date" className="font-semibold text-slate-900 kr-tabular">
-            {formatBackupDateTimeTr(summary.exportedAt)}
-          </dd>
-        </div>
-        <div className="rounded-md border border-slate-200 bg-white px-2.5 py-2">
-          <dt className="text-slate-500">Portföy</dt>
-          <dd data-testid="restore-preview-portfolios" className="font-semibold text-slate-900 kr-tabular">
-            {summary.portfolioCount}
-          </dd>
-        </div>
-        <div className="rounded-md border border-slate-200 bg-white px-2.5 py-2">
-          <dt className="text-slate-500">Varlık</dt>
-          <dd data-testid="restore-preview-assets" className="font-semibold text-slate-900 kr-tabular">
-            {summary.assetCount}
-          </dd>
-        </div>
-        <div className="rounded-md border border-slate-200 bg-white px-2.5 py-2">
-          <dt className="text-slate-500">İşlem</dt>
-          <dd data-testid="restore-preview-trades" className="font-semibold text-slate-900 kr-tabular">
-            {summary.tradeCount}
-          </dd>
-        </div>
-        <div className="rounded-md border border-slate-200 bg-white px-2.5 py-2">
-          <dt className="text-slate-500">Gelir / Gider</dt>
-          <dd data-testid="restore-preview-cashflows" className="font-semibold text-slate-900 kr-tabular">
-            {summary.cashflowCount}
-          </dd>
-        </div>
-      </dl>
+      <div className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs">
+        <span className="text-slate-500">Yedek Tarihi: </span>
+        <span data-testid="restore-preview-date" className="font-semibold text-slate-900 kr-tabular">
+          {formatBackupDateTimeTr(summary.exportedAt)}
+        </span>
+      </div>
+
+      {diffResult.ok && diffResult.diff ? (
+        <RestoreDiffList diff={diffResult.diff} mode="preview" />
+      ) : (
+        <p
+          data-testid="restore-diff-unreadable"
+          className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
+        >
+          Yedek içeriği doğrulanamadığı için kayıt farkı gösterilemiyor.
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <button

@@ -37,7 +37,7 @@ import {
   isDriveAutoPushHeldAfterClear,
 } from "./driveClearHold";
 import { computeDriveSyncContentFingerprint, isDriveSessionStampValid, toVersionRefs } from "./driveContinueHelpers";
-import { lockDriveSessionPassphrase } from "./driveSessionMemory";
+import { getDriveSessionLockSeq, lockDriveSessionPassphrase } from "./driveSessionMemory";
 import { prepareVersionedDriveUpload } from "./driveVersionedWriteHelper";
 
 export {
@@ -49,6 +49,7 @@ export {
 export type DriveRestoreOutcome =
   | {
       kind: "immediate";
+      mode: "standard_plain" | "encrypted_v1";
       envelope: BackupEnvelope;
       remoteFileId?: string | null;
       remoteModifiedTime?: string | null;
@@ -57,6 +58,7 @@ export type DriveRestoreOutcome =
     }
   | {
       kind: "preview";
+      mode: "standard_plain" | "encrypted_v1";
       preview: PendingRestorePreview;
       previousVersions?: DriveVersionSummary[];
     }
@@ -258,6 +260,7 @@ export async function resolveDriveRestoreOutcome(
     fromConflict?: boolean;
     conflictHeadsSnapshot?: DriveVersionSummary[];
     forcePreview?: boolean;
+    startedLockSeq?: number;
   } = {},
 ): Promise<DriveRestoreOutcome> {
   const startedEpoch = readDriveSyncMeta().syncSessionEpoch ?? 0;
@@ -320,18 +323,26 @@ export async function resolveDriveRestoreOutcome(
     }
     throw error;
   }
+  const resolvedMode: "standard_plain" | "encrypted_v1" = capturedMode ?? "standard_plain";
   const remoteModifiedTime = capturedModifiedTime ?? envelope.exportedAt;
   const remoteChecksum = capturedChecksum ?? envelope.checksumSha256;
   const summary = summarizeBackupEnvelope(envelope);
-  finalizeRestoreSessionMeta(
-    startedEpoch,
-    Boolean(capturedMode === "encrypted_v1" || writeBaseline?.hasEncryptedHistory),
-  );
+  const lockedDuringEncryptedRestore =
+    resolvedMode === "encrypted_v1" &&
+    options.startedLockSeq !== undefined &&
+    getDriveSessionLockSeq() !== options.startedLockSeq;
+  if (!lockedDuringEncryptedRestore) {
+    finalizeRestoreSessionMeta(
+      startedEpoch,
+      Boolean(resolvedMode === "encrypted_v1" || writeBaseline?.hasEncryptedHistory),
+    );
+  }
 
   const requireExplicitPreview = Boolean(options.fileId || options.isHistoricalRollback || options.fromConflict || options.forcePreview);
   if (!requireExplicitPreview && !hasPersonalVaultData(currentState)) {
     return {
       kind: "immediate",
+      mode: resolvedMode,
       envelope,
       remoteFileId: capturedFileId,
       remoteModifiedTime,
@@ -348,6 +359,7 @@ export async function resolveDriveRestoreOutcome(
   const syncedContentFingerprint = await computeDriveSyncContentFingerprint(envelope.payload);
   return {
     kind: "preview",
+    mode: resolvedMode,
     previousVersions,
     preview: {
       source: "drive",

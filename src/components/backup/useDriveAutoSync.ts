@@ -52,12 +52,9 @@ import {
   type ManualSyncCompleteOptions,
 } from "./useDriveAutoSyncLifecycle";
 import { useDriveContinueActions } from "./useDriveContinueActions";
+import { useRemotePreviewGuards } from "./useDrivePreviewGuards";
 
-export type {
-  DriveAutoSyncController,
-  NewerRemoteDriveBackup,
-  UseDriveAutoSyncOptions,
-};
+export type { DriveAutoSyncController, NewerRemoteDriveBackup, UseDriveAutoSyncOptions };
 
 export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyncController {
   const {
@@ -295,6 +292,7 @@ export function useDriveAutoSync(options: UseDriveAutoSyncOptions): DriveAutoSyn
     hasOpenPrompt: continueActions.hasOpenPrompt,
   };
 
+  useRemotePreviewGuards(state, pendingRemotePreview, pendingRemotePreviewRef, setPendingRemotePreview);
   useDeferredPullResume({
     isAnyOpenUiNow, deferredPullPendingRef, hasOpenUi,
     hasPendingRemotePreview: pendingRemotePreview !== null, triggerSmartPullCheck,

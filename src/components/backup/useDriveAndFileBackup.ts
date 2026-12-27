@@ -38,6 +38,7 @@ import {
   lockDriveSessionPassphrase, subscribeDriveSessionLock,
 } from "./driveSessionMemory";
 import { useDriveAutoSync, type DriveAutoSyncController } from "./useDriveAutoSync";
+import { useLivePreviewRefresh } from "./useDrivePreviewGuards";
 import { useDriveRedirectCallback } from "./useDriveRedirectCallback";
 import { createFileBackupActions } from "./useFileBackupActions";
 
@@ -161,7 +162,11 @@ export function useDriveAndFileBackup(
     };
     const unsubscribeMeta = subscribeDriveMetaAndCrossTabStorage(onMetaChange);
     const unsubscribeSession = subscribeDriveSessionLock(() => {
-      setSessionUnlocked(isDriveSessionUnlocked());
+      const unlocked = isDriveSessionUnlocked();
+      setSessionUnlocked(unlocked);
+      if (!unlocked && pendingRestoreRef.current?.source === "drive") {
+        setPendingRestore(null);
+      }
     });
     const unsubscribeAdopt = subscribeExternalAdoption(() => {
       if (!pendingRestoreRef.current) return;
@@ -175,6 +180,8 @@ export function useDriveAndFileBackup(
       unsubscribeAdopt();
     };
   }, [driveConfigured]);
+
+  useLivePreviewRefresh(state, pendingRestore, setPendingRestore);
 
   useDriveRedirectCallback({
     stateRef, autoSyncRef, executeDriveBackupWithToken, executeDriveRestoreWithToken, setErrorMsg, showToast,

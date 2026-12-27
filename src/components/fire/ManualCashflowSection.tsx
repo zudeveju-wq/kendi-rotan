@@ -101,9 +101,9 @@ export function ManualCashflowSection({
             return (
               <li
                 key={cf.id}
-                className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
               >
-                <div data-cashflow-main className="min-w-0 flex-1">
+                <div data-cashflow-main className="min-w-[12rem] flex-1">
                   <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-900">
                     <span>{primaryTitle}</span>
                     {hasDebtTitle ? (
@@ -121,7 +121,7 @@ export function ManualCashflowSection({
                     <p className="mt-0.5 text-xs text-slate-500">{cf.note}</p>
                   ) : null}
                 </div>
-                <div data-cashflow-side className="flex shrink-0 items-center justify-end gap-2">
+                <div data-cashflow-side className="ml-auto flex shrink-0 items-center justify-end gap-2">
                   {isDebtPayment ? (
                     <span
                       data-testid={`cashflow-debt-badge-${cf.id}`}

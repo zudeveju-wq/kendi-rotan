@@ -14,15 +14,24 @@ import {
   evaluatePreviewConfirmGate,
   resolveConfirmRestoreToast,
 } from "./driveRestoreGuards";
+import { getDriveSessionLockSeq } from "./driveSessionMemory";
 import type { ManualDriveActionDeps } from "./driveManualBackupActions";
 
 export async function applyImmediateManualRestore(params: {
   outcome: Extract<Awaited<ReturnType<typeof resolveDriveRestoreOutcome>>, { kind: "immediate" }>;
   effectiveGuard: ReturnType<typeof captureRestoreGuardSnapshot>;
   deps: ManualDriveActionDeps;
+  startedLockSeq?: number;
 }): Promise<void> {
-  const { outcome, effectiveGuard, deps } = params;
+  const { outcome, effectiveGuard, deps, startedLockSeq } = params;
   const restoredFp = await computeDriveSyncContentFingerprint(outcome.envelope.payload);
+  if (
+    outcome.mode === "encrypted_v1" &&
+    startedLockSeq !== undefined &&
+    getDriveSessionLockSeq() !== startedLockSeq
+  ) {
+    return;
+  }
   const gate = evaluateImmediateRestoreGate({
     snapshot: effectiveGuard,
     liveState: deps.stateRef.current,

@@ -33,7 +33,7 @@ import { tryAcquireDriveSyncLock } from "./driveSyncLock";
 import {
   prepareManualDriveBackupUpload, resolveDriveRestoreOutcome, syncDriveE2eeMetaAfterUpload,
 } from "./driveBackupFlowHelpers";
-import { unlockDriveSessionPassphrase } from "./driveSessionMemory";
+import { getDriveSessionLockSeq, unlockDriveSessionPassphrase } from "./driveSessionMemory";
 import type { DriveAutoSyncController } from "./useDriveAutoSync";
 import type { BackupBusyAction } from "./useDriveAndFileBackup";
 
@@ -299,6 +299,7 @@ export async function runManualDriveRestoreWithToken(
   deps.setErrorMsg(null);
   deps.setPendingRestore(null);
   const guardSnapshot = captureRestoreGuardSnapshot(deps.stateRef.current);
+  const startedLockSeq = getDriveSessionLockSeq();
   const startedAdoptionSeq = options.startedAdoptionSeq ?? guardSnapshot.startedAdoptionSeq;
   const effectiveGuard = {
     ...guardSnapshot,
@@ -309,7 +310,10 @@ export async function runManualDriveRestoreWithToken(
     if (abortIfExternallyAdopted(startedAdoptionSeq, deps)) return;
     if (abortIfSessionChanged(effectiveGuard.startedEpoch, deps)) return;
     const effectivePassphrase = deps.resolveEffectivePassphrase();
-    const outcome = await resolveDriveRestoreOutcome(accessToken, deps.stateRef.current, effectivePassphrase, options);
+    const outcome = await resolveDriveRestoreOutcome(accessToken, deps.stateRef.current, effectivePassphrase, {
+      ...options,
+      startedLockSeq,
+    });
     if (abortIfExternallyAdopted(startedAdoptionSeq, deps)) return;
     if (abortIfSessionChanged(effectiveGuard.startedEpoch, deps)) return;
     if (outcome.kind === "conflict_branches") {
@@ -320,7 +324,11 @@ export async function runManualDriveRestoreWithToken(
       );
       return;
     }
+    if (outcome.mode === "encrypted_v1" && getDriveSessionLockSeq() !== startedLockSeq) {
+      return;
+    }
     if (
+      outcome.mode === "encrypted_v1" &&
       effectivePassphrase.length >= MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH &&
       readDriveSyncMeta().e2eeEnabled === true
     ) {
@@ -333,7 +341,7 @@ export async function runManualDriveRestoreWithToken(
       deps.setConflictBranches([]);
     }
     if (outcome.kind === "immediate") {
-      await applyImmediateManualRestore({ outcome, effectiveGuard, deps });
+      await applyImmediateManualRestore({ outcome, effectiveGuard, deps, startedLockSeq });
       return;
     }
     const previewGuard = captureRestoreGuardSnapshot(deps.stateRef.current);

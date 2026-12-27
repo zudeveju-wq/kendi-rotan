@@ -197,7 +197,7 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
       const requireAdoptedExisting = hasUnadoptedExternalStorageData(lastPersistedRawRef.current);
       const result = writePortfolioStateWithDiskTracking(state, { emptyOverwriteExpectedRaw, requireAdoptedExisting }, lastPersistedRawRef.current);
       storageLock.syncFromPersistResult(result, false);
-      if (result.blockedEmptyOverwrite || result.blockedUnadoptedOverwrite) {
+      if (result.blockedEmptyOverwrite || result.blockedUnadoptedOverwrite || result.blockedConcurrentChange) {
         adoptExisting();
         onUnadoptedWriteBlockedRef.current?.();
         return;

@@ -31,7 +31,7 @@ import {
   toAllVersionRefs, toVersionRefs,
 } from "./driveContinueHelpers";
 import { buildRestoreSemanticSignature } from "./driveRestoreGuards";
-import { getUnlockedDriveSessionPassphrase } from "./driveSessionMemory";
+import { getDriveSessionLockSeq, getUnlockedDriveSessionPassphrase } from "./driveSessionMemory";
 import { isLiveStateConsistentWithPersistedRaw } from "./driveStateConsistency";
 
 export type DriveSmartPullOutcome =
@@ -69,6 +69,7 @@ export type DriveSmartPullOutcome =
       remoteMode: "standard_plain" | "encrypted_v1";
       remoteHasEncryptedHistory: boolean;
       remoteAncestors: DriveSyncAncestorRef[];
+      remoteEnvelope: BackupEnvelope | null;
       previousVersions: DriveVersionSummary[];
       localUpdatedAt: string | null;
       localContentFingerprint: string | null;
@@ -94,6 +95,7 @@ type SingleHeadRemote = Extract<RemoteDriveInspection, { kind: "standard_plain" 
 
 interface PullStartCapture {
   startedEpoch: number;
+  startedLockSeq: number;
   startedChangeSeq: number;
   startedAdoptionSeq: number;
   startedBaselineFileId: string | null;
@@ -270,6 +272,7 @@ function buildHeadActionOutcome(
       remoteMode: remote.kind,
       remoteHasEncryptedHistory: hasEncryptedHistory,
       remoteAncestors,
+      remoteEnvelope: ctx.envelope,
       previousVersions: remote.previousVersions ?? [],
       localUpdatedAt: latestMeta.localUpdatedAt ?? latestMeta.dirtyAt,
       localContentFingerprint: ctx.localFp,
@@ -299,6 +302,13 @@ function mapEvaluatedToOutcome(
   capture: PullStartCapture,
 ): DriveSmartPullOutcome {
   if (!isSessionStillActive(capture.startedEpoch)) return { status: "skipped" };
+  if (
+    isSingleHeadRemote(ctx.remote) &&
+    ctx.remote.kind === "encrypted_v1" &&
+    getDriveSessionLockSeq() !== capture.startedLockSeq
+  ) {
+    return { status: "skipped" };
+  }
   if (ctx.decision.action === "skip") {
     if (ctx.decision.reason === "passphrase_required") {
       updateDriveSyncMeta({ e2eeEnabled: true, e2eeSyncPaused: true });
@@ -321,6 +331,7 @@ export async function executeDriveSmartPullCheck(
   const metaAtStart = readDriveSyncMeta();
   const capture: PullStartCapture = {
     startedEpoch: metaAtStart.syncSessionEpoch ?? 0,
+    startedLockSeq: getDriveSessionLockSeq(),
     startedChangeSeq: metaAtStart.pendingChangeSeq ?? 0,
     startedAdoptionSeq: getExternalAdoptionSeq(),
     startedBaselineFileId: metaAtStart.lastKnownRemoteFileId ?? null,

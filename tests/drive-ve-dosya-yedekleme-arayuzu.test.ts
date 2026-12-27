@@ -40,8 +40,8 @@ function makeUserState(overrides: Partial<StoredAppState> = {}): StoredAppState 
     ...base,
     holdings: [
       {
-        ...base.holdings[0]!,
-        id: "user-h-1", symbol: "THYAO.IS", marketValueTry: "450000", costTry: "300000",
+        id: "user-h-1", symbol: "THYAO.IS", name: "Türk Hava Yolları", assetClass: "BIST",
+        currency: "TRY", quantity: "100", marketValueTry: "450000", costTry: "300000",
         trades: [{
           id: "tr-1", side: "buy", quantity: "100", unitPrice: "300", feeAmount: "0",
           currency: "TRY", tradeDate: "2026-02-01", fxAtTradeDate: "36.00",
@@ -159,8 +159,8 @@ describe("Google Drive ve Dosya Yedekleme Arayüzü + Eski Kasa Geçiş Köprüs
     await waitMs();
 
     expect(host.querySelector('[data-testid="backup-restore-preview"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="restore-preview-assets"]')?.textContent).toBe("1");
-    expect(host.querySelector('[data-testid="restore-preview-trades"]')?.textContent).toBe("1");
+    expect(host.querySelector('[data-testid="restore-preview-date"]')?.textContent).toBeTruthy();
+    expect(host.querySelector('[data-testid="restore-diff-list"]')).not.toBeNull();
     expect(onRestoreState).not.toHaveBeenCalled();
 
     // Vazgeç -> mevcut veri korunur

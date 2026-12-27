@@ -20,8 +20,18 @@ import {
   sanitizeBesBasketTemplate, sanitizeBesContracts, sanitizeBesPendingContributions,
   sanitizeBesSettings, sanitizeDividends, sanitizeRecurringTemplates,
 } from "./recordSanitizers";
-import { hasAnyVaultRecords, hasPersonalVaultData } from "./vaultDataCheck";
+import {
+  PRE_RESTORE_BACKUP_STORAGE_KEY,
+  readPreRestoreEmergencySnapshotImpl,
+  savePreRestoreEmergencySnapshotImpl,
+  type PreRestoreEmergencySnapshot,
+} from "./preRestoreEmergencySnapshot";
+import { hasAnyVaultRecords } from "./vaultDataCheck";
 import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
+import {
+  evictOldestResolvedConflictCopy,
+  isStorageQuotaExceededError,
+} from "@/components/backup/storageQuotaHelper";
 import {
   CORRUPT_STATE_QUARANTINE_KEY,
   isPersistedStorageUnreadable as checkPersistedStorageUnreadable,
@@ -30,14 +40,11 @@ import {
   shouldBlockCorruptStorageWrite,
 } from "./storageCorruptionGuard";
 
-export const PRE_RESTORE_BACKUP_STORAGE_KEY = "kendi_rotan_pre_restore_backup_v1";
-export { CORRUPT_STATE_QUARANTINE_KEY };
-
-export interface PreRestoreEmergencySnapshot {
-  savedAt: string;
-  reason: "pre_restore";
-  state: StoredAppState;
-}
+export {
+  CORRUPT_STATE_QUARANTINE_KEY,
+  PRE_RESTORE_BACKUP_STORAGE_KEY,
+  type PreRestoreEmergencySnapshot,
+};
 
 export interface PersistStateResult {
   written: boolean;
@@ -261,9 +268,10 @@ function evaluateExistingStorageWriteBlock(
 function checkPreCommitRawMatch(
   storage: Storage,
   nextState: StoredAppState,
+  baselineRaw: string | null,
   options?: WriteStoredAppStateOptions,
 ): PersistStateResult | null {
-  if (options?.expectedRaw !== undefined && storage.getItem(STORAGE_KEY) !== options.expectedRaw) {
+  if (storage.getItem(STORAGE_KEY) !== baselineRaw) {
     return makeBlockedPersistResult({ blockedConcurrentChange: true });
   }
   const expectedEmptyRaw = options?.emptyOverwriteExpectedRaw;
@@ -288,86 +296,75 @@ export function writeStoredAppState(
   if (!storage) {
     return makeBlockedPersistResult({});
   }
-  if (isVersionWriteBlocked(storage)) {
-    return makeBlockedPersistResult({ blockedStaleVersion: true });
+  const maxQuotaRetries = 3;
+  let baselineRaw: string | null | undefined = options?.expectedRaw;
+  for (let attempt = 0; attempt <= maxQuotaRetries; attempt += 1) {
+    if (isVersionWriteBlocked(storage)) {
+      return makeBlockedPersistResult({ blockedStaleVersion: true });
+    }
+    let serialized: string;
+    try {
+      const existingRaw = storage.getItem(STORAGE_KEY);
+      if (attempt === 0 && baselineRaw === undefined) {
+        baselineRaw = existingRaw;
+      }
+      if (existingRaw !== baselineRaw) {
+        return makeBlockedPersistResult({ blockedConcurrentChange: true });
+      }
+      const blocked = evaluateExistingStorageWriteBlock(existingRaw, nextState, options);
+      if (blocked) {
+        return blocked;
+      }
+      const sanitizedState = stripDemoField(
+        stripLegacyVaultFields({
+          ...nextState,
+          deletedRecords: sanitizeDeletedRecords(nextState.deletedRecords),
+        }),
+      );
+      serialized = JSON.stringify(sanitizedState);
+      if (!parseStoredAppState(serialized, createDefaultState())) {
+        return makeBlockedPersistResult({ blockedUnreadableWrite: true });
+      }
+      const preCommitBlock = checkPreCommitRawMatch(storage, nextState, baselineRaw, options);
+      if (preCommitBlock) {
+        return preCommitBlock;
+      }
+    } catch {
+      return makeBlockedPersistResult({});
+    }
+    try {
+      storage.setItem(STORAGE_KEY, serialized);
+      return { written: true, serialized, blockedEmptyOverwrite: false };
+    } catch (error) {
+      if (isStorageQuotaExceededError(error)) {
+        try {
+          if (storage.getItem(STORAGE_KEY) !== baselineRaw) {
+            return makeBlockedPersistResult({ blockedConcurrentChange: true });
+          }
+        } catch {
+          return makeBlockedPersistResult({});
+        }
+        if (evictOldestResolvedConflictCopy(storage)) {
+          continue;
+        }
+      }
+      return makeBlockedPersistResult({});
+    }
   }
-  try {
-    const existingRaw = storage.getItem(STORAGE_KEY);
-    const blocked = evaluateExistingStorageWriteBlock(existingRaw, nextState, options);
-    if (blocked) {
-      return blocked;
-    }
-    const sanitizedState = stripDemoField(
-      stripLegacyVaultFields({
-        ...nextState,
-        deletedRecords: sanitizeDeletedRecords(nextState.deletedRecords),
-      }),
-    );
-    const serialized = JSON.stringify(sanitizedState);
-    if (!parseStoredAppState(serialized, createDefaultState())) {
-      return makeBlockedPersistResult({ blockedUnreadableWrite: true });
-    }
-    const preCommitBlock = checkPreCommitRawMatch(storage, nextState, options);
-    if (preCommitBlock) {
-      return preCommitBlock;
-    }
-    storage.setItem(STORAGE_KEY, serialized);
-    return { written: true, serialized, blockedEmptyOverwrite: false };
-  } catch {
-    return makeBlockedPersistResult({});
-  }
+  return makeBlockedPersistResult({});
 }
 
 export function savePreRestoreEmergencySnapshot(
   currentState: StoredAppState,
   storageOverride?: Storage | null,
 ): { saved: boolean; savedAt: string | null } {
-  const storage = storageOverride !== undefined ? storageOverride : safeLocalStorage();
-  if (!storage || isVersionWriteBlocked(storage)) return { saved: false, savedAt: null };
-
-  let candidate: StoredAppState | null = null;
-  if (hasPersonalVaultData(currentState)) {
-    candidate = stripDemoField(currentState);
-  } else {
-    const existingRaw = storage.getItem(STORAGE_KEY);
-    if (existingRaw) {
-      const parsed = parseStoredAppState(existingRaw, currentState);
-      if (parsed && hasPersonalVaultData(parsed)) {
-        candidate = stripDemoField(parsed);
-      }
-    }
-  }
-
-  if (!candidate) return { saved: false, savedAt: null };
-
-  const savedAt = new Date().toISOString();
-  const snapshot: PreRestoreEmergencySnapshot = { savedAt, reason: "pre_restore", state: candidate };
-  try {
-    storage.setItem(PRE_RESTORE_BACKUP_STORAGE_KEY, JSON.stringify(snapshot));
-    return { saved: true, savedAt };
-  } catch {
-    return { saved: false, savedAt: null };
-  }
+  return savePreRestoreEmergencySnapshotImpl(currentState, parseStoredAppState, storageOverride);
 }
 
 export function readPreRestoreEmergencySnapshot(
   storageOverride?: Storage | null,
 ): PreRestoreEmergencySnapshot | null {
-  const storage = storageOverride !== undefined ? storageOverride : safeLocalStorage();
-  if (!storage) return null;
-  const raw = storage.getItem(PRE_RESTORE_BACKUP_STORAGE_KEY);
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as Partial<PreRestoreEmergencySnapshot>;
-    if (!parsed || typeof parsed.savedAt !== "string" || parsed.reason !== "pre_restore" || !parsed.state) {
-      return null;
-    }
-    const normalized = parseStoredAppState(JSON.stringify(parsed.state), createDefaultState());
-    if (!normalized) return null;
-    return { savedAt: parsed.savedAt, reason: "pre_restore", state: normalized };
-  } catch {
-    return null;
-  }
+  return readPreRestoreEmergencySnapshotImpl(parseStoredAppState, storageOverride);
 }
 
 export function quarantineCorruptStoredRaw(raw: string, storageOverride?: Storage | null): boolean {

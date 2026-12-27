@@ -183,7 +183,9 @@ export function DriveAndFileBackupCard({
           </div>
         ) : null}
 
-        {!backup.hasExternalAutoSync ? <DriveNewerBackupBanner driveAutoSync={autoSync} /> : null}
+        {!backup.hasExternalAutoSync ? (
+          <DriveNewerBackupBanner currentState={state} driveAutoSync={autoSync} />
+        ) : null}
 
         <DriveVersionHistoryPanel
           conflictBranches={backup.conflictBranches}
@@ -353,6 +355,7 @@ export function DriveAndFileBackupCard({
         <div ref={restorePreviewRef}>
           <RestorePreviewConfirmCard
             preview={backup.pendingRestore}
+            currentState={state}
             busy={backup.busyAction !== null}
             onConfirm={backup.handleConfirmRestore}
             onCancel={backup.handleCancelRestore}

@@ -31,19 +31,32 @@ export type PreviewConfirmGateResult =
   | { ok: true; expectedRaw: string | null }
   | { ok: false; message: string; variant: "info" | "warning" };
 
+function stripHoldingLiveMarketFields(holding: StoredAppState["holdings"][number]) {
+  const {
+    marketValueTry: _marketValueTry,
+    priceSource: _priceSource,
+    priceAsOf: _priceAsOf,
+    staleSince: _staleSince,
+    lastError: _lastError,
+    ...semanticHolding
+  } = holding;
+  void _marketValueTry;
+  void _priceSource;
+  void _priceAsOf;
+  void _staleSince;
+  void _lastError;
+  return semanticHolding;
+}
+
 /**
- * Fiyat, kur veya goruntu para birimi disindaki gercek kayit alanlarini kapsayan
- * senkron imza (onizleme onayinda kayit degisikligini aninda tespit etmek icin).
+ * Fiyat, kur, kaynak veya goruntu para birimi disindaki gercek kayit alanlarini kapsayan
+ * senkron imza (onizleme onayinda ve cakisma kopyasi ayriminda kayit degisikligini tespit eder).
  */
 export function buildRestoreSemanticSignature(state: StoredAppState): string {
   const normalized = parseStoredAppState(JSON.stringify(state), createDefaultState()) ?? state;
   return JSON.stringify({
     base: buildStateChangeSignature(normalized),
-    holdingTrades: normalized.holdings.map((h) => ({
-      id: h.id,
-      trades: h.trades ?? [],
-      corporateActions: h.corporateActions ?? [],
-    })),
+    holdingsFull: normalized.holdings.map(stripHoldingLiveMarketFields),
     besBasketTemplate: normalized.besBasketTemplate ?? null,
     includeDebtsInNetWorth: normalized.includeDebtsInNetWorth ?? true,
     debts: normalized.debts ?? [],

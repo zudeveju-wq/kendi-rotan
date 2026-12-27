@@ -14,6 +14,7 @@ import {
   type DriveRestoreOptions,
 } from "./driveContinueExecution";
 import { applyGuardedDriveRestore } from "./driveRestoreGate";
+import { isDriveSessionUnlocked, subscribeDriveSessionLock } from "./driveSessionMemory";
 import { markDriveStartupCheckPending, markDriveStartupGateReady } from "./driveStartupGateSignal";
 import { tryAcquireDriveSyncLock } from "./driveSyncLock";
 import { subscribeLocalDataReplaced } from "./driveUndoInvalidationSignal";
@@ -55,10 +56,14 @@ export function useDriveContinueActions(params: UseDriveContinueActionsParams) {
 
   const [pendingContinuePrompt, setPendingContinuePromptState] = useState<DriveContinuePrompt | null>(null);
   const pendingContinuePromptRef = useRef<DriveContinuePrompt | null>(null);
+  const promptBaselineUserSeqRef = useRef<number>(userMutationSeq ?? 0);
   const setPendingContinuePrompt = useCallback((next: DriveContinuePrompt | null) => {
     pendingContinuePromptRef.current = next;
+    if (next) {
+      promptBaselineUserSeqRef.current = userMutationSeq ?? 0;
+    }
     setPendingContinuePromptState(next);
-  }, []);
+  }, [userMutationSeq]);
   const hasOpenPrompt = useCallback(() => pendingContinuePromptRef.current !== null, []);
   const [autoLoadedUndo, setAutoLoadedUndo] = useState<AutoLoadedUndoRecord | null>(null);
   const undoBaselineUserSeqRef = useRef<number>(userMutationSeq ?? 0);
@@ -87,6 +92,28 @@ export function useDriveContinueActions(params: UseDriveContinueActionsParams) {
       setAutoLoadedUndo(null);
     }
   }, [autoInstallmentMutationSeq, autoLoadedUndo, userMutationSeq]);
+
+  // D5 / L15: Soru karti acikken cihaz verisi degisirse kart kapanir ve taze farkla yeniden sorar.
+  useEffect(() => {
+    if (!pendingContinuePrompt) return;
+    const curUserSeq = userMutationSeq ?? 0;
+    if (curUserSeq === promptBaselineUserSeqRef.current) return;
+    setPendingContinuePrompt(null);
+    markDriveStartupCheckPending();
+    void triggerSmartPullCheck(true);
+  }, [pendingContinuePrompt, setPendingContinuePrompt, triggerSmartPullCheck, userMutationSeq]);
+
+  // L6: Sifreli soru karti acikken oturum kilitlenirse cozulmus icerik ekrandan ve bellekten kalkar.
+  useEffect(() => {
+    return subscribeDriveSessionLock(() => {
+      if (isDriveSessionUnlocked()) return;
+      const cur = pendingContinuePromptRef.current;
+      if (cur && (cur.remoteMode === "encrypted_v1" || cur.remoteHasEncryptedHistory)) {
+        setPendingContinuePrompt(null);
+        markDriveStartupGateReady();
+      }
+    });
+  }, [setPendingContinuePrompt]);
 
   useEffect(() => {
     const unsubAdopt = subscribeExternalAdoption(() => {
