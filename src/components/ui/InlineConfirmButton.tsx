@@ -6,6 +6,7 @@ export interface InlineConfirmButtonProps {
   label: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  ariaLabel?: string;
   onConfirm: () => void;
   disabled?: boolean;
   testId?: string;
@@ -21,6 +22,7 @@ export function InlineConfirmButton({
   label,
   confirmLabel = "Emin misin? Sil",
   cancelLabel = "Vazgeç",
+  ariaLabel,
   onConfirm,
   disabled = false,
   testId,
@@ -36,6 +38,7 @@ export function InlineConfirmButton({
         type="button"
         disabled={disabled}
         data-testid={testId}
+        aria-label={ariaLabel}
         onClick={() => setConfirming(true)}
         className={className}
       >

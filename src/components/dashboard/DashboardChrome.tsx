@@ -191,14 +191,14 @@ export function DashboardChrome({
 
           <div className="kr-topbar-actions">
             <HowToUseLauncher />
-            {marketBadge ? <div className="min-w-0">{marketBadge}</div> : null}
+            {marketBadge ? <div className="shrink-0">{marketBadge}</div> : null}
             <div className="shrink-0">{syncBadge}</div>
             <PrivacyToggleButton className="kr-btn-secondary inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2.5 text-xs font-semibold" />
-            <PwaInstallBar />
             <DesktopQuickAddButton blocked={tradeEntryBlocked} onOpenQuickAdd={handleOpenQuickAdd} />
           </div>
         </header>
 
+        <PwaInstallBar />
         <OfflineStatusBanner />
 
         {children ? <main className="kr-shell-main space-y-4">{children}</main> : null}

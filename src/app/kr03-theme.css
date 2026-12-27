@@ -373,6 +373,15 @@ html[data-theme="light"] .kr-app-shell {
   .kr-topbar-context { display: flex; }
 }
 
+@media (max-width: 420px) {
+  .kr-topbar { padding: 6px 6px; gap: 4px; }
+  .kr-topbar-brand { gap: 4px; }
+  .kr-topbar-brand svg { width: 22px; height: 22px; flex-shrink: 0; }
+  .kr-topbar-brand-title { font-size: 0.875rem; }
+  .kr-topbar-actions { gap: 3px; }
+  .kr-topbar [data-testid="header-backup-status-button"] { gap: 2px; padding-inline: 4px; }
+}
+
 @media (min-width: 768px) and (max-width: 1023px) {
   .kr-app-shell { padding-bottom: 1.5rem; }
   .kr-sidebar-shell { padding: 0 var(--kr-page-pad); margin-top: 0.75rem; }

@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { BottomSheetShell } from "@/components/ui/BottomSheetShell";
+import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { undoAmount, type UndoEntry } from "@/components/dashboard/recordTypes";
 
@@ -58,9 +59,17 @@ export function RecordActions({
       <button type="button" className="kr-touch-btn rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800" data-testid={editTestId} aria-label={editLabel} onClick={onEdit}>
         Düzenle
       </button>
-      <button type="button" className="kr-touch-btn rounded-md border border-slate-300 px-3 text-sm font-semibold text-rose-800" data-testid={deleteTestId} aria-label={deleteLabel} onClick={onDelete}>
-        Sil
-      </button>
+      <InlineConfirmButton
+        label="Sil"
+        confirmLabel="Evet, sil"
+        cancelLabel="Vazgeç"
+        ariaLabel={deleteLabel}
+        testId={deleteTestId}
+        confirmTestId={`${deleteTestId}-confirm`}
+        cancelTestId={`${deleteTestId}-cancel`}
+        className="kr-touch-btn rounded-md border border-slate-300 px-3 text-sm font-semibold text-rose-800"
+        onConfirm={onDelete}
+      />
     </div>
   );
 }
