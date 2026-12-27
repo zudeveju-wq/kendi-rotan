@@ -13,5 +13,6 @@ __pycache__/
 *.py[cod]
 test-results/
 .work/
+.tmp-jscpd-*/
 debug.log
 *.log

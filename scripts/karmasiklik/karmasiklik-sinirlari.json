@@ -1,0 +1,280 @@
+{
+  "src/app/api/auth/drive/exchange/route.ts": [
+    39
+  ],
+  "src/app/api/auth/drive/refresh/route.ts": [
+    22
+  ],
+  "src/components/backup/DriveAndFileBackupCard.tsx": [
+    32
+  ],
+  "src/components/backup/backupDiffEngine.ts": [
+    28
+  ],
+  "src/components/backup/backupDiffEquality.ts": [
+    21
+  ],
+  "src/components/backup/backupUiHelpers.ts": [
+    25
+  ],
+  "src/components/backup/driveAutoSyncEngine.ts": [
+    69
+  ],
+  "src/components/backup/driveAutoSyncRemoteActions.ts": [
+    21
+  ],
+  "src/components/backup/driveBackupFlowHelpers.ts": [
+    35
+  ],
+  "src/components/backup/driveConfirmRestoreAction.ts": [
+    31
+  ],
+  "src/components/backup/driveManualBackupActions.ts": [
+    35,
+    25
+  ],
+  "src/components/backup/driveVersionedWriteHelper.ts": [
+    26
+  ],
+  "src/components/backup/useDriveAutoSync.ts": [
+    21
+  ],
+  "src/components/charts/FinancialChartCard.tsx": [
+    23
+  ],
+  "src/components/charts/LightweightMarketChart.tsx": [
+    58
+  ],
+  "src/components/charts/PortfolioBenchmarkCompareCard.tsx": [
+    23
+  ],
+  "src/components/dashboard/DriveSyncAttentionBar.tsx": [
+    25
+  ],
+  "src/components/dashboard/Faz3Dashboard.tsx": [
+    43
+  ],
+  "src/components/dashboard/FinancialXRayCard.tsx": [
+    39
+  ],
+  "src/components/dashboard/RealPerformanceInflationCard.tsx": [
+    40
+  ],
+  "src/components/dashboard/besContractSanitizers.ts": [
+    37
+  ],
+  "src/components/dashboard/besStateContributionWrites.ts": [
+    42
+  ],
+  "src/components/dashboard/bulkAssetCommitHelpers.ts": [
+    35
+  ],
+  "src/components/dashboard/dashboardInsights.ts": [
+    29
+  ],
+  "src/components/dashboard/marketPriceMerge.ts": [
+    28
+  ],
+  "src/components/dashboard/marketPriceSync.ts": [
+    27,
+    22
+  ],
+  "src/components/dashboard/recordCost.ts": [
+    29
+  ],
+  "src/components/dashboard/recordCrud.ts": [
+    22
+  ],
+  "src/components/dashboard/recordLifecycle.ts": [
+    34
+  ],
+  "src/components/dashboard/recordSanitizers.ts": [
+    28,
+    23
+  ],
+  "src/components/dashboard/recordTrade.ts": [
+    26
+  ],
+  "src/components/dashboard/tradeDuplicateCheck.ts": [
+    26
+  ],
+  "src/components/dashboard/tryAmountInput.ts": [
+    47
+  ],
+  "src/components/dashboard/useMarketPriceRefresh.ts": [
+    29
+  ],
+  "src/components/dashboard/vaultConflictMerge.ts": [
+    30,
+    25
+  ],
+  "src/components/dashboard/vaultDataCheck.ts": [
+    36
+  ],
+  "src/components/debt/DebtFormSheet.tsx": [
+    31
+  ],
+  "src/components/debt/DebtItemCard.tsx": [
+    37
+  ],
+  "src/components/entry/QuickEntryPanel.tsx": [
+    22
+  ],
+  "src/components/fire/CashflowAddSheet.tsx": [
+    21
+  ],
+  "src/components/portfolio/BesContractDetailSheet.tsx": [
+    22
+  ],
+  "src/components/portfolio/BesContractForm.tsx": [
+    30
+  ],
+  "src/components/portfolio/BesContractModal.tsx": [
+    26
+  ],
+  "src/components/portfolio/BesExtraContributionForm.tsx": [
+    21
+  ],
+  "src/components/portfolio/BesOpeningBalanceForm.tsx": [
+    27
+  ],
+  "src/components/portfolio/CustomPortfolioBar.tsx": [
+    68
+  ],
+  "src/components/portfolio/HoldingDetailMenu.tsx": [
+    24
+  ],
+  "src/components/portfolio/HoldingDetailSheet.tsx": [
+    51
+  ],
+  "src/components/portfolio/HoldingListRow.tsx": [
+    45
+  ],
+  "src/components/portfolio/HoldingTradeHistorySection.tsx": [
+    25
+  ],
+  "src/components/portfolio/PortfolioCategoryGroup.tsx": [
+    45
+  ],
+  "src/components/portfolio/PortfolioManagerCard.tsx": [
+    69
+  ],
+  "src/components/portfolio/PortfolioPerformanceSection.tsx": [
+    28
+  ],
+  "src/components/portfolio/TradeEntrySingleForm.tsx": [
+    50
+  ],
+  "src/components/portfolio/allocationChartHelpers.ts": [
+    29
+  ],
+  "src/components/pwa/versionMonitor.ts": [
+    24
+  ],
+  "src/components/records/HoldingEditSheet.tsx": [
+    30
+  ],
+  "src/core/crypto/argon2id.ts": [
+    22
+  ],
+  "src/core/crypto/envelope.ts": [
+    21
+  ],
+  "src/core/crypto/vaultEnvelopeV2Validation.ts": [
+    28
+  ],
+  "src/core/finance/bulkAssetPaste.ts": [
+    38
+  ],
+  "src/core/finance/cashflowEngine.ts": [
+    24
+  ],
+  "src/core/finance/chartSeries.ts": [
+    32
+  ],
+  "src/core/finance/corporateActionEngine.ts": [
+    40
+  ],
+  "src/core/finance/corporateActionSanitizer.ts": [
+    33
+  ],
+  "src/core/finance/cpiPurchasingPower.ts": [
+    36
+  ],
+  "src/core/finance/csvTradeGrouping.ts": [
+    21
+  ],
+  "src/core/finance/dailyPerformanceEngine.ts": [
+    31
+  ],
+  "src/core/finance/debtSanitizer.ts": [
+    49,
+    37
+  ],
+  "src/core/finance/debtSchedule.ts": [
+    27
+  ],
+  "src/core/finance/financialXRay.ts": [
+    37
+  ],
+  "src/core/finance/importAssetMeta.ts": [
+    25
+  ],
+  "src/core/finance/importRowValidation.ts": [
+    68
+  ],
+  "src/core/finance/portfolioTradeEngine.ts": [
+    25
+  ],
+  "src/core/finance/recurringTemplateLinkValidation.ts": [
+    35
+  ],
+  "src/core/finance/termDepositEngine.ts": [
+    22,
+    21
+  ],
+  "src/core/market/dailyChangesService.ts": [
+    52
+  ],
+  "src/core/market/historicalFxService.ts": [
+    24
+  ],
+  "src/core/market/historicalKlinesService.ts": [
+    25
+  ],
+  "src/core/market/liveQuoteFetcher.ts": [
+    44,
+    22
+  ],
+  "src/core/market/marketCacheService.ts": [
+    27
+  ],
+  "src/core/market/symbolDirectory.ts": [
+    29,
+    27
+  ],
+  "src/core/market/yahooRequestDiscipline.ts": [
+    24
+  ],
+  "src/lib/backup/backupEnvelope.ts": [
+    33
+  ],
+  "src/lib/backup/debtBackupValidator.ts": [
+    57
+  ],
+  "src/lib/backup/driveBackupModePolicy.ts": [
+    27
+  ],
+  "src/lib/backup/driveConflictResolutionPolicy.ts": [
+    39
+  ],
+  "src/lib/backup/driveVersionChain.ts": [
+    22
+  ],
+  "src/lib/backup/googleDriveBackup.ts": [
+    35
+  ],
+  "src/lib/backup/termDepositBackupValidator.ts": [
+    21
+  ]
+}

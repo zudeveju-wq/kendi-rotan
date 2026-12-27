@@ -1,0 +1,15 @@
+[
+  "components/backup <-> components/dashboard",
+  "components/dashboard <-> components/debt",
+  "components/dashboard <-> components/entry",
+  "components/dashboard <-> components/fire",
+  "components/dashboard <-> components/portfolio",
+  "components/dashboard <-> components/records",
+  "components/dashboard <-> components/term-deposit",
+  "components/dashboard <-> components/ui",
+  "components/dashboard <-> lib/backup",
+  "components/debt <-> components/fire",
+  "components/entry <-> components/portfolio",
+  "components/fire <-> components/records",
+  "components/help <-> components/ui"
+]

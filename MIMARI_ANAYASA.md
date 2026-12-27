@@ -36,7 +36,8 @@ Bu belge projedeki tüm geliştirme kararlarını bağlayan teknik anayasadır. 
 - **Taşınabilirlik (Lock-in Yasağı):** Kullanıcıyı kilitlemeyen tek tıkla şifreli dışa aktarım ve geri yükleme zorunludur.
 
 ## 5. Dosya Boyutu ve Modülerlik Sınırı (`<= 400` Satır)
-- Hiçbir kaynak, test veya betik dosyası **400 satırı aşamaz** (otomatik üretilen `KOD_HARITASI.md` hariç).
+- Hiçbir kaynak, test, `e2e`, `cron` veya betik dosyası **400 satırı aşamaz** (otomatik üretilen `KOD_HARITASI.md` hariç). Gerekçeli ve kapanış işli istisna listesi (`scripts/karmasiklik/dosya-boyu-istisnalari.json`) en çok **500 satır** içindir ve boş başlar.
+- `src/` içinde yeni fonksiyon döngüsel karmaşıklığı en çok **20** olabilir; 20'yi aşan değerler dosya başına büyükten küçüğe liste olarak tutulur ve düşüşte kayıt güncellenir (`npm run karmasiklik:guncelle`); satır düzeni (tek ifade, ≤160 karakter), `jscpd` kopya sayısı/satırı ve `madge` karşılıklı klasör çiftleri (`import type` hariç) `scripts/karmasiklik/` kayıtlı sınırlarını aşamaz.
 - 400 satıra yaklaşan modüller tek sorumluluk ilkesiyle alt modüllere bölünür.
 
 - **Sadelik [PROJE İÇ KANITI] · 16.12.2026** Yeni bağımlılık, soyutlama veya kalıcı durum eklemeden önce mevcut çözümü ve daha basit seçeneği değerlendir. Gerekçesiz karmaşıklığı kabul etme. Dosyaları sorumluluk ve bağımlılık sınırlarında böl. Aynı finansal kuralın tek yetkili uygulamasını koru. Ekrandaki tutarı kaynak kayda kadar izle. Eski, bilinmeyen ve sıfır değerleri ayır. Gerektiğinde sınırlamayı kullanıcıya bildir.
