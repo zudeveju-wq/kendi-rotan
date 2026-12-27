@@ -2,10 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 import { isValidDeviceId } from "@/core/finance/anonymousSession";
-import {
-  markLocalDataUpdatedAt, readDriveSyncMeta, updateDriveSyncMeta,
-} from "@/components/backup/driveAutoSyncState";
-import { clearDriveConflictCopy } from "@/components/backup/driveConflictCopy";
+import { markLocalDataUpdatedAt } from "@/components/backup/driveAutoSyncState";
 import type { DriveRestoreOptions } from "@/components/backup/driveContinueExecution";
 import { clearLocalDiskWriteFailed } from "@/components/backup/driveStateConsistency";
 import { notifyLocalDataReplaced } from "@/components/backup/driveUndoInvalidationSignal";
@@ -34,7 +31,11 @@ import type { MarketSyncInfo } from "./marketPriceSync";
 import { useMarketPriceRefresh } from "./useMarketPriceRefresh";
 import type { HoldingRecord } from "./recordTypes";
 import { listBesExistingPositions } from "./besPortfolioWrites";
-import { clearVaultRecords } from "./demoDataMode";
+import { clearAllVaultData } from "./demoDataMode";
+import {
+  executeAtomicLocalClear,
+  releaseClearedFlagWithoutBaseline,
+} from "@/components/backup/driveClearHold";
 import { useBesContractActions } from "./useBesContractActions";
 import { useBudgetAndTrActions } from "./useBudgetAndTrActions";
 import { useCustomPortfolioActions } from "./useCustomPortfolioActions";
@@ -75,9 +76,7 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
   useEffect(() => {
     latestHoldingsRef.current = state.holdings;
     latestUsdTryRef.current = state.usdTryRate;
-    if (hydrated && hasAnyVaultRecords(state) && readDriveSyncMeta().clearedLocalDataAt) {
-      updateDriveSyncMeta({ clearedLocalDataAt: null });
-    }
+    if (hydrated && hasAnyVaultRecords(state)) releaseClearedFlagWithoutBaseline();
   }, [hydrated, state]);
 
   const setStateAtomic = useCallback((updater: SetStateAction<StoredAppState>) => {
@@ -304,29 +303,22 @@ export function usePortfolioStore(options?: UsePortfolioStoreOptions) {
     [setUserState],
   );
 
-  const clearAllData = useCallback(() => {
-    if (isVersionWriteBlocked()) {
-      return;
-    }
-    const curMeta = readDriveSyncMeta();
-    updateDriveSyncMeta({
-      syncSessionEpoch: (curMeta.syncSessionEpoch ?? 0) + 1,
-      dirtyAt: null,
-      clearedLocalDataAt: new Date().toISOString(),
+  const clearAllData = useCallback((): boolean => {
+    if (isVersionWriteBlocked()) return false;
+    const prevState = latestStateRef.current;
+    const cleared = clearAllVaultData(prevState);
+    const ok = executeAtomicLocalClear({
+      persistCleared: () => persistSynchronously(cleared, true, true),
     });
-    clearDriveConflictCopy();
-    const cleared = clearVaultRecords(latestStateRef.current);
-    persistSynchronously(cleared, true, true);
-    setStateAtomic((prev) => clearVaultRecords(prev));
-    const hasRemainingRecords =
-      hasAnyVaultRecords(cleared) || Object.keys(cleared.deletedRecords ?? {}).length > 0;
-    if (hasRemainingRecords) {
-      setUserMutationSeq((seq) => seq + 1);
-      markLocalDataUpdatedAt();
+    if (!ok) {
+      syncRefs(prevState);
+      return false;
     }
+    setStateAtomic((prev) => clearAllVaultData(prev));
     records.dismissUndo();
     notifyLocalDataReplaced();
-  }, [persistSynchronously, records, setStateAtomic]);
+    return true;
+  }, [persistSynchronously, records, setStateAtomic, syncRefs]);
 
   const saveBesBasketTemplate = useBesBasketBridge(state.besBasketTemplate, latestStateRef, setUserState);
 

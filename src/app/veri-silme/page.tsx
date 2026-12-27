@@ -40,10 +40,14 @@ export default function VeriSilmePolitikasiPage() {
             </h3>
             <p>
               Uygulama içinde <strong>Ayarlar → Tüm Verileri Temizle</strong> seçeneğini
-              kullandığınızda cihazınızdaki tüm portföy, nakit akışı ve BES verileri geri
-              döndürülemez biçimde anında silinir. Öncesinde isterseniz verilerinizi{" "}
-              <code className="font-mono text-xs">.json</code> dosyası olarak cihazınıza
-              indirebilirsiniz.
+              kullandığınızda bu cihazdaki varlıklar, nakit akışı, BES, borç, mevduat,
+              portföyler, kategoriler ve finansal özgürlük ayarları geri döndürülemez biçimde anında
+              silinir; para birimi ve kur tercihiniz kalır. Google Drive yedeğiniz silinmez;
+              Drive&apos;da yedeğiniz varsa yeni kayıtlarınız, siz{" "}
+              <strong>Google Drive&apos;a Yedekle</strong>&apos;ye basana, yedeği geri
+              yükleyene veya bir sürüm seçene kadar otomatik yedeklenmez. Öncesinde
+              isterseniz verilerinizi <code className="font-mono text-xs">.json</code>{" "}
+              dosyası olarak cihazınıza indirebilirsiniz.
             </p>
           </div>
 

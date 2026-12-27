@@ -8,6 +8,7 @@ import {
 import type { ActionToastTone } from "@/components/ui/ActionToastProvider";
 import type { BulkCommitOptions, BulkCommitStatus } from "@/components/entry/csvCommitOutcome";
 import type { CustomCategoryFlow } from "@/components/fire/customCashflowCategories";
+import { DRIVE_CLEAR_STORAGE_ERROR_MESSAGE } from "@/components/backup/driveClearHold";
 import type { DriveRestoreOptions } from "@/components/backup/driveContinueExecution";
 import type { BulkHoldingCommitInput } from "./bulkAssetCommit";
 import { formatHistoricalFxRefreshToast } from "./historicalFxReprice";
@@ -198,7 +199,11 @@ export function useDashboardFeedbackActions(
         store.updateFireSettings(patch);
       },
       clearAllData: () => {
-        store.clearAllData();
+        const cleared = store.clearAllData();
+        if (!cleared) {
+          emitToast(DRIVE_CLEAR_STORAGE_ERROR_MESSAGE, "warning");
+        }
+        return cleared;
       },
       undoLastDelete: () => {
         store.undoLastDelete();

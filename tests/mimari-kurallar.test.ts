@@ -93,6 +93,25 @@ describe("Mimari Anayasa Kurallari", () => {
     }
   });
 
+  it("src/ icinde onRestoreRef.current( cagrisi yalnizca tek kapida (driveRestoreGate.ts) bulunur", () => {
+    const srcFiles = collectFiles("src", new Set([".ts", ".tsx"]));
+    const allowedRel = path.normalize("src/components/backup/driveRestoreGate.ts");
+    const callPattern = /\bonRestoreRef\.current\s*\(/;
+    const callers: string[] = [];
+
+    for (const file of srcFiles) {
+      const content = fs
+        .readFileSync(file, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/\/\/.*$/gm, "");
+      if (callPattern.test(content)) {
+        callers.push(path.normalize(path.relative(ROOT, file)));
+      }
+    }
+
+    expect(callers).toEqual([allowedRel]);
+  });
+
   it("AGENTS.md < 150 satirdir", () => {
     const agentsPath = path.join(ROOT, "AGENTS.md");
     const lineCount = fs.readFileSync(agentsPath, "utf8").split(/\r?\n/).length;

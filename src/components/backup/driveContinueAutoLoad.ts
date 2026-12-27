@@ -13,6 +13,7 @@ import {
 } from "./driveAutoSyncState";
 import { readRawPersistedAppState } from "./driveContinueHelpers";
 import type { DriveSmartPullOutcome } from "./driveContinuePull";
+import { applyGuardedDriveRestore } from "./driveRestoreGate";
 import { markDriveStartupPromptOpen } from "./driveStartupGateSignal";
 import type { NewerRemoteDriveBackup } from "./useDriveAutoSync";
 
@@ -56,7 +57,12 @@ export type AutoLoadApplyResult =
   | { status: "applied"; undoRecord: AutoLoadedUndoRecord | null; metaVerified: boolean }
   | { status: "aborted_stale"; shouldRecheck: boolean }
   | { status: "aborted_same_head" }
-  | { status: "failed_write"; concurrentChange: boolean };
+  | {
+      status: "failed_write";
+      concurrentChange: boolean;
+      copyFailureReason?: "storage_error" | "limit_reached";
+      errorMessage?: string;
+    };
 
 function checkAutoLoadPreconditions(
   outcome: Extract<DriveSmartPullOutcome, { status: "auto_load" }>,
@@ -114,14 +120,31 @@ export function applyAutoLoadOutcome(params: {
     ...stateRef.current,
     ...outcome.envelope.payload,
   });
-  const restoreOk = onRestoreRef.current(outcome.envelope.payload, {
-    expectedRaw: outcome.expectedRaw,
-    skipEmergencySnapshot: true,
-    preserveAutoLoadUndo: true,
+  const restoreRes = applyGuardedDriveRestore({
+    currentState: stateRef.current,
+    nextState: outcome.envelope.payload,
+    onRestoreRef,
+    restoreOptions: {
+      expectedRaw: outcome.expectedRaw,
+      skipEmergencySnapshot: true,
+      preserveAutoLoadUndo: true,
+    },
+    loadedStateKind: "drive",
   });
-  if (restoreOk === false) {
-    const concurrentChange = readRawPersistedAppState() !== outcome.expectedRaw;
-    return { status: "failed_write", concurrentChange };
+  if (!restoreRes.ok) {
+    const concurrentChange =
+      restoreRes.reason === "restore_failed" &&
+      readRawPersistedAppState() !== outcome.expectedRaw;
+    return {
+      status: "failed_write",
+      concurrentChange,
+      ...(restoreRes.reason === "copy_failed"
+        ? {
+            copyFailureReason: restoreRes.copyFailureReason,
+            errorMessage: restoreRes.message,
+          }
+        : {}),
+    };
   }
 
   lastSignatureRef.current = nextSignature;
@@ -139,6 +162,7 @@ export function applyAutoLoadOutcome(params: {
     lastSyncErrorAt: null,
     accountSwitchInProgress: false,
     hasRemoteConflict: false,
+    pendingConflictResolution: null,
     sessionNeedsRefresh: false,
     ...(outcome.hasEncryptedHistory ? { e2eeEnabled: true, e2eeSyncPaused: false } : {}),
   });
@@ -167,6 +191,19 @@ export interface PullDispatchResult {
   promptClosed: boolean;
   keepDeferred: boolean;
   autoLoaded: boolean;
+  copyFailureReason?: "storage_error" | "limit_reached";
+  copyFailureMessage?: string;
+}
+
+export function createEmptyPullDispatchResult(): PullDispatchResult {
+  return {
+    shouldPushToken: null,
+    shouldRecheck: false,
+    keepPromptOpen: false,
+    promptClosed: false,
+    keepDeferred: false,
+    autoLoaded: false,
+  };
 }
 
 export function dispatchSmartPullOutcome(params: {
@@ -235,8 +272,13 @@ export function dispatchSmartPullOutcome(params: {
       } else {
         res.shouldRecheck = true;
       }
-    } else if (applied.status === "failed_write" && applied.concurrentChange) {
-      res.shouldRecheck = true;
+    } else if (applied.status === "failed_write") {
+      if (applied.concurrentChange) {
+        res.shouldRecheck = true;
+      } else if (applied.copyFailureReason && applied.errorMessage) {
+        res.copyFailureReason = applied.copyFailureReason;
+        res.copyFailureMessage = applied.errorMessage;
+      }
     }
     return res;
   }

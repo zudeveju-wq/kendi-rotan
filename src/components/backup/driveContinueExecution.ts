@@ -1,10 +1,11 @@
 import type { MutableRefObject } from "react";
 import { beginVersionBusy, endVersionBusy } from "@/components/pwa/versionBusyGuard";
-import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
-import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
-import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
 import type { RemoteDriveInspection } from "@/lib/backup/driveBackupModePolicy";
+import {
+  isSameConflictResolutionChoice,
+  type DriveConflictResolutionChoice,
+} from "@/lib/backup/driveConflictResolutionPolicy";
 import { clearPendingLogicalSubmission } from "@/lib/backup/driveUploadRecovery";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
 import {
@@ -20,12 +21,12 @@ import {
 } from "./backupUiHelpers";
 import { buildStateChangeSignature } from "./driveAutoSyncHelpers";
 import {
-  readDriveAutoSyncEnabled,
   readDriveSyncMeta,
   updateDriveSyncMeta,
   writeDriveSyncMetaVerified,
 } from "./driveAutoSyncState";
-import { saveDriveConflictCopy } from "./driveConflictCopy";
+import { markDriveConflictCopiesResolved } from "./driveConflictCopy";
+import { applyGuardedDriveRestore } from "./driveRestoreGate";
 import {
   type AutoLoadedUndoRecord,
   type DriveContinuePrompt,
@@ -33,6 +34,8 @@ import {
 } from "./driveContinueAutoLoad";
 import {
   buildAncestorsAfterUpload,
+  checkConflictLoadCommitSafe,
+  checkUploadMidFlightGuard,
   computeDriveSyncContentFingerprint,
   isDriveSessionStampValid,
   readRawPersistedAppState,
@@ -71,35 +74,6 @@ function isHeadMatchingPrompt(
   return head.remote;
 }
 
-/**
- * Madde 3 (D): token sonrasi, yuklemeden hemen once ve meta yazmadan once
- * oturum, surum, depolama kilidi ve sekme benimseme denetimi.
- */
-function checkUploadMidFlightGuard(
-  capturedEpoch: number,
-  capturedAdoptionSeq: number,
-  isStorageProtectionLocked?: () => boolean,
-  capturedChangeSeq?: number,
-): ConflictChoiceResult | null {
-  if (isVersionWriteBlocked()) {
-    return { status: "error", message: "Uygulama sürümü güncel değil; gönderim durduruldu." };
-  }
-  if (isStorageProtectionLocked?.() || isPersistedStorageUnreadable()) {
-    return { status: "error", message: "Depolama koruma kilidi aktif; gönderim durduruldu." };
-  }
-  const meta = readDriveSyncMeta();
-  if (!readDriveAutoSyncEnabled() || (meta.syncSessionEpoch ?? 0) !== capturedEpoch || meta.accountSwitchInProgress) {
-    return { status: "stale_refresh", message: "Google Drive oturumu değişti; işlem iptal edildi." };
-  }
-  if (getExternalAdoptionSeq() !== capturedAdoptionSeq) {
-    return { status: "stale_refresh", message: "Başka sekmeden veri benimsendi; soru yenileniyor." };
-  }
-  if (capturedChangeSeq !== undefined && (meta.pendingChangeSeq ?? 0) !== capturedChangeSeq) {
-    return { status: "stale_refresh", message: "Gönderim öncesinde cihaz verisi değişti; soru yenileniyor." };
-  }
-  return null;
-}
-
 async function inspectAndVerifyPromptHead(
   token: string,
   prompt: DriveContinuePrompt,
@@ -124,26 +98,6 @@ async function inspectAndVerifyPromptHead(
     return { ok: false, result: { status: "stale_refresh", message: staleMessage } };
   }
   return { ok: true, remote: matched };
-}
-
-function checkConflictLoadCommitSafe(
-  prompt: DriveContinuePrompt,
-  isStorageProtectionLocked?: () => boolean,
-): ConflictChoiceResult | null {
-  if (isVersionWriteBlocked()) {
-    return { status: "error", message: "Uygulama sürümü güncel değil; yükleme durduruldu." };
-  }
-  if (isStorageProtectionLocked?.() || isPersistedStorageUnreadable()) {
-    return { status: "error", message: "Depolama koruma kilidi aktif; yükleme durduruldu." };
-  }
-  const meta = readDriveSyncMeta();
-  if (!readDriveAutoSyncEnabled() || (meta.syncSessionEpoch ?? 0) !== prompt.capturedEpoch || meta.accountSwitchInProgress) {
-    return { status: "stale_refresh", message: "Google Drive oturumu değişti; yükleme iptal edildi." };
-  }
-  if ((meta.pendingChangeSeq ?? 0) !== prompt.capturedChangeSeq || getExternalAdoptionSeq() !== prompt.capturedAdoptionSeq) {
-    return { status: "stale_refresh", message: "Cihaz verisi değişti; yükleme iptal edildi." };
-  }
-  return null;
 }
 
 /**
@@ -180,19 +134,8 @@ export async function executeConflictLoadRemote(params: {
     if (!(await validatePromptLocalContent(prompt)).valid) {
       return { status: "stale_refresh", message: "Veri veya oturum değişti; soru yenileniyor." };
     }
-    const copyRes = saveDriveConflictCopy(stateRef.current);
-    if (!copyRes.saved) {
-      return {
-        status: "error",
-        message: "Cihazdaki verilerin kopyası depolamaya kaydedilemediği için Drive yedeği yüklenmedi. Mevcut verileriniz korundu.",
-      };
-    }
-    const afterCheck = await inspectAndVerifyPromptHead(
-      token, prompt, "Kopyalama sırasında Drive yedeği değişti; soru yenileniyor.",
-    );
-    if (!afterCheck.ok) return afterCheck.result;
     const envelope = await downloadBackupFromDrive(token, {
-      passphrase: getUnlockedDriveSessionPassphrase() ?? undefined, preinspected: afterCheck.remote,
+      passphrase: getUnlockedDriveSessionPassphrase() ?? undefined, preinspected: beforeCheck.remote,
     });
     // Madde 3: uzak parmak izi son denetimden once hesaplanir; yazma oncesi eszamanli blokta son kilit/oturum denetimi yapilir.
     const remoteFp = await computeDriveSyncContentFingerprint(envelope.payload);
@@ -203,10 +146,18 @@ export async function executeConflictLoadRemote(params: {
     const commitGuard = checkConflictLoadCommitSafe(prompt, isStorageProtectionLocked);
     if (commitGuard) return commitGuard;
     const nextSignature = buildStateChangeSignature({ ...stateRef.current, ...envelope.payload });
-    const restored = onRestoreRef.current(envelope.payload, {
-      expectedRaw: finalLocal.expectedRawForCommit, skipEmergencySnapshot: true,
+    const restoreRes = applyGuardedDriveRestore({
+      currentState: stateRef.current,
+      nextState: envelope.payload,
+      onRestoreRef,
+      restoreOptions: { expectedRaw: finalLocal.expectedRawForCommit, skipEmergencySnapshot: true },
+      openConflictSession: true,
+      loadedStateKind: "drive",
     });
-    if (restored === false) {
+    if (!restoreRes.ok) {
+      if (restoreRes.reason !== "restore_failed") {
+        return { status: "error", message: restoreRes.message };
+      }
       const concurrent = readRawPersistedAppState() !== finalLocal.expectedRawForCommit;
       return concurrent
         ? { status: "stale_refresh", message: "Yazma anında başka sekme veriyi değiştirdi; soru yenileniyor." }
@@ -219,13 +170,13 @@ export async function executeConflictLoadRemote(params: {
       lastKnownRemoteFileId: prompt.remoteFileId, lastKnownRemoteModifiedAt: prompt.remoteModifiedTime,
       lastSyncedRemoteChecksum: prompt.remoteChecksum, lastSyncedContentFingerprint: remoteFp,
       lastKnownAncestors: prompt.remoteAncestors, clearedLocalDataAt: null, lastSyncErrorAt: null,
-      hasRemoteConflict: false, sessionNeedsRefresh: false,
+      hasRemoteConflict: false, pendingConflictResolution: null, sessionNeedsRefresh: false,
       ...(prompt.remoteHasEncryptedHistory ? { e2eeEnabled: true, e2eeSyncPaused: false } : {}),
     });
     return {
       status: "done",
       message: "Drive yedeği yüklendi. Cihazdaki önceki verilerin kopyası Ayarlar → Yedekleme'de saklandı.",
-      previousVersions: afterCheck.remote.previousVersions,
+      previousVersions: beforeCheck.remote.previousVersions,
     };
   } catch (error) {
     return {
@@ -243,8 +194,9 @@ function finalizeDeviceUploadMeta(params: {
   uploadedFp: string | null;
   mode: "standard_plain" | "encrypted_v1";
   postInspect: RemoteDriveInspection;
+  startedConflictChoice: DriveConflictResolutionChoice | null;
 }): ConflictChoiceResult {
-  const { prompt, uploadedId, savedAt, syncedChecksum, uploadedFp, mode, postInspect } = params;
+  const { prompt, uploadedId, savedAt, syncedChecksum, uploadedFp, mode, postInspect, startedConflictChoice } = params;
   if (postInspect.kind === "conflict_branches") {
     updateDriveSyncMeta({ hasRemoteConflict: true, lastSyncErrorAt: null });
     return {
@@ -260,6 +212,14 @@ function finalizeDeviceUploadMeta(params: {
   );
   const latestMeta = readDriveSyncMeta();
   const hasNewerMutation = (latestMeta.pendingChangeSeq ?? 0) > prompt.capturedChangeSeq;
+  if (
+    isSameConflictResolutionChoice(
+      latestMeta.pendingConflictResolution ?? null,
+      startedConflictChoice,
+    )
+  ) {
+    markDriveConflictCopiesResolved();
+  }
   writeLastDriveBackupAt(savedAt);
   writeDriveSyncMetaVerified({
     dirtyAt: hasNewerMutation ? (latestMeta.dirtyAt ?? new Date().toISOString()) : null,
@@ -303,6 +263,7 @@ export async function executeConflictUseDevice(params: {
     );
   const entryGuard = guard(true);
   if (entryGuard) return entryGuard;
+  const startedConflictChoice = readDriveSyncMeta().pendingConflictResolution ?? null;
   if (!(await validatePromptLocalContent(prompt)).valid) {
     return { status: "stale_refresh", message: "Cihaz verisi veya oturum değişti; seçenekler güncelleniyor." };
   }
@@ -336,6 +297,7 @@ export async function executeConflictUseDevice(params: {
       },
       hasLocalData: true,
       explicitManual: latestMetaForWrite.pendingEncryptionRequest === true,
+      ignoreConflictResolution: true,
     });
     const prePostGuard = guard(true);
     if (prePostGuard) return prePostGuard;
@@ -373,6 +335,7 @@ export async function executeConflictUseDevice(params: {
       uploadedFp,
       mode: prepared.mode,
       postInspect,
+      startedConflictChoice,
     });
   } catch (error) {
     const aborted = guard(true);

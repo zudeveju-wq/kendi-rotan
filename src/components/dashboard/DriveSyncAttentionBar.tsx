@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { DriveSyncMeta } from "@/components/backup/driveAutoSyncState";
+import { isDriveAutoPushHeldAfterClear } from "@/components/backup/driveClearHold";
 import type { AppTab } from "./dashboardTab";
 
 export function openBackupSettingsSection(setActiveTab: (tab: AppTab) => void): void {
@@ -22,6 +23,7 @@ export interface DriveSyncAttentionBarProps {
   autoSyncEnabled: boolean;
   isAutoSyncing: boolean;
   syncMeta: DriveSyncMeta;
+  hasManualBackupRecords?: boolean;
   onOpenBackupSettings: () => void;
 }
 
@@ -33,6 +35,7 @@ export function DriveSyncAttentionBar({
   autoSyncEnabled,
   isAutoSyncing,
   syncMeta,
+  hasManualBackupRecords = true,
   onOpenBackupSettings,
 }: DriveSyncAttentionBarProps) {
   if (
@@ -45,14 +48,18 @@ export function DriveSyncAttentionBar({
   let title: string | null = null;
   let detail: string | null = null;
   let actionLabel = "Yedeklemeyi Aç";
-  let stateKind: "locked" | "conflict" | "refresh" | "failed" | null = null;
+  let stateKind: "locked" | "conflict" | "refresh" | "failed" | "cleared" | null = null;
+
+  const hasPendingResolution =
+    Boolean(syncMeta.pendingConflictResolution) &&
+    syncMeta.pendingConflictResolution?.sessionEpoch === (syncMeta.syncSessionEpoch ?? 0);
 
   if (syncMeta.e2eeSyncPaused || syncMeta.pendingEncryptionRequest) {
     stateKind = "locked";
     title = "Şifreli yedekleme parola bekliyor";
     detail = "Mevcut şifreli yedeğiniz korundu. Devam etmek için yedek parolanızı girin.";
     actionLabel = "Parola Gir";
-  } else if (syncMeta.hasRemoteConflict) {
+  } else if (syncMeta.hasRemoteConflict && !hasPendingResolution) {
     stateKind = "conflict";
     title = "Google Drive'da çakışan yedek sürümleri var";
     detail = "İki sürüm de korundu. Yedekleme ekranından inceleyip seçebilirsiniz.";
@@ -67,6 +74,12 @@ export function DriveSyncAttentionBar({
     title = "Son Google Drive yedeklemesi tamamlanamadı";
     detail = "Cihazdaki verileriniz ve önceki yedeğiniz korundu. Yedekleme ekranından tekrar deneyin.";
     actionLabel = "Kontrol Et";
+  } else if (syncMeta.dirtyAt && isDriveAutoPushHeldAfterClear(syncMeta)) {
+    stateKind = "cleared";
+    title = "Temizlemeden sonra otomatik yedek bekliyor";
+    detail = hasManualBackupRecords
+      ? "Google Drive'daki eski yedeğiniz korundu. Bu cihazdaki yeni kayıtları yedeklemek için Google Drive'a Yedekle'ye basın."
+      : "Google Drive'daki eski yedeğiniz korundu. Yedeklemek için önce bir kayıt ekleyin, ardından Google Drive'a Yedekle'ye basın.";
   }
 
   if (!stateKind || !title || !detail) return null;

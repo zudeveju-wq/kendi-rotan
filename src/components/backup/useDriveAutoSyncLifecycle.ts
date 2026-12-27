@@ -1,9 +1,22 @@
 "use client";
 
 import { useEffect, type MutableRefObject } from "react";
+import { subscribeOpenUiGuard } from "@/components/ui/openUiGuardSignal";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
-import { buildStateChangeSignature, canAutoPushState, recordDriveRestoreSynced } from "./driveAutoSyncEngine";
+import { hasPreservableLocalContent } from "./driveConflictCopy";
 import {
+  buildConflictResolutionChoice,
+  selectDeviceConflictKeepHead,
+  type DriveConflictResolutionChoice,
+} from "@/lib/backup/driveConflictResolutionPolicy";
+import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
+import { buildStateChangeSignature, canAutoPushState, recordDriveRestoreSynced } from "./driveAutoSyncEngine";
+import { isDriveAutoPushHeldAfterClear } from "./driveClearHold";
+import {
+  DRIVE_AUTO_SYNC_ENABLED_KEY,
+  DRIVE_DISCONNECTED_FLAG_KEY,
+  DRIVE_SYNC_META_EVENT,
+  DRIVE_SYNC_META_STORAGE_KEY,
   enableDriveAutoSyncOnFirstConnect,
   markLocalDataUpdatedAt,
   readDriveAutoSyncEnabled,
@@ -18,6 +31,7 @@ export interface ManualSyncCompleteOptions {
   isHistoricalRollback?: boolean;
   keepConflictFlag?: boolean;
   preserveEncryptedMode?: boolean;
+  pendingConflictResolution?: DriveConflictResolutionChoice | null;
   remoteFileId?: string | null;
   remoteModifiedTime?: string | null;
   checksumSha256?: string | null;
@@ -25,6 +39,7 @@ export interface ManualSyncCompleteOptions {
   knownAncestors?: DriveSyncAncestorRef[];
   startedEpoch?: number;
   startedChangeSeq?: number;
+  preservePendingConflictResolution?: boolean;
 }
 
 function buildManualUploadMetaPatch(
@@ -54,6 +69,7 @@ function buildManualUploadMetaPatch(
     clearedLocalDataAt: null,
     lastSyncErrorAt: null,
     hasRemoteConflict: false,
+    ...(opts?.preservePendingConflictResolution ? {} : { pendingConflictResolution: null }),
     sessionNeedsRefresh: false,
   };
 }
@@ -84,11 +100,87 @@ export function applyManualDriveSyncComplete(
       isHistoricalRollback: opts.isHistoricalRollback,
       keepConflictFlag: opts.keepConflictFlag,
       preserveEncryptedMode: opts.preserveEncryptedMode,
+      pendingConflictResolution: opts.pendingConflictResolution ?? null,
     });
     return true;
   }
   updateDriveSyncMeta(buildManualUploadMetaPatch(savedAt, opts, currentMeta));
   return true;
+}
+
+export function applyDeviceConflictBranchChoice(params: {
+  state: StoredAppState;
+  headsSnapshot: DriveVersionSummary[];
+  setConflictBranches: (v: DriveVersionSummary[]) => void;
+  scheduleDebouncedPush: () => void;
+}): boolean {
+  if (!hasPreservableLocalContent(params.state) || params.headsSnapshot.length < 2) return false;
+  const meta = readDriveSyncMeta();
+  const keepHead = selectDeviceConflictKeepHead(
+    params.headsSnapshot,
+    meta.lastKnownRemoteFileId,
+    meta.lastSyncedRemoteChecksum,
+  );
+  if (!keepHead) return false;
+  const choice = buildConflictResolutionChoice({
+    keepFileId: keepHead.id,
+    heads: params.headsSnapshot,
+    sessionEpoch: meta.syncSessionEpoch ?? 0,
+  });
+  if (!choice) return false;
+  const hasEncrypted = params.headsSnapshot.some((h) => h.mode === "encrypted_v1");
+  updateDriveSyncMeta({
+    dirtyAt: meta.dirtyAt ?? new Date().toISOString(),
+    hasRemoteConflict: false,
+    pendingConflictResolution: choice,
+    ...(hasEncrypted ? { e2eeEnabled: true } : {}),
+  });
+  params.setConflictBranches([]);
+  if (readDriveAutoSyncEnabled()) params.scheduleDebouncedPush();
+  return true;
+}
+
+export function subscribeAutoSyncStorageEvents(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onCrossTabStorage = (event: StorageEvent) => {
+    const k = event.key;
+    if (
+      k === null ||
+      k === DRIVE_AUTO_SYNC_ENABLED_KEY ||
+      k === DRIVE_DISCONNECTED_FLAG_KEY ||
+      k === DRIVE_SYNC_META_STORAGE_KEY
+    ) {
+      onChange();
+    }
+  };
+  window.addEventListener(DRIVE_SYNC_META_EVENT, onChange);
+  window.addEventListener("storage", onCrossTabStorage);
+  return () => {
+    window.removeEventListener(DRIVE_SYNC_META_EVENT, onChange);
+    window.removeEventListener("storage", onCrossTabStorage);
+  };
+}
+
+export function useDeferredPullResume(params: {
+  isAnyOpenUiNow: () => boolean;
+  deferredPullPendingRef: MutableRefObject<boolean>;
+  hasOpenUi: boolean;
+  hasPendingRemotePreview: boolean;
+  triggerSmartPullCheck: (force?: boolean) => Promise<void>;
+}): void {
+  const { isAnyOpenUiNow, deferredPullPendingRef, hasOpenUi, hasPendingRemotePreview, triggerSmartPullCheck } = params;
+  useEffect(() => {
+    const maybeResumeDeferred = () => {
+      if (!isAnyOpenUiNow() && deferredPullPendingRef.current) {
+        deferredPullPendingRef.current = false;
+        void triggerSmartPullCheck(true);
+      }
+    };
+    maybeResumeDeferred();
+    return subscribeOpenUiGuard((open) => {
+      if (!open) maybeResumeDeferred();
+    });
+  }, [deferredPullPendingRef, hasOpenUi, hasPendingRemotePreview, isAnyOpenUiNow, triggerSmartPullCheck]);
 }
 
 export interface UseDriveAutoSyncLifecycleParams {
@@ -172,7 +264,9 @@ export function useDriveAutoSyncLifecycle({
       if (!readDriveAutoSyncEnabled()) return;
       const meta = readDriveSyncMeta();
       const locked = storageProtectionLockedRef?.current ?? storageProtectionLocked;
-      if (meta.dirtyAt && canAutoPushState(stateRef.current, { storageProtectionLocked: locked })) {
+      if (isDriveAutoPushHeldAfterClear(meta)) {
+        void triggerSmartPullCheck(true);
+      } else if (meta.dirtyAt && canAutoPushState(stateRef.current, { storageProtectionLocked: locked })) {
         void flushPendingPushNow();
       } else {
         void triggerSmartPullCheck(false);

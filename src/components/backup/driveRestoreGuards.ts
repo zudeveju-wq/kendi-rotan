@@ -39,6 +39,11 @@ export function buildRestoreSemanticSignature(state: StoredAppState): string {
   const normalized = parseStoredAppState(JSON.stringify(state), createDefaultState()) ?? state;
   return JSON.stringify({
     base: buildStateChangeSignature(normalized),
+    holdingTrades: normalized.holdings.map((h) => ({
+      id: h.id,
+      trades: h.trades ?? [],
+      corporateActions: h.corporateActions ?? [],
+    })),
     besBasketTemplate: normalized.besBasketTemplate ?? null,
     includeDebtsInNetWorth: normalized.includeDebtsInNetWorth ?? true,
     debts: normalized.debts ?? [],
@@ -203,10 +208,23 @@ export function buildGuardedDrivePreview(params: {
 export function resolveConfirmRestoreToast(params: {
   source: "drive" | "file";
   keepConflictFlag?: boolean;
+  hasConflictResolution?: boolean;
+  autoSyncEnabled?: boolean;
   isHistoricalRollback?: boolean;
   assetCount: number;
   tradeCount: number;
 }): { message: string; variant: "success" | "info" | "warning" } {
+  if (params.source === "drive" && params.hasConflictResolution) {
+    return params.autoSyncEnabled
+      ? {
+          message: "Seçiminiz kaydedildi; Google Drive'a yedekleniyor.",
+          variant: "success",
+        }
+      : {
+          message: "Seçiminiz kaydedildi; tamamlamak için Şimdi Yedekle'ye basın.",
+          variant: "info",
+        };
+  }
   if (params.source === "drive" && params.keepConflictFlag) {
     return {
       message: "Seçilen sürüm yalnızca bu cihaza geri yüklendi. Google Drive'daki çakışan sürümler korunduğu için yeni Drive yazımı bekliyor.",

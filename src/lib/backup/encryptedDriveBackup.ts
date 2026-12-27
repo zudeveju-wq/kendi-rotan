@@ -16,6 +16,12 @@ import {
   type CreateBackupOptions,
 } from "./backupEnvelope";
 import {
+  computeDriveClosedBranchesIntegrity,
+  isSameDriveClosedBranches,
+  verifyOptionalDriveClosedBranches,
+  type DriveClosedBranchRef,
+} from "./driveBranchClosure";
+import {
   computeDriveChainIntegrity,
   isSameDriveChainMeta,
   verifyOptionalDriveChain,
@@ -34,6 +40,8 @@ export interface EncryptedDriveBackupPackage {
   integritySha256: string;
   driveChain?: DriveBackupChainMeta;
   chainIntegritySha256?: string;
+  driveClosedBranches?: DriveClosedBranchRef[];
+  closedBranchesIntegritySha256?: string;
   encryptedEnvelope: EncryptedEnvelopeV2;
 }
 
@@ -95,6 +103,11 @@ export async function createEncryptedDriveBackup(
   const chainIntegritySha256 = validatedChain
     ? await computeDriveChainIntegrity(integritySha256, validatedChain)
     : undefined;
+  const validatedClosed = innerEnvelope.driveClosedBranches;
+  const closedBranchesIntegritySha256 =
+    validatedClosed && chainIntegritySha256
+      ? await computeDriveClosedBranchesIntegrity(chainIntegritySha256, validatedClosed)
+      : undefined;
 
   return {
     schemaVersion: ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION,
@@ -103,6 +116,9 @@ export async function createEncryptedDriveBackup(
     appVersion: innerEnvelope.appVersion,
     integritySha256,
     ...(validatedChain && chainIntegritySha256 ? { driveChain: validatedChain, chainIntegritySha256 } : {}),
+    ...(validatedClosed && closedBranchesIntegritySha256
+      ? { driveClosedBranches: validatedClosed, closedBranchesIntegritySha256 }
+      : {}),
     encryptedEnvelope,
   };
 }
@@ -147,6 +163,7 @@ export async function validateEncryptedDriveBackupPackage(
   }
 
   const verifiedChain = await verifyOptionalDriveChain(parsed, parsed.integritySha256);
+  const verifiedClosed = await verifyOptionalDriveClosedBranches(parsed, verifiedChain);
 
   return {
     schemaVersion: ENCRYPTED_DRIVE_BACKUP_SCHEMA_VERSION,
@@ -155,6 +172,7 @@ export async function validateEncryptedDriveBackupPackage(
     appVersion: parsed.appVersion,
     integritySha256: parsed.integritySha256,
     ...(verifiedChain ?? {}),
+    ...(verifiedClosed ?? {}),
     encryptedEnvelope: validatedEnvelope,
   };
 }
@@ -192,6 +210,12 @@ export async function decryptEncryptedDriveBackup(
     throw new BackupError(
       "CHECKSUM_MISMATCH",
       "Şifreli yedek sürüm bağı iç zarfla eşleşmiyor. Mevcut verileriniz korundu.",
+    );
+  }
+  if (!isSameDriveClosedBranches(pkg.driveClosedBranches, innerEnvelope.driveClosedBranches)) {
+    throw new BackupError(
+      "CHECKSUM_MISMATCH",
+      "Şifreli yedekte kapatılan sürüm listesi iç zarfla eşleşmiyor. Mevcut verileriniz korundu.",
     );
   }
   return innerEnvelope;

@@ -186,7 +186,7 @@ describe("KR-DEMO-KALDIR-01-EK1 · E1 kapsam, E2 kanca koruması ve E4 tazelik t
     vi.unstubAllGlobals();
   });
 
-  it("E1-a: clearAllData yalnız eski 9 alanı boşaltır; borç, vadeli, özel portföy, özel kategori ve silme kayıtları korunur", () => {
+  it("E1-a: clearAllData borç, vadeli, özel portföy ve özel kategori dahil her şeyi siler; yalnız silme kayıtları korunur (27.12 kararı)", () => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildRichStateForClearAll()));
     const mounted = mountStore();
     act(() => { mounted.store.clearAllData(); });
@@ -202,21 +202,17 @@ describe("KR-DEMO-KALDIR-01-EK1 · E1 kapsam, E2 kanca koruması ve E4 tazelik t
     expect(next.besContracts).toEqual([]);
     expect(next.besPendingContributions).toEqual([]);
 
-    expect(next.termDeposits).toHaveLength(1);
-    expect(next.termDeposits?.[0]?.id).toBe("td-1");
-    expect(next.debts).toHaveLength(1);
-    expect(next.debts?.[0]?.id).toBe("debt-1");
-    expect(next.customCashflowCategories).toHaveLength(1);
-    expect(next.customCashflowCategories?.[0]?.id).toBe("cat-ozel-1");
-    expect(next.portfolios).toHaveLength(2);
-    expect(next.portfolios?.some((p) => p.id === "pf-ozel-1")).toBe(true);
+    expect(next.termDeposits).toEqual([]);
+    expect(next.debts).toEqual([]);
+    expect(next.customCashflowCategories).toEqual([]);
+    expect(next.portfolios?.map((p) => p.id)).toEqual([DEFAULT_PORTFOLIO_ID]);
     expect(next.deletedRecords).toEqual({ "holding:h-silinen-1": "2026-12-20T09:00:00.000Z" });
 
     const persisted = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!) as StoredAppState;
-    expect(persisted.termDeposits).toHaveLength(1);
-    expect(persisted.debts).toHaveLength(1);
-    expect(persisted.customCashflowCategories).toHaveLength(1);
-    expect(persisted.portfolios).toHaveLength(2);
+    expect(persisted.termDeposits).toEqual([]);
+    expect(persisted.debts).toEqual([]);
+    expect(persisted.customCashflowCategories).toEqual([]);
+    expect(persisted.portfolios).toHaveLength(1);
     expect(persisted.deletedRecords).toEqual({ "holding:h-silinen-1": "2026-12-20T09:00:00.000Z" });
   });
 

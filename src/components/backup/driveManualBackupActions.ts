@@ -9,22 +9,24 @@ import { VERSION_STALE_BLOCK_MESSAGE, evaluateVersionWriteGate } from "@/compone
 import { beginVersionBusy, endVersionBusy } from "@/components/pwa/versionBusyGuard";
 import { GoogleDriveError, uploadBackupToDrive } from "@/lib/backup/googleDriveBackup";
 import { BackupError } from "@/lib/backup/backupEnvelope";
+import { isSameConflictResolutionChoice, type DriveConflictResolutionChoice } from "@/lib/backup/driveConflictResolutionPolicy";
 import { clearPendingLogicalSubmission } from "@/lib/backup/driveUploadRecovery";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
 import { MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH } from "@/lib/backup/encryptedDriveBackup";
 import {
-  STORAGE_QUOTA_RESTORE_WARNING, formatBackupErrorMessage, writeLastDriveBackupAt, type PendingRestorePreview,
+  formatBackupErrorMessage, writeLastDriveBackupAt, type PendingRestorePreview,
 } from "./backupUiHelpers";
 import { readDriveSyncMeta } from "./driveAutoSyncState";
+import { markDriveConflictCopiesResolved } from "./driveConflictCopy";
 import type { DriveRestoreOptions } from "./driveContinueAutoLoad";
 import {
   buildAncestorsAfterUpload, computeDriveSyncContentFingerprint, isDriveSessionStampValid,
-  readRawPersistedAppState, toVersionRefs,
+  readRawPersistedAppState,
 } from "./driveContinueHelpers";
 import {
-  buildGuardedDrivePreview, buildRestoreSemanticSignature, captureRestoreGuardSnapshot,
-  evaluateImmediateRestoreGate,
+  buildRestoreSemanticSignature, captureRestoreGuardSnapshot,
 } from "./driveRestoreGuards";
+import { applyImmediateManualRestore } from "./driveConfirmRestoreAction";
 export { confirmPendingRestoreAction } from "./driveConfirmRestoreAction";
 import { isLiveStateConsistentWithPersistedRaw, STALE_LIVE_STATE_BACKUP_MESSAGE } from "./driveStateConsistency";
 import { tryAcquireDriveSyncLock } from "./driveSyncLock";
@@ -63,11 +65,15 @@ function extractPreparedChecksum(
 function assertManualUploadStillSafe(
   startedEpoch: number,
   startedAdoptionSeq: number,
+  startedConflictChoice: DriveConflictResolutionChoice | null,
   isStorageProtectionLocked?: () => boolean,
 ): void {
   const meta = readDriveSyncMeta();
   if ((meta.syncSessionEpoch ?? 0) !== startedEpoch || meta.accountSwitchInProgress === true) {
     throw new Error("Google Drive oturumu değiştiği için yükleme iptal edildi.");
+  }
+  if (!isSameConflictResolutionChoice(meta.pendingConflictResolution ?? null, startedConflictChoice)) {
+    throw new Error("Çakışma çözümü seçimi gönderim sırasında değiştiği için yükleme iptal edildi.");
   }
   if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
     throw new Error(EXTERNAL_ADOPT_BACKUP_CANCEL_MESSAGE);
@@ -135,6 +141,7 @@ export async function runManualDriveBackupWithToken(
   const startedEpoch = options?.startedEpoch ?? (startMeta.syncSessionEpoch ?? 0);
   const startedChangeSeq = startMeta.pendingChangeSeq ?? 0;
   const startedAdoptionSeq = getExternalAdoptionSeq();
+  const startedConflictChoice = startMeta.pendingConflictResolution ?? null;
   try {
     const uploadedSnapshot = JSON.parse(JSON.stringify(deps.stateRef.current)) as StoredAppState;
     const uploadedContentFingerprint = await computeDriveSyncContentFingerprint(uploadedSnapshot);
@@ -142,6 +149,8 @@ export async function runManualDriveBackupWithToken(
       accessToken,
       state: uploadedSnapshot,
       passphrase: effectivePassphrase,
+      startedConflictChoice,
+      onConflictBranches: deps.setConflictBranches,
     });
     if (getExternalAdoptionSeq() !== startedAdoptionSeq) {
       deps.setErrorMsg(EXTERNAL_ADOPT_BACKUP_CANCEL_MESSAGE);
@@ -170,26 +179,34 @@ export async function runManualDriveBackupWithToken(
       },
       expectedRemoteModifiedTime: prepared.expectedRemoteModifiedTime, pregeneratedFileId: prepared.pregeneratedFileId,
       parentFileId: prepared.parentFileId, parentChecksumSha256: prepared.parentChecksumSha256,
-      fileName: prepared.fileName,
-      beforePostCheck: () => assertManualUploadStillSafe(startedEpoch, startedAdoptionSeq, deps.isStorageProtectionLocked),
+      closedBranches: prepared.closedBranches, fileName: prepared.fileName,
+      beforePostCheck: () =>
+        assertManualUploadStillSafe(startedEpoch, startedAdoptionSeq, startedConflictChoice, deps.isStorageProtectionLocked),
     });
     clearPendingLogicalSubmission(prepared.pregeneratedFileId);
     if (!isDriveSessionStampValid(startedEpoch)) return;
     const savedAt = meta.modifiedTime || prepared.pkg.exportedAt;
     if (prepared.mode === "encrypted_v1") unlockDriveSessionPassphrase(effectivePassphrase);
+    const latestMeta = readDriveSyncMeta();
+    const choiceStillCurrent = isSameConflictResolutionChoice(
+      latestMeta.pendingConflictResolution ?? null,
+      startedConflictChoice,
+    );
+    if (choiceStillCurrent) markDriveConflictCopiesResolved();
     writeLastDriveBackupAt(savedAt);
     deps.setLastDriveBackupAt(savedAt);
     deps.setConflictBranches([]);
     syncDriveE2eeMetaAfterUpload(prepared.pkg, options?.startedEncryptionRequestSeq);
     const checksum = extractPreparedChecksum(prepared.pkg);
-    const hasNewerLocalMutation = (readDriveSyncMeta().pendingChangeSeq ?? 0) > startedChangeSeq;
+    const hasNewerLocalMutation = (latestMeta.pendingChangeSeq ?? 0) > startedChangeSeq;
     const nextAncestors = buildAncestorsAfterUpload(
-      prepared.parentFileId, prepared.parentChecksumSha256, readDriveSyncMeta().lastKnownAncestors,
+      prepared.parentFileId, prepared.parentChecksumSha256, latestMeta.lastKnownAncestors,
+      prepared.closedBranches,
     );
     deps.autoSyncRef.current.notifyManualSyncComplete(savedAt, {
       clearDirty: true, remoteFileId: meta.id, checksumSha256: checksum,
       syncedContentFingerprint: uploadedContentFingerprint, knownAncestors: nextAncestors,
-      startedEpoch, startedChangeSeq,
+      startedEpoch, startedChangeSeq, preservePendingConflictResolution: !choiceStillCurrent,
     });
     if (hasNewerLocalMutation) {
       deps.showToast(
@@ -239,47 +256,6 @@ function abortIfExternallyAdopted(
   return true;
 }
 
-async function applyImmediateManualRestore(params: {
-  outcome: Extract<Awaited<ReturnType<typeof resolveDriveRestoreOutcome>>, { kind: "immediate" }>;
-  effectiveGuard: ReturnType<typeof captureRestoreGuardSnapshot>;
-  deps: ManualDriveActionDeps;
-}): Promise<void> {
-  const { outcome, effectiveGuard, deps } = params;
-  const restoredFp = await computeDriveSyncContentFingerprint(outcome.envelope.payload);
-  const gate = evaluateImmediateRestoreGate({
-    snapshot: effectiveGuard, liveState: deps.stateRef.current, requireExplicitPreview: false,
-  });
-  if (gate.status === "blocked") {
-    deps.setErrorMsg(gate.message);
-    deps.showToast(gate.message, gate.variant);
-    return;
-  }
-  if (gate.status === "require_preview") {
-    deps.setPendingRestore(buildGuardedDrivePreview({
-      envelope: outcome.envelope, liveState: deps.stateRef.current, remoteFileId: outcome.remoteFileId,
-      remoteModifiedTime: outcome.remoteModifiedTime, remoteChecksum: outcome.remoteChecksum,
-      syncedContentFingerprint: restoredFp, previousVersions: outcome.previousVersions,
-    }));
-    deps.showToast("Google Drive yedeği bulundu. Aşağıdaki karttan onaylayın.", "info");
-    return;
-  }
-  const syncedAt = outcome.remoteModifiedTime ?? outcome.envelope.exportedAt;
-  if (deps.onRestoreRef.current(outcome.envelope.payload, { expectedRaw: gate.expectedRaw }) === false) {
-    deps.setErrorMsg(STORAGE_QUOTA_RESTORE_WARNING);
-    deps.showToast(STORAGE_QUOTA_RESTORE_WARNING, "warning");
-    return;
-  }
-  writeLastDriveBackupAt(syncedAt);
-  deps.setLastDriveBackupAt(syncedAt);
-  deps.autoSyncRef.current.notifyManualSyncComplete(outcome.envelope.exportedAt, {
-    clearDirty: true, isRestore: true, remoteFileId: outcome.remoteFileId,
-    remoteModifiedTime: outcome.remoteModifiedTime,
-    checksumSha256: outcome.remoteChecksum ?? outcome.envelope.checksumSha256,
-    syncedContentFingerprint: restoredFp, knownAncestors: toVersionRefs(outcome.previousVersions),
-  });
-  deps.showToast("Google Drive yedeği başarıyla geri yüklendi.", "success");
-}
-
 function abortIfSessionChanged(
   startedEpoch: number | undefined,
   deps: Pick<ManualDriveActionDeps, "setErrorMsg" | "showToast">,
@@ -299,6 +275,7 @@ export async function runManualDriveRestoreWithToken(
     isHistoricalRollback?: boolean;
     headFileId?: string;
     fromConflict?: boolean;
+    conflictHeadsSnapshot?: DriveVersionSummary[];
     startedAdoptionSeq?: number;
     forcePreview?: boolean;
     startedEpoch?: number;

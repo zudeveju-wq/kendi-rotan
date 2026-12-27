@@ -24,9 +24,9 @@ import {
   clearPendingDriveIntent, formatBackupErrorMessage, readLastDriveBackupAt,
   savePendingDriveIntent, type DrivePendingIntent, type PendingRestorePreview,
 } from "./backupUiHelpers";
-import { readDriveSyncMeta, updateDriveSyncMeta } from "./driveAutoSyncState";
+import { readDriveAutoSyncEnabled, readDriveSyncMeta, updateDriveSyncMeta } from "./driveAutoSyncState";
 import { subscribeDriveMetaAndCrossTabStorage } from "./driveAutoSyncHelpers";
-import { buildConflictCopyPreview, readDriveConflictCopy, type DriveConflictCopyRecord } from "./driveConflictCopy";
+import { buildConflictCopyPreview, readDriveConflictCopies, type DriveConflictCopyRecord } from "./driveConflictCopy";
 import { performDriveDisconnect, resolveDriveAccessToken } from "./driveBackupFlowHelpers";
 import { executeDriveIntentAction } from "./driveBackupIntentRunner";
 import {
@@ -80,7 +80,8 @@ export function useDriveAndFileBackup(
   const [sessionUnlocked, setSessionUnlocked] = useState<boolean>(() => isDriveSessionUnlocked());
   const [localConflictBranches, setLocalConflictBranches] = useState<DriveVersionSummary[]>([]);
   const [localPreviousVersions, setLocalPreviousVersions] = useState<DriveVersionSummary[]>([]);
-  const [conflictCopy, setConflictCopy] = useState<DriveConflictCopyRecord | null>(null);
+  const [conflictCopies, setConflictCopies] = useState<DriveConflictCopyRecord[]>([]);
+  const conflictCopy = conflictCopies.length > 0 ? conflictCopies[conflictCopies.length - 1] : null;
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -139,7 +140,7 @@ export function useDriveAndFileBackup(
 
   useEffect(() => {
     setLastDriveBackupAt(readLastDriveBackupAt());
-    setConflictCopy(readDriveConflictCopy());
+    setConflictCopies(readDriveConflictCopies());
     setSessionUnlocked(isDriveSessionUnlocked());
     const embedded = isEmbeddedWebView();
     setIsWebView(embedded);
@@ -147,7 +148,7 @@ export function useDriveAndFileBackup(
 
     const onMetaChange = () => {
       setLastDriveBackupAt(readLastDriveBackupAt());
-      setConflictCopy(readDriveConflictCopy());
+      setConflictCopies(readDriveConflictCopies());
       const nextEpoch = readDriveSyncMeta().syncSessionEpoch ?? 0;
       if (nextEpoch !== lastMetaEpochRef.current) {
         lastMetaEpochRef.current = nextEpoch;
@@ -216,6 +217,9 @@ export function useDriveAndFileBackup(
       showToast(msg, "info");
       return;
     }
+    const frozenConflictHeads = opts.fromConflict
+      ? [...(localConflictBranches.length > 0 ? localConflictBranches : (autoSyncRef.current.conflictBranches ?? []))]
+      : undefined;
     void driveGuard.runGuarded(async () => {
       const action = beginGuardedAction(stateRef.current);
       autoSyncRef.current.cancelPendingPush?.();
@@ -233,6 +237,9 @@ export function useDriveAndFileBackup(
           await runManualDriveRestoreWithToken(accessToken, manualDeps, {
             fileId, isHistoricalRollback: opts.isHistoricalRollback,
             headFileId, fromConflict: opts.fromConflict,
+            ...(frozenConflictHeads && frozenConflictHeads.length > 0
+              ? { conflictHeadsSnapshot: frozenConflictHeads }
+              : {}),
             startedAdoptionSeq: action.startSeq,
             startedEpoch: previewStamp.epoch,
           });
@@ -293,8 +300,8 @@ export function useDriveAndFileBackup(
     });
   };
 
-  const handlePreviewConflictCopy = () => {
-    void buildConflictCopyPreview(stateRef.current)
+  const handlePreviewConflictCopy = (copyId?: string) => {
+    void buildConflictCopyPreview(stateRef.current, copyId)
       .then((preview) => {
         if (preview) setPendingRestore(preview);
       })
@@ -304,11 +311,29 @@ export function useDriveAndFileBackup(
   const handleConfirmRestore = () => {
     if (!pendingRestore) return;
     confirmPendingRestoreAction(pendingRestore, {
-      onRestoreRef, autoSyncRef, isStorageProtectionLocked: isStorageBackupBlocked,
-      setPendingRestore, setErrorMsg, setLastDriveBackupAt, showToast,
+      stateRef, onRestoreRef, autoSyncRef, isStorageProtectionLocked: isStorageBackupBlocked,
+      setPendingRestore, setErrorMsg, setLastDriveBackupAt,
+      setConflictBranches: setLocalConflictBranches, showToast,
       updateLocalMeta: (iso) =>
-        updateDriveSyncMeta({ dirtyAt: null, localUpdatedAt: iso, clearedLocalDataAt: null }),
+        updateDriveSyncMeta({
+          dirtyAt: null, localUpdatedAt: iso, clearedLocalDataAt: null, pendingConflictResolution: null,
+        }),
     });
+  };
+
+  const handleConfirmUseDeviceInConflict = () => {
+    const heads = localConflictBranches.length > 0 ? localConflictBranches : (autoSyncRef.current.conflictBranches ?? []);
+    const applied = autoSyncRef.current.selectDeviceConflictBranches?.([...heads]) === true;
+    if (!applied) return;
+    setLocalConflictBranches([]);
+    setPendingRestore(null);
+    setErrorMsg(null);
+    showToast(
+      readDriveAutoSyncEnabled()
+        ? "Seçiminiz kaydedildi; Google Drive'a yedekleniyor."
+        : "Seçiminiz kaydedildi; tamamlamak için Şimdi Yedekle'ye basın.",
+      readDriveAutoSyncEnabled() ? "success" : "info",
+    );
   };
 
   const handleCancelRestore = () => setPendingRestore(null);
@@ -332,6 +357,7 @@ export function useDriveAndFileBackup(
     conflictBranches,
     previousVersions,
     conflictCopy,
+    conflictCopies,
     handlePreviewConflictCopy,
     drivePassphrase,
     setDrivePassphrase,
@@ -352,6 +378,7 @@ export function useDriveAndFileBackup(
     handleFileExport,
     handleFileSelected,
     handleConfirmRestore,
+    handleConfirmUseDeviceInConflict,
     handleCancelRestore,
   };
 }

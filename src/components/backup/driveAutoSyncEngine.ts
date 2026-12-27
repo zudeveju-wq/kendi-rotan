@@ -6,7 +6,9 @@ import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaul
 import { isPersistedStorageUnreadable } from "@/components/dashboard/portfolioStoreStorage";
 import { shouldBlockDriveAutoPushForStorageLock } from "@/components/dashboard/storageCorruptionGuard";
 import { hasPersonalVaultData } from "@/components/dashboard/vaultConflictMerge";
+import { isSameConflictResolutionChoice } from "@/lib/backup/driveConflictResolutionPolicy";
 import { clearPendingLogicalSubmission } from "@/lib/backup/driveUploadRecovery";
+import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
 import { MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH } from "@/lib/backup/encryptedDriveBackup";
 import {
   GoogleDriveError,
@@ -28,6 +30,10 @@ import {
   updateDriveSyncMeta,
 } from "./driveAutoSyncState";
 import {
+  hasPreservableLocalContent,
+  markDriveConflictCopiesResolved,
+} from "./driveConflictCopy";
+import {
   buildAncestorsAfterUpload,
   computeDriveSyncContentFingerprint,
   isDriveSessionStampValid,
@@ -37,6 +43,7 @@ import {
   executeDriveSmartPullCheck,
   type DriveSmartPullOutcome,
 } from "./driveContinuePull";
+import { isDriveAutoPushHeldAfterClear } from "./driveClearHold";
 import { isLiveStateConsistentWithPersistedRaw } from "./driveStateConsistency";
 import { prepareVersionedDriveUpload } from "./driveVersionedWriteHelper";
 
@@ -54,7 +61,8 @@ export function canAutoPushState(state: StoredAppState, options?: { storageProte
   }
   if (hasPersonalVaultData(state)) return true;
   if (state.holdings.length > 0 || state.cashflows.length > 0) return true;
-  return Object.keys(state.deletedRecords ?? {}).length > 0;
+  if (Object.keys(state.deletedRecords ?? {}).length > 0) return true;
+  return hasPreservableLocalContent(state);
 }
 
 export interface DriveAutoPushResult {
@@ -62,6 +70,7 @@ export interface DriveAutoPushResult {
   savedAt: string | null;
   needsFollowUpPush?: boolean;
   staleIgnored?: boolean;
+  conflictBranches?: DriveVersionSummary[];
   pausedReason?:
     | "version_stale"
     | "storage_protection_locked"
@@ -94,6 +103,7 @@ function checkAutoPushPreconditions(
   }
   if (isVersionWriteBlocked()) return { pushed: false, savedAt: null, pausedReason: "version_stale" };
   if (isStorageLockedNow()) return { pushed: false, savedAt: null, pausedReason: "storage_protection_locked" };
+  if (isDriveAutoPushHeldAfterClear()) return { pushed: false, savedAt: null };
   if (!canAutoPushState(state, { storageProtectionLocked: options.isStorageProtectionLocked?.() ?? options.storageProtectionLocked })) {
     return { pushed: false, savedAt: null };
   }
@@ -124,6 +134,7 @@ export async function runDriveAutoPush(
   const startedEpoch = metaBeforePush.syncSessionEpoch ?? 0;
   const startedChangeSeq = metaBeforePush.pendingChangeSeq ?? 0;
   const startedAdoptionSeq = getExternalAdoptionSeq();
+  const startedConflictChoice = metaBeforePush.pendingConflictResolution ?? null;
   const isStaleSession = (): boolean =>
     !readDriveAutoSyncEnabled() || !isDriveSessionStampValid(startedEpoch);
 
@@ -166,7 +177,10 @@ export async function runDriveAutoPush(
         accessToken: token,
         state: uploadedSnapshot,
         passphrase: trimmedPassphrase,
-        localMeta: readDriveSyncMeta(),
+        localMeta: {
+          ...readDriveSyncMeta(),
+          pendingConflictResolution: startedConflictChoice,
+        },
         hasLocalData: canAutoPushState(uploadedSnapshot, { storageProtectionLocked: options.storageProtectionLocked }),
         explicitManual: false,
       }),
@@ -192,10 +206,14 @@ export async function runDriveAutoPush(
         dirtyAt: currentMeta.dirtyAt ?? new Date().toISOString(),
         lastSyncErrorAt: isConflictBranches ? null : new Date().toISOString(),
         ...(isConflictBranches ? { hasRemoteConflict: true } : {}),
+        ...(decision.invalidateConflictResolution ? { pendingConflictResolution: null } : {}),
       });
       return {
         pushed: false,
         savedAt: null,
+        ...(prepared.remoteState.kind === "conflict_branches"
+          ? { conflictBranches: prepared.remoteState.heads }
+          : {}),
         pausedReason:
           decision.reason === "mode_conflict"
             ? "mode_conflict"
@@ -220,13 +238,18 @@ export async function runDriveAutoPush(
       pregeneratedFileId: prepared.pregeneratedFileId,
       parentFileId: prepared.parentFileId,
       parentChecksumSha256: prepared.parentChecksumSha256,
+      closedBranches: prepared.closedBranches,
       fileName: prepared.fileName,
       beforePostCheck: () => {
-        if (isStaleSession() || readDriveSyncMeta().accountSwitchInProgress || isDriveWriteBrakeActive()) {
+        const metaNow = readDriveSyncMeta();
+        if (isStaleSession() || metaNow.accountSwitchInProgress || isDriveWriteBrakeActive()) {
           throw new Error("Google Drive oturumu değiştiği için yükleme durduruldu.");
         }
         if (isStorageLockedNow() || getExternalAdoptionSeq() !== startedAdoptionSeq) {
           throw new Error("Yerel depo durumu değiştiği için yükleme durduruldu.");
+        }
+        if (!isSameConflictResolutionChoice(metaNow.pendingConflictResolution ?? null, startedConflictChoice)) {
+          throw new Error("Çakışma çözümü seçimi gönderim sırasında değiştiği için yükleme durduruldu.");
         }
       },
     });
@@ -245,7 +268,15 @@ export async function runDriveAutoPush(
       prepared.parentFileId,
       prepared.parentChecksumSha256,
       latestMeta.lastKnownAncestors,
+      prepared.closedBranches,
     );
+    const choiceStillCurrent = isSameConflictResolutionChoice(
+      latestMeta.pendingConflictResolution ?? null,
+      startedConflictChoice,
+    );
+    if (choiceStillCurrent) {
+      markDriveConflictCopiesResolved();
+    }
     writeLastDriveBackupAt(savedAt);
     updateDriveSyncMeta({
       dirtyAt: hasNewerLocalMutation ? (latestMeta.dirtyAt ?? new Date().toISOString()) : null,
@@ -260,6 +291,7 @@ export async function runDriveAutoPush(
       accountSwitchInProgress: false,
       sessionNeedsRefresh: false,
       hasRemoteConflict: false,
+      ...(choiceStillCurrent ? { pendingConflictResolution: null } : {}),
       e2eeEnabled: prepared.mode === "encrypted_v1",
       e2eeSyncPaused: false,
       ...(prepared.mode === "encrypted_v1" ? { pendingEncryptionRequest: false } : {}),

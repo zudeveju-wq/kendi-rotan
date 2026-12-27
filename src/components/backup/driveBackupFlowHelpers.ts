@@ -5,6 +5,8 @@ import {
   summarizeBackupEnvelope,
   type BackupEnvelope,
 } from "@/lib/backup/backupEnvelope";
+import type { DriveClosedBranchRef } from "@/lib/backup/driveBranchClosure";
+import type { DriveConflictResolutionChoice } from "@/lib/backup/driveConflictResolutionPolicy";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
 import type { EncryptedDriveBackupPackage } from "@/lib/backup/encryptedDriveBackup";
 import {
@@ -29,6 +31,11 @@ import {
   syncDriveE2eeMetaAfterUpload,
   validateManualDriveBackupPreflight,
 } from "./driveBackupPayloadHelpers";
+import {
+  DRIVE_REFRESH_HELD_AFTER_CLEAR_MESSAGE,
+  hasManualBackupableRecords,
+  isDriveAutoPushHeldAfterClear,
+} from "./driveClearHold";
 import { computeDriveSyncContentFingerprint, isDriveSessionStampValid, toVersionRefs } from "./driveContinueHelpers";
 import { lockDriveSessionPassphrase } from "./driveSessionMemory";
 import { prepareVersionedDriveUpload } from "./driveVersionedWriteHelper";
@@ -112,14 +119,20 @@ export async function resolveDriveAccessToken(
   return auth.accessToken;
 }
 
-/** Oturum yenileme sonrasi bekleyen yerel degisiklikleri gonderir ve bildirim gosterir. */
+/** Oturum yenileme sonrasi bekleyen yerel degisiklikleri gonderir veya temizleme beklemesinde Drive'i kontrol eder. */
 export async function completeDriveRefresh(
   flushPendingPushNow: (token?: string) => Promise<boolean>,
   accessToken: string,
   showToast: (message: string, variant: "success" | "info" | "warning") => void,
+  triggerSmartPullCheck?: (force?: boolean) => Promise<void>,
 ): Promise<void> {
   enableDriveAutoSyncOnFirstConnect();
   updateDriveSyncMeta({ sessionNeedsRefresh: false, accountSwitchInProgress: false });
+  if (isDriveAutoPushHeldAfterClear()) {
+    showToast(DRIVE_REFRESH_HELD_AFTER_CLEAR_MESSAGE, "info");
+    await triggerSmartPullCheck?.(true);
+    return;
+  }
   const pushed = await flushPendingPushNow(accessToken);
   showToast(
     pushed ? "Bekleyen değişiklikler Google Drive'a yedeklendi." : "Google Drive oturumu yenilendi.",
@@ -146,6 +159,7 @@ export interface PreparedDriveUpload {
   fileName: string;
   parentFileId: string | null;
   parentChecksumSha256: string | null;
+  closedBranches?: DriveClosedBranchRef[];
 }
 
 /**
@@ -156,12 +170,15 @@ export async function prepareManualDriveBackupUpload(input: {
   accessToken: string;
   state: StoredAppState;
   passphrase?: string;
+  startedConflictChoice?: DriveConflictResolutionChoice | null;
+  onConflictBranches?: (branches: DriveVersionSummary[]) => void;
 }): Promise<PreparedDriveUpload> {
-  const hasLocalData =
-    hasPersonalVaultData(input.state) ||
-    input.state.holdings.length > 0 ||
-    input.state.cashflows.length > 0;
-  const localMeta = readDriveSyncMeta();
+  const hasLocalData = hasManualBackupableRecords(input.state);
+  const currentMeta = readDriveSyncMeta();
+  const localMeta =
+    input.startedConflictChoice !== undefined
+      ? { ...currentMeta, pendingConflictResolution: input.startedConflictChoice }
+      : currentMeta;
   const startedEpoch = localMeta.syncSessionEpoch ?? 0;
   const prepared = await prepareVersionedDriveUpload({
     accessToken: input.accessToken,
@@ -182,7 +199,16 @@ export async function prepareManualDriveBackupUpload(input: {
           lastSyncErrorAt: new Date().toISOString(),
         });
       } else if (decision.reason === "remote_conflict_branches") {
-        updateDriveSyncMeta({ hasRemoteConflict: true, lastSyncErrorAt: null });
+        updateDriveSyncMeta({
+          hasRemoteConflict: true,
+          lastSyncErrorAt: null,
+          ...(decision.invalidateConflictResolution ? { pendingConflictResolution: null } : {}),
+        });
+        if (prepared.remoteState.kind === "conflict_branches") {
+          input.onConflictBranches?.(prepared.remoteState.heads);
+        }
+      } else if (decision.reason === "empty_or_demo_state") {
+        // Bos kasa uyarisi gecici senkron hatasi degildir; temizleme bekleme bildirimini gizlemez.
       } else {
         updateDriveSyncMeta({ lastSyncErrorAt: new Date().toISOString() });
       }
@@ -198,6 +224,7 @@ export async function prepareManualDriveBackupUpload(input: {
     fileName: prepared.fileName,
     parentFileId: prepared.parentFileId,
     parentChecksumSha256: prepared.parentChecksumSha256,
+    ...(prepared.closedBranches ? { closedBranches: prepared.closedBranches } : {}),
   };
 }
 
@@ -224,7 +251,14 @@ export async function resolveDriveRestoreOutcome(
   accessToken: string,
   currentState: StoredAppState,
   passphrase?: string,
-  options: { fileId?: string; isHistoricalRollback?: boolean; headFileId?: string; fromConflict?: boolean; forcePreview?: boolean } = {},
+  options: {
+    fileId?: string;
+    isHistoricalRollback?: boolean;
+    headFileId?: string;
+    fromConflict?: boolean;
+    conflictHeadsSnapshot?: DriveVersionSummary[];
+    forcePreview?: boolean;
+  } = {},
 ): Promise<DriveRestoreOutcome> {
   const startedEpoch = readDriveSyncMeta().syncSessionEpoch ?? 0;
   let previousVersions: DriveVersionSummary[] = [];
@@ -328,6 +362,9 @@ export async function resolveDriveRestoreOutcome(
       startedEpoch,
       isHistoricalRollback: options.isHistoricalRollback === true,
       keepConflictFlag: options.fromConflict === true,
+      ...(options.fromConflict && options.conflictHeadsSnapshot
+        ? { conflictHeadsSnapshot: [...options.conflictHeadsSnapshot] }
+        : {}),
       localNewerWarning: freshnessCheck.isLocalNewer,
       localUpdatedAt: freshnessCheck.localTimestamp,
     },

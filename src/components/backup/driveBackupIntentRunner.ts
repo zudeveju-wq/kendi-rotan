@@ -194,7 +194,12 @@ export async function executeDriveIntentAction(
         startedAdoptionSeq: ctx.startSeq,
         startedEpoch: ctx.startStamp.epoch,
       });
-    } else await completeDriveRefresh(deps.autoSyncRef.current.flushPendingPushNow, accessToken, deps.showToast);
+    } else await completeDriveRefresh(
+      deps.autoSyncRef.current.flushPendingPushNow,
+      accessToken,
+      deps.showToast,
+      deps.autoSyncRef.current.triggerSmartPullCheck,
+    );
   } catch (error) {
     clearPendingDriveIntent();
     if (!preferRedirect && error instanceof GoogleDriveError && error.code === "AUTH_FAILED") {

@@ -1,4 +1,4 @@
-import type { StoredAppState } from "./portfolioStoreDefaults";
+import { createDefaultState, type StoredAppState } from "./portfolioStoreDefaults";
 import { hasPersonalVaultData } from "./vaultDataCheck";
 
 export const LEGACY_DEMO_MIGRATION_TOAST =
@@ -25,7 +25,7 @@ export function resolveParsedDemoFlag(
 }
 
 /**
- * Tüm kullanıcı/örnek kayıtlarını temizleyip ayarları (deviceId, vaultVersion, fireSettings vb.) korur.
+ * Eski örnek veri göçü: kayıtları temizleyip ayarları (deviceId, vaultVersion, fireSettings vb.) korur.
  */
 export function clearVaultRecords(prev: StoredAppState): StoredAppState {
   const next: StoredAppState = {
@@ -42,4 +42,21 @@ export function clearVaultRecords(prev: StoredAppState): StoredAppState {
   };
   delete (next as unknown as Record<string, unknown>).isDemoData;
   return next;
+}
+
+/**
+ * "Tüm Verileri Temizle": kullanıcının girdiği her şeyi varsayılana döndürür.
+ * Yalnız cihaz/eşitleme kimliği, kur, para birimi tercihi ve silme kayıtları korunur;
+ * durum tipine sonradan eklenen alanlar kendiliğinden temizlenir.
+ */
+export function clearAllVaultData(prev: StoredAppState): StoredAppState {
+  return {
+    ...createDefaultState(),
+    deviceId: prev.deviceId,
+    vaultVersion: prev.vaultVersion,
+    ...(prev.syncedVaultDeviceId ? { syncedVaultDeviceId: prev.syncedVaultDeviceId } : {}),
+    displayCurrency: prev.displayCurrency,
+    usdTryRate: prev.usdTryRate,
+    ...(prev.deletedRecords ? { deletedRecords: prev.deletedRecords } : {}),
+  };
 }

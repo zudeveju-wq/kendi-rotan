@@ -1,12 +1,18 @@
+import { isVersionWriteBlocked } from "@/components/pwa/versionStaleSignal";
 import { getExternalAdoptionSeq } from "@/components/dashboard/externalAdoptionSignal";
 import {
   createDefaultState,
   STORAGE_KEY,
   type StoredAppState,
 } from "@/components/dashboard/portfolioStoreDefaults";
-import { buildDurableRestoredState, parseStoredAppState } from "@/components/dashboard/portfolioStoreStorage";
+import {
+  buildDurableRestoredState,
+  isPersistedStorageUnreadable,
+  parseStoredAppState,
+} from "@/components/dashboard/portfolioStoreStorage";
+import type { DriveClosedBranchRef } from "@/lib/backup/driveBranchClosure";
 import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
-import { readDriveSyncMeta, type DriveSyncMeta } from "./driveAutoSyncState";
+import { readDriveAutoSyncEnabled, readDriveSyncMeta, type DriveSyncMeta } from "./driveAutoSyncState";
 import type {
   DriveBaselineRef,
   DriveVersionRef,
@@ -58,21 +64,26 @@ export function extractBaselineFromMeta(
   };
 }
 
-export function toVersionRefs(
+export function toAllVersionRefs(
   versions: readonly DriveVersionSummary[] | undefined,
 ): DriveVersionRef[] {
   if (!versions || versions.length === 0) {
     return [];
   }
-  return versions
-    .slice(0, MAX_STORED_ANCESTORS)
-    .map((entry) => ({ id: entry.id, checksum: entry.checksum }));
+  return versions.map((entry) => ({ id: entry.id, checksum: entry.checksum }));
+}
+
+export function toVersionRefs(
+  versions: readonly DriveVersionSummary[] | undefined,
+): DriveVersionRef[] {
+  return toAllVersionRefs(versions).slice(0, MAX_STORED_ANCESTORS);
 }
 
 export function buildAncestorsAfterUpload(
   parentFileId: string | null,
   parentChecksum: string | null,
   existingAncestors: readonly DriveVersionRef[] | undefined,
+  closedBranches?: readonly DriveClosedBranchRef[],
 ): DriveVersionRef[] {
   const result: DriveVersionRef[] = [];
   const seen = new Set<string>();
@@ -86,6 +97,9 @@ export function buildAncestorsAfterUpload(
   };
   if (parentFileId && parentChecksum) {
     pushUnique({ id: parentFileId, checksum: parentChecksum });
+  }
+  for (const closed of closedBranches ?? []) {
+    pushUnique({ id: closed.fileId, checksum: closed.checksumSha256 });
   }
   for (const prev of existingAncestors ?? []) {
     pushUnique(prev);
@@ -177,4 +191,55 @@ export async function validatePromptLocalContent(prompt: {
     return { valid: false };
   }
   return { valid: true, expectedRawForCommit: currentRaw };
+}
+
+export type ConflictGuardError = { status: "error" | "stale_refresh"; message: string };
+
+/**
+ * Madde 3 (D): token sonrasi, yuklemeden hemen once ve meta yazmadan once
+ * oturum, surum, depolama kilidi ve sekme benimseme denetimi.
+ */
+export function checkUploadMidFlightGuard(
+  capturedEpoch: number,
+  capturedAdoptionSeq: number,
+  isStorageProtectionLocked?: () => boolean,
+  capturedChangeSeq?: number,
+): ConflictGuardError | null {
+  if (isVersionWriteBlocked()) {
+    return { status: "error", message: "Uygulama sürümü güncel değil; gönderim durduruldu." };
+  }
+  if (isStorageProtectionLocked?.() || isPersistedStorageUnreadable()) {
+    return { status: "error", message: "Depolama koruma kilidi aktif; gönderim durduruldu." };
+  }
+  const meta = readDriveSyncMeta();
+  if (!readDriveAutoSyncEnabled() || (meta.syncSessionEpoch ?? 0) !== capturedEpoch || meta.accountSwitchInProgress) {
+    return { status: "stale_refresh", message: "Google Drive oturumu değişti; işlem iptal edildi." };
+  }
+  if (getExternalAdoptionSeq() !== capturedAdoptionSeq) {
+    return { status: "stale_refresh", message: "Başka sekmeden veri benimsendi; soru yenileniyor." };
+  }
+  if (capturedChangeSeq !== undefined && (meta.pendingChangeSeq ?? 0) !== capturedChangeSeq) {
+    return { status: "stale_refresh", message: "Gönderim öncesinde cihaz verisi değişti; soru yenileniyor." };
+  }
+  return null;
+}
+
+export function checkConflictLoadCommitSafe(
+  prompt: { capturedEpoch: number; capturedChangeSeq: number; capturedAdoptionSeq: number },
+  isStorageProtectionLocked?: () => boolean,
+): ConflictGuardError | null {
+  if (isVersionWriteBlocked()) {
+    return { status: "error", message: "Uygulama sürümü güncel değil; yükleme durduruldu." };
+  }
+  if (isStorageProtectionLocked?.() || isPersistedStorageUnreadable()) {
+    return { status: "error", message: "Depolama koruma kilidi aktif; yükleme durduruldu." };
+  }
+  const meta = readDriveSyncMeta();
+  if (!readDriveAutoSyncEnabled() || (meta.syncSessionEpoch ?? 0) !== prompt.capturedEpoch || meta.accountSwitchInProgress) {
+    return { status: "stale_refresh", message: "Google Drive oturumu değişti; yükleme iptal edildi." };
+  }
+  if ((meta.pendingChangeSeq ?? 0) !== prompt.capturedChangeSeq || getExternalAdoptionSeq() !== prompt.capturedAdoptionSeq) {
+    return { status: "stale_refresh", message: "Cihaz verisi değişti; yükleme iptal edildi." };
+  }
+  return null;
 }

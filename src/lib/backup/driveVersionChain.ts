@@ -1,4 +1,5 @@
 import { BackupError } from "./backupErrors";
+import type { DriveClosedBranchRef } from "./driveBranchClosure";
 import { DRIVE_BACKUP_FILE_NAME, type DriveBackupMetadata } from "./googleDriveAuth";
 
 export const DRIVE_VERSIONED_BACKUP_PREFIX = "kendi-rotan-yedek-v-" as const;
@@ -32,6 +33,7 @@ export type ParsedDriveVersionNode =
       exportedAt: string;
       checksumSha256: string;
       driveChain?: DriveBackupChainMeta;
+      closedBranches?: DriveClosedBranchRef[];
       rawJson: string;
     }
   | {
@@ -40,6 +42,7 @@ export type ParsedDriveVersionNode =
       exportedAt: string;
       integritySha256: string;
       driveChain?: DriveBackupChainMeta;
+      closedBranches?: DriveClosedBranchRef[];
       rawJson: string;
     }
   | { kind: "unsupported_v2"; metadata: DriveBackupMetadata }
@@ -69,6 +72,7 @@ export type DriveVersionGraphResolution =
       heads: DriveVersionSummary[];
       versions: DriveVersionSummary[];
       hasEncryptedHistory: boolean;
+      headRawJsons?: Record<string, string>;
     };
 
 export function buildVersionedBackupFileName(fileId: string): string {
@@ -185,6 +189,51 @@ export function toDriveVersionSummary(node: ValidDriveVersionNode): DriveVersion
   };
 }
 
+function getAllParentEdges(node: ValidDriveVersionNode): DriveClosedBranchRef[] {
+  const edges: DriveClosedBranchRef[] = [];
+  if (node.driveChain?.parentFileId && node.driveChain.parentChecksumSha256) {
+    edges.push({
+      fileId: node.driveChain.parentFileId,
+      checksumSha256: node.driveChain.parentChecksumSha256,
+    });
+  }
+  if (node.closedBranches) {
+    for (const closed of node.closedBranches) {
+      edges.push(closed);
+    }
+  }
+  return edges;
+}
+
+function collectAncestorVersions(
+  head: ValidDriveVersionNode,
+  byId: Map<string, ValidDriveVersionNode>,
+): DriveVersionSummary[] {
+  const previousVersions: DriveVersionSummary[] = [];
+  const visited = new Set<string>([head.metadata.id]);
+  const queue: string[] = [];
+  for (const edge of getAllParentEdges(head)) {
+    if (!visited.has(edge.fileId)) {
+      visited.add(edge.fileId);
+      queue.push(edge.fileId);
+    }
+  }
+  let idx = 0;
+  while (idx < queue.length) {
+    const currentId = queue[idx++];
+    const currentNode = byId.get(currentId);
+    if (!currentNode) continue;
+    previousVersions.push(toDriveVersionSummary(currentNode));
+    for (const edge of getAllParentEdges(currentNode)) {
+      if (!visited.has(edge.fileId)) {
+        visited.add(edge.fileId);
+        queue.push(edge.fileId);
+      }
+    }
+  }
+  return previousVersions;
+}
+
 /**
  * Drive'daki tum dogrulanmis yedek dosyalarini salt topolojik ust-alt baglariyla cozumler.
  * Saat, dosya adi veya liste sirasiyla kazanan secilmez.
@@ -216,53 +265,50 @@ export function resolveDriveVersionGraph(
     byId.set(node.metadata.id, node);
   }
 
-  // Ust bag ve butunluk kontrolu
+  // Ust bag, kapatilan dal varligi ve butunluk kontrolu
   for (const node of validNodes) {
-    const parentId = node.driveChain?.parentFileId ?? null;
-    if (parentId !== null) {
-      const parent = byId.get(parentId);
-      if (!parent) {
+    for (const edge of getAllParentEdges(node)) {
+      const parent = byId.get(edge.fileId);
+      if (!parent || getNodeChecksum(parent) !== edge.checksumSha256) {
         return { kind: "corrupted_or_unknown", metadata: node.metadata, reason: "broken_chain" };
       }
-      if (getNodeChecksum(parent) !== node.driveChain?.parentChecksumSha256) {
-        return { kind: "corrupted_or_unknown", metadata: node.metadata, reason: "broken_chain" };
+      if (node.kind === "standard_plain" && parent.kind === "encrypted_v1") {
+        return { kind: "corrupted_or_unknown", metadata: node.metadata, reason: "mode_downgrade" };
       }
     }
   }
 
-  // Dongu ve sifreli -> duz metin dusus kontrolu
+  // Tum ust baglarda (parent + kapatilan dallar) 3 renkli DFS ile dongu kontrolu
   const visitState = new Map<string, 1 | 2>();
-  for (const node of validNodes) {
-    let cursor: ValidDriveVersionNode | undefined = node;
-    const pathIds = new Set<string>();
-    while (cursor) {
-      const cid = cursor.metadata.id;
-      if (pathIds.has(cid)) {
-        return { kind: "corrupted_or_unknown", metadata: cursor.metadata, reason: "cycle_detected" };
+  const detectCycle = (node: ValidDriveVersionNode): DriveBackupMetadata | null => {
+    const id = node.metadata.id;
+    const state = visitState.get(id);
+    if (state === 1) return node.metadata;
+    if (state === 2) return null;
+    visitState.set(id, 1);
+    for (const edge of getAllParentEdges(node)) {
+      const parent = byId.get(edge.fileId);
+      if (parent) {
+        const hit = detectCycle(parent);
+        if (hit) return hit;
       }
-      pathIds.add(cid);
-      if (visitState.get(cid) === 2) break;
-      const parentId = cursor.driveChain?.parentFileId ?? null;
-      if (parentId === null) break;
-      const parent = byId.get(parentId);
-      if (!parent) {
-        return { kind: "corrupted_or_unknown", metadata: cursor.metadata, reason: "broken_chain" };
-      }
-      if (cursor.kind === "standard_plain" && parent.kind === "encrypted_v1") {
-        return { kind: "corrupted_or_unknown", metadata: cursor.metadata, reason: "mode_downgrade" };
-      }
-      cursor = parent;
     }
-    for (const id of pathIds) {
-      visitState.set(id, 2);
+    visitState.set(id, 2);
+    return null;
+  };
+  for (const node of validNodes) {
+    const cycleHit = detectCycle(node);
+    if (cycleHit) {
+      return { kind: "corrupted_or_unknown", metadata: cycleHit, reason: "cycle_detected" };
     }
   }
 
   const hasEncryptedHistory = validNodes.some((n) => n.kind === "encrypted_v1");
   const hasChild = new Set<string>();
   for (const node of validNodes) {
-    const parentId = node.driveChain?.parentFileId ?? null;
-    if (parentId) hasChild.add(parentId);
+    for (const edge of getAllParentEdges(node)) {
+      hasChild.add(edge.fileId);
+    }
   }
 
   const heads = validNodes.filter((n) => !hasChild.has(n.metadata.id));
@@ -273,28 +319,24 @@ export function resolveDriveVersionGraph(
   if (heads.length > 1) {
     const sortedHeads = [...heads].sort((a, b) => a.metadata.id.localeCompare(b.metadata.id));
     const sortedAll = [...validNodes].sort((a, b) => a.metadata.id.localeCompare(b.metadata.id));
+    const headRawJsons: Record<string, string> = {};
+    for (const h of sortedHeads) {
+      headRawJsons[h.metadata.id] = h.rawJson;
+    }
     return {
       kind: "conflict_branches",
       heads: sortedHeads.map(toDriveVersionSummary),
       versions: sortedAll.map(toDriveVersionSummary),
       hasEncryptedHistory,
+      headRawJsons,
     };
   }
 
   const head = heads[0];
-  const previousVersions: DriveVersionSummary[] = [];
-  let parentId = head.driveChain?.parentFileId ?? null;
-  while (parentId) {
-    const parent = byId.get(parentId);
-    if (!parent) break;
-    previousVersions.push(toDriveVersionSummary(parent));
-    parentId = parent.driveChain?.parentFileId ?? null;
-  }
-
   return {
     kind: "single_head",
     head,
-    previousVersions,
+    previousVersions: collectAncestorVersions(head, byId),
     hasEncryptedHistory,
   };
 }

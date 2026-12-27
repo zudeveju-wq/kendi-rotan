@@ -6,6 +6,7 @@ import {
   type BackupEnvelope,
   type BackupSummary,
 } from "@/lib/backup/backupEnvelope";
+import type { DriveVersionSummary } from "@/lib/backup/driveVersionChain";
 import type { FileBackupExportResult } from "@/lib/backup/fileBackup";
 import {
   captureDriveAuthSessionStamp,
@@ -51,6 +52,7 @@ export interface PendingRestorePreview {
   startedEpoch?: number;
   isHistoricalRollback?: boolean;
   keepConflictFlag?: boolean;
+  conflictHeadsSnapshot?: DriveVersionSummary[];
   localNewerWarning?: boolean;
   localUpdatedAt?: string | null;
   capturedAdoptionSeq?: number;

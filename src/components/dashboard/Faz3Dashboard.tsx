@@ -23,6 +23,7 @@ import {
 } from "@/core/finance";
 import { DashboardChrome } from "./DashboardChrome";
 import { DashboardSyncBadge } from "./DashboardSyncBadge";
+import { hasManualBackupableRecords } from "@/components/backup/driveClearHold";
 import { DriveSyncAttentionBar, openBackupSettingsSection } from "./DriveSyncAttentionBar";
 import { MarketRefreshBadge } from "./MarketRefreshBadge";
 import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays";
@@ -161,6 +162,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
           autoSyncEnabled={driveAutoSync.autoSyncEnabled}
           isAutoSyncing={driveAutoSync.isAutoSyncing}
           syncMeta={driveAutoSync.syncMeta}
+          hasManualBackupRecords={hasManualBackupableRecords(state)}
           onOpenBackupSettings={openSyncPanel}
         />
         <DriveNewerBackupBanner driveAutoSync={driveAutoSync} />

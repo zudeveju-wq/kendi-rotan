@@ -3,11 +3,13 @@
 import React, { useEffect, useRef } from "react";
 import type { StoredAppState } from "@/components/dashboard/portfolioStoreDefaults";
 import { STORAGE_PROTECTION_BACKUP_BLOCKED_MESSAGE } from "@/components/dashboard/storageCorruptionGuard";
+import { hasPreservableLocalContent } from "./driveConflictCopy";
 import { MIN_DRIVE_BACKUP_PASSPHRASE_LENGTH } from "@/lib/backup/encryptedDriveBackup";
 import {
   buildSystemBrowserSettingsUrl,
   formatBackupDateTimeTr,
 } from "./backupUiHelpers";
+import { DriveConflictCopyList } from "./DriveConflictCopyList";
 import { DriveNewerBackupBanner } from "./DriveNewerBackupBanner";
 import { DrivePassphraseSection } from "./DrivePassphraseSection";
 import { DriveVersionHistoryPanel } from "./DriveVersionHistoryPanel";
@@ -20,16 +22,6 @@ export interface DriveAndFileBackupCardProps {
   onRestoreState: (nextState: Partial<StoredAppState>) => boolean | void;
   driveAutoSync?: DriveAutoSyncController;
   storageProtectionLocked?: boolean;
-}
-
-function DriveConflictCopyRow({ conflictCopy, disabled, onPreview }: { conflictCopy: { savedAt: string } | null; disabled: boolean; onPreview: () => void }) {
-  if (!conflictCopy) return null;
-  return (
-    <div data-testid="drive-conflict-copy-row" className="rounded-md border border-slate-200 bg-white p-3 flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs font-medium text-slate-800 kr-tabular">Yükleme öncesi cihaz kopyası ({formatBackupDateTimeTr(conflictCopy.savedAt)})</p>
-      <button type="button" disabled={disabled} onClick={onPreview} data-testid="drive-conflict-copy-preview-btn" className="kr-btn-secondary kr-touch-btn min-h-[48px] px-3 py-1.5 text-xs font-semibold">Önizle ve Geri Yükle</button>
-    </div>
-  );
 }
 
 const shouldShowE2eePausedBadge = (m: DriveAutoSyncController["syncMeta"]) => Boolean(m.e2eeSyncPaused || m.pendingEncryptionRequest);
@@ -197,16 +189,18 @@ export function DriveAndFileBackupCard({
           conflictBranches={backup.conflictBranches}
           previousVersions={backup.previousVersions}
           disabled={backup.driveDisabled}
+          canUseDeviceRecords={hasPreservableLocalContent(state)}
           onPreviewBranch={(fileId) =>
             backup.handlePreviewDriveVersion(fileId, { fromConflict: true })
           }
+          onConfirmUseDevice={backup.handleConfirmUseDeviceInConflict}
           onPreviewPrevious={(fileId) =>
             backup.handlePreviewDriveVersion(fileId, { isHistoricalRollback: true })
           }
         />
 
-        <DriveConflictCopyRow
-          conflictCopy={backup.conflictCopy}
+        <DriveConflictCopyList
+          conflictCopies={backup.conflictCopies}
           disabled={backup.isBusy}
           onPreview={backup.handlePreviewConflictCopy}
         />
