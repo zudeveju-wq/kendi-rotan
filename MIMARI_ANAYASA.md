@@ -15,12 +15,12 @@ Bu belge projedeki tüm geliştirme kararlarını bağlayan teknik anayasadır. 
 - Bağlı ilk kaydın ayı şablonun başlangıç ayıyla tutarlı kalır. Düzenleme, yerel yükleme ve yedekten dönüş aynı kuralı uygular. Çelişkili güncelleme mevcut veriyi değiştirmeden reddedilir. Ürün davranışı PRD.md §4 kapsamındadır.
 - JavaScript `number` (IEEE-754 kayan nokta) ile para, lot, kur, oran veya yüzde hesabı **yapılamaz**.
 - Uygulama katmanındaki tüm finansal hesaplar **`decimal.js`** (`Decimal`, varsayılan **`ROUND_HALF_UP`**) ile yapılır; yuvarlama modu ve ondalık basamak sayısı açıkça belirtilir.
-- Matematik açık ve doğrulanabilirdir: FIFO/WAC maliyet, TWR/MWR getiri ve stopaj/vergi etkisi deterministik `Decimal` fonksiyonlarıyla hesaplanır.
+- Matematik açık ve doğrulanabilirdir: FIFO/WAC maliyet, TWR getiri ve stopaj/vergi etkisi deterministik `Decimal` fonksiyonlarıyla hesaplanır.
 - **Tarihsel USD/TRY Maliyet Mührü:** Alım/işlem anındaki tarihsel USD/TRY kuru işlemle birlikte mühürlenir; sonraki kur güncellemeleri geçmiş USD maliyetini geriye dönük değiştirmez.
 - Veritabanı şemasında tüm parasal tutarlar, adetler ve kurlar **`NUMERIC` / `DECIMAL`** olarak tanımlanır (`FLOAT`, `REAL`, `DOUBLE PRECISION` yasaktır).
 
 ## 3. Online Erişim, Tek Kod Tabanı ve $0 Veri Mimarisi
-- **Tek Kod Tabanı (Next.js PWA + Android TWA):** Uygulama Vercel/Cloudflare Pages ($0/ay ücretsiz katman) + Neon Serverless Postgres üzerinde çevrimiçi çalışır; PC, Android ve iOS tarayıcılardan erişilebilir. Ayrı bir native Android kod tabanı açılmaz; mobil öncelikli PWA + Android TWA (Bubblewrap) paketleme standarttır.
+- **Tek Kod Tabanı (Next.js PWA + Android TWA):** Uygulama `PRD.md` §1'deki $0/ay barındırma ve Neon Serverless Postgres sınırları içinde çevrimiçi çalışır; PC, Android ve iOS tarayıcılardan erişilebilir. Ayrı bir native Android kod tabanı açılmaz; mobil öncelikli PWA + Android TWA (Bubblewrap) paketleme standarttır.
 - **İstemciden Dış REST API'ye Doğrudan İstek Yasağı:** Tarayıcı/istemci bileşenleri (`"use client"` veya `src/app/**/components`) harici finans/kur/borsa REST API'lerine doğrudan `fetch` atamaz. Piyasa fiyatları (BIST 15 dk gecikmeli, Eurobond, ABD hisseleri, Döviz, Emtia, TEFAS fonları, CoinGecko referans) GitHub Actions Cron -> Neon DB önbellek -> dahili `/api/*` hattından gelir.
 - **`stale_since` Poka-Yoke Koruması:** `0`, `NaN`, boş, hata veya zaman aşımı (timeout) dönen piyasa yanıtları geçerli fiyatların üzerine yazılmaz; `stale_since` zaman damgası ile bayatlık işaretlenir.
 - **Canlı Kripto WebSocket + Graceful Fallback:** Canlı kripto fiyatları için tarayıcıdan doğrudan genel WebSocket akışı (örn. Binance public stream) kullanılabilir; bağlantı koptuğunda otomatik olarak Neon önbellek fiyatına geri dönülür (graceful fallback).
@@ -42,12 +42,11 @@ Bu belge projedeki tüm geliştirme kararlarını bağlayan teknik anayasadır. 
 
 - **Sadelik [PROJE İÇ KANITI] · 16.12.2026** Yeni bağımlılık, soyutlama veya kalıcı durum eklemeden önce mevcut çözümü ve daha basit seçeneği değerlendir. Gerekçesiz karmaşıklığı kabul etme. Dosyaları sorumluluk ve bağımlılık sınırlarında böl. Aynı finansal kuralın tek yetkili uygulamasını koru. Ekrandaki tutarı kaynak kayda kadar izle. Eski, bilinmeyen ve sıfır değerleri ayır. Gerektiğinde sınırlamayı kullanıcıya bildir.
 
-## 6. Kullanıcı Deneyimi, Calm Fintech ve Etik Kısıtlar
-- **%100 Ücretsiz, Reklamsız ve Aboneliksiz Model:** Paywall, abonelik katmanı, reklam ağı, sponsorlu kart, affiliate SDK, üçüncü taraf takipçi/telemetri (Google Analytics, Mixpanel, Sentry oturum kaydı vb.) veya kullanıcı verisi satışı kesinlikle yasaktır. Tek gelir/destek modeli, uygulama deneyimini bozmayan gönüllü bağıştır ("Projeyi Yaşat / Destekle").
-- **TradingView `lightweight-charts`:** Portföy değer eğrisi ve enstrüman fiyat grafikleri için açık kaynak TradingView `lightweight-charts` (`1G/1H/1A/1Y/TÜMÜ`, mum/çizgi/alan, crosshair ve Gizlilik Modu `****` uyumlu) standarttır.
-- **Calm Fintech & Finansal Röntgen:** Arayüz finansal kaygıyı azaltan tek bakışta "Finansal Röntgen" sunar: Net Varlık, Enflasyon/USD Reel Getiri, Kendi Katkın vs. Piyasa Büyümesi ayrımı ve FIRE pisti (runway).
+## 6. Kullanıcı Deneyimi, Grafik Motoru ve Etik Kısıtlar
+- **%100 Ücretsiz, Reklamsız ve Aboneliksiz Model:** Ürün kapsamı `PRD.md` §2'ye bağlıdır; reklam ağı, sponsorlu kart, affiliate SDK, üçüncü taraf takipçi/telemetri (Google Analytics, Mixpanel, Sentry oturum kaydı vb.) veya kullanıcı verisi satışı teknik olarak yasaktır.
+- **TradingView `lightweight-charts`:** Portföy değer eğrisi ve enstrüman fiyat grafikleri için açık kaynak TradingView `lightweight-charts` (mum/çizgi/alan, crosshair ve `PRD.md` §5 zaman aralıkları ile Gizlilik Modu uyumlu) standarttır.
 - **Native Dialog Yasağı:** `window.alert`, `window.confirm`, `window.prompt` (veya çıplak `alert(...)`, `confirm(...)`, `prompt(...)`) kullanımı yasaktır; geri bildirimler uygulama içi erişilebilir bileşenlerle verilir.
-- **Gizlilik Varsayılanı (`MaskedAmount`):** Gizlilik Modu (`****`) etkinleştirildiğinde tüm parasal alanlar `MaskedAmount` bileşeniyle DOM'da maskeli render edilir.
+- **Gizlilik Varsayılanı (`MaskedAmount`):** `PRD.md` §4 Gizlilik Modu etkinleştirildiğinde tüm parasal alanlar `MaskedAmount` bileşeniyle DOM'da maskeli render edilir.
 - **E2E ve Erişilebilirlik Kapıları:** V2 UI fazlarında mobil (`390x844`) ve masaüstü (`1440x900`) Playwright E2E testleri, minimum `48x48px` dokunma hedefi, `tabular-nums` sayısal hizalama ve WCAG kontrast kuralları zorunludur.
 
 ## 7. Fail-Closed Güvenlik, API Hijyeni ve PWA Önbellek Referansları
