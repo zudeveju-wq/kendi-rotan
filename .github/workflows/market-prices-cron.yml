@@ -48,18 +48,12 @@ jobs:
           fi
 
       - name: Run Cron Poka-Yoke Tests
+        id: poka_yoke_tests
         env:
           PYTHONPATH: .
         run: |
           python -m pip install --quiet pytest
           python -m pytest cron/tests
-
-      - name: Run Live External API Contract Check
-        if: ${{ inputs.run_contract_check == true || github.event.schedule == '0 6 * * 1' }}
-        env:
-          PYTHONPATH: .
-        run: |
-          python -m cron.sozlesme_kontrol --live
 
       - name: Run Market & FX Cron Pipeline
         env:
@@ -67,3 +61,11 @@ jobs:
           PYTHONPATH: .
         run: |
           python -m cron.runner
+
+      - name: Run Live External API Contract Check
+        if: ${{ !cancelled() && steps.poka_yoke_tests.outcome == 'success' && (inputs.run_contract_check == true || github.event.schedule == '0 6 * * 1') }}
+        timeout-minutes: 3
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m cron.sozlesme_kontrol --live

@@ -3,21 +3,27 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import sys
+import time
 import urllib.parse
 from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
-from cron.bist_us_yahoo import YAHOO_CHART_URL
+from cron.bist_us_yahoo import YAHOO_CHART_URL, _is_retryable_exception
 from cron.kripto_tcmb import BINANCE_TICKER_URLS, TCMB_TODAY_URL, parse_tcmb_xml
 from cron.poka_yoke import HttpFetcher, classify_fetch_error, default_http_fetch, parse_positive_decimal
 
 FONFIYAT_ALL_URL = "https://fonfiyat.com.tr/v1/funds.json?tip=all"
+YAHOO_CONTRACT_CHART_URL = YAHOO_CHART_URL.replace("range=1d", "range=5d")
 YAHOO_CONTRACT_SYMBOLS: tuple[str, ...] = ("THYAO.IS", "GLDTR.IS", "VOO")
 BINANCE_CONTRACT_SYMBOLS: tuple[str, ...] = ("PAXGUSDT", "USDTTRY")
+CONTRACT_MAX_ATTEMPTS = 3
+CONTRACT_DEFAULT_TIMEOUT_SECONDS = 5.0
+CONTRACT_RETRY_BASE_DELAY_SECONDS = 1.0
 
 
 @dataclass(frozen=True)
@@ -147,24 +153,60 @@ def validate_tcmb_usd_contract(payload: bytes) -> ContractCheckResult:
     return ContractCheckResult("tcmb", "USD", True, "ok", sample_value=str(usd))
 
 
+def _is_contract_retryable_exception(exc: Exception) -> bool:
+    """Sozlesme kontrolu icin gecici ag/HTTP ve kopan yanit hatalarini ayirir."""
+    return _is_retryable_exception(exc) or isinstance(exc, (http.client.IncompleteRead, ConnectionError))
+
+
+def _fetch_with_retry(
+    url: str,
+    *,
+    fetcher: HttpFetcher,
+    timeout: float,
+    max_attempts: int = CONTRACT_MAX_ATTEMPTS,
+    base_delay: float = CONTRACT_RETRY_BASE_DELAY_SECONDS,
+    sleep_fn: Callable[[float], None] | None = None,
+) -> bytes:
+    """Gecici ag/HTTP ve kopan yanit hatalarinda artan beklemeyle yeniden dener."""
+    wait = time.sleep if sleep_fn is None else sleep_fn
+    for attempt in range(max_attempts - 1):
+        try:
+            return fetcher(url, timeout, None)
+        except Exception as exc:
+            if not _is_contract_retryable_exception(exc):
+                raise
+            wait(base_delay * (2**attempt))
+    return fetcher(url, timeout, None)
+
+
 def run_live_contract_checks(
     *,
     fetcher: HttpFetcher = default_http_fetch,
-    timeout: float = 10.0,
+    timeout: float = CONTRACT_DEFAULT_TIMEOUT_SECONDS,
+    max_attempts: int = CONTRACT_MAX_ATTEMPTS,
+    base_delay: float = CONTRACT_RETRY_BASE_DELAY_SECONDS,
+    sleep_fn: Callable[[float], None] | None = None,
 ) -> list[ContractCheckResult]:
     """Tum kritik dis API sozlesmelerini canli olarak denetler (salt-okunur)."""
     results: list[ContractCheckResult] = []
+    retry_kw = {
+        "fetcher": fetcher,
+        "timeout": timeout,
+        "max_attempts": max_attempts,
+        "base_delay": base_delay,
+        "sleep_fn": sleep_fn,
+    }
 
     for symbol in YAHOO_CONTRACT_SYMBOLS:
-        url = YAHOO_CHART_URL.format(symbol=urllib.parse.quote(symbol, safe="."))
+        url = YAHOO_CONTRACT_CHART_URL.format(symbol=urllib.parse.quote(symbol, safe="."))
         try:
-            payload = fetcher(url, timeout, None)
+            payload = _fetch_with_retry(url, **retry_kw)
             results.append(validate_yahoo_chart_contract(symbol, payload))
         except Exception as exc:
             results.append(ContractCheckResult("yahoo", symbol, False, classify_fetch_error(exc)))
 
     try:
-        fon_payload = fetcher(FONFIYAT_ALL_URL, timeout, None)
+        fon_payload = _fetch_with_retry(FONFIYAT_ALL_URL, **retry_kw)
         results.append(validate_fonfiyat_contract(fon_payload))
     except Exception as exc:
         results.append(ContractCheckResult("fonfiyat", "funds.json?tip=all", False, classify_fetch_error(exc)))
@@ -174,7 +216,7 @@ def run_live_contract_checks(
         for template in BINANCE_TICKER_URLS:
             url = template.format(symbol=urllib.parse.quote(pair, safe=""))
             try:
-                payload = fetcher(url, timeout, None)
+                payload = _fetch_with_retry(url, **retry_kw)
                 check = validate_binance_ticker_contract(pair, payload)
                 last_result = check
                 if check.ok:
@@ -184,7 +226,7 @@ def run_live_contract_checks(
         results.append(last_result or ContractCheckResult("binance", pair, False, "no_endpoint"))
 
     try:
-        tcmb_payload = fetcher(TCMB_TODAY_URL, timeout, None)
+        tcmb_payload = _fetch_with_retry(TCMB_TODAY_URL, **retry_kw)
         results.append(validate_tcmb_usd_contract(tcmb_payload))
     except Exception as exc:
         results.append(ContractCheckResult("tcmb", "USD", False, classify_fetch_error(exc)))
