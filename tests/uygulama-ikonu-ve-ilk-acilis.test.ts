@@ -141,11 +141,11 @@ describe("Kilitli Rota Uygulama İkonu, İlk Açılış Güven Vaadi ve İskelet
 
     const promises = document.querySelector('[data-testid="onboarding-trust-promises"]');
     expect(promises?.textContent).toContain(
-      "Verin önce kendi cihazında kalır (hesap açma / banka şifresi yok)",
+      "Verileriniz önce kendi cihazınızda kalır (hesap açma ve banka şifresi yok)",
     );
     expect(promises?.textContent).toContain("Tamamen ücretsiz ve reklamsız");
     expect(promises?.textContent).toContain(
-      "İstediğin an kendi Google Drive'ına veya dosyaya yedekle",
+      "İstediğiniz an kendi Google Drive'ınıza veya dosyaya yedekleyin",
     );
   });
 

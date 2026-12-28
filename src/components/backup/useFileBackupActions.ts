@@ -19,6 +19,7 @@ import {
   type PendingRestorePreview,
 } from "./backupUiHelpers";
 import { captureRestoreGuardSnapshot } from "./driveRestoreGuards";
+import { writeLastFileExportAt } from "./localBackupState";
 import type { BackupBusyAction } from "./useDriveAndFileBackup";
 
 export interface UseFileBackupActionsParams {
@@ -55,7 +56,11 @@ export function createFileBackupActions({
       setLastFailedIntent(null);
       try {
         const envelope = await createBackupEnvelope(stateRef.current);
-        const feedback = resolveFileExportFeedback(await exportBackupToFile(envelope));
+        const exportResult = await exportBackupToFile(envelope);
+        if (exportResult.status === "shared" || exportResult.status === "downloaded") {
+          writeLastFileExportAt(new Date().toISOString());
+        }
+        const feedback = resolveFileExportFeedback(exportResult);
         if (feedback.toast) showToast(feedback.toast, "success");
         if (feedback.error) setErrorMsg(feedback.error);
       } catch (error) {

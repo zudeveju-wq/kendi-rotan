@@ -33,7 +33,7 @@ test.describe("Kritik Akış Trace Smoke (Mobil + Masaüstü)", () => {
     await expect(onboarding).toBeVisible();
     const promises = page.getByTestId("onboarding-trust-promises");
     await expect(promises).toBeVisible();
-    await expect(promises).toContainText("Verin önce kendi cihazında kalır");
+    await expect(promises).toContainText("Verileriniz önce kendi cihazınızda kalır");
     await expect(promises).toContainText("Tamamen ücretsiz ve reklamsız");
     await expect(promises).toContainText("Google Drive");
 

@@ -38,7 +38,7 @@ export const trOverviewCards = {
   recentRecordsTitle: "Son işlemler",
   recentRecordsSeeAll: "Tümünü gör →",
   recentRecordsEmpty:
-    "Henüz gelir veya gider kaydı yok. Bütçe & Hedef sekmesinden ilk kaydını ekleyebilirsin.",
+    "Henüz gelir veya gider kaydı yok. Bütçe & Hedef sekmesinden ilk kaydınızı ekleyebilirsiniz.",
   curveCategoryFilterAria: "Değer eğrisi kategori filtresi",
   quickActionsAria: "Hızlı işlemler",
   addAssetBtn: "+ Varlık Ekle",
@@ -68,7 +68,7 @@ export const trOverviewCards = {
   debtCardMonthlyLabel: "Aylık sabit yük",
   debtCardActiveCountLabel: "Aktif borç",
   debtCardNextInstallmentLabel: "İlk aylık ödeme yükü",
-  debtCardEmpty: "Aktif borcun yok.",
+  debtCardEmpty: "Aktif borcunuz yok.",
   allocationStripEyebrow: "DAĞILIM",
   allocationStripTitle: "Nerede ne var?",
   allocationStripGoPortfolio: "Varlıklarıma git →",

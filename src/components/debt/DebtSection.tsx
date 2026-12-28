@@ -279,8 +279,15 @@ export function DebtSection({
         </>
       ) : (
         <EmptyStateCard
+          testId="debt-empty-state"
           title="Aktif borç veya taksit kaydı yok"
           description="Kredi, taksitli alışveriş veya kart borcunuzu ekleyerek önümüzdeki 6 aylık ödeme yükünüzü takip edebilirsiniz."
+          actionLabel="+ Borç / Taksit"
+          actionTestId="debt-empty-add-btn"
+          onAction={() => {
+            setEditing(null);
+            setFormOpen(true);
+          }}
         />
       )}
 

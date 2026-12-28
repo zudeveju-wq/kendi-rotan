@@ -116,7 +116,7 @@ describe("Faz 11A — Profesyonel UI/UX Cilası", () => {
       ),
     );
     expect(allocHtml).toContain("Varlık Sınıfı Dağılımı");
-    expect(allocHtml).toContain("Portföyde henüz varlık bulunmuyor.");
+    expect(allocHtml).toContain("İlk varlığınızı eklediğinizde dağılım burada görünür.");
   });
 
   it("LightweightMarketChart negatif dönemde anlamsal negative rozet ve gap-1.5 kullanır", () => {

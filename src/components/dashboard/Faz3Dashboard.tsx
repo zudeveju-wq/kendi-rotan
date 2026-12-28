@@ -24,7 +24,15 @@ import {
 import { DashboardChrome } from "./DashboardChrome";
 import { DashboardSyncBadge } from "./DashboardSyncBadge";
 import { hasManualBackupableRecords } from "@/components/backup/driveClearHold";
-import { DriveSyncAttentionBar, openBackupSettingsSection } from "./DriveSyncAttentionBar";
+import {
+  isBackupReminderBlockedByAlerts,
+  useLocalBackupStatus,
+} from "@/components/backup/useLocalBackupStatus";
+import {
+  DriveSyncAttentionBar,
+  openBackupSettingsSection,
+} from "./DriveSyncAttentionBar";
+import { LocalBackupReminderBar } from "./LocalBackupReminderBar";
 import { MarketRefreshBadge } from "./MarketRefreshBadge";
 import { DashboardOverlays, type ActiveOverlaySheet } from "./DashboardOverlays";
 import { LEGACY_DEMO_MIGRATION_TOAST } from "./demoDataMode";
@@ -124,6 +132,13 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
     allocation, dailyChanges, dailyPerformance, financialXRay, displayNetCashflow,
   } = useDashboardDerivedData(store);
 
+  const { hasBackup, activeRecordCount } = useLocalBackupStatus(hydrated, state, driveAutoSync.syncMeta);
+  const hasCompetingReminderAlert = isBackupReminderBlockedByAlerts({
+    driveAutoSync,
+    versionStatus: versionSignal.status,
+    storageProtectionLocked: store.storageProtectionLocked,
+  });
+
   useAndroidCashflowWidgetBridge({ hydrated, isVaultLocked: false, monthFlow, displayCurrency, usdTryRate: state.usdTryRate });
 
   return (
@@ -173,6 +188,14 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
         {hydrated && store.storageProtectionLocked ? (
           <StorageProtectionBanner onOpenBackupSettings={openSyncPanel} />
         ) : null}
+        <LocalBackupReminderBar
+          hydrated={hydrated}
+          pricesReady={pricesReady}
+          recordCount={activeRecordCount}
+          hasBackup={hasBackup}
+          hasCompetingAlert={hasCompetingReminderAlert}
+          onOpenBackupSettings={openSyncPanel}
+        />
 
         {!hydrated || !pricesReady ? (
           <DashboardHydratingSkeleton />
@@ -193,7 +216,9 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 onOpenFireTab={() => selectTab("fire")}
                 onOpenTradeSheet={openTradeSheet}
                 onOpenCashflowSheet={() => setOverviewSheet("cashflow")}
+                onOpenBackupSettings={openSyncPanel}
                 hasCashflows={cashflowModels.length > 0 || recurringTemplates.length > 0}
+                hasBackup={hasBackup}
                 cashflows={cashflowModels}
                 recurringTemplates={recurringTemplates}
                 customCategories={state.customCashflowCategories ?? []}
