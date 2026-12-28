@@ -89,7 +89,7 @@
 - `src/components/backup/driveBackupFlowHelpers.ts` (384 satir): `DriveRestoreOutcome`, `performDriveDisconnect`, `performDriveSwitchAccount`, `resolveDriveAccessToken`, `completeDriveRefresh`, `completeDriveSwitch`, `PreparedDriveUpload`, `prepareManualDriveBackupUpload`, `resolveDriveRestoreOutcome`
 - `src/components/backup/driveBackupIntentRunner.ts` (214 satir): `DriveIntentRunnerDeps`, `executeDriveIntentAction`
 - `src/components/backup/driveBackupPayloadHelpers.ts` (112 satir): `buildDriveBackupPayload`, `mapBlockReasonToBackupError`, `validateManualDriveBackupPreflight`, `syncDriveE2eeMetaAfterUpload`
-- `src/components/backup/driveClearHold.ts` (87 satir): `DRIVE_REFRESH_HELD_AFTER_CLEAR_MESSAGE`, `DRIVE_CLEAR_STORAGE_ERROR_MESSAGE`, `isDriveAutoPushHeldAfterClear`, `releaseClearedFlagWithoutBaseline`, `hasManualBackupableRecords`, `writeClearHoldMetaVerified`, `executeAtomicLocalClear`
+- `src/components/backup/driveClearHold.ts` (89 satir): `DRIVE_REFRESH_HELD_AFTER_CLEAR_MESSAGE`, `DRIVE_CLEAR_STORAGE_ERROR_MESSAGE`, `isDriveAutoPushHeldAfterClear`, `releaseClearedFlagWithoutBaseline`, `hasManualBackupableRecords`, `writeClearHoldMetaVerified`, `executeAtomicLocalClear`
 - `src/components/backup/driveConfirmRestoreAction.ts` (188 satir): `applyImmediateManualRestore`, `confirmPendingRestoreAction`
 - `src/components/backup/driveConflictCopy.ts` (187 satir): `DRIVE_CONFLICT_COPY_STORAGE_ERROR_MESSAGE`, `DRIVE_CONFLICT_COPY_LIMIT_MESSAGE`, `hasPreservableLocalContent`, `formatConflictCopyFailureMessage`, `saveDriveConflictCopy`, `recordDriveConflictLoadedState`, `clearDriveConflictLastLoadedSignature`, `markDriveConflictCopiesResolved`, `isDriveConflictCopySessionActive`, `readDriveConflictCopies`, `readDriveConflictCopy`, `clearDriveConflictCopy`, `buildConflictCopyPreview`
 - `src/components/backup/driveConflictCopyStore.ts` (318 satir): `MAX_DRIVE_CONFLICT_COPIES`, `DriveConflictCopyRecord`, `DriveConflictCopyStoreV2`, `DriveConflictCopySaveResult`, `safeConflictLocalStorage`, `stripConflictDemoField`, `readConflictCopyStore`, `writeConflictCopyStoreDetailed`, `mutateConflictCopyStoreFresh`, `saveConflictCopyAtomically`
@@ -112,6 +112,7 @@
 - `src/components/backup/driveUndoInvalidationSignal.ts` (21 satir): `notifyLocalDataReplaced`, `subscribeLocalDataReplaced`
 - `src/components/backup/driveVersionedWriteHelper.ts` (279 satir): `PrepareVersionedDriveUploadResult`, `prepareVersionedDriveUpload`
 - `src/components/backup/driveWriteBrake.ts` (58 satir): `DRIVE_WRITE_BRAKE_UNTIL_KEY`, `PORTFOLIO_DELETE_UNDO_WINDOW_MS`, `readDriveWriteBrakeUntil`, `getDriveWriteBrakeRemainingMs`, `isDriveWriteBrakeActive`, `engageDriveWriteBrake`, `clearDriveWriteBrake`
+- `src/components/backup/localBackupState.ts` (149 satir): `LOCAL_FILE_EXPORT_AT_KEY`, `BACKUP_REMINDER_SNOOZE_UNTIL_KEY`, `ONBOARDING_DISMISSED_KEY`, `BACKUP_REMINDER_MIN_RECORDS`, `BACKUP_REMINDER_SNOOZE_MS`, `LOCAL_BACKUP_STATE_EVENT`, `dispatchLocalBackupStateEvent`, `readLastFileExportAt`, `writeLastFileExportAt`, `clearLocalBackupKeys`, `readOnboardingDismissed`, `writeOnboardingDismissed`, `readBackupReminderSnoozeUntil`, `snoozeBackupReminder`, `isBackupReminderSnoozed`, `hasAnyBackup`, `countActiveVaultRecords`
 - `src/components/backup/redirectRestoreFingerprint.ts` (153 satir): `EXTERNAL_ADOPT_REDIRECT_RESTORE_CANCEL_MESSAGE`, `SEMANTIC_SIGNATURE_EXCLUDED_TOP_LEVEL_KEYS`, `SEMANTIC_SIGNATURE_EXCLUDED_HOLDING_KEYS`, `buildSemanticRestoreSignature`, `computeSemanticStateFingerprint`, `readCurrentPersistedSemanticFingerprint`
 - `src/components/backup/storageQuotaHelper.ts` (95 satir): `isStorageQuotaExceededError`, `isRawCopyResolved`, `evictOldestResolvedConflictCopy`
 - `src/components/backup/useDriveAndFileBackup.ts` (391 satir): `BackupBusyAction`, `useDriveAndFileBackup`
@@ -120,7 +121,8 @@
 - `src/components/backup/useDriveContinueActions.ts` (327 satir): `UseDriveContinueActionsParams`, `useDriveContinueActions`
 - `src/components/backup/useDrivePreviewGuards.ts` (93 satir): `useLivePreviewRefresh`, `useRemotePreviewGuards`
 - `src/components/backup/useDriveRedirectCallback.ts` (199 satir): `UseDriveRedirectCallbackParams`, `useDriveRedirectCallback`
-- `src/components/backup/useFileBackupActions.ts` (130 satir): `UseFileBackupActionsParams`, `createFileBackupActions`
+- `src/components/backup/useFileBackupActions.ts` (135 satir): `UseFileBackupActionsParams`, `createFileBackupActions`
+- `src/components/backup/useLocalBackupStatus.ts` (77 satir): `isBackupReminderBlockedByAlerts`, `useLocalBackupStatus`
 - `src/components/charts/BenchmarkCompareChartSvg.tsx` (278 satir): `BENCHMARK_PORTFOLIO_COLOR`, `BENCHMARK_TARGET_COLOR`, `BENCHMARK_ZERO_COLOR`, `BENCHMARK_SVG_FRAME`, `BenchmarkHoverReadout`, `formatBenchmarkQuoteTr`, `formatSignedPctTr`, `formatAxisPctTr`, `BenchmarkCompareChartSvgProps`, `BenchmarkCompareChartSvg`
 - `src/components/charts/BenchmarkSummaryReadout.tsx` (129 satir): `BenchmarkSummaryReadout`
 - `src/components/charts/ChartRangeMinMaxBar.tsx` (79 satir): `ChartPeriodRange`, `computeChartPeriodRange`, `ChartRangeMinMaxBarProps`, `ChartRangeMinMaxBar`
@@ -138,17 +140,18 @@
 - `src/components/dashboard/DashboardHydratingSkeleton.tsx` (70 satir): `DashboardHydratingSkeleton`
 - `src/components/dashboard/DashboardOverlays.tsx` (259 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DashboardSyncBadge.tsx` (238 satir): `DashboardSyncBadgeProps`, `SyncBadgeTone`, `SyncBadgeIndicator`, `resolveSyncBadgePresentation`, `DashboardSyncBadge`
-- `src/components/dashboard/DriveSyncAttentionBar.tsx` (125 satir): `openBackupSettingsSection`, `DriveSyncAttentionBarProps`, `DriveSyncAttentionBar`
-- `src/components/dashboard/Faz3Dashboard.tsx` (349 satir): `Faz3Dashboard`
+- `src/components/dashboard/DriveSyncAttentionBar.tsx` (153 satir): `openBackupSettingsSection`, `DriveSyncAttentionBarProps`, `DriveSyncAttentionKind`, `getDriveSyncAttentionKind`, `DriveSyncAttentionBar`
+- `src/components/dashboard/Faz3Dashboard.tsx` (374 satir): `Faz3Dashboard`
 - `src/components/dashboard/FinancialXRayCard.tsx` (240 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
+- `src/components/dashboard/LocalBackupReminderBar.tsx` (103 satir): `LocalBackupReminderBarProps`, `LocalBackupReminderBar`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (57 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
 - `src/components/dashboard/OverviewCompassCard.tsx` (168 satir): `OverviewCompassCardProps`, `OverviewCompassCard`
 - `src/components/dashboard/OverviewCurveSummaryStrip.tsx` (37 satir): `CategoryValuationSummaryStrip`
 - `src/components/dashboard/OverviewDebtCard.tsx` (151 satir): `OverviewDebtCardProps`, `OverviewDebtCard`
 - `src/components/dashboard/OverviewMonthCard.tsx` (102 satir): `OverviewMonthCardProps`, `OverviewMonthCard`
-- `src/components/dashboard/OverviewRecentRecordsCard.tsx` (146 satir): `RECENT_RECORDS_LIMIT`, `selectRecentCashflows`, `OverviewRecentRecordsCardProps`, `OverviewRecentRecordsCard`
+- `src/components/dashboard/OverviewRecentRecordsCard.tsx` (156 satir): `RECENT_RECORDS_LIMIT`, `selectRecentCashflows`, `OverviewRecentRecordsCardProps`, `OverviewRecentRecordsCard`
 - `src/components/dashboard/OverviewRouteNotes.tsx` (42 satir): `OverviewRouteNotesProps`, `OverviewRouteNotes`
-- `src/components/dashboard/OverviewTab.tsx` (211 satir): `OverviewTabProps`, `OverviewTab`
+- `src/components/dashboard/OverviewTab.tsx` (226 satir): `OverviewTabProps`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (173 satir): `QuickAddOptionKind`, `QuickAddContextTab`, `QuickAddActiveTab`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (333 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/StorageProtectionBanner.tsx` (46 satir): `StorageProtectionBannerProps`, `StorageProtectionBanner`
@@ -226,7 +229,7 @@
 - `src/components/debt/DebtInstitutionFilterBar.tsx` (59 satir): `DebtInstitutionFilterBarProps`, `DebtInstitutionFilterBar`
 - `src/components/debt/DebtItemCard.tsx` (353 satir): `DebtVisualState`, `DebtItemCardProps`, `resolveDebtVisualState`, `DebtItemCard`
 - `src/components/debt/DebtPaymentSheet.tsx` (178 satir): `DebtPaymentSheetProps`, `DebtPaymentSheet`
-- `src/components/debt/DebtSection.tsx` (342 satir): `DebtSectionProps`, `DebtSection`
+- `src/components/debt/DebtSection.tsx` (349 satir): `DebtSectionProps`, `DebtSection`
 - `src/components/debt/DebtStatementResetSheet.tsx` (135 satir): `DebtStatementResetSheetProps`, `DebtStatementResetSheet`
 - `src/components/debt/DebtUpcomingStrip.tsx` (75 satir): `DebtUpcomingStripProps`, `DebtUpcomingStrip`
 - `src/components/debt/debtProgress.ts` (43 satir): `PartialProgress`, `computePartialProgress`
@@ -258,7 +261,7 @@
 - `src/components/help/DataFlowTransparencyTable.tsx` (44 satir): `DataFlowTransparencyTable`
 - `src/components/help/FeedbackDrawer.tsx` (245 satir): `FeedbackDrawerProps`, `FeedbackDrawer`
 - `src/components/help/HowToUseModal.tsx` (83 satir): `HowToUseModal`, `HowToUseLauncher`
-- `src/components/help/OnboardingGuideCard.tsx` (196 satir): `OnboardingGuideCardProps`, `OnboardingGuideCard`
+- `src/components/help/OnboardingGuideCard.tsx` (210 satir): `OnboardingGuideCardProps`, `OnboardingGuideCard`
 - `src/components/help/feedbackHelpers.ts` (112 satir): `FEEDBACK_TOPICS`, `FeedbackTopicId`, `DEFAULT_SUPPORT_EMAIL`, `MAX_MAILTO_LENGTH`, `MAX_FEEDBACK_NOTE_LENGTH`, `resolveSupportEmail`, `sanitizeUserNote`, `FeedbackBodyOptions`, `getFeedbackTopicLabel`, `buildFeedbackSubject`, `buildFeedbackText`, `buildSafeMailtoUrl`
 - `src/components/notifications/NotificationPreferencesCard.tsx` (335 satir): `NotificationPreferencesCardProps`, `NotificationPreferencesCard`
 - `src/components/notifications/androidNotificationBridge.ts` (163 satir): `ANDROID_NOTIFICATION_PERMISSION_EVENT`, `NotificationPermissionState`, `AndroidNotificationPreferencesPayload`, `hasAndroidNotificationBridge`, `buildAndroidNotificationPayload`, `publishAndroidNotificationPreferences`, `normalizePermissionState`, `readPlatformNotificationPermissionStatus`, `requestPlatformNotificationPermission`, `detectAnonymousPlatform`, `reportAnonymousStat`
@@ -637,6 +640,7 @@
 - `tests/helpers/yedekFarkOrnekVeri.ts` (192 satir): `makeRichState`
 - `tests/helpers/zarfSizintiDenetimi.ts` (36 satir): `ZarfSizintiDenetimSecenekleri`, `assertEnvelopeNoPlaintextLeak`
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
+- `tests/ilk-acilis-ve-yedek-hatirlatmasi.test.ts` (220 satir): _sembol yok_
 - `tests/islem-ve-duzenleme-para-birimi-secici.test.ts` (139 satir): _sembol yok_
 - `tests/kalici-islem-ekle.test.ts` (187 satir): _sembol yok_
 - `tests/kara-kutu-ve-geri-bildirim.test.ts` (383 satir): _sembol yok_
@@ -712,7 +716,7 @@
 - `tests/sw-gezinme-taze-sayfa.test.ts` (312 satir): _sembol yok_
 - `tests/sw-yenileme-bayragi.test.ts` (106 satir): _sembol yok_
 - `tests/tarihsel-kur-otomatik-ve-toplu-guncelleme.test.ts` (364 satir): _sembol yok_
-- `tests/tasarim-ux-cilasi.test.ts` (239 satir): _sembol yok_
+- `tests/tasarim-ux-cilasi.test.ts` (250 satir): _sembol yok_
 - `tests/term-deposit-backup-and-xray.test.ts` (227 satir): _sembol yok_
 - `tests/term-deposit-engine.test.ts` (246 satir): _sembol yok_
 - `tests/term-deposit-portfolio-placement.test.ts` (166 satir): _sembol yok_
@@ -740,6 +744,7 @@
 - `tests/yedek-fark-onizleme-ve-soru.test.ts` (395 satir): _sembol yok_
 - `tests/yedek-fark-sayisal-alanlar.test.ts` (121 satir): _sembol yok_
 - `tests/yedek-fark-tablo.test.ts` (370 satir): _sembol yok_
+- `tests/yedek-hatirlatmasi.test.ts` (388 satir): _sembol yok_
 - `tests/yedek-kopya-omru-ve-kota.test.ts` (392 satir): _sembol yok_
 - `tests/yonlendirme-donusu-geri-yukleme.test.ts` (363 satir): _sembol yok_
 - `tests/yonlendirme-parmak-izi-koruma.test.ts` (307 satir): _sembol yok_

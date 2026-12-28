@@ -95,7 +95,7 @@ export function DriveNewerBackupBanner({
             </p>
             <p className="text-xs text-slate-600">
               {newerRemoteBackup.isDeviceDemoOrEmpty
-                ? "Bu cihaz şu an boş veya örnek veri modunda. Tek tıkla kendi güncel portföyünüzü yükleyebilirsiniz."
+                ? "Bu cihazda henüz kayıt yok. Drive'daki güncel portföyünüzü yükleyebilirsiniz."
                 : newerRemoteBackup.hasPendingLocalChanges
                   ? "Bu cihazda da gönderilmemiş değişiklikler var. Güncel yedeği önizleyip karşılaştırabilirsiniz."
                   : "Bu cihazda gönderilmemiş yeni değişiklik bulunmuyor. Güncel yedeği güvenle önizleyip yükleyebilirsiniz."}

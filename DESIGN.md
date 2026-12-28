@@ -104,6 +104,8 @@ Tema değişince grafik yok edilmez. Arka plan, ızgara, eksen yazısı, crossha
   - `.kr-tone-gold` (`--warning-text` / `--gold-soft`)
   - `.kr-input-readonly` (`--bg-surface-2` salt okunur / devre dışı girdi yüzeyi)
 - **Yeni Sürüm Bildirim Bandı (`VersionUpdateBanner`):** Eski sürümde kalan sekmede `StorageProtectionBanner` yerleşiminde ve koruma kilidi bandının **üstünde** gösterilir; kapatılamaz, `role="status"` (`aria-live="polite"`), tutar içermez ve alarm rengi kullanmaz. Metin: *"Uygulamanın yeni sürümü hazır. Verilerinizin güvenliği için bu sekmede değişiklikler kaydedilmiyor."* + `>= 48x48px` **Yenile** düğmesi. Açık form/çekmece/önizleme varken ilk dokunuş yenilemez; bant içinde *"Açık formdaki yazdıklarınız kaybolacak."* ve **Yine de yenile** görünür (`confirm()` yasak).
+- **Hitap Dili ("Siz"):** İlk açılış rehberi, boş ekranlar, güven vaatleri ve yedekleme bildirimleri kullanıcıya tutarlı biçimde **"siz"** diliyle hitap eder; *"sen"* kipi kullanılmaz.
+- **Yerel Yedek Hatırlatma Bandı (`LocalBackupReminderBar`):** En az 3 etkin kayıt varken, gerçek yedek yokken, ilk açılış kartı gizlenmişken ve başka bir uyarı bandı açık değilken `role="status"` ve sakin tonla (alarm rengi ve tutar olmadan) gösterilir; **Daha sonra** seçimi bandı 7 gün susturur.
 
 ---
 

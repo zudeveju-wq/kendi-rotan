@@ -28,6 +28,45 @@ export interface DriveSyncAttentionBarProps {
   onOpenBackupSettings: () => void;
 }
 
+export type DriveSyncAttentionKind =
+  | "locked"
+  | "conflict"
+  | "refresh"
+  | "failed"
+  | "cleared"
+  | "prompt";
+
+/**
+ * DriveSyncAttentionBar ile LocalBackupReminderBar'in ayni gorunurluk kosulunu
+ * paylasmasi icin tek karar islevi.
+ */
+export function getDriveSyncAttentionKind(input: {
+  autoSyncEnabled: boolean;
+  isAutoSyncing: boolean;
+  syncMeta: DriveSyncMeta;
+  hasOpenContinuePrompt?: boolean;
+}): DriveSyncAttentionKind | null {
+  const { autoSyncEnabled, isAutoSyncing, syncMeta, hasOpenContinuePrompt = false } = input;
+  if (
+    (!autoSyncEnabled && !syncMeta.accountSwitchInProgress && !syncMeta.pendingEncryptionRequest) ||
+    isAutoSyncing
+  ) {
+    return null;
+  }
+
+  const hasPendingResolution =
+    Boolean(syncMeta.pendingConflictResolution) &&
+    syncMeta.pendingConflictResolution?.sessionEpoch === (syncMeta.syncSessionEpoch ?? 0);
+
+  if (syncMeta.e2eeSyncPaused || syncMeta.pendingEncryptionRequest) return "locked";
+  if (syncMeta.hasRemoteConflict && !hasPendingResolution) return "conflict";
+  if (syncMeta.sessionNeedsRefresh || syncMeta.accountSwitchInProgress) return "refresh";
+  if (hasOpenContinuePrompt && syncMeta.lastSyncErrorAt) return "prompt";
+  if (syncMeta.lastSyncErrorAt) return "failed";
+  if (syncMeta.dirtyAt && isDriveAutoPushHeldAfterClear(syncMeta)) return "cleared";
+  return null;
+}
+
 /**
  * Kapali Ayarlar akordeonu disinda da kilitli, oturum bekleyen veya basarisiz
  * yedekleme durumunu yalniz renge guvenmeden acik metin ve sonraki eylemle bildirir.
@@ -40,56 +79,45 @@ export function DriveSyncAttentionBar({
   hasOpenContinuePrompt = false,
   onOpenBackupSettings,
 }: DriveSyncAttentionBarProps) {
-  if (
-    (!autoSyncEnabled && !syncMeta.accountSwitchInProgress && !syncMeta.pendingEncryptionRequest) ||
-    isAutoSyncing
-  ) {
-    return null;
-  }
+  const stateKind = getDriveSyncAttentionKind({
+    autoSyncEnabled,
+    isAutoSyncing,
+    syncMeta,
+    hasOpenContinuePrompt,
+  });
 
-  let title: string | null = null;
-  let detail: string | null = null;
+  if (!stateKind) return null;
+
+  let title = "";
+  let detail = "";
   let actionLabel = "Yedeklemeyi Aç";
-  let stateKind: "locked" | "conflict" | "refresh" | "failed" | "cleared" | "prompt" | null = null;
 
-  const hasPendingResolution =
-    Boolean(syncMeta.pendingConflictResolution) &&
-    syncMeta.pendingConflictResolution?.sessionEpoch === (syncMeta.syncSessionEpoch ?? 0);
-
-  if (syncMeta.e2eeSyncPaused || syncMeta.pendingEncryptionRequest) {
-    stateKind = "locked";
+  if (stateKind === "locked") {
     title = "Şifreli yedekleme parola bekliyor";
     detail = "Mevcut şifreli yedeğiniz korundu. Devam etmek için yedek parolanızı girin.";
     actionLabel = "Parola Gir";
-  } else if (syncMeta.hasRemoteConflict && !hasPendingResolution) {
-    stateKind = "conflict";
+  } else if (stateKind === "conflict") {
     title = "Google Drive'da çakışan yedek sürümleri var";
     detail = "İki sürüm de korundu. Yedekleme ekranından inceleyip seçebilirsiniz.";
     actionLabel = "Sürümleri Gör";
-  } else if (syncMeta.sessionNeedsRefresh || syncMeta.accountSwitchInProgress) {
-    stateKind = "refresh";
+  } else if (stateKind === "refresh") {
     title = "Google Drive oturumu yenileme bekliyor";
     detail = "Değişiklikleriniz cihazda saklandı. Yedeklemeye devam etmek için oturumu yenileyin.";
     actionLabel = "Oturumu Yenile";
-  } else if (hasOpenContinuePrompt && syncMeta.lastSyncErrorAt) {
-    stateKind = "prompt";
+  } else if (stateKind === "prompt") {
     title = "Google Drive ve cihaz sürümleri seçim bekliyor";
     detail = "Önce aşağıdaki seçim kartından hangi sürümle devam edeceğinizi belirleyin.";
     actionLabel = "Seçim Kartına Git";
-  } else if (syncMeta.lastSyncErrorAt) {
-    stateKind = "failed";
+  } else if (stateKind === "failed") {
     title = "Son Google Drive yedeklemesi tamamlanamadı";
     detail = "Cihazdaki verileriniz ve önceki yedeğiniz korundu. Yedekleme ekranından tekrar deneyin.";
     actionLabel = "Kontrol Et";
-  } else if (syncMeta.dirtyAt && isDriveAutoPushHeldAfterClear(syncMeta)) {
-    stateKind = "cleared";
+  } else if (stateKind === "cleared") {
     title = "Temizlemeden sonra otomatik yedek bekliyor";
     detail = hasManualBackupRecords
       ? "Google Drive'daki eski yedeğiniz korundu. Bu cihazdaki yeni kayıtları yedeklemek için Google Drive'a Yedekle'ye basın."
       : "Google Drive'daki eski yedeğiniz korundu. Yedeklemek için önce bir kayıt ekleyin, ardından Google Drive'a Yedekle'ye basın.";
   }
-
-  if (!stateKind || !title || !detail) return null;
 
   const handleAction = () => {
     if (stateKind === "prompt" && typeof document !== "undefined") {

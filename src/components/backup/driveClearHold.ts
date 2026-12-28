@@ -6,6 +6,7 @@ import {
   type DriveSyncMeta,
 } from "./driveAutoSyncState";
 import { clearDriveConflictCopy } from "./driveConflictCopy";
+import { clearLocalBackupKeys } from "./localBackupState";
 
 export const DRIVE_REFRESH_HELD_AFTER_CLEAR_MESSAGE =
   "Google Drive oturumu yenilendi. Cihaz temizlendiği için otomatik yedek bekliyor; bu cihazdaki kayıtları yedeklemek için Google Drive'a Yedekle'ye basın.";
@@ -83,5 +84,6 @@ export function executeAtomicLocalClear(params: {
     return false;
   }
   clearDriveConflictCopy();
+  clearLocalBackupKeys();
   return true;
 }

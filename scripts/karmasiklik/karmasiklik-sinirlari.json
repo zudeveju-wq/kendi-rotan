@@ -48,9 +48,6 @@
   "src/components/charts/PortfolioBenchmarkCompareCard.tsx": [
     23
   ],
-  "src/components/dashboard/DriveSyncAttentionBar.tsx": [
-    25
-  ],
   "src/components/dashboard/Faz3Dashboard.tsx": [
     43
   ],

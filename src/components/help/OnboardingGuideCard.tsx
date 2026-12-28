@@ -1,66 +1,63 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import {
+  LOCAL_BACKUP_STATE_EVENT,
+  readOnboardingDismissed,
+  writeOnboardingDismissed,
+} from "@/components/backup/localBackupState";
 import { HowToUseModal } from "@/components/help/HowToUseModal";
 import { tr } from "@/content/tr";
 
-const ONBOARDING_DISMISSED_KEY = "kr_onboarding_dismissed_v1";
-const ONBOARDING_GUIDE_OPENED_KEY = "kr_onboarding_guide_opened_v1";
-
 const TRUST_PROMISES = [
-  "Verin önce kendi cihazında kalır (hesap açma / banka şifresi yok)",
+  "Verileriniz önce kendi cihazınızda kalır (hesap açma ve banka şifresi yok)",
   "Tamamen ücretsiz ve reklamsız",
-  "İstediğin an kendi Google Drive'ına veya dosyaya yedekle",
+  "İstediğiniz an kendi Google Drive'ınıza veya dosyaya yedekleyin",
 ] as const;
 
 export interface OnboardingGuideCardProps {
   hasHoldings: boolean;
   hasCashflows: boolean;
+  hasBackup?: boolean;
   onOpenTradeSheet?: () => void;
   onOpenCashflowSheet?: () => void;
+  onOpenBackupSettings?: () => void;
   onOpenPortfolioTab: () => void;
   onOpenFireTab: () => void;
 }
 
-function readStorageFlag(key: string): boolean {
-  try {
-    return typeof window !== "undefined" && window.localStorage.getItem(key) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeStorageFlag(key: string, value: string): void {
-  try {
-    if (typeof window !== "undefined") window.localStorage.setItem(key, value);
-  } catch {
-    // Özel tarama veya depolama kısıtı durumunda sessizce devam et
-  }
-}
-
 /**
  * İlk açılışta kullanıcıyı 3 temel adımda yönlendiren, kapatılabilir başlangıç rehberi.
+ * Üç adım tamamlandığında veya kullanıcı gizlediğinde görünmez.
  */
 export function OnboardingGuideCard({
   hasHoldings,
   hasCashflows,
+  hasBackup = false,
   onOpenTradeSheet,
   onOpenCashflowSheet,
+  onOpenBackupSettings,
   onOpenPortfolioTab,
   onOpenFireTab,
 }: OnboardingGuideCardProps) {
   const [ready, setReady] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  const [guideOpened, setGuideOpened] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
-    setDismissed(readStorageFlag(ONBOARDING_DISMISSED_KEY));
-    setGuideOpened(readStorageFlag(ONBOARDING_GUIDE_OPENED_KEY));
+    const syncDismissed = () => setDismissed(readOnboardingDismissed());
+    syncDismissed();
     setReady(true);
+    window.addEventListener(LOCAL_BACKUP_STATE_EVENT, syncDismissed);
+    window.addEventListener("storage", syncDismissed);
+    return () => {
+      window.removeEventListener(LOCAL_BACKUP_STATE_EVENT, syncDismissed);
+      window.removeEventListener("storage", syncDismissed);
+    };
   }, []);
 
-  if (!ready || dismissed) return null;
+  const allCompleted = hasHoldings && hasCashflows && hasBackup;
+  if (!ready || dismissed || allCompleted) return null;
 
   const steps = [
     {
@@ -86,17 +83,20 @@ export function OnboardingGuideCard({
       title: tr.onboarding.stepGuideTitle,
       description: tr.onboarding.stepGuideDesc,
       actionLabel: tr.onboarding.stepGuideAction,
-      completed: guideOpened,
+      completed: hasBackup,
       onClick: () => {
-        setGuideOpened(true);
-        writeStorageFlag(ONBOARDING_GUIDE_OPENED_KEY, "1");
-        setModalOpen(true);
+        if (onOpenBackupSettings) {
+          onOpenBackupSettings();
+        } else {
+          setModalOpen(true);
+        }
       },
       testId: "onboarding-step-guide",
     },
   ] as const;
 
   const completedCount = steps.filter((step) => step.completed).length;
+  const firstIncompleteId = steps.find((step) => !step.completed)?.id ?? null;
 
   return (
     <>
@@ -131,7 +131,7 @@ export function OnboardingGuideCard({
               data-testid="onboarding-dismiss-btn"
               onClick={() => {
                 setDismissed(true);
-                writeStorageFlag(ONBOARDING_DISMISSED_KEY, "1");
+                writeOnboardingDismissed();
               }}
               className="kr-filter-chip kr-touch-target px-3.5 text-xs font-semibold"
             >
@@ -164,6 +164,7 @@ export function OnboardingGuideCard({
               key={step.id}
               data-testid={step.testId}
               data-completed={step.completed ? "true" : "false"}
+              data-active={step.id === firstIncompleteId ? "true" : "false"}
               className="kr-onboarding-step"
             >
               <div className="space-y-1">
@@ -175,18 +176,31 @@ export function OnboardingGuideCard({
                     </span>
                   ) : null}
                 </div>
-                <p className="text-xs text-slate-600">{step.description}</p>
+                <p className="kr-onboarding-step-desc text-xs text-slate-600">
+                  {step.description}
+                </p>
               </div>
               <button
                 type="button"
                 data-testid={`${step.testId}-action`}
                 onClick={step.onClick}
-                className={`${step.completed ? "kr-btn-secondary" : "kr-btn-primary"} kr-touch-btn w-full text-xs`}
+                className={`${step.completed ? "kr-btn-secondary" : "kr-btn-primary"} kr-onboarding-step-action kr-touch-btn w-full text-xs`}
               >
                 {step.actionLabel}
               </button>
             </div>
           ))}
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            data-testid="onboarding-open-guide-link"
+            onClick={() => setModalOpen(true)}
+            className="kr-text-link-btn inline-flex min-h-[48px] items-center px-1 text-xs"
+          >
+            {tr.onboarding.openFullGuide}
+          </button>
         </div>
       </section>
 

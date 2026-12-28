@@ -279,8 +279,13 @@ button {
 
 @media (min-width: 640px) {
   .sm\:hidden { display: none; }
+  .sm\:block { display: block; }
   .sm\:inline { display: inline; }
   .sm\:inline-flex { display: inline-flex; }
+  .sm\:flex-row { flex-direction: row; }
+  .sm\:flex-1 { flex: 1 1 0%; }
+  .sm\:flex-none { flex: none; }
+  .sm\:w-auto { width: auto; }
   .sm\:px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
   .sm\:pb-32 { padding-bottom: 8rem; }
   .sm\:items-center { align-items: center; }
@@ -1739,6 +1744,13 @@ button.kr-alloc-legend[data-selected="true"] {
 .kr-onboarding-step[data-completed="true"] {
   border-color: color-mix(in srgb, var(--positive) 40%, var(--border-subtle));
   background-color: color-mix(in srgb, var(--positive) 6%, var(--bg-surface-1));
+}
+
+@media (max-width: 639px) {
+  .kr-onboarding-step[data-active="false"] .kr-onboarding-step-desc,
+  .kr-onboarding-step[data-active="false"] .kr-onboarding-step-action {
+    display: none;
+  }
 }
 
 .kr-accordion-trigger {

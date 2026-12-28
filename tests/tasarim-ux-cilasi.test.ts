@@ -48,14 +48,17 @@ describe("Tasarım / UX Cilası — İlk Açılış Rehberi, Başparmak Bölgesi
   it("OnboardingGuideCard adımları gösterir, aksiyonları tetikler ve kapatılınca kalıcı gizlenir", async () => {
     const onOpenTradeSheet = vi.fn();
     const onOpenCashflowSheet = vi.fn();
+    const onOpenBackupSettings = vi.fn();
 
     roots.push(
       await render(
         createElement(OnboardingGuideCard, {
           hasHoldings: true,
           hasCashflows: false,
+          hasBackup: false,
           onOpenTradeSheet,
           onOpenCashflowSheet,
+          onOpenBackupSettings,
           onOpenPortfolioTab: vi.fn(),
           onOpenFireTab: vi.fn(),
         }),
@@ -88,8 +91,16 @@ describe("Tasarım / UX Cilası — İlk Açılış Rehberi, Başparmak Bölgesi
     await act(async () => {
       document.querySelector<HTMLButtonElement>('[data-testid="onboarding-step-guide-action"]')?.click();
     });
+    expect(onOpenBackupSettings).toHaveBeenCalledTimes(1);
+    expect(
+      document.querySelector('[data-testid="onboarding-step-guide"]')?.getAttribute("data-completed"),
+    ).toBe("false");
+
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="onboarding-open-guide-link"]')?.click();
+    });
     expect(document.querySelector('[data-testid="how-to-use-modal"]')).not.toBeNull();
-    expect(window.localStorage.getItem("kr_onboarding_guide_opened_v1")).toBe("1");
+    expect(window.localStorage.getItem("kr_onboarding_guide_opened_v1")).toBeNull();
 
     await act(async () => {
       document.querySelector<HTMLButtonElement>('[data-testid="how-to-use-close"]')?.click();

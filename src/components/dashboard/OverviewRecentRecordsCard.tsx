@@ -51,6 +51,7 @@ export interface OverviewRecentRecordsCardProps {
   recurringTemplates?: ReadonlyArray<RecurringCashflowTemplate>;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
   onOpenBudgetTab: () => void;
+  onOpenCashflowSheet?: () => void;
   todayIso?: string;
 }
 
@@ -63,6 +64,7 @@ export function OverviewRecentRecordsCard({
   recurringTemplates = [],
   customCategories = [],
   onOpenBudgetTab,
+  onOpenCashflowSheet,
   todayIso,
 }: OverviewRecentRecordsCardProps) {
   const { isPrivacyMode } = usePrivacy();
@@ -103,9 +105,17 @@ export function OverviewRecentRecordsCard({
       </div>
 
       {recent.length === 0 ? (
-        <p data-testid="recent-records-empty" className="py-2 text-xs text-slate-600">
-          {tr.overview.recentRecordsEmpty}
-        </p>
+        <div className="space-y-1 py-2" data-testid="recent-records-empty">
+          <p className="text-xs text-slate-600">{tr.overview.recentRecordsEmpty}</p>
+          <button
+            type="button"
+            data-testid="recent-records-add-btn"
+            onClick={onOpenCashflowSheet ?? onOpenBudgetTab}
+            className="kr-text-link-btn inline-flex min-h-[48px] items-center text-xs"
+          >
+            Gelir veya gider ekle
+          </button>
+        </div>
       ) : (
         <ul data-testid="recent-records-list">
           {recent.map((record, index) => {

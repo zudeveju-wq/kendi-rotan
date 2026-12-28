@@ -51,7 +51,9 @@ export interface OverviewTabProps {
   onOpenFireTab: () => void;
   onOpenTradeSheet?: () => void;
   onOpenCashflowSheet?: () => void;
+  onOpenBackupSettings?: () => void;
   hasCashflows?: boolean;
+  hasBackup?: boolean;
   cashflows?: ReadonlyArray<CashflowEntry>;
   recurringTemplates?: ReadonlyArray<RecurringCashflowTemplate>;
   customCategories?: ReadonlyArray<CustomCashflowCategory>;
@@ -71,11 +73,11 @@ function formatMonthYearUpperTr(): string {
 
 /**
  * Özet sekmesi (KR03-A-02B pano düzeni):
- * 1) Net Varlık Hero + Finansal Özgürlük Pusulası
- * 2) Rota Notları
- * 3) Borç Özeti | Dağılım Şeridi (masaüstü 2 sütun, mobil alt alta)
- * 4) Son İşlemler (tam genişlik)
- * 5) Başlangıç Rehberi (görünürse)
+ * 1) Başlangıç Rehberi (tamamlanmadıysa ve kapatılmadıysa)
+ * 2) Net Varlık Hero + Finansal Özgürlük Pusulası
+ * 3) Rota Notları
+ * 4) Borç Özeti | Dağılım Şeridi (masaüstü 2 sütun, mobil alt alta)
+ * 5) Son İşlemler (tam genişlik)
  */
 export function OverviewTab({
   financialXRay,
@@ -91,7 +93,9 @@ export function OverviewTab({
   onOpenFireTab,
   onOpenTradeSheet,
   onOpenCashflowSheet,
+  onOpenBackupSettings,
   hasCashflows = false,
+  hasBackup = false,
   cashflows = [],
   recurringTemplates = [],
   customCategories = [],
@@ -120,7 +124,19 @@ export function OverviewTab({
         </div>
       </div>
 
-      {/* 1. Net Varlık Hero + Pusula Kartı */}
+      {/* 1. Başlangıç Rehberi (tamamlanmadıysa ve kapatılmadıysa) */}
+      <OnboardingGuideCard
+        hasHoldings={holdings.length > 0}
+        hasCashflows={hasCashflows}
+        hasBackup={hasBackup}
+        onOpenTradeSheet={onOpenTradeSheet}
+        onOpenCashflowSheet={onOpenCashflowSheet}
+        onOpenBackupSettings={onOpenBackupSettings}
+        onOpenPortfolioTab={onOpenPortfolioTab}
+        onOpenFireTab={onOpenFireTab}
+      />
+
+      {/* 2. Net Varlık Hero + Pusula Kartı */}
       <div className="kr-hero-grid">
         <FinancialXRayCard
           xray={financialXRay}
@@ -173,9 +189,17 @@ export function OverviewTab({
             </button>
           </div>
           {allocation.items.length === 0 ? (
-            <p data-testid="overview-allocation-empty" className="py-2 text-xs text-slate-600">
-              {tr.emptyStates.allocationTitle}
-            </p>
+            <div className="space-y-1 py-2" data-testid="overview-allocation-empty">
+              <p className="text-xs text-slate-600">{tr.emptyStates.allocationTitle}</p>
+              <button
+                type="button"
+                data-testid="overview-allocation-add-btn"
+                onClick={onOpenTradeSheet ?? onOpenPortfolioTab}
+                className="kr-text-link-btn inline-flex min-h-[48px] items-center text-xs"
+              >
+                Varlık ekle
+              </button>
+            </div>
           ) : (
             <PortfolioAllocationStrip
               summary={allocation}
@@ -191,16 +215,7 @@ export function OverviewTab({
         recurringTemplates={recurringTemplates}
         customCategories={customCategories}
         onOpenBudgetTab={onOpenFireTab}
-      />
-
-      {/* 5. Başlangıç Rehberi (kapatılmadıysa) */}
-      <OnboardingGuideCard
-        hasHoldings={holdings.length > 0}
-        hasCashflows={hasCashflows}
-        onOpenTradeSheet={onOpenTradeSheet}
         onOpenCashflowSheet={onOpenCashflowSheet}
-        onOpenPortfolioTab={onOpenPortfolioTab}
-        onOpenFireTab={onOpenFireTab}
       />
 
       <p data-testid="overview-legal-disclaimer" className="text-center text-[11px] text-slate-500">
