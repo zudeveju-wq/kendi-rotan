@@ -121,20 +121,21 @@ describe("KR-DEMO-KALDIR-02 · Yedek hatırlatma bandı (K3, K5, K6, K7, K8)", (
     window.localStorage.setItem(LOCAL_FILE_EXPORT_AT_KEY, "not-a-date");
     expect(hasAnyBackup(readDriveSyncMeta())).toBe(false);
 
+    const setBusyAction = vi.fn();
     const actions = createFileBackupActions({
       stateRef: { current: createDefaultState() },
       runFileGuarded: (fn) => fn(),
-      setBusyAction: vi.fn(),
+      setBusyAction,
       setErrorMsg: vi.fn(),
       setLastFailedIntent: vi.fn(),
       setPendingRestore: vi.fn(),
       showToast: vi.fn(),
     });
     vi.mocked(exportBackupToFile).mockResolvedValueOnce({ status: "cancelled" });
-    await act(async () => {
-      actions.handleFileExport();
-      await Promise.resolve();
-      await Promise.resolve();
+    actions.handleFileExport();
+    await vi.waitFor(() => {
+      expect(exportBackupToFile).toHaveBeenCalledTimes(1);
+      expect(setBusyAction).toHaveBeenLastCalledWith(null);
     });
     expect(hasAnyBackup(readDriveSyncMeta())).toBe(false);
 
@@ -142,10 +143,10 @@ describe("KR-DEMO-KALDIR-02 · Yedek hatırlatma bandı (K3, K5, K6, K7, K8)", (
       status: "downloaded",
       fileName: "test.json",
     });
-    await act(async () => {
-      actions.handleFileExport();
-      await Promise.resolve();
-      await Promise.resolve();
+    actions.handleFileExport();
+    await vi.waitFor(() => {
+      expect(exportBackupToFile).toHaveBeenCalledTimes(2);
+      expect(setBusyAction).toHaveBeenLastCalledWith(null);
     });
     const feedback = resolveFileExportFeedback({ status: "downloaded", fileName: "test.json" });
     expect(feedback.toast).toBeTruthy();
