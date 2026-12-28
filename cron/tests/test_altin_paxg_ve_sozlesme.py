@@ -187,3 +187,4 @@ def test_cron_health_summary_triggers_alert_and_writes_step_summary() -> None:
     assert "KRITIK:" in markdown
     m_open.assert_called_once_with("step_summary.md", "a", encoding="utf-8")
     m_open().write.assert_called_once_with(markdown)
+

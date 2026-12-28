@@ -197,4 +197,41 @@ describe("PAXG Altin Yedek Katmani ve Cron Workflow Sozlesme Kilidi", () => {
       expect(line).toMatch(/uses:\s*[\w.-]+\/[\w.-]+@[0-9a-f]{40}(?:\s+#.*)?$/);
     }
   });
+
+  it("K9: fiyat adimi kontrole bagli degil, kontrolde continue-on-error yok ve calisma sarti korunur", () => {
+    const workflowPath = path.join(process.cwd(), ".github", "workflows", "market-prices-cron.yml");
+    const content = fs.readFileSync(workflowPath, "utf-8");
+
+    const pipelineIdx = content.indexOf("- name: Run Market & FX Cron Pipeline");
+    const contractIdx = content.indexOf("- name: Run Live External API Contract Check");
+    expect(pipelineIdx).toBeGreaterThan(-1);
+    expect(contractIdx).toBeGreaterThan(-1);
+    // Fiyat adimi sozlesme kontrolunden once calisir (kontrol dusse de fiyatlar atlanmaz)
+    expect(pipelineIdx).toBeLessThan(contractIdx);
+
+    // Fiyat adimi blogunda timeout-minutes olmamali
+    const pipelineBlock = content.slice(pipelineIdx, contractIdx);
+    expect(pipelineBlock).not.toMatch(/timeout-minutes\s*:/i);
+
+    // Sozlesme kontrolu adiminin blogunu cikar
+    const afterContract = content.slice(contractIdx);
+    const nextStepMatch = afterContract.slice(1).search(/\r?\n\s+-\s+name:/);
+    const contractBlock = nextStepMatch === -1 ? afterContract : afterContract.slice(0, nextStepMatch + 1);
+
+    // continue-on-error yasak (kontrol duserse is kirmizi kalir)
+    expect(contractBlock).not.toMatch(/continue-on-error\s*:/i);
+
+    // Kontrol adiminda gercek ust sinir: timeout-minutes var ve <= 3
+    const timeoutMatch = contractBlock.match(/^\s+timeout-minutes:\s*(\d+)\s*$/m);
+    expect(timeoutMatch, "Sozlesme kontrolu adiminda timeout-minutes bulunamadi").toBeTruthy();
+    expect(Number(timeoutMatch![1])).toBeLessThanOrEqual(3);
+
+    // Calisma sarti tam metin olarak kilitlenir (saatlik kosuda kontrolu calistiracak ek if kosulu kirmizi olur)
+    const ifMatch = contractBlock.match(/^\s+if:\s*(.+)$/m);
+    expect(ifMatch, "Sozlesme kontrolu adiminda if kosulu bulunamadi").toBeTruthy();
+    const ifExpr = ifMatch![1].trim();
+    expect(ifExpr).toBe(
+      "${{ !cancelled() && steps.poka_yoke_tests.outcome == 'success' && (inputs.run_contract_check == true || github.event.schedule == '0 6 * * 1') }}",
+    );
+  });
 });

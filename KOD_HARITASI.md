@@ -495,7 +495,7 @@
 - `src/lib/backup/vaultV2Migration.ts` (166 satir): `FORBIDDEN_LEGACY_V2_TARGETS`, `assertVaultV2TargetIsolated`, `VaultV2MigrationResult`, `migrateLegacyPlainBackupToVaultV2`, `migrateEncryptedDriveV1ToVaultV2`, `migrateRecoveryV1ToVaultV2`
 - `src/middleware.ts` (63 satir): `middleware`, `config`
 - `tests/action-feedback-toast.test.ts` (243 satir): _sembol yok_
-- `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (200 satir): _sembol yok_
+- `tests/altin-paxg-yedek-ve-sozlesme.test.ts` (237 satir): _sembol yok_
 - `tests/android-pwa-uyumluluk.test.ts` (145 satir): _sembol yok_
 - `tests/api-version.test.ts` (43 satir): _sembol yok_
 - `tests/aralik-2026-guvenlik-ve-uyumluluk.test.ts` (279 satir): _sembol yok_

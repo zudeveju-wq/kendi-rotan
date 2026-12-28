@@ -2,6 +2,7 @@
 
 Bu dosya geliştirme sırasında karşılaşılan tuzakları, kök nedenleri ve kalıcı önlemleri kaydetmek için kullanılır.
 
+- **[2026-12-28]** Haftalık canlı dış API sözleşme kontrolü geçici hatalarda (`429`, ağ hatası, açılış anı boş `range=1d` mumu) üç kez üst üste kırmızı olup ardından gelen fiyat adımını atlattı (`KR-CRON-SOZLESME-01`). Çözüm: Fiyat adımı kontrolden önce koşar (kontrol `continue-on-error` olmadan ve fiyat adımı düşse de çalışır); kontrol `_is_retryable_exception` ile geçici hatalarda artan beklemeyle en çok 3 kez dener, biçim/kalıcı hatada yeniden denemez ve Yahoo kontrolü `range=5d` kullanır.
 - **[2026-12-27]** Windows'ta `cp1254` varsayılan kodlamasıyla çalışan kanca (`scripts/kanca_koruma.py`), UTF-8 Türkçe harf/emoji girdisinde `UnicodeDecodeError` ile çöküp atlanır; bozuk JSON'da `allow` dönmek de fail-open açığı yaratır (`KR-KARMASIKLIK-01`). Çözüm: `sys.stdin.buffer`/`sys.stdout.buffer` ile UTF-8 bayt I/O, her hatada çıkış 0 + `deny`, satır uyarısında `overwriteResult` (`cron/tests/test_kanca_koruma.py`).
 
 - **[2026-12-20]** Şifreli/base64 metinde kısa alfasayısal işaretçi (`"VOO"` gibi) base64 alfabesiyle rastgele eşleşip CI kırar (`KR-TEST-VOO-01`, `CI-VOO-FLAKY`). Çözüm: Base64'te bulunamayacak karakterler içeren uzun işaretçi (`"Vanguard S&P 500 ETF"`) hem serileşmiş zarfta hem de `ciphertext` çözülmüş UTF-8 baytlarında aranır; kısa işaretçi ise sınırlarında base64 karakteri olmamasıyla (`/(?<![A-Za-z0-9+/=])VOO(?![A-Za-z0-9+/=])/`) aranır (`KR-TEST-VOO-01-EK1`).
