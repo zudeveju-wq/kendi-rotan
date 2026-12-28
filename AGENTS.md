@@ -76,9 +76,9 @@ Kendi Rotan; Next.js PWA + Android TWA tek kod tabanlı, Zero-Knowledge E2EE, re
 3. `.env*`, gizli anahtar veya canlı bağlantı bilgisi üretme, okuma veya commit etme.
 4. Geçici çalışma klasörü `.work/` git tarafından takip edilmez (`.gitignore` altında kilitlidir).
 5. `.\scripts\kalite_kapisi.ps1` ve CI kapısı yeşil yanmadan görevi tamamlanmış sayma.
-6. Mimari veya araç kaynaklı beklenmedik bir hata çözdüğünde `LESSONS.md` dosyasına kısa bir kayıt ekle.
+6. Beklenmedik hata önce **teste** çevrilir; çevrilemiyorsa `LESSONS.md` "Tekrarlama" listesine girer.
 
 ## Katman Haritası (Hızlı Bakış)
-- `src/core/finance/` — Saf `Decimal` finans motoru (FIFO/WAC, TWR/MWR, FIRE, stopaj) · `src/core/crypto/` — Zero-Knowledge E2EE (`AES-256-GCM`, `Argon2id`, kurtarma zarfı)
+- `src/core/finance/` — Saf `Decimal` finans motoru (FIFO/WAC, TWR, FIRE, stopaj) · `src/core/crypto/` — Zero-Knowledge E2EE (`AES-256-GCM`, `Argon2id`, kurtarma zarfı)
 - `src/app/` — Next.js App Router sayfaları, API rotaları (`/api/*`) ve Calm Fintech UI · `cron/` — Python 3.12 piyasa/kur/TEFAS veri hattı ve `cron/tests/` Poka-Yoke testleri
 - `scripts/` — `kalite_kapisi.ps1`, `gizli_anahtar_tara.py`, `kanca_koruma.py`, `kod_haritasi_uret.py` · `.github/workflows/` — `ci.yml` (CI kilidi) ve `market-prices-cron.yml` (piyasa cron)

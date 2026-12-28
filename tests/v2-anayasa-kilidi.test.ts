@@ -26,56 +26,88 @@ function collectFiles(dir: string, extensions: Set<string>): string[] {
   return results;
 }
 
-describe("V2 Vizyon, Guvenlik, Veri Mimarisi ve Calm Fintech Anayasa Kilidi", () => {
-  const requiredTerms: Array<[RegExp, string]> = [
-    [/Vercel/i, "Vercel $0 barindirma"],
-    [/Cloudflare Pages/i, "Cloudflare Pages $0 barindirma"],
-    [/Neon/i, "Neon Serverless Postgres"],
-    [/\bPWA\b/, "Next.js PWA"],
-    [/\bTWA\b/, "Android TWA"],
-    [/Bubblewrap/i, "Bubblewrap paketleme"],
-    [/Projeyi Yaşat \/ Destekle/i, "Gonullu bagis modeli"],
-    [/paywall/i, "Paywall yasagi"],
-    [/AES-256-GCM/, "AES-256-GCM E2EE"],
-    [/Argon2id/, "Argon2id anahtar turetimi"],
-    [/ML-KEM-768/, "Post-kuantum ML-KEM-768"],
-    [/FIPS 203/, "FIPS 203 standardi"],
-    [/kendi-rotan\/recovery\/v1/, "Kurtarma semasi v1"],
-    [/ciphertext/i, "Sunucuda yalnizca ciphertext"],
-    [/screen scraping/i, "Screen scraping yasagi"],
-    [/Banka şifresi/i, "Banka sifresi isteme yasagi"],
-    [/stale_since/, "stale_since Poka-Yoke korumasi"],
-    [/Binance/i, "Canli kripto genel WebSocket akisi"],
-    [/graceful fallback/i, "WebSocket kesintisinde Neon fallback"],
-    [/lightweight-charts/, "TradingView lightweight-charts"],
-    [/1G\/1H\/1A\/1Y\/TÜMÜ/, "Grafik zaman araliklari"],
-    [/Calm Fintech/i, "Calm Fintech ilkesi"],
-    [/Finansal Röntgen/i, "Finansal Rontgen"],
-    [/decimal\.js/, "decimal.js hassasiyeti"],
-    [/NUMERIC/, "Postgres NUMERIC kolonlari"],
-    [/FIFO\/WAC/, "FIFO/WAC maliyet yontemi"],
-    [/TWR\/MWR/, "TWR/MWR getiri olcumu"],
-    [/390x844/, "Mobil E2E cozunurlugu"],
-    [/1440x900/, "Masaustu E2E cozunurlugu"],
-    [/Playwright/i, "Playwright E2E kapisi"],
-    [/48x48px/, "Minimum 48x48px dokunma hedefi"],
-    [/tabular-nums/, "tabular-nums hizalama"],
-    [/WCAG/, "WCAG kontrast standardi"],
-    [/\*\*\*\*/, "Gizlilik Modu ****"],
-  ];
+type OwnerDoc = "PRD.md" | "MIMARI_ANAYASA.md";
 
-  it("PRD.md tum V2 ve Faz 0-4 anayasa kurallarini eksiksiz kilitler", () => {
-    const prd = readDoc("PRD.md");
-    for (const [pattern, label] of requiredTerms) {
-      expect(pattern.test(prd), `PRD.md icinde eksik kural: ${label}`).toBe(true);
+export interface AnayasaKuralKaydi {
+  pattern: RegExp;
+  label: string;
+  owner: OwnerDoc;
+}
+
+export const REQUIRED_TERMS: ReadonlyArray<AnayasaKuralKaydi> = [
+  { pattern: /Vercel/i, label: "Vercel $0 barindirma", owner: "PRD.md" },
+  { pattern: /Cloudflare Pages/i, label: "Cloudflare Pages $0 barindirma", owner: "PRD.md" },
+  { pattern: /Neon/i, label: "Neon Serverless Postgres", owner: "PRD.md" },
+  { pattern: /\bPWA\b/, label: "Next.js PWA", owner: "PRD.md" },
+  { pattern: /\bTWA\b/, label: "Android TWA", owner: "PRD.md" },
+  { pattern: /Bubblewrap/i, label: "Bubblewrap paketleme", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /Projeyi Yaşat \/ Destekle/i, label: "Gonullu bagis modeli", owner: "PRD.md" },
+  { pattern: /paywall/i, label: "Paywall yasagi", owner: "PRD.md" },
+  { pattern: /AES-256-GCM/, label: "AES-256-GCM E2EE", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /Argon2id/, label: "Argon2id anahtar turetimi", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /ML-KEM-768/, label: "Post-kuantum ML-KEM-768", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /FIPS 203/, label: "FIPS 203 standardi", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /kendi-rotan\/recovery\/v1/, label: "Kurtarma semasi v1", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /ciphertext/i, label: "Sunucuda yalnizca ciphertext", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /screen scraping/i, label: "Screen scraping yasagi", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /Banka şifresi/i, label: "Banka sifresi isteme yasagi", owner: "PRD.md" },
+  { pattern: /stale_since/, label: "stale_since Poka-Yoke korumasi", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /Binance/i, label: "Canli kripto genel WebSocket akisi", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /graceful fallback/i, label: "WebSocket kesintisinde Neon fallback", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /lightweight-charts/, label: "TradingView lightweight-charts", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /1G\/1H\/1A\/1Y\/TÜMÜ/, label: "Grafik zaman araliklari", owner: "PRD.md" },
+  { pattern: /Calm Fintech/i, label: "Calm Fintech ilkesi", owner: "PRD.md" },
+  { pattern: /Finansal Röntgen/i, label: "Finansal Rontgen", owner: "PRD.md" },
+  { pattern: /decimal\.js/, label: "decimal.js hassasiyeti", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /NUMERIC/, label: "Postgres NUMERIC kolonlari", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /FIFO\/WAC/, label: "FIFO/WAC maliyet yontemi", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /\bTWR\b/, label: "TWR getiri olcumu", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /390x844/, label: "Mobil E2E cozunurlugu", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /1440x900/, label: "Masaustu E2E cozunurlugu", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /Playwright/i, label: "Playwright E2E kapisi", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /48x48px/, label: "Minimum 48x48px dokunma hedefi", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /tabular-nums/, label: "tabular-nums hizalama", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /WCAG/, label: "WCAG kontrast standardi", owner: "MIMARI_ANAYASA.md" },
+  { pattern: /\*\*\*\*/, label: "Gizlilik Modu ****", owner: "PRD.md" },
+];
+
+export function checkAnayasaOwnership(
+  terms: ReadonlyArray<Partial<AnayasaKuralKaydi>>,
+  docs: Record<OwnerDoc, string>,
+): string[] {
+  const errors: string[] = [];
+  for (const term of terms) {
+    if (term.owner !== "PRD.md" && term.owner !== "MIMARI_ANAYASA.md") {
+      errors.push(`Sahibi olmayan terim: ${term.label ?? "(isimsiz)"}`);
+      continue;
     }
+    if (!term.pattern || !term.pattern.test(docs[term.owner])) {
+      errors.push(`${term.owner} icinde eksik kural: ${term.label ?? "(isimsiz)"}`);
+    }
+  }
+  return errors;
+}
+
+describe("V2 Vizyon, Guvenlik, Veri Mimarisi ve Calm Fintech Anayasa Kilidi", () => {
+  it("34 terimin her birinin tek sahip belgesi vardir ve terim sahibinde eksiksiz bulunur", () => {
+    expect(REQUIRED_TERMS).toHaveLength(34);
+    const docs: Record<OwnerDoc, string> = {
+      "PRD.md": readDoc("PRD.md"),
+      "MIMARI_ANAYASA.md": readDoc("MIMARI_ANAYASA.md"),
+    };
+    const errors = checkAnayasaOwnership(REQUIRED_TERMS, docs);
+    expect(errors).toEqual([]);
   });
 
-  it("MIMARI_ANAYASA.md tum V2 ve Faz 0-4 teknik kurallarini eksiksiz kilitler", () => {
-    const anayasa = readDoc("MIMARI_ANAYASA.md");
-    for (const [pattern, label] of requiredTerms) {
-      expect(pattern.test(anayasa), `MIMARI_ANAYASA.md icinde eksik kural: ${label}`).toBe(true);
-    }
+  it("sahibinden terim silinirse veya terimin sahibi yoksa kirmizi doner (K3)", () => {
+    const docs: Record<OwnerDoc, string> = {
+      "PRD.md": readDoc("PRD.md").replace(/Vercel/gi, ""),
+      "MIMARI_ANAYASA.md": readDoc("MIMARI_ANAYASA.md"),
+    };
+    expect(checkAnayasaOwnership(REQUIRED_TERMS, docs).length).toBeGreaterThan(0);
+    expect(
+      checkAnayasaOwnership([{ pattern: /Vercel/i, label: "Vercel $0 barindirma" }], docs).length,
+    ).toBeGreaterThan(0);
   });
 
   it("package.json icinde reklam, izleyici, paywall veya scraping bagimliligi yoktur", () => {
