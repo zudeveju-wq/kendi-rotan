@@ -370,6 +370,7 @@ export {
   isValidFirstOccurrenceCashflowId,
   isValidYearMonth,
   materializeRecurringForMonth,
+  RECURRING_ENTRY_ID_PREFIX,
   resolveTemplateAmountForMonth,
   shiftYearMonth,
 } from "./recurringCashflowEngine";

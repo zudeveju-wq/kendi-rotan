@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import { FinancialChartCard } from "@/components/charts/FinancialChartCard";
+import { buildBudgetSavingsExplanation } from "@/components/explanation/buildExplanations";
+import { CalculationInfoButton } from "@/components/explanation/CalculationInfoButton";
 import { getTodayIsoDate } from "@/components/dashboard/portfolioStoreDefaults";
 import type { CashflowEditPatch } from "@/components/dashboard/recordTypes";
 import { MaskedAmount, MaskedMetric } from "@/components/privacy/MaskedAmount";
@@ -194,13 +196,25 @@ export function FireAndCashflowPanel({
             className="rounded-lg border border-slate-200 bg-white p-4 space-y-3"
           >
             <div className="flex flex-col gap-3 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-between">
-              <div className="min-w-0">
-                <h2 className="text-base font-semibold text-slate-900">
-                  {tr.cashflow.monthlyBudgetTitlePrefix} — {formatYearMonthTr(selectedMonth)}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {tr.cashflow.monthlyBudgetSubtitle}
-                </p>
+              <div className="min-w-0 flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold text-slate-900">
+                    {tr.cashflow.monthlyBudgetTitlePrefix} — {formatYearMonthTr(selectedMonth)}
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {tr.cashflow.monthlyBudgetSubtitle}
+                  </p>
+                </div>
+                <CalculationInfoButton
+                  payload={buildBudgetSavingsExplanation(
+                    selectedMonthSummary,
+                    selectedMonthEntries,
+                    formatYearMonthTr(selectedMonth),
+                    selectedMonth === currentMonth,
+                  )}
+                  tone="subtle"
+                  testId="budget-savings-info-btn"
+                />
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap">
                 <button

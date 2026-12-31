@@ -1,6 +1,11 @@
 "use client";
 
 import React from "react";
+import {
+  buildFireGoalExplanation,
+  type FireGoalExplanationInput,
+} from "@/components/explanation/buildExplanations";
+import { CalculationInfoButton } from "@/components/explanation/CalculationInfoButton";
 import { convertTryToDisplay, type DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { usePrivacy } from "@/components/privacy/PrivacyProvider";
@@ -10,6 +15,7 @@ export interface OverviewCompassCardProps {
   xray: FinancialXRayResult;
   displayCurrency: DisplayCurrency;
   usdTryRate: string;
+  fireGoalExplanation?: FireGoalExplanationInput;
   onOpenFireTab: () => void;
 }
 
@@ -25,8 +31,10 @@ export function OverviewCompassCard({
   xray,
   displayCurrency,
   usdTryRate,
+  fireGoalExplanation,
   onOpenFireTab,
 }: OverviewCompassCardProps) {
+  const firePayload = fireGoalExplanation ? buildFireGoalExplanation(fireGoalExplanation) : null;
   const { isPrivacyMode } = usePrivacy();
   const pctDec = toDecimal(xray.fireProgressPct);
   const safePctDec = pctDec.isNegative() ? toDecimal("0") : pctDec;
@@ -52,9 +60,16 @@ export function OverviewCompassCard({
       data-kr-card="true"
       className="kr-paper-card kr-compass-card min-w-0"
     >
-      <div>
-        <p className="kr-eyebrow">Finansal Özgürlük</p>
-        <h2 className="kr-card-serif-title">Hedef ilerlemesi</h2>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="kr-eyebrow">Finansal Özgürlük</p>
+          <h2 className="kr-card-serif-title">Hedef ilerlemesi</h2>
+        </div>
+        <CalculationInfoButton
+          payload={firePayload}
+          tone="paper"
+          testId="compass-fire-info-btn"
+        />
       </div>
 
       <div

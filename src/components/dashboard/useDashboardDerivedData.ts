@@ -79,18 +79,31 @@ export function useDashboardDerivedData(store: ReturnType<typeof usePortfolioSto
     [fireInput, vestedPortfolioTry, monthFlow],
   );
 
-  const fire = useMemo(() => {
+  const { fire, effectiveFireInput } = useMemo(() => {
     try {
-      return calculateFireProjection(fireInputForMonth);
+      return {
+        fire: calculateFireProjection(fireInputForMonth),
+        effectiveFireInput: {
+          annualExpense: String(fireInputForMonth.annualExpense ?? "420000"),
+          withdrawalRate: String(fireInputForMonth.withdrawalRate ?? "0.04"),
+          currentPortfolio: String(fireInputForMonth.currentPortfolio),
+          monthlyContribution: String(fireInputForMonth.monthlyContribution),
+          expectedRealReturn: String(fireInputForMonth.expectedRealReturn ?? "0.05"),
+        },
+      };
     } catch {
-      return calculateFireProjection({
+      const fallbackInput = {
         annualExpense: "420000",
         currentPortfolio: vestedPortfolioTry,
         monthlyContribution: "0",
         monthlyIncome: "0",
         withdrawalRate: "0.04",
         expectedRealReturn: "0.05",
-      });
+      };
+      return {
+        fire: calculateFireProjection(fallbackInput),
+        effectiveFireInput: fallbackInput,
+      };
     }
   }, [fireInputForMonth, vestedPortfolioTry]);
 
@@ -178,12 +191,23 @@ export function useDashboardDerivedData(store: ReturnType<typeof usePortfolioSto
 
   const displayNetCashflow = convertTryToDisplay(monthFlow.netCashflow, displayCurrency, state.usdTryRate);
 
+  const fireGoalExplanation = useMemo(
+    () => ({
+      ...effectiveFireInput,
+      fireTarget: fire.fireTarget,
+      fireProgressPct: fire.progressPct,
+      fireRunwayLabel: financialXRay.fireRunwayLabel,
+    }),
+    [effectiveFireInput, fire.fireTarget, fire.progressPct, financialXRay.fireRunwayLabel],
+  );
+
   return {
     displayCurrency,
     insights,
     vestedPortfolioTry,
     monthFlow,
     fireInputForMonth,
+    fireGoalExplanation,
     allocation,
     fireSeries,
     dailyChanges,

@@ -336,3 +336,32 @@ export function computeBenchmarkSvgGeometry(
     plotBottom,
   };
 }
+
+function formatQuoteTr(raw: string): string {
+  const dec = new Decimal(raw);
+  const absFixed = dec.abs().toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+  const [intPart, frac] = absFixed.split(".");
+  const grouped = (intPart ?? "0").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${dec.isNegative() ? "-" : ""}${grouped},${frac ?? "00"}`;
+}
+
+/**
+ * Karşılaştırma grafiği ve açıklama paneli için tek ortak gösterge fiyat aralığı biçimlendiricisi.
+ */
+export function formatBenchmarkPriceRange(
+  comparison: BenchmarkComparisonResult,
+  masked: boolean,
+  privacyMask = "****",
+): string | null {
+  const start = comparison.benchmarkStartPrice;
+  const end = comparison.benchmarkEndPrice;
+  if (!start || !end) return null;
+  if (masked) return `${privacyMask} → ${privacyMask}`;
+  const suffix =
+    comparison.benchmarkId === "BIST100"
+      ? " puan"
+      : getBenchmarkDefinition(comparison.benchmarkId).currency === "TRY"
+        ? " TL"
+        : "";
+  return `${formatQuoteTr(start)} → ${formatQuoteTr(end)}${suffix}`;
+}

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PRIVACY_MASK, toDecimal } from "@/core/finance";
 import {
-  getBenchmarkDefinition,
+  formatBenchmarkPriceRange,
   type BenchmarkComparisonResult,
   type BenchmarkSvgGeometry,
 } from "@/core/finance/benchmarkComparisonEngine";
@@ -132,17 +132,8 @@ function placeYLabels(geometry: BenchmarkSvgGeometry) {
 }
 
 function confirmLine(comparison: BenchmarkComparisonResult, masked: boolean): string | null {
-  const start = comparison.benchmarkStartPrice;
-  const end = comparison.benchmarkEndPrice;
-  if (!start || !end) return null;
-  const suffix =
-    comparison.benchmarkId === "BIST100"
-      ? " puan"
-      : getBenchmarkDefinition(comparison.benchmarkId).currency === "TRY"
-        ? " TL"
-        : "";
-  if (masked) return `${comparison.benchmarkLabel}: ${PRIVACY_MASK} → ${PRIVACY_MASK}`;
-  return `${comparison.benchmarkLabel}: ${formatBenchmarkQuoteTr(start)} → ${formatBenchmarkQuoteTr(end)}${suffix}`;
+  const range = formatBenchmarkPriceRange(comparison, masked, PRIVACY_MASK);
+  return range ? `${comparison.benchmarkLabel}: ${range}` : null;
 }
 
 /**

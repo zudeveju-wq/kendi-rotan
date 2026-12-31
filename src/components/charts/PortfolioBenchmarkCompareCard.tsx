@@ -8,6 +8,11 @@ import {
 } from "@/components/charts/BenchmarkCompareChartSvg";
 import { BenchmarkSummaryReadout } from "@/components/charts/BenchmarkSummaryReadout";
 import {
+  buildBenchmarkExplanation,
+  resolveBenchmarkSeries,
+} from "@/components/explanation/buildExplanations";
+import { CalculationInfoButton } from "@/components/explanation/CalculationInfoButton";
+import {
   clearBenchmarkHistoryCache,
   fetchBenchmarkHistoryCached,
 } from "@/components/charts/benchmarkHistoryClient";
@@ -93,7 +98,7 @@ export function PortfolioBenchmarkCompareCard({
   const [selectedRange, setSelectedRange] = useState<BenchmarkRange>(
     () => defaultRange ?? initialRangeFromTimeframe(timeframe),
   );
-  const [fetchedPoints, setFetchedPoints] = useState<OhlcPoint[]>([]);
+  const [fetchedState, setFetchedState] = useState<{ key: string; points: OhlcPoint[] } | null>(null);
   const [loadingBench, setLoadingBench] = useState<boolean>(false);
   const [hoverReadout, setHoverReadout] = useState<BenchmarkHoverReadout | null>(null);
   const [showSelectors, setShowSelectors] = useState<boolean>(false);
@@ -174,6 +179,7 @@ export function PortfolioBenchmarkCompareCard({
 
   const selectedDef = useMemo(() => getBenchmarkDefinition(selectedId), [selectedId]);
   const overriddenBenchPoints = benchmarkHistoriesOverride?.[selectedId];
+  const requestKey = `${selectedId}:${historyTimeframe}`;
 
   useEffect(() => {
     if (overriddenBenchPoints !== undefined) {
@@ -196,7 +202,7 @@ export function PortfolioBenchmarkCompareCard({
           fetchBenchmarkHistoryCached("FX", "USD", historyTimeframe, controller.signal),
         ]);
         if (controller.signal.aborted) return;
-        setFetchedPoints(deriveGramGoldTrySeries(goldPts, fxPts));
+        setFetchedState({ key: requestKey, points: deriveGramGoldTrySeries(goldPts, fxPts) });
       } else {
         const pts = await fetchBenchmarkHistoryCached(
           selectedDef.historyMarket,
@@ -205,7 +211,7 @@ export function PortfolioBenchmarkCompareCard({
           controller.signal,
         );
         if (controller.signal.aborted) return;
-        setFetchedPoints(pts);
+        setFetchedState({ key: requestKey, points: pts });
       }
     };
 
@@ -214,10 +220,15 @@ export function PortfolioBenchmarkCompareCard({
     });
 
     return () => controller.abort();
-  }, [overriddenBenchPoints, selectedDef, historyTimeframe]);
+  }, [overriddenBenchPoints, selectedDef, historyTimeframe, requestKey]);
 
-  const activeBenchmarkPoints = overriddenBenchPoints ?? fetchedPoints;
   const loading = loadingBench || (useDynamicScopeHistory && scopedHistory.loading);
+  const { points: activeBenchmarkPoints, ready: benchReady } = resolveBenchmarkSeries(
+    overriddenBenchPoints,
+    fetchedState,
+    requestKey,
+    loading,
+  );
 
   const comparison = useMemo(
     () =>
@@ -252,9 +263,21 @@ export function PortfolioBenchmarkCompareCard({
           <p className="kr-eyebrow">{tr.overview.benchmarkEyebrow}</p>
           <h3 className="kr-card-serif-title min-w-0 truncate">{trMacro.benchmark.title}</h3>
         </div>
-        <p data-testid="benchmark-active-meta" className="shrink-0 text-xs text-slate-600">
-          {resolvedScopeLabel} · {trMacro.benchmark.chips[selectedId]} · {selectedRange}
-        </p>
+        <div className="flex shrink-0 items-center gap-1">
+          <p data-testid="benchmark-active-meta" className="text-xs text-slate-600">
+            {resolvedScopeLabel} · {trMacro.benchmark.chips[selectedId]} · {selectedRange}
+          </p>
+          <CalculationInfoButton
+            payload={buildBenchmarkExplanation({
+              comparison,
+              displayCurrency,
+              benchmarkCurrency: selectedDef.currency,
+              ready: benchReady,
+            })}
+            tone="subtle"
+            testId="benchmark-info-btn"
+          />
+        </div>
       </div>
 
       <BenchmarkSummaryReadout
