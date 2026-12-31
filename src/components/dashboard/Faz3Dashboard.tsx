@@ -129,7 +129,7 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
 
   const {
     displayCurrency, insights, vestedPortfolioTry, monthFlow, fireInputForMonth,
-    allocation, dailyChanges, dailyPerformance, financialXRay, displayNetCashflow,
+    fireGoalExplanation, allocation, dailyChanges, dailyPerformance, financialXRay, displayNetCashflow,
   } = useDashboardDerivedData(store);
 
   const { hasBackup, activeRecordCount } = useLocalBackupStatus(hydrated, state, driveAutoSync.syncMeta);
@@ -210,6 +210,8 @@ function DashboardContent({ isAndroidApp = false, initialTab }: { isAndroidApp?:
                 eurTryRate={marketSyncInfo?.eurTryRate ?? undefined}
                 displayNetCashflow={displayNetCashflow}
                 savingsRatePct={monthFlow.savingsRatePct}
+                savingsBreakdown={monthFlow}
+                fireGoalExplanation={fireGoalExplanation}
                 holdings={reconciledHoldings}
                 allocation={allocation}
                 onOpenPortfolioTab={() => selectTab("portfoy")}

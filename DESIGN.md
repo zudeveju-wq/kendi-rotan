@@ -90,6 +90,7 @@ Tema değişince grafik yok edilmez. Arka plan, ızgara, eksen yazısı, crossha
 - **Masaüstü (`>= 640px`):** Ekranda ortalanmış diyalog (`sm:items-center`, `sm:max-w-lg`).
 - **Yapı:** Sabit başlıkta tek `×` kapatma (`aria-label="Kapat"`), kaydırılabilir gövde (`overflow-y-auto`), verilen footer sabit flex (`shrink-0`) alt bölümüdür. Alt boşluk `env(safe-area-inset-bottom)` ile korunur. `pb-28` ve `sticky bottom-0` kullanılmaz. Yüzey rengi `var(--bg-surface)` token'ıdır.
 - **Erişilebilirlik & Kapatma:** Açıldığında `document.body.style.overflow = "hidden"` ile arka plan kaydırması kilitlenir; kapat düğmesine başlangıç odağı verilir; `Escape` tuşu veya backdrop tıklamasıyla kapanır ve tetikleyici öğeye odak döndürülür (focus return).
+- **Hesap Açıklama Paneli:** Beş kartın bilgi düğmesi (`48x48px`, Enter/Boşluk, hover ipucu yok) aynı ortak `BottomSheetShell` panelini açar: tek cümle anlam → en çok 5 hesap satırı (kartla aynı sonuç değeri) → kapsam/kuruş notu. Gizlilik modunda tüm tutarlar `****` maskelenir ve P3 hedef ilerlemesi ile süresi de gizlenir.
 - **Hareket Hassasiyeti:** Geçiş animasyonu sakin ve kısadır (`160ms`); `prefers-reduced-motion: reduce` ortamında animasyon devre dışı bırakılır.
 
 ### 6.3 Z-Index Katman Skalası ve Semantik Ton Sınıfları

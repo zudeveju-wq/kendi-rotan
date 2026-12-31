@@ -288,6 +288,8 @@ export function resolveTemplateAmountForMonth(
   return resolved;
 }
 
+export const RECURRING_ENTRY_ID_PREFIX = "rec:";
+
 /**
  * Verilen ay icin aktif sablonlardan gerceklesmis CashflowEntry kayitlari uretir.
  */
@@ -315,7 +317,7 @@ export function materializeRecurringForMonth(
     const noteText = tpl.note ? `${tpl.title} — ${tpl.note}` : tpl.title;
     results.push(
       createCashflowEntry({
-        id: `rec:${tpl.id}:${month}`,
+        id: `${RECURRING_ENTRY_ID_PREFIX}${tpl.id}:${month}`,
         flowType: tpl.flowType,
         category: tpl.category,
         amount,

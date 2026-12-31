@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { buildTermDepositExplanation } from "@/components/explanation/buildExplanations";
+import { CalculationInfoButton } from "@/components/explanation/CalculationInfoButton";
 import { MaskedAmount } from "@/components/privacy/MaskedAmount";
 import { EmptyStateCard } from "@/components/ui/EmptyStateCard";
 import { InlineConfirmButton } from "@/components/ui/InlineConfirmButton";
@@ -162,13 +164,20 @@ export function TermDepositSection({
                     {formatTrPercent(record.annualGrossRate)} brüt · Stopaj {formatTrPercent(record.withholdingTaxRate)}
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="kr-tabular text-sm font-bold text-slate-900">
-                    <MaskedAmount amount={calculation.currentEstimatedValue} currency={record.currency} />
-                  </p>
-                  <p className="kr-tabular text-[11px] text-slate-500">
-                    {calculation.isMatured ? "Tamamlandı" : `${calculation.remainingDays} gün kaldı`}
-                  </p>
+                <div className="flex items-start gap-1.5 text-right">
+                  <div>
+                    <p className="kr-tabular text-sm font-bold text-slate-900">
+                      <MaskedAmount amount={calculation.currentEstimatedValue} currency={record.currency} />
+                    </p>
+                    <p className="kr-tabular text-[11px] text-slate-500">
+                      {calculation.isMatured ? "Tamamlandı" : `${calculation.remainingDays} gün kaldı`}
+                    </p>
+                  </div>
+                  <CalculationInfoButton
+                    payload={buildTermDepositExplanation({ record, calculation })}
+                    tone="subtle"
+                    testId={`term-deposit-info-btn-${record.id}`}
+                  />
                 </div>
               </div>
 

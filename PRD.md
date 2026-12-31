@@ -44,7 +44,7 @@
 - **Canlı Kripto Akışı:** Canlı kripto fiyatları için tarayıcıdan doğrudan genel WebSocket akışı kullanılır; bağlantı koptuğunda otomatik olarak Neon önbellek fiyatına geri dönülür (`MIMARI_ANAYASA.md` §3).
 - **Etkileşimli Fiyat Grafikleri:** Portföy değer eğrisi ve enstrüman fiyat grafikleri (`1G/1H/1A/1Y/TÜMÜ`, mum/çizgi/alan, crosshair ve Gizlilik Modu `****` uyumlu) standarttır (grafik motoru: `MIMARI_ANAYASA.md` §6).
 - **Calm Fintech ve Finansal Röntgen:** Arayüz finansal kaygıyı azaltan tek bakışta "Finansal Röntgen" sunar: Net Varlık, Enflasyon/USD Reel Getiri, Kendi Katkın vs. Piyasa Büyümesi ayrımı ve FIRE pisti (runway).
-- **Açık ve Doğrulanabilir Matematik:** Maliyet, TWR getiri ve stopaj/vergi etkisi şeffaftır (`MIMARI_ANAYASA.md` §2); kullanıcıyı kilitlemeyen tek tıkla şifreli dışa aktarım/geri yükleme zorunludur.
+- **Açık ve Doğrulanabilir Matematik:** Maliyet, TWR getiri ve stopaj/vergi etkisi şeffaftır (`MIMARI_ANAYASA.md` §2); kullanıcı beş ana karttaki sonuçların nasıl hesaplandığını kendi tutarlarıyla tek dokunuşluk salt okunur hesap açıklama panelinden görebilir; kullanıcıyı kilitlemeyen tek tıkla şifreli dışa aktarım/geri yükleme zorunludur.
 - **Erişilebilirlik ve E2E Kalite Kapıları:** Mobil ve masaüstü E2E doğrulaması, dokunma hedefi, sayısal hizalama ve kontrast standartları V2 UI fazlarında zorunludur (`MIMARI_ANAYASA.md` §6).
 
 ## 6. Faz kapsamı (Faz 0 – V2)

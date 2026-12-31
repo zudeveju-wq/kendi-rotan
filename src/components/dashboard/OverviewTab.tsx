@@ -12,6 +12,8 @@ import { OnboardingGuideCard } from "@/components/help/OnboardingGuideCard";
 import type { HoldingRecord } from "@/components/dashboard/recordTypes";
 import type { DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { PortfolioAllocationStrip } from "@/components/portfolio/PortfolioAllocationStrip";
+import type { ActiveMonthCashflowSummary } from "@/components/dashboard/activeMonthCashflowSummary";
+import type { FireGoalExplanationInput } from "@/components/explanation/buildExplanations";
 import type { UseCryptoLiveFeedResult } from "@/components/charts/useCryptoLiveFeed";
 import type { CustomCashflowCategory } from "@/components/fire/customCashflowCategories";
 import { tr } from "@/content/tr";
@@ -38,6 +40,8 @@ export interface OverviewTabProps {
   eurTryRate?: string;
   displayNetCashflow: string;
   savingsRatePct: string;
+  savingsBreakdown?: ActiveMonthCashflowSummary;
+  fireGoalExplanation?: FireGoalExplanationInput;
   quickEntrySlot?: React.ReactNode;
   holdings?: ReadonlyArray<HoldingRecord>;
   focusedChartSymbol?: string | null;
@@ -87,6 +91,8 @@ export function OverviewTab({
   eurTryRate,
   displayNetCashflow,
   savingsRatePct,
+  savingsBreakdown,
+  fireGoalExplanation,
   holdings = [],
   allocation,
   onOpenPortfolioTab,
@@ -145,6 +151,7 @@ export function OverviewTab({
           usdTryRate={usdTryRate}
           netCashflowDisplay={displayNetCashflow}
           savingsRatePct={savingsRatePct}
+          savingsBreakdown={savingsBreakdown}
           dailySummary={dailySummary}
           onOpenTradeSheet={onOpenTradeSheet}
           onOpenPortfolioTab={onOpenPortfolioTab}
@@ -153,6 +160,7 @@ export function OverviewTab({
           xray={financialXRay}
           displayCurrency={displayCurrency}
           usdTryRate={usdTryRate}
+          fireGoalExplanation={fireGoalExplanation}
           onOpenFireTab={onOpenFireTab}
         />
       </div>

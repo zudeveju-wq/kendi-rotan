@@ -1,6 +1,12 @@
 "use client";
 
 import React from "react";
+import type { ActiveMonthCashflowSummary } from "@/components/dashboard/activeMonthCashflowSummary";
+import {
+  buildNetWorthExplanation,
+  buildXRaySavingsExplanation,
+} from "@/components/explanation/buildExplanations";
+import { CalculationInfoButton } from "@/components/explanation/CalculationInfoButton";
 import { tr } from "@/content/tr";
 import { convertTryToDisplay, type DisplayCurrency } from "@/components/dashboard/usePortfolioStore";
 import { metricTone, signedPctLabel } from "@/components/portfolio/portfolioPresentation";
@@ -21,6 +27,7 @@ export interface FinancialXRayCardProps {
   usdTryRate: string;
   netCashflowDisplay?: string;
   savingsRatePct?: string;
+  savingsBreakdown?: ActiveMonthCashflowSummary;
   besBreakdown?: BesNetWorthBreakdown | null;
   dailySummary?: PortfolioDailyPerformanceSummary | null;
   humanSummary?: ReadonlyArray<string>;
@@ -38,6 +45,7 @@ export function FinancialXRayCard({
   usdTryRate,
   netCashflowDisplay,
   savingsRatePct,
+  savingsBreakdown,
   besBreakdown = null,
   dailySummary,
   humanSummary = [],
@@ -61,6 +69,14 @@ export function FinancialXRayCard({
       : "neutral";
   const pnlClass =
     pnlTone === "positive" ? "kr-hero-pos" : pnlTone === "negative" ? "kr-hero-neg" : "";
+
+  const netWorthPayload = buildNetWorthExplanation({
+    xray,
+    besBreakdown,
+    displayCurrency,
+    usdTryRate,
+  });
+  const savingsPayload = buildXRaySavingsExplanation(savingsBreakdown);
 
   return (
     <section
@@ -87,9 +103,16 @@ export function FinancialXRayCard({
           </span>
         </div>
 
-        <p className="kr-hero-balance kr-tabular">
-          <MaskedAmount amount={displayNetWorth} currency={displayCurrency} />
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="kr-hero-balance kr-tabular">
+            <MaskedAmount amount={displayNetWorth} currency={displayCurrency} />
+          </p>
+          <CalculationInfoButton
+            payload={netWorthPayload}
+            tone="hero"
+            testId="xray-net-worth-info-btn"
+          />
+        </div>
 
         <div className="kr-hero-meta flex flex-wrap items-center gap-x-3 gap-y-1">
           {displayCurrency === "TRY" && approxUsdLabel ? (
@@ -201,7 +224,14 @@ export function FinancialXRayCard({
 
           {savingsRatePct !== undefined ? (
             <div className="kr-month-stat">
-              <span className="kr-month-stat-label">Tasarruf Oranı</span>
+              <div className="flex items-center justify-between gap-1">
+                <span className="kr-month-stat-label">Tasarruf Oranı</span>
+                <CalculationInfoButton
+                  payload={savingsPayload}
+                  tone="hero"
+                  testId="xray-savings-rate-info-btn"
+                />
+              </div>
               <strong className="kr-month-stat-value kr-tabular">
                 <MaskedMetric value={savingsRatePct} isPercentage maskWhenPrivate={false} />
               </strong>

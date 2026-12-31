@@ -112,7 +112,7 @@
 - `src/components/backup/driveUndoInvalidationSignal.ts` (21 satir): `notifyLocalDataReplaced`, `subscribeLocalDataReplaced`
 - `src/components/backup/driveVersionedWriteHelper.ts` (279 satir): `PrepareVersionedDriveUploadResult`, `prepareVersionedDriveUpload`
 - `src/components/backup/driveWriteBrake.ts` (58 satir): `DRIVE_WRITE_BRAKE_UNTIL_KEY`, `PORTFOLIO_DELETE_UNDO_WINDOW_MS`, `readDriveWriteBrakeUntil`, `getDriveWriteBrakeRemainingMs`, `isDriveWriteBrakeActive`, `engageDriveWriteBrake`, `clearDriveWriteBrake`
-- `src/components/backup/localBackupState.ts` (149 satir): `LOCAL_FILE_EXPORT_AT_KEY`, `BACKUP_REMINDER_SNOOZE_UNTIL_KEY`, `ONBOARDING_DISMISSED_KEY`, `BACKUP_REMINDER_MIN_RECORDS`, `BACKUP_REMINDER_SNOOZE_MS`, `LOCAL_BACKUP_STATE_EVENT`, `dispatchLocalBackupStateEvent`, `readLastFileExportAt`, `writeLastFileExportAt`, `clearLocalBackupKeys`, `readOnboardingDismissed`, `writeOnboardingDismissed`, `readBackupReminderSnoozeUntil`, `snoozeBackupReminder`, `isBackupReminderSnoozed`, `hasAnyBackup`, `countActiveVaultRecords`
+- `src/components/backup/localBackupState.ts` (152 satir): `LOCAL_FILE_EXPORT_AT_KEY`, `BACKUP_REMINDER_SNOOZE_UNTIL_KEY`, `ONBOARDING_DISMISSED_KEY`, `BACKUP_REMINDER_MIN_RECORDS`, `BACKUP_REMINDER_SNOOZE_MS`, `LOCAL_BACKUP_STATE_EVENT`, `dispatchLocalBackupStateEvent`, `readLastFileExportAt`, `writeLastFileExportAt`, `clearLocalBackupKeys`, `readOnboardingDismissed`, `writeOnboardingDismissed`, `readBackupReminderSnoozeUntil`, `snoozeBackupReminder`, `isBackupReminderSnoozed`, `hasAnyBackup`, `countActiveVaultRecords`
 - `src/components/backup/redirectRestoreFingerprint.ts` (153 satir): `EXTERNAL_ADOPT_REDIRECT_RESTORE_CANCEL_MESSAGE`, `SEMANTIC_SIGNATURE_EXCLUDED_TOP_LEVEL_KEYS`, `SEMANTIC_SIGNATURE_EXCLUDED_HOLDING_KEYS`, `buildSemanticRestoreSignature`, `computeSemanticStateFingerprint`, `readCurrentPersistedSemanticFingerprint`
 - `src/components/backup/storageQuotaHelper.ts` (95 satir): `isStorageQuotaExceededError`, `isRawCopyResolved`, `evictOldestResolvedConflictCopy`
 - `src/components/backup/useDriveAndFileBackup.ts` (391 satir): `BackupBusyAction`, `useDriveAndFileBackup`
@@ -123,12 +123,12 @@
 - `src/components/backup/useDriveRedirectCallback.ts` (199 satir): `UseDriveRedirectCallbackParams`, `useDriveRedirectCallback`
 - `src/components/backup/useFileBackupActions.ts` (135 satir): `UseFileBackupActionsParams`, `createFileBackupActions`
 - `src/components/backup/useLocalBackupStatus.ts` (77 satir): `isBackupReminderBlockedByAlerts`, `useLocalBackupStatus`
-- `src/components/charts/BenchmarkCompareChartSvg.tsx` (278 satir): `BENCHMARK_PORTFOLIO_COLOR`, `BENCHMARK_TARGET_COLOR`, `BENCHMARK_ZERO_COLOR`, `BENCHMARK_SVG_FRAME`, `BenchmarkHoverReadout`, `formatBenchmarkQuoteTr`, `formatSignedPctTr`, `formatAxisPctTr`, `BenchmarkCompareChartSvgProps`, `BenchmarkCompareChartSvg`
+- `src/components/charts/BenchmarkCompareChartSvg.tsx` (269 satir): `BENCHMARK_PORTFOLIO_COLOR`, `BENCHMARK_TARGET_COLOR`, `BENCHMARK_ZERO_COLOR`, `BENCHMARK_SVG_FRAME`, `BenchmarkHoverReadout`, `formatBenchmarkQuoteTr`, `formatSignedPctTr`, `formatAxisPctTr`, `BenchmarkCompareChartSvgProps`, `BenchmarkCompareChartSvg`
 - `src/components/charts/BenchmarkSummaryReadout.tsx` (129 satir): `BenchmarkSummaryReadout`
 - `src/components/charts/ChartRangeMinMaxBar.tsx` (79 satir): `ChartPeriodRange`, `computeChartPeriodRange`, `ChartRangeMinMaxBarProps`, `ChartRangeMinMaxBar`
 - `src/components/charts/FinancialChartCard.tsx` (152 satir): `FinancialChartCardProps`, `FinancialChartCard`
 - `src/components/charts/LightweightMarketChart.tsx` (387 satir): `LightweightMarketChartProps`, `LightweightMarketChart`
-- `src/components/charts/PortfolioBenchmarkCompareCard.tsx` (368 satir): `PortfolioBenchmarkCompareCardProps`, `PortfolioBenchmarkCompareCard`
+- `src/components/charts/PortfolioBenchmarkCompareCard.tsx` (391 satir): `PortfolioBenchmarkCompareCardProps`, `PortfolioBenchmarkCompareCard`
 - `src/components/charts/PortfolioWatchlistChart.tsx` (224 satir): `PortfolioWatchlistChartProps`, `PortfolioWatchlistChart`
 - `src/components/charts/benchmarkHistoryClient.ts` (39 satir): `clearBenchmarkHistoryCache`, `fetchBenchmarkHistoryCached`
 - `src/components/charts/lightweightChartHelpers.ts` (34 satir): `ChartSeriesHandle`, `publishSeriesData`, `fitChartContent`
@@ -141,17 +141,17 @@
 - `src/components/dashboard/DashboardOverlays.tsx` (259 satir): `ActiveOverlaySheet`, `DashboardOverlaysProps`, `DashboardOverlays`
 - `src/components/dashboard/DashboardSyncBadge.tsx` (238 satir): `DashboardSyncBadgeProps`, `SyncBadgeTone`, `SyncBadgeIndicator`, `resolveSyncBadgePresentation`, `DashboardSyncBadge`
 - `src/components/dashboard/DriveSyncAttentionBar.tsx` (153 satir): `openBackupSettingsSection`, `DriveSyncAttentionBarProps`, `DriveSyncAttentionKind`, `getDriveSyncAttentionKind`, `DriveSyncAttentionBar`
-- `src/components/dashboard/Faz3Dashboard.tsx` (374 satir): `Faz3Dashboard`
-- `src/components/dashboard/FinancialXRayCard.tsx` (240 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
+- `src/components/dashboard/Faz3Dashboard.tsx` (376 satir): `Faz3Dashboard`
+- `src/components/dashboard/FinancialXRayCard.tsx` (270 satir): `FinancialXRayCardProps`, `FinancialXRayCard`
 - `src/components/dashboard/LocalBackupReminderBar.tsx` (103 satir): `LocalBackupReminderBarProps`, `LocalBackupReminderBar`
 - `src/components/dashboard/MarketRefreshBadge.tsx` (57 satir): `MarketRefreshBadgeProps`, `MarketRefreshBadge`
-- `src/components/dashboard/OverviewCompassCard.tsx` (168 satir): `OverviewCompassCardProps`, `OverviewCompassCard`
+- `src/components/dashboard/OverviewCompassCard.tsx` (183 satir): `OverviewCompassCardProps`, `OverviewCompassCard`
 - `src/components/dashboard/OverviewCurveSummaryStrip.tsx` (37 satir): `CategoryValuationSummaryStrip`
 - `src/components/dashboard/OverviewDebtCard.tsx` (151 satir): `OverviewDebtCardProps`, `OverviewDebtCard`
 - `src/components/dashboard/OverviewMonthCard.tsx` (102 satir): `OverviewMonthCardProps`, `OverviewMonthCard`
 - `src/components/dashboard/OverviewRecentRecordsCard.tsx` (156 satir): `RECENT_RECORDS_LIMIT`, `selectRecentCashflows`, `OverviewRecentRecordsCardProps`, `OverviewRecentRecordsCard`
 - `src/components/dashboard/OverviewRouteNotes.tsx` (42 satir): `OverviewRouteNotesProps`, `OverviewRouteNotes`
-- `src/components/dashboard/OverviewTab.tsx` (226 satir): `OverviewTabProps`, `OverviewTab`
+- `src/components/dashboard/OverviewTab.tsx` (234 satir): `OverviewTabProps`, `OverviewTab`
 - `src/components/dashboard/QuickAddDrawer.tsx` (173 satir): `QuickAddOptionKind`, `QuickAddContextTab`, `QuickAddActiveTab`, `QuickAddDrawerProps`, `QuickAddDrawer`
 - `src/components/dashboard/RealPerformanceInflationCard.tsx` (333 satir): `RealPerformanceInflationCardProps`, `RealPerformanceInflationCard`
 - `src/components/dashboard/StorageProtectionBanner.tsx` (46 satir): `StorageProtectionBannerProps`, `StorageProtectionBanner`
@@ -159,7 +159,7 @@
 - `src/components/dashboard/ToolsTab.tsx` (95 satir): `ToolsTabProps`, `ToolsTab`
 - `src/components/dashboard/ToolsTabSections.tsx` (269 satir): `ToolsGroupHeader`, `ToolsAppearanceGroup`, `ToolsGuideGroup`, `ToolsAppSupportGroup`, `ToolsLegalGroup`, `ToolsDataImportGroup`
 - `src/components/dashboard/VoluntarySupportCard.tsx` (96 satir): `VoluntarySupportCardProps`, `VoluntarySupportCard`
-- `src/components/dashboard/activeMonthCashflowSummary.ts` (42 satir): `ActiveMonthCashflowSummary`, `summarizeActiveMonthCashflow`
+- `src/components/dashboard/activeMonthCashflowSummary.ts` (49 satir): `ActiveMonthCashflowSummary`, `summarizeActiveMonthCashflow`
 - `src/components/dashboard/androidAppUa.ts` (17 satir): `isKendiRotanAndroidUserAgent`
 - `src/components/dashboard/androidCashflowBridge.ts` (106 satir): `AndroidCashflowSummaryPayload`, `buildAndroidCashflowSummaryPayload`, `publishAndroidCashflowSummary`, `useAndroidCashflowWidgetBridge`
 - `src/components/dashboard/besBasketTemplateBridge.ts` (39 satir): `getBesBasketTemplate`, `publishBesBasketTemplate`, `clearBesBasketTemplateBridge`, `commitBesBasketTemplate`, `subscribeBesBasketTemplate`
@@ -208,7 +208,7 @@
 - `src/components/dashboard/useBudgetAndTrActions.ts` (198 satir): `useBudgetAndTrActions`
 - `src/components/dashboard/useCloseOnExternalAdopt.ts` (47 satir): `useCloseOnExternalAdopt`
 - `src/components/dashboard/useCustomPortfolioActions.ts` (287 satir): `useCustomPortfolioActions`
-- `src/components/dashboard/useDashboardDerivedData.ts` (194 satir): `useDashboardDerivedData`
+- `src/components/dashboard/useDashboardDerivedData.ts` (218 satir): `useDashboardDerivedData`
 - `src/components/dashboard/useDashboardFeedbackActions.ts` (308 satir): `useDashboardFeedbackActions`
 - `src/components/dashboard/useDebtActions.ts` (172 satir): `useDebtActions`
 - `src/components/dashboard/useMacroCpiData.ts` (74 satir): `buildDefaultMacroCpiPayload`, `clearMacroCpiClientCache`, `useMacroCpiData`
@@ -244,12 +244,19 @@
 - `src/components/entry/SimpleCsvImportPanel.tsx` (368 satir): `SimpleCsvImportPanelProps`, `triggerSampleCsvDownload`, `SimpleCsvImportPanel`
 - `src/components/entry/csvCommitOutcome.ts` (127 satir): `BulkCommitStatus`, `BulkCommitOptions`, `executeBulkEntryCommit`, `CsvCommitFinalizerParams`, `createCsvCommitFinalizer`, `applyCsvCommitOutcome`
 - `src/components/entry/localImportVault.ts` (75 satir): `MAX_LOCAL_IMPORT_VAULT_RECORDS`, `sealVaultImportPlan`
+- `src/components/explanation/CalculationExplanationSheet.tsx` (130 satir): `CalculationExplanationSheetProps`, `CalculationExplanationSheet`
+- `src/components/explanation/CalculationInfoButton.tsx` (65 satir): `InfoButtonTone`, `CalculationInfoButtonProps`, `CalculationInfoButton`
+- `src/components/explanation/buildAssetExplanations.ts` (188 satir): `resolveBenchmarkSeries`, `BenchmarkExplanationInput`, `buildBenchmarkExplanation`, `TermDepositExplanationInput`, `buildTermDepositExplanation`
+- `src/components/explanation/buildExplanations.ts` (19 satir): _sembol yok_
+- `src/components/explanation/buildOverviewExplanations.ts` (367 satir): `hasRoundingDiscrepancy`, `formatTrPercentMax4`, `formatTrPercentPlain`, `formatTrRateMax4`, `NetWorthExplanationInput`, `buildNetWorthExplanation`, `SavingsRateExplanationInput`, `buildSavingsRateExplanation`, `FireGoalExplanationInput`, `buildFireGoalExplanation`, `buildXRaySavingsExplanation`, `buildBudgetSavingsExplanation`
+- `src/components/explanation/explanationCopy.ts` (48 satir): `EXPLANATION_COPY`
+- `src/components/explanation/explanationTypes.ts` (55 satir): `ExplanationId`, `ExplanationOperator`, `ExplanationRow`, `ExplanationPayload`
 - `src/components/fire/BudgetUnifiedListCard.tsx` (173 satir): `BudgetUnifiedListCardProps`, `BudgetUnifiedListCard`
 - `src/components/fire/CashflowAddSheet.tsx` (385 satir): `CashflowAddSheetProps`, `CashflowAddSheet`
 - `src/components/fire/CashflowBarAndCategoryCard.tsx` (50 satir): `CashflowBarAndCategoryCardProps`, `CashflowBarAndCategoryCard`
 - `src/components/fire/CashflowCategoryBreakdownCard.tsx` (146 satir): `CashflowCategoryBreakdownCardProps`, `CashflowCategoryBreakdownCard`
 - `src/components/fire/CashflowComboChartCard.tsx` (348 satir): `CashflowComboChartCardProps`, `formatAxisTry`, `CashflowComboChartCard`
-- `src/components/fire/FireAndCashflowPanel.tsx` (384 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
+- `src/components/fire/FireAndCashflowPanel.tsx` (398 satir): `FireAndCashflowPanelProps`, `FireAndCashflowPanel`
 - `src/components/fire/FireMilestonesCard.tsx` (228 satir): `FireMilestonesCardProps`, `FireMilestonesCard`
 - `src/components/fire/FireSettingsSheet.tsx` (118 satir): `FireSettingsSheetProps`, `FireSettingsSheet`
 - `src/components/fire/ManualCashflowSection.tsx` (190 satir): `ManualCashflowSectionProps`, `ManualCashflowSection`
@@ -343,7 +350,7 @@
 - `src/components/records/recordUi.tsx` (151 satir): `RecordEditSheet`, `RecordActions`, `PrivateNumberInput`, `pickDraft`, `UndoDeleteBanner`
 - `src/components/term-deposit/TermDepositFormSheet.tsx` (359 satir): `TermDepositFormSheetProps`, `TermDepositFormSheet`
 - `src/components/term-deposit/TermDepositRenewSheet.tsx` (219 satir): `TermDepositRenewSheetProps`, `TermDepositRenewSheet`
-- `src/components/term-deposit/TermDepositSection.tsx` (276 satir): `TermDepositSectionProps`, `TermDepositSection`
+- `src/components/term-deposit/TermDepositSection.tsx` (285 satir): `TermDepositSectionProps`, `TermDepositSection`
 - `src/components/term-deposit/termDepositFormat.ts` (41 satir): `formatTrPercent`, `normalizeDecimalInput`, `formatTrDate`, `isPositiveDecimalText`, `isNonNegativeDecimalText`
 - `src/components/theme/ThemeProvider.tsx` (171 satir): `ThemeContextValue`, `ThemeProvider`, `useTheme`, `ThemeSwitcher`
 - `src/components/theme/themeTokens.ts` (199 satir): `THEME_STORAGE_KEY`, `DEFAULT_THEME_PREFERENCE`, `ThemePreference`, `ResolvedTheme`, `ThemeTokenSet`, `THEME_TOKENS`, `isThemePreference`, `readThemePreference`, `writeThemePreference`, `resolveTheme`, `ChartPalette`, `chartPaletteFor`, `chartChromeOptions`, `seriesPaintOptions`, `ThemePaintable`, `applyChartTheme`, `THEME_BOOT_SCRIPT`
@@ -383,7 +390,7 @@
 - `src/core/db/index.ts` (345 satir): `NumericString`, `AssetMarket`, `CurrencyCode`, `PriceSource`, `DatabaseStatus`, `DeviceRow`, `AssetRow`, `FxRateRow`, `CpiRateRow`, `TransactionRow`, `CashflowRow`, `FireSettingsRow`, `SqlParam`, `SqlQueryResult`, `SqlExecutor`, `NeonHttpConfig`, `getDatabaseStatus`, `parsePositiveNumeric`, `resolveNeonHttpEndpoint`, `createNeonHttpExecutor`, `findFxRateOnOrBefore`, `resolveMarketDelayMetadata`, `recordAssetQuotePokaYoke`
 - `src/core/finance/anonymousSession.ts` (243 satir): `EntropySource`, `normalizeRecoveryCode`, `isValidDeviceId`, `isValidRecoveryCode`, `hashRecoveryCode`, `deriveVaultDeviceId`, `verifyRecoveryCode`, `deriveVaultAuthProof`, `isValidVaultAuthProof`, `hashVaultAuthProof`, `verifyVaultAuthProof`, `createAnonymousSession`
 - `src/core/finance/assetClasses.ts` (391 satir): `ASSET_CLASSES`, `AssetClass`, `TL_SUB_TYPES`, `TlSubType`, `FUND_SUB_TYPES`, `FundSubType`, `AssetSubType`, `QuoteSourceType`, `AssetClassMetadata`, `AssetHoldingInput`, `AssetHolding`, `SubTypeAllocationItem`, `AssetAllocationItem`, `PortfolioAllocationSummary`, `ASSET_CLASS_LABELS`, `TL_SUB_TYPE_LABELS`, `FUND_SUB_TYPE_LABELS`, `getAssetClassMetadata`, `createAssetHolding`, `summarizeAssetAllocation`, `buildAssetAllocationSeries`
-- `src/core/finance/benchmarkComparisonEngine.ts` (338 satir): `BenchmarkId`, `BenchmarkDefinition`, `BENCHMARK_DEFINITIONS`, `getBenchmarkDefinition`, `BenchmarkNormalizedPoint`, `BenchmarkComparisonInput`, `BenchmarkComparisonResult`, `deriveGramGoldTrySeries`, `computeBenchmarkComparison`, `BenchmarkSvgGeometry`, `BenchmarkSvgPadding`, `computeBenchmarkSvgGeometry`
+- `src/core/finance/benchmarkComparisonEngine.ts` (367 satir): `BenchmarkId`, `BenchmarkDefinition`, `BENCHMARK_DEFINITIONS`, `getBenchmarkDefinition`, `BenchmarkNormalizedPoint`, `BenchmarkComparisonInput`, `BenchmarkComparisonResult`, `deriveGramGoldTrySeries`, `computeBenchmarkComparison`, `BenchmarkSvgGeometry`, `BenchmarkSvgPadding`, `computeBenchmarkSvgGeometry`, `formatBenchmarkPriceRange`
 - `src/core/finance/benchmarkRanges.ts` (218 satir): `BenchmarkRange`, `BENCHMARK_RANGES`, `mapBenchmarkRangeToHistoryTimeframe`, `sliceSeriesByBenchmarkRange`, `BenchmarkClassScopeId`, `BenchmarkScopeId`, `BenchmarkScopeOption`, `BenchmarkScopeHoldingLike`, `buildBenchmarkScopeOptions`, `filterHoldingsByBenchmarkScope`, `sumScopeMarketValueTry`
 - `src/core/finance/besAllocationBasket.ts` (393 satir): `BES_MONEY_SCALE`, `BES_SHARE_SCALE`, `BesAllocationFundInput`, `BesStateContributionInput`, `BesMonthlyContributionInput`, `BesAllocationSlice`, `BesMonthlyContributionPlan`, `BesExistingFundPosition`, `BesRebalanceInput`, `BesRebalanceCloseLeg`, `BesRebalanceUpdateLeg`, `BesRebalancePlan`, `BesSuggestedTrade`, `BesWeightSummary`, `summarizeBesWeights`, `calculateShareQuantityFromTryAmount`, `calculateMonthlyBesContribution`, `buildBesContributionBuys`, `calculateBesRebalance`
 - `src/core/finance/besContractEngine.ts` (382 satir): `validateBesContractFunds`, `calculateBesContractReturn`, `createBesContract`, `calculateContractTenureMonths`, `calculateContractVesting`, `summarizePersonAnnualBesCap`, `calculateContractContributionPlan`, `calculateContractRebalancePlan`
@@ -420,7 +427,7 @@
 - `src/core/finance/importEngine.ts` (318 satir): `ImportTxType`, `ImportMarket`, `ImportPriceStatus`, `ImportedTransaction`, `SkippedDuplicateRow`, `InvalidImportRow`, `ImportBatchOptions`, `ImportBatchResult`, `VaultImportPlan`, `buildImportFingerprint`, `buildImportFileFingerprint`, `buildVaultImportPlan`, `importTransactionsFromRows`, `importTransactionsFromCsv`
 - `src/core/finance/importProvenance.ts` (116 satir): `ProvenanceIssueCode`, `ProvenanceIssue`, `formatProvenanceCoordinate`, `formatProvenanceMessage`, `locateFieldCell`, `makeProvenanceIssue`, `findSuspiciousAmountIssue`
 - `src/core/finance/importRowValidation.ts` (388 satir): `RowValidationFailure`, `RowValidationSuccess`, `validateImportRow`
-- `src/core/finance/index.ts` (386 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
+- `src/core/finance/index.ts` (387 satir): `DecimalInput`, `toDecimal`, `calculateFireTarget`, `calculateSavingsRate`, `calculateHistoricalUsdCost`
 - `src/core/finance/ipoCeilingEngine.ts` (140 satir): `IpoCeilingInput`, `IpoCeilingScenarioRow`, `IpoCeilingResult`, `calculateIpoCeilingScenarios`
 - `src/core/finance/marketChartData.ts` (288 satir): `ChartTimeframe`, `ChartViewMode`, `CHART_TIMEFRAMES`, `CHART_INTERVAL_LABELS`, `quotePeriodChangePct`, `CHART_VIEW_MODES`, `OhlcPoint`, `PortfolioSnapshotSeriesInput`, `buildPortfolioValueHistory`, `buildCryptoHistory`, `chartSeriesPriceFormat`, `updateLatestCandle`
 - `src/core/finance/marketValuation.ts` (372 satir): `LookupMarketName`, `MarketPriceQuote`, `ValuationHoldingLike`, `UnmatchedLookupTarget`, `ApplyMarketPricesResult`, `computeHoldingMarketValueTry`, `mapAssetClassToLookupMarket`, `normalizeMatchSymbol`, `lockedQuoteCurrency`, `stripCryptoUsdtSuffix`, `displayAssetCode`, `isSyntheticNonMarketSymbol`, `applyMarketPricesToHoldings`
@@ -432,7 +439,7 @@
 - `src/core/finance/portfolioTypes.ts` (21 satir): `PORTFOLIO_TYPES`, `PortfolioType`, `DEFAULT_PORTFOLIO_TYPE`, `resolvePortfolioType`
 - `src/core/finance/privacyMask.ts` (287 satir): `PRIVACY_MASK`, `formatMoney`, `quoteFractionDigits`, `unitPriceFractionDigits`, `formatUnitPrice`, `formatQuotePrice`, `formatAxisQuote`, `formatApproxTry`, `formatApproxUsd`, `maskSensitiveValue`, `formatPercentageMetric`, `formatSignedTrPercent`
 - `src/core/finance/quickEntry.ts` (108 satir): `QUICK_ENTRY_PRESETS`, `QuickEntryKind`, `QuickHoldingDraft`, `NetWorthSnapshot`, `buildQuickHolding`, `createNetWorthSnapshot`, `mergeNetWorthSnapshot`
-- `src/core/finance/recurringCashflowEngine.ts` (357 satir): `isValidFirstOccurrenceCashflowId`, `RecurringAmountRevisionInput`, `RecurringAmountRevision`, `RecurringCashflowTemplateInput`, `RecurringCashflowTemplate`, `CategoryBreakdownItem`, `isValidYearMonth`, `getDaysInMonth`, `shiftYearMonth`, `enumerateYearMonths`, `createRecurringTemplate`, `applyRecurringTemplateRevision`, `resolveTemplateAmountForMonth`, `materializeRecurringForMonth`, `buildCategoryBreakdown`
+- `src/core/finance/recurringCashflowEngine.ts` (359 satir): `isValidFirstOccurrenceCashflowId`, `RecurringAmountRevisionInput`, `RecurringAmountRevision`, `RecurringCashflowTemplateInput`, `RecurringCashflowTemplate`, `CategoryBreakdownItem`, `isValidYearMonth`, `getDaysInMonth`, `shiftYearMonth`, `enumerateYearMonths`, `createRecurringTemplate`, `applyRecurringTemplateRevision`, `resolveTemplateAmountForMonth`, `RECURRING_ENTRY_ID_PREFIX`, `materializeRecurringForMonth`, `buildCategoryBreakdown`
 - `src/core/finance/recurringTemplateLinkValidation.ts` (113 satir): `RecurringTemplateLinkValidationResult`, `validateRecurringTemplateLinks`
 - `src/core/finance/termDepositDates.ts` (48 satir): `diffIsoDays`, `addIsoDays`
 - `src/core/finance/termDepositEngine.ts` (365 satir): `suggestDefaultWithholdingTaxRate`, `createTermDepositRecord`, `calculateTermDeposit`, `buildTermDepositRenewal`, `resolveTermDepositFxRate`, `summarizeActiveTermDeposits`, `sanitizeTermDeposits`
@@ -531,6 +538,7 @@
 - `tests/corporate-action-sheet.test.ts` (156 satir): _sembol yok_
 - `tests/cron-poka-yoke.test.ts` (141 satir): _sembol yok_
 - `tests/csp-google-drive-izinleri.test.ts` (92 satir): _sembol yok_
+- `tests/css-sinif-tanimi.test.ts` (296 satir): _sembol yok_
 - `tests/csv-islem-birlestirme-ve-poka-yoke.test.ts` (369 satir): _sembol yok_
 - `tests/custom-portfolios.test.ts` (367 satir): _sembol yok_
 - `tests/debt-backup-and-xray.test.ts` (323 satir): _sembol yok_
@@ -639,6 +647,9 @@
 - `tests/helpers/yedekFarkArayuzHarness.ts` (123 satir): `makeDeviceState`, `makeBackupState`, `mountAppHarness`, `readDiffSummary`, `assertExpectedDiff`, `clickCancel`
 - `tests/helpers/yedekFarkOrnekVeri.ts` (192 satir): `makeRichState`
 - `tests/helpers/zarfSizintiDenetimi.ts` (36 satir): `ZarfSizintiDenetimSecenekleri`, `assertEnvelopeNoPlaintextLeak`
+- `tests/hesap-aciklama-paneli-ek1.test.ts` (305 satir): _sembol yok_
+- `tests/hesap-aciklama-paneli-ek2.test.ts` (177 satir): _sembol yok_
+- `tests/hesap-aciklama-paneli.test.ts` (380 satir): _sembol yok_
 - `tests/ice-aktarma-provenance.test.ts` (141 satir): _sembol yok_
 - `tests/ilk-acilis-ve-yedek-hatirlatmasi.test.ts` (220 satir): _sembol yok_
 - `tests/islem-ve-duzenleme-para-birimi-secici.test.ts` (139 satir): _sembol yok_
@@ -737,6 +748,7 @@
 - `tests/yahoo-istek-disiplini.test.ts` (118 satir): _sembol yok_
 - `tests/yayin-oncesi-guvenlik-regresyon.test.ts` (367 satir): _sembol yok_
 - `tests/yayin-oncesi-pwa-ui-cilasi.test.ts` (329 satir): _sembol yok_
+- `tests/yedek-durumu-temizleme.test.ts` (114 satir): _sembol yok_
 - `tests/yedek-fark-alan-ve-gizlilik.test.ts` (118 satir): _sembol yok_
 - `tests/yedek-fark-ek2-arayuz.test.ts` (202 satir): _sembol yok_
 - `tests/yedek-fark-ek2-kilit-ve-c2.test.ts` (291 satir): _sembol yok_
@@ -744,7 +756,7 @@
 - `tests/yedek-fark-onizleme-ve-soru.test.ts` (395 satir): _sembol yok_
 - `tests/yedek-fark-sayisal-alanlar.test.ts` (121 satir): _sembol yok_
 - `tests/yedek-fark-tablo.test.ts` (370 satir): _sembol yok_
-- `tests/yedek-hatirlatmasi.test.ts` (388 satir): _sembol yok_
+- `tests/yedek-hatirlatmasi.test.ts` (380 satir): _sembol yok_
 - `tests/yedek-kopya-omru-ve-kota.test.ts` (392 satir): _sembol yok_
 - `tests/yonlendirme-donusu-geri-yukleme.test.ts` (363 satir): _sembol yok_
 - `tests/yonlendirme-parmak-izi-koruma.test.ts` (307 satir): _sembol yok_
